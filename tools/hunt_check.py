@@ -23,9 +23,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GAME = ROOT / "game"
 WAVES = 4
-# Sunucu bu tick'te (ilk dalga sırasında) bir oyuncuyu yere düşürür; diğer botun
-# onu kaldırması beklenir.
-DOWN_TICK = 240
+# Sunucu `--test-down` ile bir dalga arasında bir oyuncuyu yere düşürür; diğer
+# botun onu kaldırması beklenir.
 
 
 def parse_metrics(text):
@@ -53,7 +52,7 @@ def run(args):
     client_port = server_port
     at = args.duration
     start("server", godot + ["--", "--server", "--hunt-once", f"--port={server_port}",
-                             f"--test-down-tick={DOWN_TICK}",
+                             "--test-down",
                              f"--metrics-at={at + 1.5}", f"--quit-after={at + 4}"])
     proxy = None
     if args.delay > 0 or args.loss > 0:
@@ -112,6 +111,10 @@ def run(args):
     check(int(pick(server, "hits").get("hits", 0)) > 0, "oyuncular düşmanlara hasar verdi")
     revives = int(pick(server, "revives").get("revives", 0))
     check(revives >= 1, f"yere düşürülen oyuncuyu takım arkadaşı kaldırdı ({revives} kaldırma)")
+    if revives < 1:
+        for line in (logs / "hunt-server.log").read_text(errors="replace").splitlines():
+            if line.startswith("[hunt]"):
+                print("       " + line)
 
     server_health = {r["player"]: int(r["health"]) for r in server if "player" in r}
     server_avatars = {r["avatar"]: (float(r["x"]), float(r["z"])) for r in server if "avatar" in r}
