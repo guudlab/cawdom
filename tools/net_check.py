@@ -57,7 +57,7 @@ def run(args: argparse.Namespace) -> int:
         procs.append((name, proc, log_path))
 
     godot = [args.godot, "--headless"]
-    start("server", godot + ["--", "--server", f"--port={server_port}", "--metrics-at=12.5", "--quit-after=16"])
+    start("server", godot + ["--", "--server", "--training", f"--port={server_port}", "--metrics-at=12.5", "--quit-after=16"])
 
     proxy = None
     if args.delay > 0 or args.loss > 0:

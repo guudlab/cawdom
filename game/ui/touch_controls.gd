@@ -3,8 +3,10 @@ extends Control
 ## Dokunmatik kontroller: ekranın sol yarısında dokunulan yerde beliren
 ## joystick, sağ altta saldırı düğmesi. Çoklu dokunmayı destekler.
 ##
-## PLACEHOLDER: Görsel tasarım geçicidir (düz daireler). Yetenek ve kaçınma
-## düğmeleri Faz 2'de eklenecek.
+## Saldırının sol üstünde kaçınma düğmesi bulunur.
+##
+## PLACEHOLDER: Görsel tasarım geçicidir (düz daireler). Yetenek düğmeleri
+## yetenek sistemiyle birlikte eklenecek.
 
 const JOYSTICK_RADIUS: float = 110.0
 const KNOB_RADIUS: float = 46.0
@@ -12,6 +14,12 @@ const DEAD_ZONE: float = 0.12
 const ATTACK_RADIUS: float = 84.0
 const ATTACK_MARGIN: Vector2 = Vector2(170.0, 150.0)
 
+const DODGE_RADIUS: float = 60.0
+## Kaçınma düğmesinin saldırı düğmesine göre konumu.
+const DODGE_OFFSET: Vector2 = Vector2(-170.0, -40.0)
+
+const COLOR_DODGE: Color = Color(0.45, 0.75, 0.95, 0.5)
+const COLOR_DODGE_DOWN: Color = Color(0.45, 0.75, 0.95, 0.9)
 const COLOR_BASE: Color = Color(1, 1, 1, 0.14)
 const COLOR_KNOB: Color = Color(1, 1, 1, 0.5)
 const COLOR_ATTACK: Color = Color(0.95, 0.68, 0.2, 0.55)
@@ -21,11 +29,14 @@ const COLOR_ATTACK_DOWN: Color = Color(0.95, 0.68, 0.2, 0.9)
 var movement: Vector2 = Vector2.ZERO
 ## Saldırı düğmesi basılı mı?
 var attack_pressed: bool = false
+## Kaçınma düğmesi basılı mı?
+var dodge_pressed: bool = false
 
 var _stick_touch: int = -1
 var _stick_center: Vector2 = Vector2.ZERO
 var _stick_position: Vector2 = Vector2.ZERO
 var _attack_touch: int = -1
+var _dodge_touch: int = -1
 
 
 func _ready() -> void:
@@ -35,6 +46,10 @@ func _ready() -> void:
 
 func attack_center() -> Vector2:
 	return size - ATTACK_MARGIN
+
+
+func dodge_center() -> Vector2:
+	return attack_center() + DODGE_OFFSET
 
 
 func _input(event: InputEvent) -> void:
@@ -62,6 +77,9 @@ func _on_press(index: int, point: Vector2) -> void:
 	if _attack_touch < 0 and point.distance_to(attack_center()) <= ATTACK_RADIUS * 1.25:
 		_attack_touch = index
 		attack_pressed = true
+	elif _dodge_touch < 0 and point.distance_to(dodge_center()) <= DODGE_RADIUS * 1.25:
+		_dodge_touch = index
+		dodge_pressed = true
 	elif _stick_touch < 0 and point.x < size.x * 0.5:
 		_stick_touch = index
 		_stick_center = point
@@ -74,6 +92,9 @@ func _on_release(index: int) -> void:
 	if index == _attack_touch:
 		_attack_touch = -1
 		attack_pressed = false
+	elif index == _dodge_touch:
+		_dodge_touch = -1
+		dodge_pressed = false
 	elif index == _stick_touch:
 		_stick_touch = -1
 		movement = Vector2.ZERO
@@ -90,8 +111,10 @@ func _update_movement() -> void:
 func reset() -> void:
 	_stick_touch = -1
 	_attack_touch = -1
+	_dodge_touch = -1
 	movement = Vector2.ZERO
 	attack_pressed = false
+	dodge_pressed = false
 	queue_redraw()
 
 
@@ -111,3 +134,4 @@ func _draw() -> void:
 		draw_circle(rest, JOYSTICK_RADIUS, COLOR_BASE)
 		draw_circle(rest, KNOB_RADIUS, COLOR_BASE)
 	draw_circle(attack_center(), ATTACK_RADIUS, COLOR_ATTACK_DOWN if attack_pressed else COLOR_ATTACK)
+	draw_circle(dodge_center(), DODGE_RADIUS, COLOR_DODGE_DOWN if dodge_pressed else COLOR_DODGE)

@@ -15,3 +15,7 @@ func get_movement() -> Vector2:
 
 func get_attack() -> bool:
 	return is_instance_valid(_controls) and _controls.attack_pressed
+
+
+func get_dodge() -> bool:
+	return is_instance_valid(_controls) and _controls.dodge_pressed

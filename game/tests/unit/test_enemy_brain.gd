@@ -1,0 +1,69 @@
+extends GutTest
+
+const S := EnemyBrain.State
+const DT := 1.0 / 30.0
+const FWD := Vector3(0, 0, -1)
+
+
+func _step(state: int, ticks: int, pos: Vector3, has_target: bool, target: Vector3) -> Dictionary:
+	return EnemyBrain.step(state, ticks, pos, FWD, has_target, target, DT)
+
+
+func test_idle_starts_chasing_when_target_appears() -> void:
+	assert_eq(_step(S.IDLE, 0, Vector3.ZERO, false, Vector3.ZERO)["state"], S.IDLE)
+	assert_eq(_step(S.IDLE, 0, Vector3.ZERO, true, Vector3(5, 0, 0))["state"], S.CHASE)
+
+
+func test_chase_moves_toward_target_at_speed() -> void:
+	var r := _step(S.CHASE, 0, Vector3.ZERO, true, Vector3(10, 0, 0))
+	assert_eq(r["state"], S.CHASE)
+	assert_almost_eq((r["position"] as Vector3).x, Balance.CHASER_SPEED * DT, 0.0001)
+	assert_almost_eq(r["facing"], Vector3(1, 0, 0), Vector3.ONE * 0.001)
+	assert_false(r["strike"])
+
+
+func test_chase_enters_windup_in_range_and_faces_target() -> void:
+	var r := _step(S.CHASE, 0, Vector3.ZERO, true, Vector3(Balance.CHASER_ATTACK_RANGE - 0.1, 0, 0))
+	assert_eq(r["state"], S.WINDUP)
+	assert_eq(r["state_ticks"], 0)
+	assert_eq(r["position"], Vector3.ZERO, "hazırlanırken yürümez")
+	assert_almost_eq(r["facing"], Vector3(1, 0, 0), Vector3.ONE * 0.001)
+
+
+func test_windup_locks_facing_then_strikes_once() -> void:
+	var state := S.WINDUP
+	var ticks := 0
+	var strikes := 0
+	var facing := FWD
+	for i in Balance.CHASER_WINDUP_TICKS + Balance.CHASER_RECOVER_TICKS - 1:
+		# Hedef arkaya geçse bile yön değişmemeli.
+		var r := EnemyBrain.step(state, ticks, Vector3.ZERO, facing, true, Vector3(0, 0, 3), DT)
+		state = r["state"]
+		ticks = r["state_ticks"]
+		facing = r["facing"]
+		if r["strike"]:
+			strikes += 1
+			assert_eq(i, Balance.CHASER_WINDUP_TICKS - 1)
+	assert_eq(strikes, 1)
+	assert_eq(facing, FWD)
+	assert_eq(state, S.RECOVER)
+
+
+func test_recover_returns_to_chase_or_idle() -> void:
+	var last := Balance.CHASER_RECOVER_TICKS - 1
+	assert_eq(_step(S.RECOVER, last, Vector3.ZERO, true, Vector3(5, 0, 0))["state"], S.CHASE)
+	assert_eq(_step(S.RECOVER, last, Vector3.ZERO, false, Vector3.ZERO)["state"], S.IDLE)
+	assert_eq(_step(S.RECOVER, 0, Vector3.ZERO, true, Vector3(5, 0, 0))["state"], S.RECOVER)
+
+
+func test_chase_stays_inside_arena() -> void:
+	var edge := Vector3(Balance.ARENA_HALF_EXTENT, 0, 0)
+	var r := _step(S.CHASE, 0, edge, true, edge + Vector3(50, 0, 0))
+	assert_lte((r["position"] as Vector3).x, Balance.ARENA_HALF_EXTENT)
+
+
+func test_pick_target_chooses_nearest() -> void:
+	var candidates: Array[Vector3] = [Vector3(9, 0, 0), Vector3(2, 0, 0), Vector3(-5, 0, 0)]
+	assert_eq(EnemyBrain.pick_target(Vector3.ZERO, candidates), 1)
+	var none: Array[Vector3] = []
+	assert_eq(EnemyBrain.pick_target(Vector3.ZERO, none), -1)

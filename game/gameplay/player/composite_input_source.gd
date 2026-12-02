@@ -23,3 +23,10 @@ func get_attack() -> bool:
 		if source.get_attack():
 			return true
 	return false
+
+
+func get_dodge() -> bool:
+	for source in _sources:
+		if source.get_dodge():
+			return true
+	return false

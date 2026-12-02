@@ -6,6 +6,8 @@ extends CanvasLayer
 
 @export var metrics: NetMetrics
 @export var admission: PlayerAdmission
+@export var roster: PlayerRoster
+@export var hunt: HuntDirector
 
 @onready var menu: Control = $Menu
 @onready var address: LineEdit = $Menu/Box/Address
@@ -17,6 +19,8 @@ extends CanvasLayer
 @onready var guest_button: Button = $Menu/Box/Guest
 @onready var status: Label = $Menu/Box/Status
 @onready var stats: Label = $Stats
+@onready var health_bar: ProgressBar = $Health
+@onready var hunt_label: Label = $Hunt
 
 
 func _ready() -> void:
@@ -81,7 +85,31 @@ func _on_guest() -> void:
 		menu.visible = false
 
 
+func _hunt_text() -> String:
+	if not Session.is_active() or menu.visible:
+		return ""
+	var avatar := roster.local_avatar()
+	if avatar != null and avatar.is_downed() and hunt.phase == HuntRules.Phase.FIGHT:
+		return "Yere düştün, birazdan kalkacaksın"
+	match hunt.phase:
+		HuntRules.Phase.INTERMISSION:
+			return "Dalga %d / %d geliyor" % [hunt.wave + 1, hunt.wave_count()]
+		HuntRules.Phase.FIGHT:
+			return "Dalga %d / %d" % [hunt.wave + 1, hunt.wave_count()]
+		HuntRules.Phase.VICTORY:
+			return "Av tamamlandı!"
+		HuntRules.Phase.DEFEAT:
+			return "Av başarısız. Yeniden başlıyor..."
+	return ""
+
+
 func _process(_delta: float) -> void:
+	var local := roster.local_avatar() if Session.is_active() else null
+	health_bar.visible = local != null
+	if local != null:
+		health_bar.max_value = Balance.PLAYER_MAX_HEALTH
+		health_bar.value = local.health
+	hunt_label.text = _hunt_text()
 	leave_button.visible = Session.is_active() and LaunchOptions.mode == LaunchArgs.MODE_MENU
 	if not Session.is_active():
 		stats.text = "Bağlı değil"

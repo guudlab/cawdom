@@ -6,3 +6,4 @@
 - [iPhone'da test (Mac olmadan)](ios-test.md)
 - [Faz 1 raporu](faz-1-raporu.md)
 - [Backend kurulumu](../backend/README.md)
+- [Faz 2 ilerleme (1. parça)](faz-2-ilerleme.md)
