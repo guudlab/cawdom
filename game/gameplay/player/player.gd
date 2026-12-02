@@ -197,14 +197,6 @@ func _after_tick_loop() -> void:
 
 func _process(delta: float) -> void:
 	visual.rotation.y = atan2(-facing.x, -facing.z)
-	# PLACEHOLDER: yere düşme ve kaçınma animasyonu yerine basit ölçek değişimi.
-	var dodging := DodgeRules.is_dodging(dodge_tick, NetworkTime.tick)
-	if is_downed():
-		visual.scale = Vector3(1.0, 0.3, 1.0)
-	elif dodging:
-		visual.scale = Vector3(0.8, 0.7, 1.3)
-	else:
-		visual.scale = Vector3.ONE
 	if _slash_time_left > 0.0:
 		_slash_time_left -= delta
 	slash.visible = _slash_time_left > 0.0
