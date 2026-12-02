@@ -28,6 +28,7 @@ RollbackLivenessServer="*res://addons/netfox/servers/rollback-liveness-server.gd
 InterpolationServer="*res://addons/netfox/servers/interpolation-server.gd"
 LaunchOptions="*res://net/launch_options.gd"
 Session="*res://net/session.gd"
+Backend="*res://backend/backend.gd"
 
 [display]
 

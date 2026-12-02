@@ -5,6 +5,7 @@ extends CanvasLayer
 ## Bu ekran yalnızca prototipi elle denemek içindir.
 
 @export var metrics: NetMetrics
+@export var admission: PlayerAdmission
 
 @onready var menu: Control = $Menu
 @onready var address: LineEdit = $Menu/Box/Address
@@ -12,6 +13,8 @@ extends CanvasLayer
 @onready var solo_button: Button = $Menu/Box/Solo
 @onready var leave_button: Button = $Leave
 @onready var join_button: Button = $Menu/Box/Join
+@onready var backend_address: LineEdit = $Menu/Box/BackendAddress
+@onready var guest_button: Button = $Menu/Box/Guest
 @onready var status: Label = $Menu/Box/Status
 @onready var stats: Label = $Stats
 
@@ -22,6 +25,12 @@ func _ready() -> void:
 	solo_button.pressed.connect(_on_solo)
 	leave_button.pressed.connect(_on_leave)
 	join_button.pressed.connect(_on_join)
+	backend_address.text = LaunchOptions.backend
+	guest_button.pressed.connect(_on_guest)
+	Backend.status_changed.connect(func(text: String) -> void: status.text = text)
+	admission.rejected.connect(func(reason: String) -> void:
+		status.text = "Sunucu reddetti: " + reason
+	)
 	Session.failed.connect(func(reason: String) -> void:
 		status.text = reason
 		menu.visible = true
@@ -57,6 +66,19 @@ func _on_join() -> void:
 	if Session.start_client(host, LaunchOptions.port) == OK:
 		menu.visible = false
 		status.text = ""
+
+
+func _on_guest() -> void:
+	# Backend'e misafir olarak girer, bilet alır ve oyun sunucusuna bağlanır.
+	if backend_address.text.strip_edges() == "":
+		status.text = "Önce backend adresini yaz"
+		return
+	Backend.set_url(backend_address.text)
+	guest_button.disabled = true
+	var connected := await Backend.play_as_guest()
+	guest_button.disabled = false
+	if connected:
+		menu.visible = false
 
 
 func _process(_delta: float) -> void:

@@ -37,3 +37,22 @@ func test_solo_with_touch() -> void:
 	var options := LaunchArgs.parse(PackedStringArray(["--solo", "--touch"]))
 	assert_eq(options["mode"], LaunchArgs.MODE_SOLO)
 	assert_true(options["touch"])
+
+
+func test_backend_and_login_flags() -> void:
+	var options := LaunchArgs.parse(PackedStringArray([
+		"--backend=http://10.0.0.5:7350/", "--login", "--guest-id=abcdefghijklmnop"]))
+	assert_eq(options["backend"], "http://10.0.0.5:7350")
+	assert_true(options["login"])
+	assert_eq(options["guest_id"], "abcdefghijklmnop")
+
+
+func test_short_guest_id_is_ignored() -> void:
+	var options := LaunchArgs.parse(PackedStringArray(["--guest-id=short"]))
+	assert_eq(options["guest_id"], "")
+
+
+func test_backend_is_off_by_default() -> void:
+	var options := LaunchArgs.defaults()
+	assert_eq(options["backend"], "")
+	assert_false(options["login"])

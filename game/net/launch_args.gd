@@ -8,6 +8,8 @@ extends RefCounted
 ##   godot -- --connect=127.0.0.1 --port=24565
 ##   godot --headless -- --connect=127.0.0.1 --bot --metrics-at=11 --quit-after=13
 ##   godot -- --solo --touch      (tek başına, dokunmatik kontroller açık)
+##   godot -- --backend=http://127.0.0.1:7350 --login
+##       (backend'e misafir girişi yapar, bilet alır ve biletteki sunucuya bağlanır)
 
 const DEFAULT_PORT: int = 24565
 
@@ -25,6 +27,9 @@ static func defaults() -> Dictionary:
 		"port": DEFAULT_PORT,
 		"bot": false,
 		"touch": false,
+		"backend": "",
+		"login": false,
+		"guest_id": "",
 		"metrics_at": 0.0,
 		"quit_after": 0.0,
 	}
@@ -55,6 +60,14 @@ static func parse(args: PackedStringArray) -> Dictionary:
 				options["bot"] = true
 			"--touch":
 				options["touch"] = true
+			"--backend":
+				options["backend"] = value.trim_suffix("/")
+			"--login":
+				options["login"] = true
+			"--guest-id":
+				# Test içindir: aynı makinede birden çok misafir hesabı açabilmek için.
+				if value.length() >= 16:
+					options["guest_id"] = value
 			"--metrics-at":
 				if value.is_valid_float():
 					options["metrics_at"] = maxf(0.0, float(value))

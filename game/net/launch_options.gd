@@ -7,6 +7,14 @@ var port: int = LaunchArgs.DEFAULT_PORT
 var bot: bool = false
 var touch: bool = false
 var metrics_at: float = 0.0
+## Backend (Nakama) adresi, ör. http://127.0.0.1:7350. Boşsa backend kullanılmaz.
+var backend: String = ""
+## Açılışta misafir girişi yapıp biletle bağlan.
+var login: bool = false
+var guest_id: String = ""
+## Yalnızca sunucu: bilet imza anahtarı. Ortam değişkeninden okunur, hiçbir
+## zaman istemci build'ine ya da komut satırına yazılmaz.
+var ticket_secret: String = ""
 var quit_after: float = 0.0
 
 
@@ -17,6 +25,10 @@ func _enter_tree() -> void:
 	port = options["port"]
 	bot = options["bot"]
 	touch = options["touch"]
+	backend = options["backend"]
+	login = options["login"]
+	guest_id = options["guest_id"]
+	ticket_secret = OS.get_environment("CROWZI_TICKET_SECRET")
 	metrics_at = options["metrics_at"]
 	quit_after = options["quit_after"]
 

@@ -20,6 +20,9 @@ const MAX_PLAYERS: int = 4
 ## bu modu kullanmayacak.
 var host_plays: bool = false
 
+## İstemci: backend'den alınan giriş bileti. Bağlanınca sunucuya gönderilir.
+var ticket: String = ""
+
 
 func _ready() -> void:
 	match LaunchOptions.mode:
@@ -56,7 +59,8 @@ func start_server(port: int) -> Error:
 	return OK
 
 
-func start_client(host: String, port: int) -> Error:
+func start_client(host: String, port: int, match_ticket: String = "") -> Error:
+	ticket = match_ticket
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(host, port)
 	if err != OK:
@@ -66,6 +70,8 @@ func start_client(host: String, port: int) -> Error:
 	multiplayer.multiplayer_peer = peer
 	if not multiplayer.connection_failed.is_connected(_on_connection_failed):
 		multiplayer.connection_failed.connect(_on_connection_failed)
+	if not multiplayer.server_disconnected.is_connected(_on_server_disconnected):
+		multiplayer.server_disconnected.connect(_on_server_disconnected)
 	print("[session] bağlanılıyor: %s:%d" % [host, port])
 	started.emit(LaunchArgs.MODE_CLIENT)
 	return OK
@@ -76,6 +82,7 @@ func stop() -> void:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	host_plays = false
+	ticket = ""
 	stopped.emit()
 
 
@@ -96,6 +103,12 @@ func is_active() -> bool:
 
 func _on_connection_failed() -> void:
 	_fail("Sunucuya bağlanılamadı")
+	stop()
+
+
+func _on_server_disconnected() -> void:
+	# Ölü ENet peer'ı bırakılırsa her kare hata üretir; çevrimdışı duruma dön.
+	print("[session] sunucu bağlantıyı kapattı")
 	stop()
 
 

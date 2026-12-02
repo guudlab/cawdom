@@ -1,0 +1,63 @@
+# Crowzi backend: PostgreSQL + Nakama.
+#
+#   cp .env.example .env    # değerleri doldur
+#   docker compose up -d
+#
+# Oyun sunucusu aynı CROWZI_TICKET_SECRET değeriyle çalıştırılmalıdır.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: nakama
+      POSTGRES_USER: nakama
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD gerekli}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nakama -d nakama"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  nakama:
+    image: registry.heroiclabs.com/heroiclabs/nakama:3.30.0
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_ADDRESS: nakama:${POSTGRES_PASSWORD}@postgres:5432/nakama
+      CROWZI_TICKET_SECRET: ${CROWZI_TICKET_SECRET:?CROWZI_TICKET_SECRET gerekli}
+      CROWZI_GAME_SERVER: ${CROWZI_GAME_SERVER:-}
+      NAKAMA_SERVER_KEY: ${NAKAMA_SERVER_KEY:-defaultkey}
+      NAKAMA_SESSION_KEY: ${NAKAMA_SESSION_KEY:?NAKAMA_SESSION_KEY gerekli}
+      NAKAMA_CONSOLE_PASSWORD: ${NAKAMA_CONSOLE_PASSWORD:?NAKAMA_CONSOLE_PASSWORD gerekli}
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        /nakama/nakama migrate up --database.address "$$DB_ADDRESS"
+        exec /nakama/nakama \
+          --name crowzi1 \
+          --database.address "$$DB_ADDRESS" \
+          --logger.level INFO \
+          --socket.server_key "$$NAKAMA_SERVER_KEY" \
+          --session.encryption_key "$$NAKAMA_SESSION_KEY" \
+          --session.token_expiry_sec 7200 \
+          --console.password "$$NAKAMA_CONSOLE_PASSWORD" \
+          --runtime.env "CROWZI_TICKET_SECRET=$$CROWZI_TICKET_SECRET" \
+          --runtime.env "CROWZI_GAME_SERVER=$$CROWZI_GAME_SERVER"
+    volumes:
+      - ./nakama/modules:/nakama/data/modules:ro
+    ports:
+      - "7350:7350"            # istemci API'si (HTTP)
+      - "127.0.0.1:7351:7351"  # yönetim konsolu, yalnızca bu makineden
+    healthcheck:
+      test: ["CMD", "/nakama/nakama", "healthcheck"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
