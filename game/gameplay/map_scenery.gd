@@ -4,8 +4,8 @@ extends Node3D
 ## kaya ile çarpılan kaya hep aynı yerdedir. Çit ve dış ağaçlar yalnızca süstür.
 ## Oyun kuralı içermez; ekransız (headless) sunucuda hiçbir şey kurmaz.
 ##
-## PLACEHOLDER: Tek harita ve düz çim zemin. Zemin dokusu, ışık ve efekt cilası
-## içerik fazında gelecek.
+## PLACEHOLDER: Tek harita. Zemin dokuları tools/gen_ground.py ile üretilen
+## geçici görsellerdir; son haritalarla birlikte değişecek.
 
 const MODELS: Dictionary = {
 	ArenaMap.Kind.ROCK: preload("res://assets/environment/env_rock_mossy_a.glb"),
@@ -23,30 +23,79 @@ const SCALE_PER_RADIUS: Dictionary = {
 	ArenaMap.Kind.CHEST: 2.0,
 }
 const TREE_SCALE: float = 4.0
+## Ağaç dokusu gün ışığında fazla parlıyor; zeminle uyumlu olsun diye kısılır.
+const TREE_TINT: Color = Color(0.72, 0.78, 0.66)
 const FENCE_SCALE: float = 1.7
 ## Çit, karakterlerin yürüyebildiği sınırın bu kadar dışındadır (metre).
 const FENCE_MARGIN: float = 0.7
 const OUTER_TREE_COUNT: int = 26
+const GROUND_SHADER: Shader = preload("res://assets/environment/ground/ground.gdshader")
+const GROUND_GRASS: Texture2D = preload("res://assets/environment/ground/ground_grass.png")
+const GROUND_PATH: Texture2D = preload("res://assets/environment/ground/ground_path.png")
+const GROUND_MASK: Texture2D = preload("res://assets/environment/ground/ground_mask.png")
+## Zemin karesinin kenarı (metre); kameranın görebildiği her yeri kaplar.
+const GROUND_SIZE: float = 96.0
 
 
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	_build_ground()
 	for obstacle in ArenaMap.OBSTACLES:
 		var kind: int = obstacle["kind"]
 		var size := TREE_SCALE
 		if SCALE_PER_RADIUS.has(kind):
 			size = (obstacle["radius"] as float) * (SCALE_PER_RADIUS[kind] as float)
-		_place(MODELS[kind], Vector3(obstacle["x"], 0.0, obstacle["z"]), obstacle["turn"], size)
+		_place(MODELS[kind], Vector3(obstacle["x"], 0.0, obstacle["z"]), obstacle["turn"], size,
+			TREE_TINT if kind == ArenaMap.Kind.TREE else Color.WHITE)
 	_build_fence()
 	_build_outer_trees()
 
 
-func _place(model: PackedScene, at: Vector3, turn_deg: float, size: float) -> void:
+## Çim, yol ve arena dışı gölgeyi tek bir düzlemde çizer (bkz. ground.gdshader).
+func _build_ground() -> void:
+	var material := ShaderMaterial.new()
+	material.shader = GROUND_SHADER
+	material.set_shader_parameter(&"grass_tex", GROUND_GRASS)
+	material.set_shader_parameter(&"path_tex", GROUND_PATH)
+	material.set_shader_parameter(&"mask_tex", GROUND_MASK)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(GROUND_SIZE, GROUND_SIZE)
+	plane.material = material
+	var ground := MeshInstance3D.new()
+	ground.name = "Ground"
+	ground.mesh = plane
+	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ground)
+
+
+func _place(model: PackedScene, at: Vector3, turn_deg: float, size: float, tint: Color = Color.WHITE) -> void:
 	var node := model.instantiate() as Node3D
 	node.transform = Transform3D(
 		Basis(Vector3.UP, deg_to_rad(turn_deg)).scaled(Vector3.ONE * size), at)
+	if tint != Color.WHITE:
+		_tint_meshes(node, tint)
 	add_child(node)
+
+
+## Modelin dokusunu koruyarak rengini `tint` ile çarpar.
+func _tint_meshes(node: Node, tint: Color) -> void:
+	for child in node.get_children():
+		_tint_meshes(child, tint)
+	var instance := node as MeshInstance3D
+	if instance == null or instance.mesh == null:
+		return
+	for surface in instance.mesh.get_surface_count():
+		instance.set_surface_override_material(surface, _tinted(instance.get_active_material(surface), tint))
+
+
+func _tinted(material: Material, tint: Color) -> Material:
+	var base := material as BaseMaterial3D
+	if base == null:
+		return material
+	var copy := base.duplicate() as BaseMaterial3D
+	copy.albedo_color = base.albedo_color * tint
+	return copy
 
 
 ## Arenanın çevresini çitle çevirir. Tek model çok kez çizildiği için MultiMesh
@@ -86,10 +135,10 @@ func _build_outer_trees() -> void:
 		var size := TREE_SCALE * (1.0 + 0.25 * sin(float(i) * 1.7))
 		transforms.append(Transform3D(
 			Basis(Vector3.UP, float(i) * 1.3).scaled(Vector3.ONE * size), at))
-	_add_multimesh(MODELS[ArenaMap.Kind.TREE], transforms)
+	_add_multimesh(MODELS[ArenaMap.Kind.TREE], transforms, TREE_TINT)
 
 
-func _add_multimesh(model: PackedScene, transforms: Array[Transform3D]) -> void:
+func _add_multimesh(model: PackedScene, transforms: Array[Transform3D], tint: Color = Color.WHITE) -> void:
 	var source := model.instantiate()
 	var mesh_node := _find_mesh(source)
 	if mesh_node == null:
@@ -109,6 +158,8 @@ func _add_multimesh(model: PackedScene, transforms: Array[Transform3D]) -> void:
 		multimesh.set_instance_transform(i, transforms[i] * local)
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = multimesh
+	if tint != Color.WHITE and mesh_node.mesh.get_surface_count() == 1:
+		instance.material_override = _tinted(mesh_node.get_active_material(0), tint)
 	add_child(instance)
 	source.free()
 

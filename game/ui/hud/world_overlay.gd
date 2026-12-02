@@ -1,0 +1,207 @@
+class_name WorldOverlay
+extends Control
+## Sahnedeki karakterlerin üstüne çizilen 2B katman: oyuncu adları ve can
+## barları, düşman can barları, uçuşan hasar sayıları, boss'un hazırladığı
+## saldırının adı ve "kaldırılıyor" göstergesi.
+##
+## Her şey tek bir tuvalde, her karede yeniden çizilir (düğüm oluşturulmaz).
+## Yalnızca görseldir: eşitlenen durumu okur, hiçbir şeyi değiştirmez.
+
+const NUMBER_SECONDS: float = 0.85
+const MAX_NUMBERS: int = 24
+
+var roster: PlayerRoster
+
+var _numbers: Array[Dictionary] = []
+## Karakter (instance id) -> son görülen can; hasar sayısı üretmek için.
+var _last_health: Dictionary[int, int] = {}
+var _back: StyleBoxFlat = StyleBoxFlat.new()
+var _fill: StyleBoxFlat = StyleBoxFlat.new()
+var _plate: StyleBoxFlat = Ui.box(Color(Ui.NIGHT, 0.84), Ui.MINT, 20.0, 3.0)
+var _seed: int = 0
+
+
+func _init() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_back.anti_aliasing = true
+	_fill.anti_aliasing = true
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	for number in _numbers:
+		number["age"] = (number["age"] as float) + delta
+	_numbers = _numbers.filter(func(n: Dictionary) -> bool: return (n["age"] as float) < NUMBER_SECONDS)
+	_watch_health()
+	queue_redraw()
+
+
+## Can azalmalarını yakalayıp uçuşan sayı üretir.
+func _watch_health() -> void:
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy == null:
+			continue
+		var id := enemy.get_instance_id()
+		var health := enemy.health if enemy.active else -1
+		var before: int = _last_health.get(id, -1)
+		if before > 0 and health >= 0 and health < before:
+			var amount := before - health
+			# Yetenek vuruşu (büyük hasar) altın ve iri yazılır.
+			var strong := amount >= Balance.SKILL_DAMAGE
+			_add_number(enemy.global_position + Vector3(0.0, enemy.radius() * 2.4, 0.0),
+				str(amount), Ui.GOLD if strong else Ui.CREAM, 62 if strong else 46)
+		_last_health[id] = health
+	for node in get_tree().get_nodes_in_group(&"players"):
+		var avatar := node as Player
+		if avatar == null:
+			continue
+		var id := avatar.get_instance_id()
+		var health := avatar.health if avatar.peer_id != 0 else -1
+		var before: int = _last_health.get(id, -1)
+		if before > 0 and health >= 0 and health < before:
+			_add_number(avatar.global_position + Vector3(0.0, 2.0, 0.0),
+				"-%d" % (before - health), Ui.RED, 42)
+		_last_health[id] = health
+
+
+func _add_number(at: Vector3, content: String, color: Color, font_size: int) -> void:
+	_seed += 1
+	if _numbers.size() >= MAX_NUMBERS:
+		_numbers.pop_front()
+	_numbers.append({
+		"at": at, "text": content, "color": color, "size": font_size, "age": 0.0,
+		# Üst üste binmesinler diye her sayı biraz farklı yöne süzülür.
+		"drift": Vector2(sin(float(_seed) * 2.4) * 34.0, 0.0),
+		"tilt": sin(float(_seed) * 1.7) * 0.12,
+	})
+
+
+func _draw() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	_draw_enemies(camera)
+	_draw_players(camera)
+	_draw_numbers(camera)
+
+
+func _draw_enemies(camera: Camera3D) -> void:
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy == null or not enemy.is_targetable():
+			continue
+		var boss := enemy as BossEnemy
+		if boss != null:
+			# Boss'un can barı ekranın üstündedir; burada yalnızca hazırladığı
+			# saldırının adı ve kalan süresi gösterilir.
+			if boss.state == EnemyBrain.State.WINDUP:
+				_draw_boss_attack(camera, boss)
+			continue
+		var height := enemy.radius() * 3.3
+		if enemy is TrainingDummy:
+			height = 2.2
+		var at := _project(camera, enemy.global_position + Vector3(0.0, height, 0.0))
+		if at == Vector2.INF:
+			continue
+		var width := 84.0
+		var ratio := float(enemy.health) / float(maxi(enemy.max_health(), 1))
+		_bar(Rect2(at.x - width * 0.5, at.y - 6.0, width, 12.0), ratio, Ui.LIME)
+
+
+func _draw_boss_attack(camera: Camera3D, boss: BossEnemy) -> void:
+	var strike := boss.stats()
+	var center := boss.global_position
+	if strike.shape == EnemyStats.Shape.CIRCLE:
+		center = boss.aim_point
+	else:
+		center += Vector3(boss.facing.x, 0.0, boss.facing.z) * strike.strike_range * 0.6
+	var at := _project(camera, center)
+	if at == Vector2.INF:
+		return
+	_text(boss.attack_name(), at + Vector2(0.0, -8.0), 31, Ui.CREAM, true, Color("7a1810"), 10)
+	_bar(Rect2(at.x - 88.0, at.y + 8.0, 176.0, 13.0), boss.windup_progress(), Ui.RED)
+
+
+func _draw_players(camera: Camera3D) -> void:
+	for node in get_tree().get_nodes_in_group(&"players"):
+		var avatar := node as Player
+		if avatar == null or avatar.peer_id == 0:
+			continue
+		var at := _project(camera, avatar.global_position + Vector3(0.0, 2.05, 0.0))
+		if at == Vector2.INF:
+			continue
+		var color := Ui.player_color(avatar.slot)
+		if avatar.is_downed():
+			_draw_downed(avatar, at)
+			continue
+		_text(avatar.shown_name(), at + Vector2(0.0, -12.0), 21, Ui.CREAM, false, Ui.NIGHT, 7)
+		var ratio := float(avatar.health) / float(Balance.PLAYER_MAX_HEALTH)
+		_bar(Rect2(at.x - 50.0, at.y - 6.0, 100.0, 13.0), ratio, color)
+
+
+## Yere düşen oyuncu: adı, durumu ve kaldırma ilerlemesi küçük bir plakada.
+func _draw_downed(avatar: Player, at: Vector2) -> void:
+	var reviving := avatar.revive_progress > 0
+	var line := "%s kaldırılıyor" % avatar.shown_name() if reviving \
+			else "%s yerde! Yanına gel" % avatar.shown_name()
+	var font := Ui.FONT_BODY
+	var width := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 36.0
+	var rect := Rect2(at.x - width * 0.5, at.y - 46.0, width, 54.0 if reviving else 38.0)
+	draw_style_box(_plate, rect)
+	_text(line, Vector2(at.x, rect.position.y + 19.0), 21, Ui.CREAM, false, Color.TRANSPARENT, 0)
+	if reviving:
+		var ratio := float(avatar.revive_progress) / float(Balance.PLAYER_REVIVE_TICKS)
+		UiBar.draw_bar(self, Rect2(rect.position.x + 16.0, rect.position.y + 34.0, width - 32.0, 11.0),
+			ratio, Ui.MINT, Color(Ui.CREAM, 0.2), 0.0, _back, _fill)
+
+
+func _draw_numbers(camera: Camera3D) -> void:
+	for number in _numbers:
+		var at := _project(camera, number["at"])
+		if at == Vector2.INF:
+			continue
+		var t := (number["age"] as float) / NUMBER_SECONDS
+		# Önce hızla büyür, sonra yukarı süzülerek solar.
+		var pop := 1.0 + 0.35 * maxf(0.0, 1.0 - t * 6.0)
+		var alpha := 1.0 - smoothstep(0.6, 1.0, t)
+		var offset := (number["drift"] as Vector2) * t + Vector2(0.0, -70.0 * (1.0 - (1.0 - t) * (1.0 - t)))
+		var color := number["color"] as Color
+		draw_set_transform(at + offset, number["tilt"], Vector2.ONE * pop)
+		_text(number["text"], Vector2.ZERO, number["size"], Color(color, alpha), true,
+			Color(Ui.NIGHT, alpha), 10)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Dünya noktasını ekrana çevirir; kameranın arkasındaysa Vector2.INF döner.
+func _project(camera: Camera3D, at: Vector3) -> Vector2:
+	if camera.is_position_behind(at):
+		return Vector2.INF
+	return camera.unproject_position(at)
+
+
+## Koyu çerçeveli can barı.
+func _bar(rect: Rect2, ratio: float, color: Color) -> void:
+	UiBar.draw_bar(self, rect, ratio, color, Ui.NIGHT, 2.5, _back, _fill)
+
+
+## Ortalanmış metin (`at` metnin orta noktasıdır).
+func _text(
+	content: String,
+	at: Vector2,
+	font_size: int,
+	color: Color,
+	display: bool,
+	outline_color: Color,
+	outline_size: int
+) -> void:
+	var font := Ui.font(display)
+	var width := 600.0
+	var baseline := at.y + (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5
+	var origin := Vector2(at.x - width * 0.5, baseline)
+	if outline_size > 0:
+		draw_string_outline(font, origin, content, HORIZONTAL_ALIGNMENT_CENTER, width, font_size,
+			outline_size, outline_color)
+	draw_string(font, origin, content, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, color)

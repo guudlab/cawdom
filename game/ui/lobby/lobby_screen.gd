@@ -1,0 +1,498 @@
+class_name LobbyScreen
+extends Control
+## Ana lobi: profil, oyun başlığı, menü, kahraman seçimi ve "Ava çık" düğmesi.
+## Arkasında LobbyStage'in 3B sahnesi görünür.
+##
+## Bu ekran yalnızca istekte bulunur (sinyal yayar); oturumu GameUi başlatır.
+##
+## PLACEHOLDER: Ekipman, krallık, görevler ve dükkân henüz yok; düğmeleri
+## "Yakında" penceresi açar. Seviye, elmas ve güç gibi değerler de bu sistemlerle
+## birlikte gelecek; o zamana kadar ekranda uydurma sayı gösterilmez.
+
+signal play_requested()
+signal join_requested(address: String)
+signal guest_requested(backend_address: String)
+signal host_only_requested()
+signal hero_selected(hero: int)
+signal profile_changed()
+
+const MENU: Array[Dictionary] = [
+	{"id": "heroes", "label": "Kahramanlar", "icon": "heroes", "soon": ""},
+	{"id": "gear", "label": "Ekipman", "icon": "sword",
+		"soon": "Silah ve zırh toplama, güçlendirme ve kuşanma bu ekranda olacak."},
+	{"id": "kingdom", "label": "Krallık", "icon": "castle",
+		"soon": "Avlardan kazandıklarınla karga krallığını burada kuracaksın."},
+	{"id": "quests", "label": "Görevler", "icon": "quest",
+		"soon": "Günlük ve haftalık görevler burada listelenecek."},
+	{"id": "shop", "label": "Dükkân", "icon": "shop",
+		"soon": "Altınla alınan eşyalar ve teklifler burada olacak."},
+]
+
+var stage: LobbyStage
+
+var _profile_portrait: UiPortrait
+var _profile_name: Label
+var _profile_role: Label
+var _gold_pill: PanelContainer
+var _gold_label: Label
+var _hero_tags: Array[Dictionary] = []
+var _status: Label
+var _status_box: PanelContainer
+var _play_button: ShinyButton
+
+var _heroes_modal: UiModal
+var _hero_cards: Array[Dictionary] = []
+var _join_modal: UiModal
+var _join_address: LineEdit
+var _settings_modal: UiModal
+var _name_edit: LineEdit
+var _backend_edit: LineEdit
+var _stats_toggle: Button
+var _soon_modal: UiModal
+var _soon_text: Label
+
+
+func _init() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_shade()
+	_build_profile()
+	_build_title()
+	_build_top_right()
+	_build_menu()
+	_build_hero_tags()
+	_build_hunt_column()
+	_build_status()
+	_build_modals()
+	refresh_profile()
+
+
+# --- Kurulum ---
+
+## Üstte ve altta hafif kararma: yazılar sahnenin üstünde okunur kalsın.
+func _build_shade() -> void:
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(Ui.NIGHT, 0.6))
+	gradient.set_color(1, Color(Ui.NIGHT, 0.5))
+	gradient.add_point(0.26, Color(Ui.NIGHT, 0.0))
+	gradient.add_point(0.72, Color(Ui.NIGHT, 0.0))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill_from = Vector2(0.5, 0.0)
+	texture.fill_to = Vector2(0.5, 1.0)
+	texture.width = 4
+	texture.height = 128
+	var shade := TextureRect.new()
+	shade.texture = texture
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+
+
+func _build_profile() -> void:
+	var button := Button.new()
+	button.name = "ProfileButton"
+	button.focus_mode = Control.FOCUS_NONE
+	button.position = Vector2(Ui.EDGE, 26.0)
+	var normal := Ui.padded(Ui.dark_box(56.0), 9, 9, 30, 9)
+	for state: String in ["normal", "hover", "pressed"]:
+		button.add_theme_stylebox_override(state, normal)
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	button.pressed.connect(func() -> void: _settings_modal.open())
+	add_child(button)
+
+	var row := Ui.hbox(18)
+	row.position = Vector2(9.0, 9.0)
+	button.add_child(row)
+	_profile_portrait = UiPortrait.new(82.0, Ui.GOLD)
+	row.add_child(_profile_portrait)
+	var info := Ui.vbox(-2)
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(info)
+	_profile_name = Ui.text("", 31, Ui.CREAM, true, true)
+	info.add_child(_profile_name)
+	_profile_role = Ui.text("", 20, Ui.GOLD)
+	info.add_child(_profile_role)
+	# Düğme, içindeki satır kadar yer kaplasın.
+	row.resized.connect(func() -> void:
+		button.custom_minimum_size = row.size + Vector2(39.0, 18.0)
+		button.size = button.custom_minimum_size
+	)
+
+
+func _build_title() -> void:
+	var column := Ui.vbox(-6)
+	column.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	column.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	column.offset_top = 14.0
+	add_child(column)
+
+	var wide := FontVariation.new()
+	wide.base_font = Ui.FONT_DISPLAY
+	wide.spacing_glyph = 6
+	var title := Ui.text("CROWZI", 66, Ui.GOLD, true)
+	title.add_theme_font_override("font", wide)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Ui.drop_shadow(title, 6)
+	column.add_child(title)
+
+	var spaced := FontVariation.new()
+	spaced.base_font = Ui.FONT_BODY_SOFT
+	spaced.spacing_glyph = 3
+	var tagline := Ui.text("KRALLIĞINI KUR  ·  SAVAŞA HÜKMET", 19)
+	tagline.add_theme_font_override("font", spaced)
+	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Ui.drop_shadow(tagline, 2)
+	column.add_child(tagline)
+
+
+func _build_top_right() -> void:
+	var row := Ui.hbox(15)
+	row.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	row.offset_right = -Ui.EDGE
+	row.offset_top = 30.0
+	row.alignment = BoxContainer.ALIGNMENT_END
+	add_child(row)
+
+	_gold_pill = Ui.panel(Ui.padded(Ui.dark_box(30.0), 11, 9, 22, 9))
+	_gold_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_gold_pill.visible = false
+	row.add_child(_gold_pill)
+	var gold_row := Ui.hbox(12)
+	_gold_pill.add_child(gold_row)
+	gold_row.add_child(Ui.icon_rect("coin", 38.0))
+	_gold_label = Ui.text("", 26)
+	gold_row.add_child(_gold_label)
+
+	var settings := Ui.dark_button("", 20, 41.0)
+	settings.name = "SettingsButton"
+	settings.icon = Ui.icon("settings")
+	settings.expand_icon = true
+	settings.custom_minimum_size = Vector2(82, 82)
+	settings.add_theme_color_override("icon_normal_color", Ui.CREAM)
+	settings.add_theme_color_override("icon_hover_color", Ui.CREAM)
+	settings.pressed.connect(func() -> void: _settings_modal.open())
+	row.add_child(settings)
+
+
+func _build_menu() -> void:
+	var column := Ui.vbox(15)
+	column.name = "Menu"
+	column.position = Vector2(Ui.EDGE, 156.0)
+	add_child(column)
+	for entry in MENU:
+		var button := Ui.dark_button(entry["label"], 28)
+		button.name = (entry["id"] as String).capitalize()
+		button.icon = Ui.icon(entry["icon"])
+		button.expand_icon = true
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.custom_minimum_size = Vector2(272, 84)
+		button.add_theme_constant_override("icon_max_width", 36)
+		button.add_theme_constant_override("h_separation", 20)
+		column.add_child(button)
+		var soon: String = entry["soon"]
+		if soon == "":
+			button.pressed.connect(func() -> void: _open_heroes())
+		else:
+			# Henüz olmayan bölümler kilit simgesiyle işaretlenir.
+			var lock := Ui.icon_rect("lock", 24.0, Color(Ui.CREAM, 0.45))
+			lock.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+			lock.offset_left = -42.0
+			lock.offset_right = -18.0
+			lock.offset_top = -12.0
+			lock.offset_bottom = 12.0
+			button.add_child(lock)
+			var label: String = entry["label"]
+			button.pressed.connect(func() -> void: _open_soon(label, soon))
+
+
+## Sahnedeki kahramanların altındaki ad etiketleri; dokununca o kahraman seçilir.
+func _build_hero_tags() -> void:
+	for hero in HeroCatalog.count():
+		var button := Button.new()
+		button.name = "Hero%d" % hero
+		button.focus_mode = Control.FOCUS_NONE
+		button.flat = true
+		button.custom_minimum_size = Vector2(230, 84)
+		for state: String in ["normal", "hover", "pressed", "focus"]:
+			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		button.pressed.connect(func() -> void: _select_hero(hero))
+		add_child(button)
+		var column := Ui.vbox(1)
+		column.set_anchors_preset(Control.PRESET_FULL_RECT)
+		column.alignment = BoxContainer.ALIGNMENT_BEGIN
+		button.add_child(column)
+		var plate := Ui.panel(Ui.padded(Ui.box(Color(Ui.NIGHT, 0.86), Ui.GOLD, 19.0), 18, 3, 18, 3))
+		plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		column.add_child(plate)
+		var name_label := Ui.text("", 22)
+		plate.add_child(name_label)
+		var role := Ui.text(HeroCatalog.role_of(hero), 19, Ui.CREAM, false, true)
+		role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		Ui.outline(role, 6)
+		column.add_child(role)
+		_hero_tags.append({"button": button, "plate": plate, "name": name_label})
+
+
+func _build_hunt_column() -> void:
+	var column := Ui.vbox(15)
+	column.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	column.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	column.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	column.offset_right = -Ui.EDGE
+	column.offset_bottom = -34.0
+	column.custom_minimum_size = Vector2(362, 0)
+	add_child(column)
+
+	var card := Ui.panel(Ui.padded(Ui.dark_box(30.0, 0.88), 22, 16, 22, 18))
+	column.add_child(card)
+	var info := Ui.vbox(7)
+	card.add_child(info)
+	var spaced := FontVariation.new()
+	spaced.base_font = Ui.FONT_BODY
+	spaced.spacing_glyph = 2
+	var chapter := Ui.text("AV  ·  BÖLÜM 1", 19, Ui.LIME)
+	chapter.add_theme_font_override("font", spaced)
+	info.add_child(chapter)
+	info.add_child(Ui.text("Dikenli Koru", 36, Ui.CREAM, true, true))
+	var boss_row := Ui.hbox(14)
+	info.add_child(boss_row)
+	var boss := UiPortrait.new(58.0, Ui.BERRY, 0.28, Color("3b2440"))
+	boss.set_texture(Ui.portrait("boss_bramble_king"))
+	boss_row.add_child(boss)
+	var boss_info := Ui.vbox(-3)
+	boss_info.alignment = BoxContainer.ALIGNMENT_CENTER
+	boss_row.add_child(boss_info)
+	boss_info.add_child(Ui.text("Boss: Bramble King", 21))
+	boss_info.add_child(Ui.text("%d dalga" % Balance.HUNT_WAVES.size(), 21, Ui.GOLD))
+
+	_play_button = ShinyButton.new("AVA ÇIK", "Co-op  ·  1-%d oyuncu" % Session.MAX_PLAYERS)
+	_play_button.name = "PlayButton"
+	_play_button.custom_minimum_size = Vector2(362, 122)
+	_play_button.pressed.connect(func() -> void: play_requested.emit())
+	column.add_child(_play_button)
+
+	var join := Ui.dark_button("  Arkadaşının odasına katıl", 22)
+	join.name = "JoinButton"
+	join.icon = Ui.icon("party")
+	join.expand_icon = true
+	join.add_theme_constant_override("icon_max_width", 30)
+	join.custom_minimum_size = Vector2(362, 62)
+	join.pressed.connect(func() -> void: _join_modal.open())
+	column.add_child(join)
+
+
+func _build_status() -> void:
+	_status_box = Ui.panel(Ui.padded(Ui.box(Color(Ui.NIGHT, 0.92), Ui.GOLD, 24.0), 26, 10, 26, 10))
+	_status_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_status_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_status_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_status_box.offset_bottom = -22.0
+	_status_box.visible = false
+	add_child(_status_box)
+	_status = Ui.text("", 22)
+	_status_box.add_child(_status)
+
+
+func _build_modals() -> void:
+	# Kahraman seçimi.
+	_heroes_modal = UiModal.new("Kahramanlar", 900.0)
+	add_child(_heroes_modal)
+	var cards := Ui.hbox(16)
+	_heroes_modal.content.add_child(cards)
+	for hero in HeroCatalog.count():
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cards.add_child(card)
+		var column := Ui.vbox(4)
+		card.add_child(column)
+		var picture := TextureRect.new()
+		picture.texture = Ui.portrait(HeroCatalog.id_of(hero) + "_full")
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.custom_minimum_size = Vector2(0, 210)
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.add_child(picture)
+		var name_label := Ui.text(HeroCatalog.name_of(hero), 30, Ui.CREAM, true, true)
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(name_label)
+		var role := Ui.text(HeroCatalog.role_of(hero), 20, Ui.MUTED, false, true)
+		role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(role)
+		var pick := Ui.dark_button("Seç", 24, 20.0)
+		pick.name = "Pick%d" % hero
+		pick.custom_minimum_size = Vector2(0, 58)
+		pick.pressed.connect(func() -> void: _select_hero(hero))
+		column.add_child(pick)
+		_hero_cards.append({"card": card, "pick": pick})
+	var note := Ui.text(
+		"Şimdilik üç kahraman da aynı saldırıyı ve yeteneği kullanır. Sınıfa özel yetenekler sonraki fazda gelecek.",
+		19, Ui.MUTED, false, true)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_heroes_modal.content.add_child(note)
+
+	# Odaya katılma.
+	_join_modal = UiModal.new("Arkadaşının odasına katıl", 660.0)
+	add_child(_join_modal)
+	var join_note := Ui.text(
+		"Arkadaşın \"Ava çık\" ile oda kurduğunda, menüsünde görünen adresi buraya yaz. İkiniz de aynı Wi-Fi ağında olmalısınız.",
+		20, Ui.MUTED, false, true)
+	join_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_join_modal.content.add_child(join_note)
+	_join_address = Ui.line_edit("Adres (ör. 192.168.1.20)")
+	_join_address.name = "Address"
+	_join_address.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER_DECIMAL
+	_join_address.text = LocalProfile.join_address
+	_join_modal.content.add_child(_join_address)
+	var connect_button := Ui.dark_button("Bağlan", 26, 22.0)
+	connect_button.name = "Connect"
+	connect_button.custom_minimum_size = Vector2(0, 66)
+	connect_button.pressed.connect(func() -> void:
+		_join_modal.close()
+		join_requested.emit(_join_address.text)
+	)
+	_join_modal.content.add_child(connect_button)
+
+	# Ayarlar.
+	_settings_modal = UiModal.new("Ayarlar", 700.0)
+	add_child(_settings_modal)
+	_settings_modal.content.add_child(Ui.text("Oyuncu adın", 21, Ui.GOLD))
+	_name_edit = Ui.line_edit("Adını yaz (en fazla %d harf)" % ProfileRules.NAME_MAX_LENGTH)
+	_name_edit.name = "Name"
+	_name_edit.max_length = ProfileRules.NAME_MAX_LENGTH
+	_name_edit.text = LocalProfile.player_name
+	_name_edit.text_changed.connect(func(_text: String) -> void: _save_name())
+	_settings_modal.content.add_child(_name_edit)
+
+	_stats_toggle = Ui.dark_button("", 22, 20.0)
+	_stats_toggle.name = "StatsToggle"
+	_stats_toggle.custom_minimum_size = Vector2(0, 60)
+	_stats_toggle.pressed.connect(func() -> void:
+		LocalProfile.show_stats = not LocalProfile.show_stats
+		LocalProfile.save()
+		_refresh_stats_toggle()
+	)
+	_settings_modal.content.add_child(_stats_toggle)
+	_refresh_stats_toggle()
+
+	_settings_modal.content.add_child(Ui.text("Geliştirici", 21, Ui.GOLD))
+	_backend_edit = Ui.line_edit("Backend adresi (ör. 192.168.1.20:7350)")
+	_backend_edit.name = "Backend"
+	_backend_edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
+	_backend_edit.text = LocalProfile.backend_address if LocalProfile.backend_address != "" else LaunchOptions.backend
+	_settings_modal.content.add_child(_backend_edit)
+	var dev_row := Ui.hbox(12)
+	_settings_modal.content.add_child(dev_row)
+	var guest := Ui.dark_button("Misafir girişiyle oyna", 22, 20.0)
+	guest.name = "Guest"
+	guest.custom_minimum_size = Vector2(0, 60)
+	guest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	guest.pressed.connect(func() -> void:
+		_settings_modal.close()
+		guest_requested.emit(_backend_edit.text)
+	)
+	dev_row.add_child(guest)
+	var host := Ui.dark_button("Yalnızca sunucu aç", 22, 20.0)
+	host.name = "HostOnly"
+	host.custom_minimum_size = Vector2(0, 60)
+	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	host.pressed.connect(func() -> void:
+		_settings_modal.close()
+		host_only_requested.emit()
+	)
+	dev_row.add_child(host)
+
+	# Henüz olmayan bölümler.
+	_soon_modal = UiModal.new("Yakında", 600.0)
+	add_child(_soon_modal)
+	_soon_text = Ui.text("", 22, Ui.CREAM, false, true)
+	_soon_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_soon_modal.content.add_child(_soon_text)
+	var soon_note := Ui.text("Bu bölüm henüz yapılmadı; sonraki fazlarda eklenecek.", 19, Ui.MUTED, false, true)
+	soon_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_soon_modal.content.add_child(soon_note)
+
+
+# --- Davranış ---
+
+func _process(_delta: float) -> void:
+	if not is_visible_in_tree() or stage == null:
+		return
+	# Ad etiketleri sahnedeki kahramanları izler (seçim değişince yer değiştirirler).
+	for hero in _hero_tags.size():
+		var button := _hero_tags[hero]["button"] as Button
+		var anchor := stage.hero_anchor(hero)
+		button.position = anchor + Vector2(-button.size.x * 0.5, 10.0)
+
+
+## Hesaptaki altın; bilinmiyorsa (-1) gösterge gizlenir.
+func set_gold(gold: int) -> void:
+	_gold_pill.visible = gold >= 0
+	_gold_label.text = Ui.number(gold)
+
+
+## Ekranın altında kısa bir durum ya da hata mesajı gösterir (boş: gizle).
+func set_status(message: String) -> void:
+	_status.text = message
+	_status_box.visible = message != ""
+
+
+func set_busy(busy: bool) -> void:
+	_play_button.disabled = busy
+
+
+## Profil kartını ve kahraman etiketlerini kayıtlı tercihlere göre yeniler.
+func refresh_profile() -> void:
+	var hero := LocalProfile.hero
+	_profile_portrait.set_texture(Ui.portrait(HeroCatalog.id_of(hero)))
+	_profile_name.text = LocalProfile.player_name if LocalProfile.player_name != "" else "Oyuncu"
+	_profile_role.text = HeroCatalog.name_of(hero)
+	for i in _hero_tags.size():
+		var chosen := i == hero
+		var label := _hero_tags[i]["name"] as Label
+		label.text = HeroCatalog.name_of(i) + (" (sen)" if chosen else "")
+		var border := Ui.GOLD if chosen else Color(Ui.CREAM, 0.5)
+		(_hero_tags[i]["plate"] as PanelContainer).add_theme_stylebox_override("panel",
+			Ui.padded(Ui.box(Color(Ui.NIGHT, 0.86), border, 19.0), 18, 3, 18, 3))
+	for i in _hero_cards.size():
+		var chosen := i == hero
+		(_hero_cards[i]["card"] as PanelContainer).add_theme_stylebox_override("panel", Ui.padded(
+			Ui.box(Color(Ui.NAVY, 0.55), Ui.GOLD if chosen else Color(Ui.CREAM, 0.2), 24.0), 14, 12, 14, 14))
+		var pick := _hero_cards[i]["pick"] as Button
+		pick.text = "Seçili" if chosen else "Seç"
+		pick.disabled = chosen
+	if stage != null:
+		stage.set_selected(hero)
+
+
+func _select_hero(hero: int) -> void:
+	if hero == LocalProfile.hero:
+		return
+	LocalProfile.hero = ProfileRules.clean_hero(hero)
+	LocalProfile.save()
+	refresh_profile()
+	hero_selected.emit(LocalProfile.hero)
+
+
+func _save_name() -> void:
+	LocalProfile.player_name = ProfileRules.clean_name(_name_edit.text)
+	LocalProfile.save()
+	refresh_profile()
+	profile_changed.emit()
+
+
+func _open_heroes() -> void:
+	_heroes_modal.open()
+
+
+func _open_soon(title: String, description: String) -> void:
+	_soon_modal.set_title(title)
+	_soon_text.text = description
+	_soon_modal.open()
+
+
+func _refresh_stats_toggle() -> void:
+	_stats_toggle.text = "Ağ göstergeleri (ping, FPS): %s" % ("Açık" if LocalProfile.show_stats else "Kapalı")

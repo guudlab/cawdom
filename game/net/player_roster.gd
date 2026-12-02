@@ -11,6 +11,8 @@ extends Node
 
 signal avatar_assigned(avatar: Player)
 signal avatar_released(peer_id: int)
+## Bir oyuncunun kahramanı ya da adı değişti (yalnızca görünüm).
+signal profile_changed(avatar: Player)
 
 @export var slot_root: Node
 @export var combat_server: CombatServer
@@ -31,8 +33,10 @@ func _ready() -> void:
 		var avatar := child as Player
 		if avatar == null:
 			continue
+		avatar.slot = slots.size()
 		avatar.spawn_point = spawn_position(slots.size())
 		avatar.position = avatar.spawn_point
+		avatar.profile_changed.connect(func() -> void: profile_changed.emit(avatar))
 		avatar.assign(0)
 		if combat_server != null:
 			avatar.melee_swing.connect(combat_server.resolve_melee)
@@ -86,10 +90,11 @@ func _on_peer_admitted(peer_id: int, _user_id: String) -> void:
 		multiplayer.multiplayer_peer.disconnect_peer(peer_id)
 		return
 
-	# Yeni gelen oyuncuya mevcut kadroyu bildir.
+	# Yeni gelen oyuncuya mevcut kadroyu ve görünümleri bildir.
 	for i in slots.size():
 		if slots[i].peer_id != 0:
 			_client_assign.rpc_id(peer_id, i, slots[i].peer_id)
+			_client_profile.rpc_id(peer_id, i, slots[i].hero, slots[i].display_name)
 
 	_apply(slot, peer_id)
 	_client_assign.rpc(slot, peer_id)
@@ -103,7 +108,34 @@ func _on_peer_removed(peer_id: int) -> void:
 	_client_assign.rpc(slot, 0)
 
 
+## İstemcinin görünüm isteği (kahraman ve ad). Yalnızca sunucuda işlenir;
+## değerler temizlenir ve herkese bildirilir. Oyun kurallarını etkilemez.
+@rpc("any_peer", "call_remote", "reliable")
+func _submit_profile(hero: int, player_name: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var slot := slot_of(multiplayer.get_remote_sender_id())
+	if slot < 0:
+		return
+	_set_profile(slot, hero, player_name)
+
+
+func _set_profile(slot: int, hero: int, player_name: String) -> void:
+	var clean_hero := ProfileRules.clean_hero(hero)
+	var clean_name := ProfileRules.clean_name(player_name)
+	slots[slot].set_profile(clean_hero, clean_name)
+	_client_profile.rpc(slot, clean_hero, clean_name)
+
+
 # --- İstemci ---
+
+## Sunucudan gelen görünüm bilgisi.
+@rpc("authority", "call_remote", "reliable")
+func _client_profile(slot: int, hero: int, player_name: String) -> void:
+	if slot < 0 or slot >= slots.size():
+		return
+	slots[slot].set_profile(ProfileRules.clean_hero(hero), ProfileRules.clean_name(player_name))
+
 
 ## Sunucudan gelen kadro değişikliği. Yalnızca sunucu (authority) çağırabilir.
 @rpc("authority", "call_remote", "reliable")
@@ -134,6 +166,12 @@ func _apply(slot: int, peer_id: int) -> void:
 	input.skill = false
 	if peer_id != 0 and _peer_is_usable() and peer_id == multiplayer.get_unique_id():
 		input.source = _make_input_source(avatar)
+		# Bu cihazın oyuncusu: seçtiği kahramanı ve adını sunucuya bildirir.
+		LocalProfile.load_once(LaunchOptions.hero, LaunchOptions.player_name)
+		if multiplayer.is_server():
+			_set_profile(slot, LocalProfile.hero, LocalProfile.player_name)
+		else:
+			_submit_profile.rpc_id(1, LocalProfile.hero, LocalProfile.player_name)
 	# Sunucu bağlantıyı kestiyse peer artık etkin değildir; netfox'a yeniden
 	# kayıt yalnızca etkin (ya da çevrimdışı) oturumda yapılır.
 	if _peer_is_usable():

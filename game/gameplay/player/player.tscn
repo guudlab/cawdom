@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://gameplay/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://gameplay/player/player_input.gd" id="2_input"]
@@ -6,58 +6,13 @@
 [ext_resource type="Script" path="res://addons/netfox/tick-interpolator.gd" id="4_interp"]
 [ext_resource type="Script" path="res://addons/netfox/rewindable-action.gd" id="5_action"]
 [ext_resource type="Script" path="res://addons/netfox/state-synchronizer.gd" id="6_state"]
-[ext_resource type="PackedScene" path="res://assets/characters/heroes/hero_knight/hero_knight.glb" id="7_knight"]
-[ext_resource type="Script" path="res://gameplay/player/hero_animator.gd" id="8_animator"]
-
-[sub_resource type="StandardMaterial3D" id="mat_accent"]
-albedo_color = Color(0.95, 0.68, 0.2, 1)
-
-[sub_resource type="BoxMesh" id="mesh_slash"]
-material = SubResource("mat_accent")
-size = Vector3(2, 0.08, 1.4)
-
-[sub_resource type="StandardMaterial3D" id="mat_ring"]
-transparency = 1
-shading_mode = 0
-albedo_color = Color(0.95, 0.68, 0.2, 0.4)
-
-[sub_resource type="CylinderMesh" id="mesh_ring"]
-material = SubResource("mat_ring")
-top_radius = 3.2
-bottom_radius = 3.2
-height = 0.05
+[ext_resource type="Script" path="res://gameplay/player/player_visual.gd" id="7_visual"]
 
 [node name="Player" type="Node3D"]
 script = ExtResource("1_player")
 
 [node name="Visual" type="Node3D" parent="."]
-
-[node name="Model" parent="Visual" instance=ExtResource("7_knight")]
-transform = Transform3D(-1.634, 0, 0, 0, 1.634, 0, 0, 0, -1.634, 0, 0, 0)
-
-[node name="Animator" type="Node" parent="Visual" node_paths=PackedStringArray("player", "model")]
-script = ExtResource("8_animator")
-player = NodePath("../..")
-model = NodePath("../Model")
-
-[node name="Slash" type="MeshInstance3D" parent="Visual"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -1.5)
-mesh = SubResource("mesh_slash")
-
-[node name="SkillRing" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
-visible = false
-mesh = SubResource("mesh_ring")
-
-[node name="Status" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
-visible = false
-billboard = 1
-no_depth_test = true
-modulate = Color(1, 0.85, 0.35, 1)
-text = "Yerde!"
-font_size = 44
-outline_size = 10
+script = ExtResource("7_visual")
 
 [node name="Input" type="Node" parent="."]
 script = ExtResource("2_input")

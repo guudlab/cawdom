@@ -3,54 +3,41 @@ extends RefCounted
 ## Düşman saldırılarının yerdeki uyarı alanlarını (telegraph) arketipin
 ## sayılarından üretir. Böylece ekranda görünen kırmızı alan, sunucunun hasar
 ## verdiği alanla her zaman aynıdır.
+##
+## Görünüm: soluk kırmızı zemin, belirgin kenar çizgisi ve vuruş yaklaştıkça
+## merkezden dışa dolan koyu katman (oyuncu ne kadar süresi kaldığını görür).
 
-const COLOR: Color = Color(1.0, 0.15, 0.1, 0.45)
-const ARC_STEPS: int = 16
-
-
-static func material() -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.albedo_color = COLOR
-	return mat
+const FILL: Color = Color(1.0, 0.29, 0.24, 0.2)
+const OUTLINE: Color = Color(1.0, 0.29, 0.24, 0.95)
+const PROGRESS: Color = Color(1.0, 0.29, 0.24, 0.34)
+const OUTLINE_WIDTH: float = 0.09
+const PROGRESS_NODE: StringName = &"Progress"
 
 
 ## Arketipin vuruş alanına uyan görsel düğüm. Yay, düşmanın `Visual` düğümünün
 ## altına (ileri: -Z) eklenmelidir; daire `top_level` olur ve nişan noktasına konur.
 static func build(stats: EnemyStats) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var half_angle := 180.0 if stats.shape == EnemyStats.Shape.CIRCLE else stats.strike_half_angle_deg
+	var node := GroundFx.node(GroundFx.sector(stats.strike_range, half_angle, FILL, 1), 0.04)
 	node.visible = false
 	if stats.shape == EnemyStats.Shape.CIRCLE:
-		var disc := CylinderMesh.new()
-		disc.top_radius = stats.strike_range
-		disc.bottom_radius = stats.strike_range
-		disc.height = 0.04
-		disc.material = material()
-		node.mesh = disc
 		node.top_level = true
-	else:
-		node.mesh = sector(stats.strike_range, stats.strike_half_angle_deg)
-		node.position = Vector3(0.0, 0.04, 0.0)
+
+	var outline := GroundFx.node(
+		GroundFx.sector_outline(stats.strike_range, half_angle, OUTLINE_WIDTH, OUTLINE, 3), 0.02)
+	node.add_child(outline)
+
+	var progress := GroundFx.node(GroundFx.sector(stats.strike_range, half_angle, PROGRESS, 2), 0.01)
+	progress.name = PROGRESS_NODE
+	progress.scale = Vector3(0.001, 1.0, 0.001)
+	node.add_child(progress)
 	return node
 
 
-## Yerde duran daire dilimi; tepe noktası merkezde, -Z yönüne açılır.
-static func sector(strike_range: float, half_angle_deg: float) -> ArrayMesh:
-	var vertices := PackedVector3Array()
-	var half := deg_to_rad(half_angle_deg)
-	for i in ARC_STEPS:
-		var a := lerpf(-half, half, float(i) / float(ARC_STEPS))
-		var b := lerpf(-half, half, float(i + 1) / float(ARC_STEPS))
-		vertices.append(Vector3.ZERO)
-		vertices.append(Vector3(sin(a) * strike_range, 0.0, -cos(a) * strike_range))
-		vertices.append(Vector3(sin(b) * strike_range, 0.0, -cos(b) * strike_range))
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.surface_set_material(0, material())
-	return mesh
+## Hazırlığın ne kadarının geçtiğini (0-1) gösterir: iç katman merkezden büyür.
+static func set_progress(node: MeshInstance3D, ratio: float) -> void:
+	var progress := node.get_node_or_null(NodePath(PROGRESS_NODE)) as Node3D
+	if progress == null:
+		return
+	var size := clampf(ratio, 0.001, 1.0)
+	progress.scale = Vector3(size, 1.0, size)

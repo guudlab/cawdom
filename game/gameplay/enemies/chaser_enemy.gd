@@ -6,3 +6,7 @@ extends AiEnemy
 
 func _make_attacks() -> Array[EnemyStats]:
 	return [EnemyStats.chaser()]
+
+
+func display_name() -> String:
+	return "Thornling"

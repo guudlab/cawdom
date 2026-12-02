@@ -7,3 +7,11 @@ extends AiEnemy
 
 func _make_attacks() -> Array[EnemyStats]:
 	return [EnemyStats.spitter()]
+
+
+func display_name() -> String:
+	return "Mossback"
+
+
+func _lobs_projectile() -> bool:
+	return true

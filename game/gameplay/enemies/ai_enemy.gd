@@ -5,8 +5,8 @@ extends Enemy
 ## mantığı EnemyBrain'dedir ve yalnızca sunucuda çalışır. Arketipler (kovalayan,
 ## tüküren, boss) yalnızca saldırılarının sayılarını ve görselini değiştirir.
 ##
-## PLACEHOLDER: Modellerin animasyonu yok; vurulma, basit bir ölçek değişimiyle
-## gösterilir. Yol bulma yok; engellerin çevresinden basit dolanma var.
+## Görsel taraf (animasyon, uyarı alanı, ölüm) yalnızca eşitlenen durumu okur.
+## PLACEHOLDER: Yol bulma yok; engellerin çevresinden basit dolanma var.
 
 ## Sunucuda, vuruş anında yayılır. Hasarı CombatServer hesaplar.
 signal struck(enemy: AiEnemy, tick: int)
@@ -19,29 +19,86 @@ var aim_point: Vector3 = Vector3.ZERO
 ## Sıradaki saldırının `attacks()` içindeki sırası (birden çok saldırısı olanlar için).
 var attack_index: int = 0
 
+## Oyuncu sayısına göre ölçeklenmiş en yüksek can. Sunucu doğuşta belirler;
+## can barı gösterebilsin diye boss'ta istemcilere eşitlenir (0: ölçeklenmemiş).
+var scaled_max_health: int = 0
+
 # Yalnızca sunucu.
 var _state_ticks: int = 0
-var _max_health: int = 0
 
+# Yalnızca görsel.
+const DEATH_SECONDS: float = 0.85
+const IMPACT_SECONDS: float = 0.28
 var _shown_health: int = -1
 var _flash_left: float = 0.0
+var _death_left: float = 0.0
+var _windup_time: float = 0.0
+var _shown_state: int = EnemyBrain.State.IDLE
+var _impact_left: float = 0.0
+var _impact: MeshInstance3D
+var _projectile: MeshInstance3D
+var _projectile_from: Vector3 = Vector3.ZERO
 
 var _attacks: Array[EnemyStats] = []
 var _telegraphs: Array[MeshInstance3D] = []
 
 @onready var visual: Node3D = $Visual
 @onready var body: Node3D = $Visual/Body
-@onready var label: Label3D = $Label
 @onready var _body_scale: Vector3 = body.scale
 
 
 func _ready() -> void:
 	super()
+	visible = false
+	if DisplayServer.get_name() == "headless":
+		# Ekransız süreçte (sunucu, test botu) görsel kurulmaz.
+		set_process(false)
+		return
 	# Her saldırının uyarı alanı, o saldırının sayılarından üretilir.
 	for attack in attacks():
 		var node := TelegraphMesh.build(attack)
 		visual.add_child(node)
 		_telegraphs.append(node)
+	add_child(EnemyAnimator.new(self, body))
+	_impact = GroundFx.node(GroundFx.disc(1.0, Color(1.0, 0.85, 0.7, 0.8), 4), 0.07)
+	_impact.top_level = true
+	_impact.visible = false
+	add_child(_impact)
+	if _lobs_projectile():
+		var ball := SphereMesh.new()
+		ball.radius = 0.22
+		ball.height = 0.44
+		ball.radial_segments = 12
+		ball.rings = 6
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.albedo_color = Color(0.82, 0.96, 0.4)
+		ball.material = glow
+		_projectile = MeshInstance3D.new()
+		_projectile.mesh = ball
+		_projectile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_projectile.top_level = true
+		_projectile.visible = false
+		add_child(_projectile)
+
+
+## Arayüzde gösterilen ad.
+func display_name() -> String:
+	return "Düşman"
+
+
+## Saldırı hazırlığının ne kadarı geçti (0-1)? Bu cihazda gözlenen süreden
+## hesaplanır; yalnızca gösterim içindir.
+func windup_progress() -> float:
+	if state != EnemyBrain.State.WINDUP:
+		return 0.0
+	var seconds := float(stats().windup_ticks) / float(Balance.TICKRATE)
+	return clampf(_windup_time / seconds, 0.0, 1.0)
+
+
+## Saldırısını gözle görülür bir mermiyle mi atıyor? (Yalnızca görsel.)
+func _lobs_projectile() -> bool:
+	return false
 
 
 ## Arketipin saldırıları. Alt sınıflar `_make_attacks` ile belirler.
@@ -62,7 +119,7 @@ func _make_attacks() -> Array[EnemyStats]:
 
 
 func max_health() -> int:
-	return _max_health if _max_health > 0 else stats().max_health
+	return scaled_max_health if scaled_max_health > 0 else stats().max_health
 
 
 func radius() -> float:
@@ -75,8 +132,8 @@ func spawn_at(point: Vector3, health_scale: float = 1.0) -> void:
 	position = ArenaMap.resolve(point, radius())
 	facing = Vector3(0.0, 0.0, 1.0)
 	attack_index = 0
-	_max_health = maxi(1, roundi(float(stats().max_health) * health_scale))
-	health = _max_health
+	scaled_max_health = maxi(1, roundi(float(stats().max_health) * health_scale))
+	health = scaled_max_health
 	state = EnemyBrain.State.IDLE
 	_state_ticks = 0
 	active = true
@@ -119,25 +176,98 @@ func server_tick(
 
 
 func _process(delta: float) -> void:
-	visible = active and health > 0
-	if not visible:
-		_shown_health = -1
+	# Ölen düşman, ölüm animasyonu bitene kadar görünür kalır.
+	if active and _shown_health > 0 and health <= 0:
+		_death_left = DEATH_SECONDS
+	if not active:
+		_death_left = 0.0
+	elif _death_left > 0.0:
+		_death_left -= delta
+	visible = active and (health > 0 or _death_left > 0.0)
+
+	_update_impact(delta)
+	if not visible or health <= 0:
+		_shown_health = health if active else -1
+		_shown_state = EnemyBrain.State.IDLE
 		for node in _telegraphs:
 			node.visible = false
+		if _projectile != null:
+			_projectile.visible = false
+		# Son anda yere gömülerek kaybolur.
+		var sink := clampf(_death_left / 0.25, 0.0, 1.0) if visible else 1.0
+		body.scale = _body_scale * maxf(sink, 0.01)
 		return
+
 	visual.rotation.y = atan2(-facing.x, -facing.z)
+	var winding := state == EnemyBrain.State.WINDUP
+	if winding and _shown_state != EnemyBrain.State.WINDUP:
+		_windup_time = 0.0
+		_projectile_from = global_position + Vector3(0.0, radius() * 2.0, 0.0)
+	elif winding:
+		_windup_time += delta
+	if _shown_state == EnemyBrain.State.WINDUP and state == EnemyBrain.State.RECOVER:
+		_show_impact()
+	_shown_state = state
+
 	var current := posmod(attack_index, _telegraphs.size())
+	var progress := windup_progress()
 	for i in _telegraphs.size():
 		var node := _telegraphs[i]
-		node.visible = state == EnemyBrain.State.WINDUP and i == current
-		if node.visible and node.top_level:
-			# Daire, düşmanın değil nişan noktasının üstünde durur.
-			node.global_position = Vector3(aim_point.x, 0.04, aim_point.z)
+		node.visible = winding and i == current
+		if node.visible:
+			TelegraphMesh.set_progress(node, progress)
+			if node.top_level:
+				# Daire, düşmanın değil nişan noktasının üstünde durur.
+				node.global_position = Vector3(aim_point.x, 0.04, aim_point.z)
+	if _projectile != null:
+		_projectile.visible = winding
+		if winding:
+			# Mermi hazırlık boyunca nişan noktasına doğru bir yay çizer.
+			var target := Vector3(aim_point.x, 0.2, aim_point.z)
+			var at := _projectile_from.lerp(target, progress)
+			at.y += sin(progress * PI) * 3.0
+			_projectile.global_position = at
+
 	if health != _shown_health:
 		if _shown_health >= 0 and health < _shown_health:
-			_flash_left = 0.12
+			_flash_left = 0.1
 		_shown_health = health
-		label.text = "%d" % health
 	if _flash_left > 0.0:
 		_flash_left -= delta
-	body.scale = _body_scale * (1.15 if _flash_left > 0.0 else 1.0)
+	body.scale = _body_scale * (1.1 if _flash_left > 0.0 else 1.0)
+
+
+## Vuruş anı: uyarı alanında kısa bir parlama.
+func _show_impact() -> void:
+	var strike := stats()
+	# Vuruştan sonra sıradaki saldırıya geçilmiş olabilir; biten saldırıyı bul.
+	var all := attacks()
+	if all.size() > 1:
+		strike = all[posmod(attack_index - 1, all.size())]
+	var at := global_position
+	var size := strike.strike_range
+	if strike.shape == EnemyStats.Shape.CIRCLE:
+		at = Vector3(aim_point.x, 0.0, aim_point.z)
+	else:
+		at += Vector3(facing.x, 0.0, facing.z) * strike.strike_range * 0.55
+		size = strike.strike_range * 0.6
+	_impact.global_position = Vector3(at.x, 0.07, at.z)
+	_impact.set_meta(&"size", size)
+	_impact_left = IMPACT_SECONDS
+	_impact.visible = true
+
+
+func _update_impact(delta: float) -> void:
+	if _impact_left <= 0.0:
+		return
+	_impact_left -= delta
+	if _impact_left <= 0.0 or not active:
+		_impact_left = 0.0
+		_impact.visible = false
+		return
+	var t := 1.0 - _impact_left / IMPACT_SECONDS
+	var size: float = _impact.get_meta(&"size", 1.0)
+	var grow := size * lerpf(0.5, 1.0, t)
+	_impact.scale = Vector3(grow, 1.0, grow)
+	var mat := _impact.mesh.surface_get_material(0) as StandardMaterial3D
+	mat.albedo_color.a = 0.8 * (1.0 - t)

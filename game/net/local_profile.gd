@@ -1,0 +1,47 @@
+class_name LocalProfile
+extends RefCounted
+## Bu cihazdaki oyuncunun tercihleri: ad, seçili kahraman ve son kullanılan
+## adresler. `user://` altında saklanır; hesaba bağlı değildir.
+##
+## PLACEHOLDER: Ad ve kahraman ileride hesapla birlikte backend'de tutulacak.
+
+const PATH: String = "user://profile.cfg"
+const SECTION: String = "profile"
+
+static var hero: int = 0
+static var player_name: String = ""
+static var join_address: String = ""
+static var backend_address: String = ""
+## Ağ göstergeleri (tick, ping, FPS) ekranda görünsün mü?
+static var show_stats: bool = false
+
+static var _loaded: bool = false
+
+
+## Kayıtlı tercihleri okur. Komut satırından verilen değerler (test için)
+## kayıtlı olanların önüne geçer ve kaydedilmez.
+static func load_once(hero_override: int = -1, name_override: String = "") -> void:
+	if _loaded:
+		return
+	_loaded = true
+	var config := ConfigFile.new()
+	if config.load(PATH) == OK:
+		hero = ProfileRules.clean_hero(int(config.get_value(SECTION, "hero", 0)))
+		player_name = ProfileRules.clean_name(str(config.get_value(SECTION, "name", "")))
+		join_address = str(config.get_value(SECTION, "join_address", ""))
+		backend_address = str(config.get_value(SECTION, "backend_address", ""))
+		show_stats = bool(config.get_value(SECTION, "show_stats", false))
+	if hero_override >= 0:
+		hero = ProfileRules.clean_hero(hero_override)
+	if name_override != "":
+		player_name = ProfileRules.clean_name(name_override)
+
+
+static func save() -> void:
+	var config := ConfigFile.new()
+	config.set_value(SECTION, "hero", hero)
+	config.set_value(SECTION, "name", player_name)
+	config.set_value(SECTION, "join_address", join_address)
+	config.set_value(SECTION, "backend_address", backend_address)
+	config.set_value(SECTION, "show_stats", show_stats)
+	config.save(PATH)

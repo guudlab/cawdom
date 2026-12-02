@@ -18,6 +18,7 @@ var _last_position: Vector3 = Vector3.ZERO
 var _last_attack_tick: int = -100000
 var _was_downed: bool = false
 var _locked_until_done: bool = false
+var _last_health: int = 0
 
 
 func _ready() -> void:
@@ -31,7 +32,9 @@ func _ready() -> void:
 	_anim.animation_finished.connect(_on_animation_finished)
 	_last_position = player.position
 	_last_attack_tick = player.last_attack_tick
-	_play(&"idle")
+	_last_health = player.health
+	_was_downed = player.is_downed()
+	_play(&"down" if _was_downed else &"idle")
 
 
 func _process(delta: float) -> void:
@@ -39,6 +42,9 @@ func _process(delta: float) -> void:
 	if delta > 0.0:
 		speed = player.position.distance_to(_last_position) / delta
 	_last_position = player.position
+
+	var hurt := player.health < _last_health
+	_last_health = player.health
 
 	var downed := player.is_downed()
 	if downed:
@@ -64,6 +70,11 @@ func _process(delta: float) -> void:
 			return
 
 	if _locked_until_done:
+		return
+	if hurt:
+		# Vurulma tepkisi kısa sürer ve saldırıyı ya da kaçınmayı kesmez.
+		_play(&"hit", true)
+		_locked_until_done = true
 		return
 	_play(&"run" if speed > RUN_SPEED_THRESHOLD else &"idle")
 

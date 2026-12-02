@@ -27,12 +27,18 @@ yeniden yüklemek yeterli. Ücretli Apple Developer hesabında süre 1 yıldır.
 
 ## 3. Oyunu dene
 
-- **Oda kur ve oyna:** Telefon hem sunucu hem oyuncu olur. Kontrolleri ve akıcılığı
-  denemek için en hızlı yol. Ağ gecikmesi olmadığı için gecikme hissini ölçmez.
-- **Adrese bağlan:** Aynı Wi-Fi'daki bir bilgisayarda çalışan sunucuya IP ile bağlanır
-  (bilgisayarda `godot --path game -- --server`). İlk bağlantıda iOS "yerel ağ" izni sorar.
+Oyun lobi ekranıyla açılır. Ortadaki kahramanlardan birine dokunarak kahramanını
+seçersin; adını sol üstteki profil kartından (Ayarlar) yazarsın.
 
-Sol yarıya dokunup sürükleyince joystick çıkar, sağ alttaki düğme saldırıdır.
+- **Ava çık:** Telefon hem sunucu hem oyuncu olur. Kontrolleri ve akıcılığı denemek
+  için en hızlı yol. Ağ gecikmesi olmadığı için gecikme hissini ölçmez. Oyun içinde
+  sağ üstteki menü düğmesi, arkadaşlarının katılabileceği adresi gösterir.
+- **Arkadaşının odasına katıl:** Aynı Wi-Fi'daki bir odaya IP ile bağlanır (başka bir
+  telefonda "Ava çık" ya da bilgisayarda `godot --path game -- --server`). İlk
+  bağlantıda iOS "yerel ağ" izni sorar.
+
+Sol yarıya dokunup sürükleyince joystick çıkar. Sağ alttaki büyük düğme saldırı,
+solundaki kaçınma, üstündeki yetenektir.
 
 ## Sınırlar
 
