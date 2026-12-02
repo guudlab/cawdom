@@ -73,7 +73,7 @@ jobs:
   build:
     name: .ipa derle (macOS)
     needs: export
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/download-artifact@v4
