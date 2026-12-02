@@ -31,3 +31,9 @@ func test_invalid_port_is_ignored() -> void:
 func test_unknown_arguments_are_ignored() -> void:
 	var options := LaunchArgs.parse(PackedStringArray(["--whatever", "x=y"]))
 	assert_eq(options, LaunchArgs.defaults())
+
+
+func test_solo_with_touch() -> void:
+	var options := LaunchArgs.parse(PackedStringArray(["--solo", "--touch"]))
+	assert_eq(options["mode"], LaunchArgs.MODE_SOLO)
+	assert_true(options["touch"])

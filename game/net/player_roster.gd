@@ -15,6 +15,11 @@ signal avatar_released(peer_id: int)
 @export var slot_root: Node
 @export var combat_server: CombatServer
 
+## Yerel oyuncunun girdi kaynağını üreten fonksiyon: func(avatar: Player) -> InputSource.
+## Sahne (arena) tarafından verilir; kadro, klavye veya dokunmatik gibi
+## ayrıntıları bilmez.
+var input_source_factory: Callable
+
 var slots: Array[Player] = []
 ## peer_id -> karakter (yalnızca atanmış yuvalar).
 var avatars: Dictionary[int, Player] = {}
@@ -33,6 +38,7 @@ func _ready() -> void:
 		slots.append(avatar)
 	assert(slots.size() == Session.MAX_PLAYERS, "Sahnede MAX_PLAYERS kadar yuva olmalı")
 
+	NetworkEvents.on_server_start.connect(_on_server_start)
 	NetworkEvents.on_peer_join.connect(_on_peer_join)
 	NetworkEvents.on_peer_leave.connect(_on_peer_leave)
 	NetworkEvents.on_client_stop.connect(_release_all)
@@ -60,6 +66,14 @@ func free_slot() -> int:
 
 
 # --- Sunucu ---
+
+func _on_server_start() -> void:
+	# Tek başına deneme veya yerel ağda oda kurma: sunucu olan cihaz da oynar.
+	if Session.host_plays:
+		var slot := free_slot()
+		if slot >= 0:
+			_apply(slot, 1)
+
 
 func _on_peer_join(peer_id: int) -> void:
 	if not multiplayer.is_server():
@@ -135,10 +149,6 @@ func _release_all() -> void:
 
 
 func _make_input_source(avatar: Player) -> InputSource:
-	if LaunchOptions.bot:
-		var dummies := get_tree().get_nodes_in_group(&"enemies")
-		var target := Vector3.ZERO
-		if not dummies.is_empty():
-			target = (dummies[avatar.peer_id % dummies.size()] as Node3D).position
-		return BotInputSource.new(avatar, target)
-	return KeyboardInputSource.new()
+	if input_source_factory.is_valid():
+		return input_source_factory.call(avatar)
+	return InputSource.new()

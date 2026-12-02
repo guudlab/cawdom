@@ -12,6 +12,14 @@ signal stopped()
 ## Bir odadaki en fazla oyuncu sayısı (co-op: 2-4).
 const MAX_PLAYERS: int = 4
 
+## Bu süreç sunucuyken aynı zamanda oyuncu mu? (Tek başına deneme ve yerel ağda
+## oda kurma.) Dedicated server'da her zaman false'tur.
+##
+## PLACEHOLDER: Bu modda sunucu oyuncunun cihazıdır, yani hileye karşı korumalı
+## değildir. Yalnızca geliştirme ve his testi içindir; ödül veren hiçbir akış
+## bu modu kullanmayacak.
+var host_plays: bool = false
+
 
 func _ready() -> void:
 	match LaunchOptions.mode:
@@ -19,9 +27,20 @@ func _ready() -> void:
 			start_server(LaunchOptions.port)
 		LaunchArgs.MODE_CLIENT:
 			start_client(LaunchOptions.host, LaunchOptions.port)
+		LaunchArgs.MODE_SOLO:
+			start_host_and_play(LaunchOptions.port)
 
 	if LaunchOptions.quit_after > 0.0:
 		get_tree().create_timer(LaunchOptions.quit_after).timeout.connect(_quit)
+
+
+## Sunucuyu açar ve bu cihazdaki oyuncuyu da odaya alır.
+func start_host_and_play(port: int) -> Error:
+	host_plays = true
+	var err := start_server(port)
+	if err != OK:
+		host_plays = false
+	return err
 
 
 func start_server(port: int) -> Error:
@@ -56,7 +75,18 @@ func stop() -> void:
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	host_plays = false
 	stopped.emit()
+
+
+## Bu cihazın yerel ağdaki IPv4 adresleri (başkaları bağlanabilsin diye gösterilir).
+func local_addresses() -> PackedStringArray:
+	var result := PackedStringArray()
+	for address in IP.get_local_addresses():
+		if address.contains(":") or address.begins_with("127.") or address.begins_with("169.254."):
+			continue
+		result.append(address)
+	return result
 
 
 func is_active() -> bool:

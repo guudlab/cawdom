@@ -1,0 +1,17 @@
+class_name TouchInputSource
+extends InputSource
+## Dokunmatik kontrollerden okuyan girdi kaynağı.
+
+var _controls: TouchControls
+
+
+func _init(controls: TouchControls) -> void:
+	_controls = controls
+
+
+func get_movement() -> Vector2:
+	return _controls.movement if is_instance_valid(_controls) else Vector2.ZERO
+
+
+func get_attack() -> bool:
+	return is_instance_valid(_controls) and _controls.attack_pressed

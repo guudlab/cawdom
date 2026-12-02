@@ -6,11 +6,14 @@ const CAMERA_FOLLOW_SPEED: float = 8.0
 
 @onready var camera: Camera3D = $Camera
 @onready var roster: PlayerRoster = $PlayerRoster
+@onready var touch_controls: TouchControls = $HUD/TouchControls
 
 var _focus: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
+	roster.input_source_factory = _make_input_source
+	touch_controls.visible = LaunchOptions.wants_touch_controls()
 	camera.look_at_from_position(CAMERA_OFFSET, Vector3.ZERO, Vector3.UP)
 
 
@@ -19,3 +22,18 @@ func _process(delta: float) -> void:
 	var target := avatar.position if avatar != null else Vector3.ZERO
 	_focus = _focus.lerp(target, clampf(CAMERA_FOLLOW_SPEED * delta, 0.0, 1.0))
 	camera.look_at_from_position(_focus + CAMERA_OFFSET, _focus, Vector3.UP)
+
+
+## Yerel oyuncunun girdi kaynağı: test botu, ya da klavye ile (varsa)
+## dokunmatik kontrollerin birleşimi.
+func _make_input_source(avatar: Player) -> InputSource:
+	if LaunchOptions.bot:
+		var dummies := get_tree().get_nodes_in_group(&"enemies")
+		var target := Vector3.ZERO
+		if not dummies.is_empty():
+			target = (dummies[avatar.peer_id % dummies.size()] as Node3D).position
+		return BotInputSource.new(avatar, target)
+	var sources: Array[InputSource] = [KeyboardInputSource.new()]
+	if touch_controls.visible:
+		sources.append(TouchInputSource.new(touch_controls))
+	return CompositeInputSource.new(sources)
