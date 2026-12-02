@@ -10,10 +10,14 @@ extends Node
 ## Doğrulama testleri için: tamamlanan kaldırma sayısı.
 var revives: int = 0
 
+var _test_down_done: bool = false
+
 
 func _ready() -> void:
 	NetworkTime.on_tick.connect(_on_tick)
-	NetworkEvents.on_server_start.connect(func() -> void: revives = 0)
+	NetworkEvents.on_server_start.connect(func() -> void:
+		revives = 0
+		_test_down_done = false)
 
 
 func _on_tick(_delta: float, tick: int) -> void:
@@ -22,9 +26,13 @@ func _on_tick(_delta: float, tick: int) -> void:
 	var avatars: Array[Player] = []
 	for avatar: Player in roster.avatars.values():
 		avatars.append(avatar)
-	if LaunchOptions.test_down_tick > 0 and tick == LaunchOptions.test_down_tick and avatars.size() >= 2:
-		# Yalnızca test (`--test-down-tick`): ilk oyuncuyu yere düşür.
+	if LaunchOptions.test_down_tick > 0 and not _test_down_done \
+			and tick >= LaunchOptions.test_down_tick and avatars.size() >= 2:
+		# Yalnızca test (`--test-down-tick`): iki oyuncu da odadayken, bu tick'ten
+		# sonraki ilk fırsatta ilk oyuncuyu bir kez yere düşür.
+		_test_down_done = true
 		avatars[0].take_damage(avatars[0].health)
+		print("[revive] test: oyuncu %d yere düşürüldü (tick %d)" % [avatars[0].peer_id, tick])
 	for avatar in avatars:
 		var downed := avatar.is_downed()
 		var helper_near := false
