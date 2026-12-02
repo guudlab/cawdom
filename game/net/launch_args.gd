@@ -1,0 +1,56 @@
+class_name LaunchArgs
+extends RefCounted
+## Komut satırı argümanlarını ayrıştırır. Saf fonksiyondur, testlerde doğrudan
+## çağrılır.
+##
+## Kullanım (Godot'da `--` sonrasındaki argümanlar oyuna geçer):
+##   godot --headless -- --server --port=24565
+##   godot -- --connect=127.0.0.1 --port=24565
+##   godot --headless -- --connect=127.0.0.1 --bot --metrics-at=11 --quit-after=13
+
+const DEFAULT_PORT: int = 24565
+
+const MODE_MENU: String = "menu"
+const MODE_SERVER: String = "server"
+const MODE_CLIENT: String = "client"
+
+
+static func defaults() -> Dictionary:
+	return {
+		"mode": MODE_MENU,
+		"host": "127.0.0.1",
+		"port": DEFAULT_PORT,
+		"bot": false,
+		"metrics_at": 0.0,
+		"quit_after": 0.0,
+	}
+
+
+static func parse(args: PackedStringArray) -> Dictionary:
+	var options := defaults()
+	for arg in args:
+		var key := arg
+		var value := ""
+		var eq := arg.find("=")
+		if eq >= 0:
+			key = arg.substr(0, eq)
+			value = arg.substr(eq + 1)
+		match key:
+			"--server":
+				options["mode"] = MODE_SERVER
+			"--connect":
+				options["mode"] = MODE_CLIENT
+				if value != "":
+					options["host"] = value
+			"--port":
+				if value.is_valid_int() and int(value) > 0 and int(value) < 65536:
+					options["port"] = int(value)
+			"--bot":
+				options["bot"] = true
+			"--metrics-at":
+				if value.is_valid_float():
+					options["metrics_at"] = maxf(0.0, float(value))
+			"--quit-after":
+				if value.is_valid_float():
+					options["quit_after"] = maxf(0.0, float(value))
+	return options

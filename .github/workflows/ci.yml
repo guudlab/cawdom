@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  GODOT_VERSION: 4.7.1-stable
+
+jobs:
+  test:
+    name: Birim testleri ve ağ doğrulaması
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot'yu indir
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot"
+          echo "GODOT=$RUNNER_TEMP/godot" >> "$GITHUB_ENV"
+
+      - name: Projeyi içe aktar
+        working-directory: game
+        run: $GODOT --headless --import
+
+      - name: Birim testleri (GUT)
+        working-directory: game
+        run: $GODOT --headless -s addons/gut/gut_cmdln.gd -gexit
+
+      - name: Ağ doğrulaması (gecikmesiz)
+        run: python3 tools/net_check.py --godot "$GODOT"
+
+      - name: Ağ doğrulaması (150 ms ping, %2 paket kaybı)
+        run: python3 tools/net_check.py --godot "$GODOT" --delay 75 --loss 2
+
+      - name: Logları sakla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: net-check-logs
+          path: tmp-test-logs/

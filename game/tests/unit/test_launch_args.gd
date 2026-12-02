@@ -1,0 +1,33 @@
+extends GutTest
+
+
+func test_defaults_to_menu() -> void:
+	var options := LaunchArgs.parse(PackedStringArray())
+	assert_eq(options["mode"], LaunchArgs.MODE_MENU)
+	assert_eq(options["port"], LaunchArgs.DEFAULT_PORT)
+	assert_false(options["bot"])
+
+
+func test_server_with_port() -> void:
+	var options := LaunchArgs.parse(PackedStringArray(["--server", "--port=9000"]))
+	assert_eq(options["mode"], LaunchArgs.MODE_SERVER)
+	assert_eq(options["port"], 9000)
+
+
+func test_client_with_host_and_bot() -> void:
+	var options := LaunchArgs.parse(PackedStringArray(["--connect=10.0.0.5", "--bot", "--quit-after=13", "--metrics-at=11.5"]))
+	assert_eq(options["mode"], LaunchArgs.MODE_CLIENT)
+	assert_eq(options["host"], "10.0.0.5")
+	assert_true(options["bot"])
+	assert_eq(options["quit_after"], 13.0)
+	assert_eq(options["metrics_at"], 11.5)
+
+
+func test_invalid_port_is_ignored() -> void:
+	var options := LaunchArgs.parse(PackedStringArray(["--port=abc", "--port=99999", "--port=-4"]))
+	assert_eq(options["port"], LaunchArgs.DEFAULT_PORT)
+
+
+func test_unknown_arguments_are_ignored() -> void:
+	var options := LaunchArgs.parse(PackedStringArray(["--whatever", "x=y"]))
+	assert_eq(options, LaunchArgs.defaults())

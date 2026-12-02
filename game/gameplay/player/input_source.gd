@@ -1,0 +1,13 @@
+class_name InputSource
+extends RefCounted
+## Girdi kaynağı arayüzü. Klavye, dokunmatik joystick (Faz 1) ve test botu
+## aynı arayüzü uygular; PlayerInput hangisinin kullanıldığını bilmez.
+
+## Joystick vektörü (x: sağ, y: ekranın altı). Uzunluk en fazla 1.
+func get_movement() -> Vector2:
+	return Vector2.ZERO
+
+
+## Saldırı düğmesi basılı mı?
+func get_attack() -> bool:
+	return false
