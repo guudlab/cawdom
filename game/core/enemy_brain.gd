@@ -48,12 +48,10 @@ static func step(
 				result["aim"] = Vector3(target.x, 0.0, target.z)
 				_enter(result, State.WINDUP)
 			else:
-				var direction := to_target / distance
+				# Önünde engel varsa çevresinden dolanır.
+				var direction := ArenaMap.steer(position, to_target / distance, stats.radius)
 				var step_length := minf(stats.speed * delta, distance)
-				var next := position + direction * step_length
-				next.x = clampf(next.x, -Balance.ARENA_HALF_EXTENT, Balance.ARENA_HALF_EXTENT)
-				next.z = clampf(next.z, -Balance.ARENA_HALF_EXTENT, Balance.ARENA_HALF_EXTENT)
-				result["position"] = next
+				result["position"] = ArenaMap.resolve(position + direction * step_length, stats.radius)
 				result["facing"] = direction
 		State.WINDUP:
 			if state_ticks + 1 >= stats.windup_ticks:
@@ -75,6 +73,30 @@ static func pick_target(position: Vector3, candidates: Array[Vector3]) -> int:
 			best_distance = d
 			best = i
 	return best
+
+
+## Ayrışma (separation): düşmanı, üst üste bindiği diğer düşmanlardan uzağa
+## iter. Her çift örtüşmenin yarısı kadar itilir; sonuç harita içinde kalır.
+static func separate(
+	position: Vector3,
+	radius: float,
+	other_positions: Array[Vector3],
+	other_radii: Array[float]
+) -> Vector3:
+	var push := Vector3.ZERO
+	for i in other_positions.size():
+		var away := Vector3(position.x - other_positions[i].x, 0.0, position.z - other_positions[i].z)
+		var reach := radius + other_radii[i]
+		var distance := away.length()
+		if distance >= reach:
+			continue
+		# Tam üst üsteyse sıraya göre belirli (deterministik) bir yöne itilir.
+		var direction := away / distance if distance >= 0.0001 \
+				else Vector3(1.0, 0.0, 0.0).rotated(Vector3.UP, 2.399963 * float(i + 1))
+		push += direction * (reach - distance) * 0.5
+	if push == Vector3.ZERO:
+		return position
+	return ArenaMap.resolve(position + push, radius)
 
 
 static func _enter(result: Dictionary, state: int) -> void:

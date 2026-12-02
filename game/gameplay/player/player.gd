@@ -32,6 +32,9 @@ var dodge_dir: Vector3 = DEFAULT_FACING
 ## Can yalnızca sunucuda değişir; istemci yalnızca okur. 0 ise karakter yerdedir.
 var health: int = Balance.PLAYER_MAX_HEALTH
 
+## Yere düşen oyuncuyu kaldırma ilerlemesi (tick). Sunucu ReviveServer ile yürütür.
+var revive_progress: int = 0
+
 ## Sunucuda toplam alınan hasar (doğrulama testleri için).
 var total_damage_taken: int = 0
 
@@ -42,12 +45,11 @@ var total_damage_taken: int = 0
 @onready var rollback_synchronizer: RollbackSynchronizer = $RollbackSynchronizer
 @onready var visual: Node3D = $Visual
 @onready var slash: Node3D = $Visual/Slash
+@onready var status_label: Label3D = $Status
 
 var _slash_time_left: float = 0.0
 var _ring_time_left: float = 0.0
 var _needs_respawn: bool = false
-# Sunucu: yere düşen karakterin kalkacağı tick.
-var _revive_tick: int = -1
 
 
 func _ready() -> void:
@@ -56,8 +58,8 @@ func _ready() -> void:
 	attack_action.mutate(self)
 	skill_action.mutate(self)
 	skill_ring.visible = false
+	add_to_group(&"players")
 	NetworkTime.after_tick_loop.connect(_after_tick_loop)
-	NetworkTime.on_tick.connect(_on_tick)
 	slash.visible = false
 
 
@@ -69,7 +71,7 @@ func assign(new_peer_id: int) -> void:
 			and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 	if connected and multiplayer.is_server():
 		health = Balance.PLAYER_MAX_HEALTH
-		_revive_tick = -1
+		revive_progress = 0
 	visible = new_peer_id != 0
 	# Konum geri sarılabilir durumdur; sıfırlama sunucuda, tick içinde yapılır.
 	_needs_respawn = true
@@ -94,8 +96,7 @@ func take_damage(amount: int) -> void:
 		return
 	health = maxi(0, health - amount)
 	total_damage_taken += amount
-	if health == 0:
-		_revive_tick = NetworkTime.tick + Balance.PLAYER_REVIVE_TICKS
+	revive_progress = 0
 
 
 ## Yalnızca sunucu çağırır: canı doldurur ve doğuş noktasına döndürür (av baştan).
@@ -103,17 +104,23 @@ func restore() -> void:
 	if not multiplayer.is_server():
 		return
 	health = Balance.PLAYER_MAX_HEALTH
-	_revive_tick = -1
+	revive_progress = 0
 	_needs_respawn = true
 
 
-func _on_tick(_delta: float, tick: int) -> void:
-	if not multiplayer.is_server():
+## Yalnızca sunucu çağırır: ayaktaki oyuncuyu iyileştirir.
+func heal(amount: int) -> void:
+	if not multiplayer.is_server() or not is_targetable() or amount <= 0:
 		return
-	if health == 0 and _revive_tick >= 0 and tick >= _revive_tick:
-		# PLACEHOLDER: kendiliğinden kalkma. Takım arkadaşının kaldırması eklenecek.
-		health = Balance.PLAYER_REVIVE_HEALTH
-		_revive_tick = -1
+	health = mini(Balance.PLAYER_MAX_HEALTH, health + amount)
+
+
+## Yalnızca sunucu çağırır: yere düşen oyuncuyu olduğu yerde kaldırır.
+func revive() -> void:
+	if not multiplayer.is_server() or peer_id == 0 or health > 0:
+		return
+	health = Balance.PLAYER_REVIVE_HEALTH
+	revive_progress = 0
 
 
 func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
@@ -204,6 +211,13 @@ func _process(delta: float) -> void:
 	if _ring_time_left > 0.0:
 		_ring_time_left -= delta
 	skill_ring.visible = _ring_time_left > 0.0
+	status_label.visible = is_downed() and peer_id != 0
+	if status_label.visible:
+		if revive_progress > 0:
+			status_label.text = "Kaldırılıyor %d%%" % roundi(
+				100.0 * float(revive_progress) / float(Balance.PLAYER_REVIVE_TICKS))
+		else:
+			status_label.text = "Yerde! Yanına gel"
 
 
 ## Yeteneğin yeniden kullanılabilmesine kalan oran (0: hazır, 1: yeni kullanıldı).

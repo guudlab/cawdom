@@ -19,7 +19,8 @@ static func step(
 	next.x = clampf(next.x, -half_extent, half_extent)
 	next.z = clampf(next.z, -half_extent, half_extent)
 	next.y = 0.0
-	return next
+	# Haritadaki engeller (kaya, ağaç, kulübe) içinden geçilemez.
+	return ArenaMap.resolve(next, Balance.PLAYER_RADIUS)
 
 
 ## Girdiyi güvenli hale getirir: geçersiz sayıları sıfırlar, uzunluğu 1 ile

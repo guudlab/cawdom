@@ -4,7 +4,8 @@
 Bir sunucu ve düşmanlarla savaşan iki bot istemci çalıştırır. Av bittikten
 sonra (sunucu `--hunt-once` ile zaferde bekler) herkesin aynı sonucu gördüğünü
 kontrol eder:
-  - Sunucu üç dalgayı da bitirip zafere ulaştı.
+  - Sunucu boss dalgası dahil dört dalgayı bitirip zafere ulaştı.
+  - Sunucunun bilerek yere düşürdüğü oyuncuyu takım arkadaşı kaldırdı (revive).
   - Düşmanlar oyunculara saldırdı (isabet ya da kaçınılan vuruş var).
   - İstemciler oyuncu canlarını, konumları ve av durumunu sunucuyla aynı görüyor.
   - Yerel tahmin düzeltmeleri sınırın altında.
@@ -21,7 +22,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GAME = ROOT / "game"
-WAVES = 3
+WAVES = 4
+# Sunucu bu tick'te (ilk dalga sırasında) bir oyuncuyu yere düşürür; diğer botun
+# onu kaldırması beklenir.
+DOWN_TICK = 240
 
 
 def parse_metrics(text):
@@ -49,6 +53,7 @@ def run(args):
     client_port = server_port
     at = args.duration
     start("server", godot + ["--", "--server", "--hunt-once", f"--port={server_port}",
+                             f"--test-down-tick={DOWN_TICK}",
                              f"--metrics-at={at + 1.5}", f"--quit-after={at + 4}"])
     proxy = None
     if args.delay > 0 or args.loss > 0:
@@ -105,6 +110,8 @@ def run(args):
     check(player_hits + dodged > 0,
           f"düşmanlar saldırdı (isabet {player_hits}, kaçınılan vuruş {dodged})")
     check(int(pick(server, "hits").get("hits", 0)) > 0, "oyuncular düşmanlara hasar verdi")
+    revives = int(pick(server, "revives").get("revives", 0))
+    check(revives >= 1, f"yere düşürülen oyuncuyu takım arkadaşı kaldırdı ({revives} kaldırma)")
 
     server_health = {r["player"]: int(r["health"]) for r in server if "player" in r}
     server_avatars = {r["avatar"]: (float(r["x"]), float(r["z"])) for r in server if "avatar" in r}
@@ -142,7 +149,7 @@ def main():
     parser.add_argument("--port", type=int, default=24585)
     parser.add_argument("--delay", type=int, default=0)
     parser.add_argument("--loss", type=float, default=0.0)
-    parser.add_argument("--duration", type=float, default=60.0)
+    parser.add_argument("--duration", type=float, default=100.0)
     parser.add_argument("--max-correction", type=float, default=1.0)
     parser.add_argument("--logs", default=str(ROOT / "tmp-test-logs"))
     return run(parser.parse_args())

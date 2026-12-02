@@ -79,3 +79,26 @@ func test_everyone_leaving_resets_to_waiting() -> void:
 		var r := _step(phase, 1, 10, 0, 0, 3)
 		assert_eq(r["phase"], P.WAITING)
 		assert_true(r["reset"])
+
+
+func test_enemy_count_scales_with_players() -> void:
+	assert_eq(HuntRules.scaled_count(2, 1, 6), 2)
+	assert_eq(HuntRules.scaled_count(2, 2, 6), 3)
+	assert_eq(HuntRules.scaled_count(2, 4, 6), 5)
+	assert_eq(HuntRules.scaled_count(0, 4, 6), 0, "dalgada olmayan düşman türü eklenmez")
+
+
+func test_enemy_count_is_capped_by_pool() -> void:
+	assert_eq(HuntRules.scaled_count(3, 4, 6), 6)
+
+
+func test_boss_health_scales_with_players() -> void:
+	assert_eq(HuntRules.boss_health_scale(1), 1.0)
+	assert_gt(HuntRules.boss_health_scale(4), HuntRules.boss_health_scale(2))
+
+
+func test_last_wave_is_the_boss_wave() -> void:
+	var waves := Balance.HUNT_WAVES
+	assert_eq(waves[waves.size() - 1][2], 1)
+	for i in waves.size() - 1:
+		assert_eq(waves[i][2], 0)

@@ -25,6 +25,7 @@ var defeats: int = 0
 var _phase_ticks: int = 0
 var _chasers: Array[ChaserEnemy] = []
 var _spitters: Array[SpitterEnemy] = []
+var _bosses: Array[BossEnemy] = []
 var _dummies: Array[TrainingDummy] = []
 
 
@@ -36,17 +37,25 @@ func _ready() -> void:
 			_chasers.append(child as ChaserEnemy)
 		elif child is SpitterEnemy:
 			_spitters.append(child as SpitterEnemy)
+		elif child is BossEnemy:
+			_bosses.append(child as BossEnemy)
 		elif child is TrainingDummy:
 			_dummies.append(child as TrainingDummy)
 	for wave_def: Array in Balance.HUNT_WAVES:
-		assert(_chasers.size() >= (wave_def[0] as int) and _spitters.size() >= (wave_def[1] as int),
-			"Düşman havuzu en büyük dalgaya yetmeli")
+		assert(_chasers.size() >= (wave_def[0] as int) and _spitters.size() >= (wave_def[1] as int)
+				and _bosses.size() >= (wave_def[2] as int),
+			"Düşman havuzu tek oyunculu en büyük dalgaya yetmeli")
 	NetworkTime.on_tick.connect(_on_tick)
 	NetworkEvents.on_server_start.connect(_on_server_start)
 
 
 func wave_count() -> int:
 	return Balance.HUNT_WAVES.size()
+
+
+## Şu anki dalgada boss var mı? (Arayüz için; `wave` eşitlenir.)
+func is_boss_wave() -> bool:
+	return wave >= 0 and wave < wave_count() and (Balance.HUNT_WAVES[wave][2] as int) > 0
 
 
 func alive_enemy_count() -> int:
@@ -61,14 +70,16 @@ func _ai_enemies() -> Array[AiEnemy]:
 	var all: Array[AiEnemy] = []
 	all.append_array(_chasers)
 	all.append_array(_spitters)
+	all.append_array(_bosses)
 	return all
 
 
-## Dalganın `index`. düşmanının doğuş noktası: arenanın üst kenarında bir yay.
-static func spawn_point(index: int, count: int) -> Vector3:
+## Dalganın `index`. düşmanının doğuş noktası: arenanın üst yarısında, merkezden
+## `distance` uzaklıkta bir yay.
+static func spawn_point(index: int, count: int, distance: float = 8.0) -> Vector3:
 	var t := 0.5 if count <= 1 else float(index) / float(count - 1)
 	var angle := lerpf(-0.9, 0.9, t)
-	return Vector3(sin(angle) * 8.0, 0.0, -cos(angle) * 8.0)
+	return Vector3(sin(angle) * distance, 0.0, -cos(angle) * distance)
 
 
 func _on_server_start() -> void:
@@ -100,8 +111,18 @@ func _on_tick(delta: float, tick: int) -> void:
 			targets.append(avatar.position)
 
 	if phase == HuntRules.Phase.FIGHT:
+		var living: Array[AiEnemy] = []
 		for enemy in _ai_enemies():
-			enemy.server_tick(delta, tick, targets)
+			if enemy.is_targetable():
+				living.append(enemy)
+		for enemy in living:
+			var other_positions: Array[Vector3] = []
+			var other_radii: Array[float] = []
+			for other in living:
+				if other != enemy:
+					other_positions.append(other.position)
+					other_radii.append(other.radius())
+			enemy.server_tick(delta, tick, targets, other_positions, other_radii)
 
 	var result := HuntRules.step(
 		phase, wave, _phase_ticks, players.size(), alive.size(), alive_enemy_count(),
@@ -113,6 +134,12 @@ func _on_tick(delta: float, tick: int) -> void:
 
 	if result["wave_cleared"]:
 		waves_cleared += 1
+		# Dalga arası nefes: yerdekiler kalkar, ayaktakiler biraz iyileşir.
+		for avatar in players:
+			if avatar.is_downed():
+				avatar.revive()
+			else:
+				avatar.heal(Balance.HUNT_WAVE_CLEAR_HEAL)
 	if result["victory"]:
 		victories += 1
 		# Av kimliği ödülün tek seferlik verilmesini sağlar (bkz. RewardService).
@@ -127,20 +154,29 @@ func _on_tick(delta: float, tick: int) -> void:
 		for avatar in players:
 			avatar.restore()
 	if result["spawn_wave"]:
-		_spawn_wave(wave)
+		_spawn_wave(wave, players.size())
 	if changed:
+		print("[hunt] canlar=%s" % [players.map(func(p: Player) -> int: return p.health)])
 		print("[hunt] durum=%s dalga=%d/%d" % [
 			HuntRules.Phase.keys()[phase], wave + 1, wave_count()])
 
 
-func _spawn_wave(index: int) -> void:
-	var chasers: int = Balance.HUNT_WAVES[index][0]
-	var spitters: int = Balance.HUNT_WAVES[index][1]
+## Dalgayı doğurur. Düşman sayısı ve boss'un canı odadaki oyuncu sayısına göre
+## artar; sayı, hazır havuzun büyüklüğünü aşamaz.
+func _spawn_wave(index: int, player_count: int) -> void:
+	var wave_def: Array = Balance.HUNT_WAVES[index]
+	var chasers := HuntRules.scaled_count(wave_def[0], player_count, _chasers.size())
+	var spitters := HuntRules.scaled_count(wave_def[1], player_count, _spitters.size())
+	var bosses := mini(wave_def[2], _bosses.size())
 	for i in chasers:
-		_chasers[i].spawn_at(spawn_point(i, chasers))
-	# Tükürenler kovalayanların arkasında, arenanın üst kenarında doğar.
+		_chasers[i].spawn_at(spawn_point(i, chasers, 8.0))
+	# Tükürenler kovalayanların arkasında doğar.
 	for i in spitters:
-		_spitters[i].spawn_at(spawn_point(i, spitters) * 1.3)
+		_spitters[i].spawn_at(spawn_point(i, spitters, 11.0))
+	for i in bosses:
+		_bosses[i].spawn_at(spawn_point(i, bosses, 10.0), HuntRules.boss_health_scale(player_count))
+	print("[hunt] dalga %d: oyuncu=%d kovalayan=%d tüküren=%d boss=%d" % [
+		index + 1, player_count, chasers, spitters, bosses])
 
 
 func _on_enemy_struck(enemy: AiEnemy, tick: int) -> void:

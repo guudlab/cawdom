@@ -111,3 +111,68 @@ Tarih: 2 Aralık 2026
 - Tüküren düşmanın atışı görünmez (mermi yok); yalnızca yerdeki daire ve vuruş var.
 - Backend'e ulaşılamazsa ödül 3 denemeden sonra kaybolur.
 - Görseller, animasyon ve ses hâlâ yok.
+
+# 3. parça: harita, düşman modelleri, boss, kaldırma ve zorluk ölçekleme
+
+## Oyunda ne değişti
+
+- **Harita.** Gri zemin yerine çitle çevrili bir orman açıklığı: iki kaya, üç
+  ağaç, bir karga kulübesi ve bir sandık. Bunların içinden geçilemez; oyuncu
+  kenarlarından kayar, düşmanlar çevrelerinden dolanır. Arena 24 m'den 28 m'ye
+  büyüdü. Gölge ve daha sıcak bir ışık eklendi.
+- **Düşman modelleri.** Kutuların yerine Tripo modelleri geldi: kovalayan
+  düşman Thornling, tüküren düşman Mossback.
+- **Uyarı alanları.** Yerdeki kırmızı alan artık saldırının gerçek şekliyle
+  çizilir (yakın saldırıda daire dilimi). Gördüğün alan, hasar alınan alandır.
+- **İlk boss: Bramble King.** Dördüncü ve son dalgada gelir. İki saldırıyı
+  sırayla kullanır: önündeki geniş yaya vuran darbe ve uzaktaki oyuncunun
+  bulunduğu yerde patlayan diken alanı.
+- **Takım arkadaşını kaldırma (revive).** Yere düşen oyuncu artık kendiliğinden
+  kalkmaz. Hayattaki bir arkadaşı yanında 2 saniye durursa 50 canla kalkar.
+  Herkes yere düşerse av kaybedilir.
+- **Dalga arası nefes.** Dalga temizlenince ayaktakiler 30 can kazanır,
+  yerdekiler kalkar.
+- **Oyuncu sayısına göre zorluk.** İlk oyuncudan sonraki her oyuncu, dalgadaki
+  düşman sayısını %50, boss'un canını %60 artırır.
+- Düşmanlar artık üst üste binmez.
+
+## Sunucu otoriterliği
+
+- Engeller saf veridir (`ArenaMap`); istemci tahmini ve sunucu aynı kodu
+  çalıştırır. Değiştirilmiş bir istemci engelin içinden geçemez.
+- Kaldırma ilerlemesini yalnızca sunucu yürütür (`ReviveServer`); istemci
+  yalnızca yüzdeyi gösterir.
+- Dalga büyüklüğü, boss canı ve dalga arası iyileşme sunucuda hesaplanır.
+- **Düzeltilen adalet hatası.** Düşman vuruşu, gecikmeli girdileri beklemek için
+  5 tick sonra sonuçlandırılıyor ve oyuncunun o andaki konumuna bakıyordu.
+  Kırmızı alan kaybolduktan hemen sonra alana giren oyuncu haksız yere hasar
+  alıyordu. Artık oyuncu hem vuruş anında hem sonuçlandırma anında alandaysa
+  vurulur.
+
+## Doğrulama
+
+- 97 birim testi (engeller, dolanma, ayrışma, kaldırma kuralları, ölçekleme).
+- `tools/hunt_check.py`: iki bot boss dahil dört dalgayı bitirir; sunucunun
+  bilerek yere düşürdüğü oyuncuyu diğer bot kaldırır. Gecikmesiz ve 150 ms
+  ping / %2 kayıpta sunucu ile istemciler aynı sonucu görür.
+- `tools/net_check.py`: beş gecikmesiz çalıştırmanın biri 14 tahmin düzeltmesi
+  bildirdi, dördü ve gecikmeli çalıştırma temizdi. Nedeni bulunmadı; makine
+  yüküyle ilgili olabilir. CI'da tekrar ederse incelenecek.
+
+## Doğrulanmayanlar
+
+- İnsan elinde zorluk ve boss'un hissi. Botlar uyarı alanlarından kusursuz
+  kaçtığı için sayılar bot sonucuyla ayarlanamaz; telefonda denenmeli.
+- Üç ve dört oyunculu av (ölçekleme yalnızca iki botla ve birim testiyle denendi).
+- Telefonda kare hızı. Gölgeler ve 11 yeni model eklendi; ölçüm cihazda yapılmalı.
+- Ağaç tepeleri kameraya göre arkalarındaki karakteri kısmen kapatabilir.
+
+## Yer tutucular ve eksikler
+
+- Modellerin animasyonu yok (Tripo dışa aktarımlarında gelmedi); karakterler
+  kayarak hareket eder. Saldırı görseli hâlâ sarı kutu.
+- Tek harita, düz renk zemin. Efekt, ses ve arayüz cilası Faz 5'te.
+- Boss tek aşamalı; can çubuğu yok (canı üstündeki sayıdan okunur).
+- Yol bulma yok; düşmanlar yalnızca tek tek duran yuvarlak engelleri dolanır.
+- Havuz sınırı: bir dalgada en çok 6 kovalayan ve 4 tüküren doğar.
+- Düşman adları (Thornling, Mossback, Bramble King) öneridir, onay bekliyor.

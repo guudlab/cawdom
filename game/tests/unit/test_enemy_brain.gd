@@ -87,3 +87,52 @@ func test_spitter_stops_farther_than_chaser() -> void:
 	var target := Vector3(5, 0, 0)
 	assert_eq(EnemyBrain.step(S.CHASE, 0, Vector3.ZERO, FWD, true, target, DT, EnemyStats.spitter())["state"], S.WINDUP)
 	assert_eq(EnemyBrain.step(S.CHASE, 0, Vector3.ZERO, FWD, true, target, DT, EnemyStats.chaser())["state"], S.CHASE)
+
+
+func test_chaser_walks_around_an_obstacle_to_reach_target() -> void:
+	var rock: Dictionary = ArenaMap.OBSTACLES[0]
+	var center := Vector3(rock["x"], 0, rock["z"])
+	var stats := EnemyStats.chaser()
+	var pos := center + Vector3(-4, 0, 0)
+	var target := center + Vector3(4, 0, 0)
+	var state: int = S.CHASE
+	var ticks := 0
+	var facing := FWD
+	var reached := false
+	for i in 300:
+		var r := EnemyBrain.step(state, ticks, pos, facing, true, target, DT, stats)
+		state = r["state"]
+		ticks = r["state_ticks"]
+		pos = r["position"]
+		facing = r["facing"]
+		assert_false(ArenaMap.is_blocked(pos, stats.radius - 0.01))
+		if state == S.WINDUP:
+			reached = true
+			break
+	assert_true(reached, "engelin öbür yanındaki hedefe ulaşıp saldırıya hazırlanmalı")
+
+
+func test_separate_pushes_overlapping_enemies_apart() -> void:
+	var others: Array[Vector3] = [Vector3(0.4, 0, 0)]
+	var radii: Array[float] = [0.5]
+	var p := EnemyBrain.separate(Vector3.ZERO, 0.5, others, radii)
+	assert_lt(p.x, 0.0)
+	assert_almost_eq(p.x, -0.3, 0.0001)
+
+
+func test_separate_leaves_distant_enemies_alone() -> void:
+	var others: Array[Vector3] = [Vector3(2, 0, 0)]
+	var radii: Array[float] = [0.5]
+	assert_eq(EnemyBrain.separate(Vector3.ZERO, 0.5, others, radii), Vector3.ZERO)
+
+
+func test_separate_handles_exact_overlap() -> void:
+	var others: Array[Vector3] = [Vector3.ZERO]
+	var radii: Array[float] = [0.5]
+	assert_ne(EnemyBrain.separate(Vector3.ZERO, 0.5, others, radii), Vector3.ZERO)
+
+
+func test_boss_attacks_differ_in_shape() -> void:
+	assert_eq(EnemyStats.boss_slam().shape, EnemyStats.Shape.ARC)
+	assert_eq(EnemyStats.boss_burst().shape, EnemyStats.Shape.CIRCLE)
+	assert_eq(EnemyStats.boss_slam().radius, EnemyStats.boss_burst().radius)

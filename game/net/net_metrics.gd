@@ -8,6 +8,7 @@ extends Node
 @export var combat_server: CombatServer
 @export var hunt: HuntDirector
 @export var rewards: RewardService
+@export var revives: ReviveServer
 
 ## Sunucunun yerel tahmini düzelttiği kare sayısı ve en büyük düzeltme (metre).
 var correction_count: int = 0
@@ -16,6 +17,10 @@ var max_correction: float = 0.0
 var _last_position: Vector3
 var _last_tick: int = -1
 var _has_last: bool = false
+var _was_downed: bool = false
+var _down_change_tick: int = -100000
+
+const DOWN_SETTLE_TICKS: int = 15
 
 
 func _ready() -> void:
@@ -31,7 +36,14 @@ func _after_tick_loop() -> void:
 		_has_last = false
 		return
 	var tick := NetworkTime.tick
-	if _has_last and tick > _last_tick:
+	# Yere düşme ve kalkma sunucunun kararıdır; istemci bunu bir gecikme kadar
+	# geç öğrenir ve o arada tahminle yürüdüğü yol geri alınır. Bu beklenen bir
+	# düzeltmedir, tahmin hatası sayılmaz.
+	if avatar.is_downed() != _was_downed:
+		_was_downed = avatar.is_downed()
+		_down_change_tick = tick
+	var settling := tick - _down_change_tick <= DOWN_SETTLE_TICKS
+	if _has_last and tick > _last_tick and not settling:
 		# Bir karede karakter en fazla (hız x geçen süre) kadar ilerleyebilir.
 		# Fazlası, sunucunun tahmini düzelttiği (reconciliation) anlamına gelir.
 		# Kaçınma sırasında izin verilen hız daha yüksektir.
@@ -79,8 +91,8 @@ func print_metrics() -> void:
 		print("METRIC role=server peer=1 player_hits=%d strikes_dodged=%d skill_hits=%d waves_cleared=%d victories=%d defeats=%d" % [
 			combat_server.player_hits, combat_server.strikes_dodged, combat_server.skill_hits,
 			hunt.waves_cleared, hunt.victories, hunt.defeats])
-		print("METRIC role=server peer=1 grants_persisted=%d grants_failed=%d" % [
-			rewards.grants_persisted, rewards.grants_failed])
+		print("METRIC role=server peer=1 grants_persisted=%d grants_failed=%d revives=%d" % [
+			rewards.grants_persisted, rewards.grants_failed, revives.revives])
 	else:
 		print("METRIC role=client peer=%d rtt_ms=%.1f corrections=%d max_correction=%.4f" % [
 			id, rtt_ms(), correction_count, max_correction

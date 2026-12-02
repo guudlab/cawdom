@@ -14,7 +14,7 @@ const TICKRATE: int = 30
 const PLAYER_SPEED: float = 6.0
 
 ## Kare arenanın merkezden kenara uzaklığı (metre).
-const ARENA_HALF_EXTENT: float = 12.0
+const ARENA_HALF_EXTENT: float = 14.0
 
 ## Yakın saldırı menzili (metre) ve yarım açısı (derece).
 const MELEE_RANGE: float = 2.2
@@ -33,9 +33,13 @@ const DUMMY_RESPAWN_TICKS: int = 90
 
 const PLAYER_MAX_HEALTH: int = 100
 const PLAYER_RADIUS: float = 0.4
-## Yere düşen oyuncunun kendiliğinden kalkma süresi (tick) ve kalktığındaki canı.
-## PLACEHOLDER: Takım arkadaşının kaldırması (revive) eklenince değişecek.
-const PLAYER_REVIVE_TICKS: int = 150
+## Kaldırma (revive): hayattaki bir takım arkadaşı yere düşen oyuncunun bu kadar
+## yakınında (metre) bu kadar tick durursa oyuncu aşağıdaki canla kalkar.
+## Yardım eden uzaklaşırsa ilerleme geri akar. Kendiliğinden kalkma yoktur;
+## herkes yere düşerse av kaybedilir.
+const PLAYER_REVIVE_RANGE: float = 1.8
+const PLAYER_REVIVE_TICKS: int = 60
+const PLAYER_REVIVE_DECAY: int = 2
 const PLAYER_REVIVE_HEALTH: int = 50
 
 ## Kaçınma (dodge): kısa, hızlı bir atılma. İlk tick'lerinde hasar alınmaz.
@@ -65,10 +69,18 @@ const STRIKE_GRACE_TICKS: int = 5
 
 # --- Faz 2: av döngüsü ---
 
-## Her dalgadaki düşmanlar: [kovalayan sayısı, tüküren sayısı].
+## Tek oyuncu için her dalgadaki düşmanlar: [kovalayan, tüküren, boss].
+## Son dalga boss dalgasıdır.
 ## PLACEHOLDER: Av tanımları veri dosyalarına taşınacak.
-const HUNT_WAVES: Array[Array] = [[2, 0], [2, 1], [3, 2]]
+const HUNT_WAVES: Array[Array] = [[2, 0, 0], [2, 1, 0], [3, 2, 0], [2, 0, 1]]
+## Oyuncu sayısına göre zorluk: ilk oyuncudan sonraki her oyuncu, dalgadaki
+## sıradan düşman sayısını ve boss'un canını bu oranda artırır.
+const HUNT_ENEMIES_PER_EXTRA_PLAYER: float = 0.5
+const HUNT_BOSS_HEALTH_PER_EXTRA_PLAYER: float = 0.6
 const HUNT_WAVE_DELAY_TICKS: int = 60
+## Bir dalga temizlenince ayaktaki oyunculara verilen can. Yerdeki oyuncular da
+## PLAYER_REVIVE_HEALTH ile kalkar.
+const HUNT_WAVE_CLEAR_HEAL: int = 30
 const HUNT_RESTART_DELAY_TICKS: int = 240
 
 # --- Faz 2: tüküren düşman (menzilli arketip) ---
@@ -96,3 +108,22 @@ const SKILL_COOLDOWN_TICKS: int = 150
 
 ## PLACEHOLDER: Sabit ödül. Ödül tabloları ve eşya düşürme ekonomi fazında gelecek.
 const HUNT_REWARD_GOLD: int = 50
+
+# --- Faz 2: ilk boss (Bramble King) ---
+
+## Boss iki saldırıyı sırayla kullanır: önündeki geniş yaya vuran darbe (slam)
+## ve uzaktaki oyuncunun bulunduğu noktada patlayan diken alanı (burst).
+const BOSS_MAX_HEALTH: int = 450
+const BOSS_RADIUS: float = 1.2
+const BOSS_SPEED: float = 2.4
+const BOSS_SLAM_ATTACK_RANGE: float = 2.9
+const BOSS_SLAM_RANGE: float = 3.8
+const BOSS_SLAM_HALF_ANGLE_DEG: float = 65.0
+const BOSS_SLAM_WINDUP_TICKS: int = 30
+const BOSS_SLAM_RECOVER_TICKS: int = 36
+const BOSS_SLAM_DAMAGE: int = 30
+const BOSS_BURST_ATTACK_RANGE: float = 10.0
+const BOSS_BURST_RADIUS: float = 2.6
+const BOSS_BURST_WINDUP_TICKS: int = 36
+const BOSS_BURST_RECOVER_TICKS: int = 30
+const BOSS_BURST_DAMAGE: int = 25
