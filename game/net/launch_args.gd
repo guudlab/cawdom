@@ -7,12 +7,15 @@ extends RefCounted
 ##   godot --headless -- --server --port=24565
 ##   godot -- --connect=127.0.0.1 --port=24565
 ##   godot --headless -- --connect=127.0.0.1 --bot --metrics-at=11 --quit-after=13
+##   godot -- --solo --touch      (tek başına, dokunmatik kontroller açık)
 
 const DEFAULT_PORT: int = 24565
 
 const MODE_MENU: String = "menu"
 const MODE_SERVER: String = "server"
 const MODE_CLIENT: String = "client"
+## Tek süreçte hem sunucu hem oyuncu (telefonda tek başına deneme).
+const MODE_SOLO: String = "solo"
 
 
 static func defaults() -> Dictionary:
@@ -21,6 +24,7 @@ static func defaults() -> Dictionary:
 		"host": "127.0.0.1",
 		"port": DEFAULT_PORT,
 		"bot": false,
+		"touch": false,
 		"metrics_at": 0.0,
 		"quit_after": 0.0,
 	}
@@ -45,8 +49,12 @@ static func parse(args: PackedStringArray) -> Dictionary:
 			"--port":
 				if value.is_valid_int() and int(value) > 0 and int(value) < 65536:
 					options["port"] = int(value)
+			"--solo":
+				options["mode"] = MODE_SOLO
 			"--bot":
 				options["bot"] = true
+			"--touch":
+				options["touch"] = true
 			"--metrics-at":
 				if value.is_valid_float():
 					options["metrics_at"] = maxf(0.0, float(value))

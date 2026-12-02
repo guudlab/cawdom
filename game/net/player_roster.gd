@@ -1,0 +1,154 @@
+class_name PlayerRoster
+extends Node
+## Oda kadrosu: hangi oyuncunun hangi karakter yuvasını (slot) kullandığını
+## sunucu belirler ve istemcilere bildirir.
+##
+## Karakterler çalışma anında oluşturulmaz. Sahnede en baştan MAX_PLAYERS adet
+## yuva vardır ve her süreçte aynı düğüm yollarıyla bulunur. Böylece bir
+## istemci, henüz "oluşturmadığı" bir karaktere ait ağ verisi alamaz (Faz 0'da
+## görülen yarış durumu). Yuvanın sahibi her zaman sunucudur; yalnızca Input
+## düğümünün sahibi atanan oyuncudur.
+
+signal avatar_assigned(avatar: Player)
+signal avatar_released(peer_id: int)
+
+@export var slot_root: Node
+@export var combat_server: CombatServer
+
+## Yerel oyuncunun girdi kaynağını üreten fonksiyon: func(avatar: Player) -> InputSource.
+## Sahne (arena) tarafından verilir; kadro, klavye veya dokunmatik gibi
+## ayrıntıları bilmez.
+var input_source_factory: Callable
+
+var slots: Array[Player] = []
+## peer_id -> karakter (yalnızca atanmış yuvalar).
+var avatars: Dictionary[int, Player] = {}
+
+
+func _ready() -> void:
+	for child in slot_root.get_children():
+		var avatar := child as Player
+		if avatar == null:
+			continue
+		avatar.spawn_point = spawn_position(slots.size())
+		avatar.position = avatar.spawn_point
+		avatar.assign(0)
+		if combat_server != null:
+			avatar.melee_swing.connect(combat_server.resolve_melee)
+		slots.append(avatar)
+	assert(slots.size() == Session.MAX_PLAYERS, "Sahnede MAX_PLAYERS kadar yuva olmalı")
+
+	NetworkEvents.on_server_start.connect(_on_server_start)
+	NetworkEvents.on_peer_join.connect(_on_peer_join)
+	NetworkEvents.on_peer_leave.connect(_on_peer_leave)
+	NetworkEvents.on_client_stop.connect(_release_all)
+	NetworkEvents.on_server_stop.connect(_release_all)
+
+
+## Yuvanın doğuş noktası. Her süreç aynı noktayı hesaplar.
+static func spawn_position(slot: int) -> Vector3:
+	return Vector3((slot - (Session.MAX_PLAYERS - 1) * 0.5) * 2.0, 0.0, 5.0)
+
+
+func local_avatar() -> Player:
+	return avatars.get(multiplayer.get_unique_id())
+
+
+func slot_of(peer_id: int) -> int:
+	for i in slots.size():
+		if slots[i].peer_id == peer_id:
+			return i
+	return -1
+
+
+func free_slot() -> int:
+	return slot_of(0)
+
+
+# --- Sunucu ---
+
+func _on_server_start() -> void:
+	# Tek başına deneme veya yerel ağda oda kurma: sunucu olan cihaz da oynar.
+	if Session.host_plays:
+		var slot := free_slot()
+		if slot >= 0:
+			_apply(slot, 1)
+
+
+func _on_peer_join(peer_id: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var slot := free_slot()
+	if slot < 0:
+		# ENet zaten MAX_PLAYERS ile sınırlar; bu ikinci bir güvenliktir.
+		push_warning("[roster] oda dolu, peer %d reddedildi" % peer_id)
+		multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+		return
+
+	# Yeni gelen oyuncuya mevcut kadroyu bildir.
+	for i in slots.size():
+		if slots[i].peer_id != 0:
+			_client_assign.rpc_id(peer_id, i, slots[i].peer_id)
+
+	_apply(slot, peer_id)
+	_client_assign.rpc(slot, peer_id)
+
+
+func _on_peer_leave(peer_id: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var slot := slot_of(peer_id)
+	if slot < 0:
+		return
+	_apply(slot, 0)
+	_client_assign.rpc(slot, 0)
+
+
+# --- İstemci ---
+
+## Sunucudan gelen kadro değişikliği. Yalnızca sunucu (authority) çağırabilir.
+@rpc("authority", "call_remote", "reliable")
+func _client_assign(slot: int, peer_id: int) -> void:
+	if slot < 0 or slot >= slots.size():
+		return
+	_apply(slot, peer_id)
+
+
+# --- Ortak ---
+
+func _apply(slot: int, peer_id: int) -> void:
+	var avatar := slots[slot]
+	var previous := avatar.peer_id
+	if previous == peer_id:
+		return
+	if previous != 0:
+		avatars.erase(previous)
+
+	avatar.assign(peer_id)
+	var input := avatar.input
+	# Boş yuvanın girdisi sunucuya aittir ve her zaman sıfırdır.
+	input.set_multiplayer_authority(peer_id if peer_id != 0 else 1)
+	input.source = null
+	input.movement = Vector2.ZERO
+	input.attack = false
+	if peer_id != 0 and peer_id == multiplayer.get_unique_id():
+		input.source = _make_input_source(avatar)
+	avatar.rollback_synchronizer.process_authority()
+
+	if previous != 0:
+		avatar_released.emit(previous)
+	if peer_id != 0:
+		avatars[peer_id] = avatar
+		print("[roster] yuva %d -> peer %d" % [slot, peer_id])
+		avatar_assigned.emit(avatar)
+
+
+func _release_all() -> void:
+	for i in slots.size():
+		_apply(i, 0)
+
+
+func _make_input_source(avatar: Player) -> InputSource:
+	if input_source_factory.is_valid():
+		return input_source_factory.call(avatar)
+	return InputSource.new()

@@ -14,7 +14,7 @@ func test_inputs_are_not_broadcast_to_other_players() -> void:
 func test_spawn_points_are_inside_arena_and_distinct() -> void:
 	var seen: Dictionary = {}
 	for slot in Session.MAX_PLAYERS:
-		var p := PlayerSpawner.spawn_position(slot)
+		var p := PlayerRoster.spawn_position(slot)
 		assert_true(absf(p.x) <= Balance.ARENA_HALF_EXTENT and absf(p.z) <= Balance.ARENA_HALF_EXTENT)
 		seen[p] = true
 	assert_eq(seen.size(), Session.MAX_PLAYERS)

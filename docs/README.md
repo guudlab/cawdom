@@ -3,3 +3,4 @@
 - Proje başlangıç raporu (GDD taslağı, mimari, MVP, roadmap): https://claude.ai/artifact/Sef5M31rUqQLTyZeDJ1L2A
 - [Faz 0 raporu](faz-0-raporu.md)
 - [ADR 0001 – Teknoloji yığını](adr/0001-teknoloji-yigini.md)
+- [iPhone'da test (Mac olmadan)](ios-test.md)

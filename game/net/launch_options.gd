@@ -5,6 +5,7 @@ var mode: String = LaunchArgs.MODE_MENU
 var host: String = "127.0.0.1"
 var port: int = LaunchArgs.DEFAULT_PORT
 var bot: bool = false
+var touch: bool = false
 var metrics_at: float = 0.0
 var quit_after: float = 0.0
 
@@ -15,6 +16,7 @@ func _enter_tree() -> void:
 	host = options["host"]
 	port = options["port"]
 	bot = options["bot"]
+	touch = options["touch"]
 	metrics_at = options["metrics_at"]
 	quit_after = options["quit_after"]
 
@@ -25,3 +27,8 @@ func _enter_tree() -> void:
 
 func is_server() -> bool:
 	return mode == LaunchArgs.MODE_SERVER
+
+
+## Dokunmatik kontroller gösterilsin mi?
+func wants_touch_controls() -> bool:
+	return touch or DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")

@@ -9,6 +9,7 @@ config_version=5
 config/name="Crowzi"
 config/description="Crowzi: Build Your Kingdom. Rule the Battle."
 run/main_scene="res://main.tscn"
+config/icon="res://assets/placeholder/icon_placeholder.png"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
@@ -34,6 +35,15 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[gui]
+
+theme/default_font_size=22
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
 
 [editor_plugins]
 
