@@ -1,0 +1,72 @@
+class_name HuntRules
+extends RefCounted
+## Av döngüsünün durum makinesi. Saf fonksiyondur; yalnızca sunucu çalıştırır.
+##
+## WAITING (oyuncu yok) -> INTERMISSION (dalga hazırlanıyor) -> FIGHT ->
+## sonraki dalga için INTERMISSION ... -> VICTORY. Tüm oyuncular yere düşerse
+## DEFEAT. VICTORY ve DEFEAT bir süre sonra avı baştan başlatır.
+
+enum Phase { WAITING, INTERMISSION, FIGHT, VICTORY, DEFEAT }
+
+
+## Bir tick ilerletir. Dönen sözlük:
+##   phase, wave, phase_ticks: yeni durum
+##   spawn_wave: bu tick'te `wave` dalgası doğurulmalı
+##   reset: düşmanlar temizlenmeli ve oyuncular iyileştirilmeli (av baştan)
+##   wave_cleared, victory, defeat: bu tick'te gerçekleşen olaylar (istatistik)
+static func step(
+	phase: int,
+	wave: int,
+	phase_ticks: int,
+	players_present: int,
+	players_alive: int,
+	enemies_alive: int,
+	wave_count: int,
+	restart_after_victory: bool
+) -> Dictionary:
+	var result := {
+		"phase": phase, "wave": wave, "phase_ticks": phase_ticks + 1,
+		"spawn_wave": false, "reset": false,
+		"wave_cleared": false, "victory": false, "defeat": false,
+	}
+
+	if players_present == 0:
+		if phase != Phase.WAITING:
+			_enter(result, Phase.WAITING, 0)
+			result["reset"] = true
+		return result
+
+	match phase:
+		Phase.WAITING:
+			_enter(result, Phase.INTERMISSION, 0)
+			result["reset"] = true
+		Phase.INTERMISSION:
+			if phase_ticks + 1 >= Balance.HUNT_WAVE_DELAY_TICKS:
+				_enter(result, Phase.FIGHT, wave)
+				result["spawn_wave"] = true
+		Phase.FIGHT:
+			if players_alive == 0:
+				_enter(result, Phase.DEFEAT, wave)
+				result["defeat"] = true
+			elif enemies_alive == 0:
+				result["wave_cleared"] = true
+				if wave + 1 >= wave_count:
+					_enter(result, Phase.VICTORY, wave)
+					result["victory"] = true
+				else:
+					_enter(result, Phase.INTERMISSION, wave + 1)
+		Phase.VICTORY:
+			if restart_after_victory and phase_ticks + 1 >= Balance.HUNT_RESTART_DELAY_TICKS:
+				_enter(result, Phase.INTERMISSION, 0)
+				result["reset"] = true
+		Phase.DEFEAT:
+			if phase_ticks + 1 >= Balance.HUNT_RESTART_DELAY_TICKS:
+				_enter(result, Phase.INTERMISSION, 0)
+				result["reset"] = true
+	return result
+
+
+static func _enter(result: Dictionary, phase: int, wave: int) -> void:
+	result["phase"] = phase
+	result["wave"] = wave
+	result["phase_ticks"] = 0

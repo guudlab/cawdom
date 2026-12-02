@@ -129,6 +129,7 @@ func _apply(slot: int, peer_id: int) -> void:
 	input.source = null
 	input.movement = Vector2.ZERO
 	input.attack = false
+	input.dodge = false
 	if peer_id != 0 and _peer_is_usable() and peer_id == multiplayer.get_unique_id():
 		input.source = _make_input_source(avatar)
 	# Sunucu bağlantıyı kestiyse peer artık etkin değildir; netfox'a yeniden

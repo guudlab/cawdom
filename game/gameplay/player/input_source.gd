@@ -11,3 +11,8 @@ func get_movement() -> Vector2:
 ## Saldırı düğmesi basılı mı?
 func get_attack() -> bool:
 	return false
+
+
+## Kaçınma düğmesi basılı mı?
+func get_dodge() -> bool:
+	return false

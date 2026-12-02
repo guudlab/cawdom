@@ -6,6 +6,7 @@ extends Node
 
 @export var roster: PlayerRoster
 @export var combat_server: CombatServer
+@export var hunt: HuntDirector
 
 ## Sunucunun yerel tahmini düzelttiği kare sayısı ve en büyük düzeltme (metre).
 var correction_count: int = 0
@@ -32,7 +33,11 @@ func _after_tick_loop() -> void:
 	if _has_last and tick > _last_tick:
 		# Bir karede karakter en fazla (hız x geçen süre) kadar ilerleyebilir.
 		# Fazlası, sunucunun tahmini düzelttiği (reconciliation) anlamına gelir.
-		var allowed := Balance.PLAYER_SPEED * NetworkTime.ticktime * (tick - _last_tick)
+		# Kaçınma sırasında izin verilen hız daha yüksektir.
+		var top_speed := Balance.PLAYER_SPEED
+		if tick - avatar.dodge_tick <= Balance.DODGE_TICKS + (tick - _last_tick):
+			top_speed = Balance.DODGE_SPEED
+		var allowed := top_speed * NetworkTime.ticktime * (tick - _last_tick)
 		var moved := avatar.position.distance_to(_last_position)
 		var excess := moved - allowed
 		if excess > 0.01:
@@ -56,11 +61,23 @@ func print_metrics() -> void:
 	for peer_id: int in peer_ids:
 		var p := roster.avatars[peer_id].position
 		print("METRIC role=%s peer=%d avatar=%d x=%.4f z=%.4f" % [role, id, peer_id, p.x, p.z])
+	for peer_id: int in peer_ids:
+		print("METRIC role=%s peer=%d player=%d health=%d" % [
+			role, id, peer_id, roster.avatars[peer_id].health])
+	var active_enemies := 0
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var dummy := node as TrainingDummy
-		print("METRIC role=%s peer=%d dummy=%s health=%d" % [role, id, dummy.name, dummy.health])
+		if dummy != null and dummy.active:
+			print("METRIC role=%s peer=%d dummy=%s health=%d" % [role, id, dummy.name, dummy.health])
+		elif node is ChaserEnemy and (node as Enemy).is_targetable():
+			active_enemies += 1
+	print("METRIC role=%s peer=%d hunt_phase=%s wave=%d active_enemies=%d" % [
+		role, id, HuntRules.Phase.keys()[hunt.phase], hunt.wave, active_enemies])
 	if multiplayer.is_server():
 		print("METRIC role=server peer=1 hits=%d" % combat_server.hits_resolved)
+		print("METRIC role=server peer=1 player_hits=%d strikes_dodged=%d waves_cleared=%d victories=%d defeats=%d" % [
+			combat_server.player_hits, combat_server.strikes_dodged,
+			hunt.waves_cleared, hunt.victories, hunt.defeats])
 	else:
 		print("METRIC role=client peer=%d rtt_ms=%.1f corrections=%d max_correction=%.4f" % [
 			id, rtt_ms(), correction_count, max_correction

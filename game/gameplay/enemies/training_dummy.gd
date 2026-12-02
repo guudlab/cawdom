@@ -1,17 +1,7 @@
 class_name TrainingDummy
-extends Node3D
-## Eğitim kuklası: yalnızca sunucuda simüle edilen en basit düşman. Canı
-## sunucuya aittir ve StateSynchronizer ile istemcilere eşitlenir.
-##
-## PLACEHOLDER: Faz 2'de davranış arketipleri olan gerçek düşmanlarla
-## değiştirilecek. Şimdilik hareket etmez ve saldırmaz.
-
-signal damaged(amount: int, health_left: int)
-
-var health: int = Balance.DUMMY_MAX_HEALTH
-
-## Sunucuda toplam alınan hasar (doğrulama testleri için).
-var total_damage_taken: int = 0
+extends Enemy
+## Eğitim kuklası: hareket etmeyen ve saldırmayan düşman. Yalnızca eğitim
+## modunda (`--training`) etkindir; ağ doğrulama testleri bunu kullanır.
 
 var _respawn_tick: int = -1
 var _shown_health: int = -1
@@ -22,17 +12,20 @@ var _flash_left: float = 0.0
 
 
 func _ready() -> void:
-	add_to_group(&"enemies")
+	super()
+	health = Balance.DUMMY_MAX_HEALTH
 	NetworkTime.on_tick.connect(_on_tick)
 
 
-## Yalnızca sunucu çağırır.
-func take_damage(amount: int) -> void:
-	if not multiplayer.is_server() or health <= 0 or amount <= 0:
-		return
-	health = maxi(0, health - amount)
-	total_damage_taken += amount
-	damaged.emit(amount, health)
+func max_health() -> int:
+	return Balance.DUMMY_MAX_HEALTH
+
+
+func radius() -> float:
+	return Balance.DUMMY_RADIUS
+
+
+func _on_damaged() -> void:
 	if health == 0:
 		_respawn_tick = NetworkTime.tick + Balance.DUMMY_RESPAWN_TICKS
 
@@ -46,6 +39,7 @@ func _on_tick(_delta: float, tick: int) -> void:
 
 
 func _process(delta: float) -> void:
+	visible = active
 	if health != _shown_health:
 		if _shown_health >= 0 and health < _shown_health:
 			_flash_left = 0.12

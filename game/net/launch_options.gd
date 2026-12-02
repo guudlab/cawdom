@@ -6,6 +6,9 @@ var host: String = "127.0.0.1"
 var port: int = LaunchArgs.DEFAULT_PORT
 var bot: bool = false
 var touch: bool = false
+var training: bool = false
+var hunt_bot: bool = false
+var hunt_once: bool = false
 var metrics_at: float = 0.0
 ## Backend (Nakama) adresi, ör. http://127.0.0.1:7350. Boşsa backend kullanılmaz.
 var backend: String = ""
@@ -25,6 +28,9 @@ func _enter_tree() -> void:
 	port = options["port"]
 	bot = options["bot"]
 	touch = options["touch"]
+	training = options["training"]
+	hunt_bot = options["hunt_bot"]
+	hunt_once = options["hunt_once"]
 	backend = options["backend"]
 	login = options["login"]
 	guest_id = options["guest_id"]

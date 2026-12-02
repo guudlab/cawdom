@@ -1,7 +1,7 @@
 class_name KeyboardInputSource
 extends InputSource
 ## Klavye girdisi (masaüstünde geliştirme için). WASD veya ok tuşları ile
-## hareket, boşluk veya J ile saldırı.
+## hareket, boşluk veya J ile saldırı, Shift veya K ile kaçınma.
 ##
 ## PLACEHOLDER: Mobil dokunmatik joystick Faz 1'de ayrı bir InputSource olarak
 ## eklenecek.
@@ -12,6 +12,7 @@ const ACTIONS: Dictionary = {
 	&"move_up": [KEY_W, KEY_UP],
 	&"move_down": [KEY_S, KEY_DOWN],
 	&"attack": [KEY_SPACE, KEY_J],
+	&"dodge": [KEY_SHIFT, KEY_K],
 }
 
 
@@ -38,3 +39,7 @@ func get_movement() -> Vector2:
 
 func get_attack() -> bool:
 	return Input.is_action_pressed(&"attack")
+
+
+func get_dodge() -> bool:
+	return Input.is_action_pressed(&"dodge")

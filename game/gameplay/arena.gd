@@ -1,5 +1,5 @@
 extends Node3D
-## Faz 0 gri kutu arenası: kamera yerel oyuncuyu sabit açıyla üstten izler.
+## Gri kutu arenası (PLACEHOLDER görseller): kamera yerel oyuncuyu sabit açıyla üstten izler.
 
 const CAMERA_OFFSET: Vector3 = Vector3(0.0, 22.0, 15.0)
 const CAMERA_FOLLOW_SPEED: float = 8.0
@@ -27,11 +27,16 @@ func _process(delta: float) -> void:
 ## Yerel oyuncunun girdi kaynağı: test botu, ya da klavye ile (varsa)
 ## dokunmatik kontrollerin birleşimi.
 func _make_input_source(avatar: Player) -> InputSource:
+	if LaunchOptions.hunt_bot:
+		return HuntBotInputSource.new(avatar, get_tree())
 	if LaunchOptions.bot:
-		var dummies := get_tree().get_nodes_in_group(&"enemies")
+		var dummies: Array[Node3D] = []
+		for node in get_tree().get_nodes_in_group(&"enemies"):
+			if node is TrainingDummy:
+				dummies.append(node as Node3D)
 		var target := Vector3.ZERO
 		if not dummies.is_empty():
-			target = (dummies[avatar.peer_id % dummies.size()] as Node3D).position
+			target = dummies[avatar.peer_id % dummies.size()].position
 		return BotInputSource.new(avatar, target)
 	var sources: Array[InputSource] = [KeyboardInputSource.new()]
 	if touch_controls.visible:

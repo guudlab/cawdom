@@ -1,10 +1,11 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://gameplay/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://gameplay/player/player_input.gd" id="2_input"]
 [ext_resource type="Script" path="res://addons/netfox/rollback/rollback-synchronizer.gd" id="3_rollback"]
 [ext_resource type="Script" path="res://addons/netfox/tick-interpolator.gd" id="4_interp"]
 [ext_resource type="Script" path="res://addons/netfox/rewindable-action.gd" id="5_action"]
+[ext_resource type="Script" path="res://addons/netfox/state-synchronizer.gd" id="6_state"]
 
 [sub_resource type="StandardMaterial3D" id="mat_body"]
 albedo_color = Color(0.16, 0.2, 0.36, 1)
@@ -51,11 +52,16 @@ script = ExtResource("5_action")
 [node name="RollbackSynchronizer" type="Node" parent="." node_paths=PackedStringArray("root")]
 script = ExtResource("3_rollback")
 root = NodePath("..")
-state_properties = Array[String]([":position", ":facing", ":last_attack_tick"])
-input_properties = Array[String](["Input:movement", "Input:attack"])
+state_properties = Array[String]([":position", ":facing", ":last_attack_tick", ":dodge_tick", ":dodge_dir"])
+input_properties = Array[String](["Input:movement", "Input:attack", "Input:dodge"])
 enable_input_broadcast = false
 
 [node name="TickInterpolator" type="Node" parent="." node_paths=PackedStringArray("root")]
 script = ExtResource("4_interp")
 root = NodePath("..")
 properties = Array[String]([":position"])
+
+[node name="StateSynchronizer" type="Node" parent="." node_paths=PackedStringArray("root")]
+script = ExtResource("6_state")
+root = NodePath("..")
+properties = Array[String]([":health"])

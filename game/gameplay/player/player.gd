@@ -21,6 +21,16 @@ const DEFAULT_FACING: Vector3 = Vector3(0.0, 0.0, -1.0)
 # --- Geri sarılabilir durum (RollbackSynchronizer state_properties) ---
 var facing: Vector3 = DEFAULT_FACING
 var last_attack_tick: int = -100000
+## Son kaçınmanın başladığı tick ve yönü.
+var dodge_tick: int = -100000
+var dodge_dir: Vector3 = DEFAULT_FACING
+
+# --- Sunucuya ait durum (StateSynchronizer) ---
+## Can yalnızca sunucuda değişir; istemci yalnızca okur. 0 ise karakter yerdedir.
+var health: int = Balance.PLAYER_MAX_HEALTH
+
+## Sunucuda toplam alınan hasar (doğrulama testleri için).
+var total_damage_taken: int = 0
 
 @onready var input: PlayerInput = $Input
 @onready var attack_action: RewindableAction = $AttackAction
@@ -30,6 +40,8 @@ var last_attack_tick: int = -100000
 
 var _slash_time_left: float = 0.0
 var _needs_respawn: bool = false
+# Sunucu: yere düşen karakterin kalkacağı tick.
+var _revive_tick: int = -1
 
 
 func _ready() -> void:
@@ -37,12 +49,19 @@ func _ready() -> void:
 	# tick'ten itibaren yeniden simüle edilir.
 	attack_action.mutate(self)
 	NetworkTime.after_tick_loop.connect(_after_tick_loop)
+	NetworkTime.on_tick.connect(_on_tick)
 	slash.visible = false
 
 
 ## Yuvayı bir oyuncuya atar (0: boşalt). Boş yuva görünmez.
 func assign(new_peer_id: int) -> void:
 	peer_id = new_peer_id
+	var peer := multiplayer.multiplayer_peer
+	var connected := peer != null \
+			and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+	if connected and multiplayer.is_server():
+		health = Balance.PLAYER_MAX_HEALTH
+		_revive_tick = -1
 	visible = new_peer_id != 0
 	# Konum geri sarılabilir durumdur; sıfırlama sunucuda, tick içinde yapılır.
 	_needs_respawn = true
@@ -52,21 +71,76 @@ func is_local() -> bool:
 	return peer_id != 0 and peer_id == multiplayer.get_unique_id()
 
 
+func is_downed() -> bool:
+	return health <= 0
+
+
+## Düşmanların hedef alabileceği, hayattaki bir oyuncu mu?
+func is_targetable() -> bool:
+	return peer_id != 0 and health > 0
+
+
+## Yalnızca sunucu çağırır.
+func take_damage(amount: int) -> void:
+	if not multiplayer.is_server() or not is_targetable() or amount <= 0:
+		return
+	health = maxi(0, health - amount)
+	total_damage_taken += amount
+	if health == 0:
+		_revive_tick = NetworkTime.tick + Balance.PLAYER_REVIVE_TICKS
+
+
+## Yalnızca sunucu çağırır: canı doldurur ve doğuş noktasına döndürür (av baştan).
+func restore() -> void:
+	if not multiplayer.is_server():
+		return
+	health = Balance.PLAYER_MAX_HEALTH
+	_revive_tick = -1
+	_needs_respawn = true
+
+
+func _on_tick(_delta: float, tick: int) -> void:
+	if not multiplayer.is_server():
+		return
+	if health == 0 and _revive_tick >= 0 and tick >= _revive_tick:
+		# PLACEHOLDER: kendiliğinden kalkma. Takım arkadaşının kaldırması eklenecek.
+		health = Balance.PLAYER_REVIVE_HEALTH
+		_revive_tick = -1
+
+
 func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 	if _needs_respawn and multiplayer.is_server():
 		_needs_respawn = false
 		position = spawn_point
 		facing = DEFAULT_FACING
+		dodge_tick = -100000
 
-	position = MovementRules.step(
-		position, input.movement, Balance.PLAYER_SPEED, delta, Balance.ARENA_HALF_EXTENT
-	)
-	facing = MovementRules.facing(facing, input.movement)
+	# Yerdeki karakter hareket edemez ve saldıramaz. Can sunucudan geldiği için
+	# istemci bu geçişi en fazla bir gecikme kadar geç görür.
+	var downed := is_downed()
+	var movement := Vector2.ZERO if downed else input.movement
+
+	if not downed and input.dodge and DodgeRules.can_start(dodge_tick, tick):
+		dodge_tick = tick
+		dodge_dir = DodgeRules.direction(movement, facing)
+
+	var dodging := DodgeRules.is_dodging(dodge_tick, tick) and not downed
+	if dodging:
+		position = MovementRules.step(
+			position, Vector2(dodge_dir.x, dodge_dir.z), Balance.DODGE_SPEED, delta,
+			Balance.ARENA_HALF_EXTENT
+		)
+		facing = dodge_dir
+	else:
+		position = MovementRules.step(
+			position, movement, Balance.PLAYER_SPEED, delta, Balance.ARENA_HALF_EXTENT
+		)
+		facing = MovementRules.facing(facing, movement)
 
 	if rollback_synchronizer.is_predicting():
 		return
 
-	var wants_attack := input.attack and CombatRules.cooldown_ready(
+	var wants_attack := input.attack and not downed and not dodging and CombatRules.cooldown_ready(
 		last_attack_tick, tick, Balance.ATTACK_COOLDOWN_TICKS
 	)
 	attack_action.set_active(wants_attack)
@@ -91,6 +165,14 @@ func _after_tick_loop() -> void:
 
 func _process(delta: float) -> void:
 	visual.rotation.y = atan2(-facing.x, -facing.z)
+	# PLACEHOLDER: yere düşme ve kaçınma animasyonu yerine basit ölçek değişimi.
+	var dodging := DodgeRules.is_dodging(dodge_tick, NetworkTime.tick)
+	if is_downed():
+		visual.scale = Vector3(1.0, 0.3, 1.0)
+	elif dodging:
+		visual.scale = Vector3(0.8, 0.7, 1.3)
+	else:
+		visual.scale = Vector3.ONE
 	if _slash_time_left > 0.0:
 		_slash_time_left -= delta
 	slash.visible = _slash_time_left > 0.0

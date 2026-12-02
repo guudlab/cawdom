@@ -12,7 +12,7 @@ jobs:
   test:
     name: Birim testleri ve ağ doğrulaması
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -37,6 +37,12 @@ jobs:
 
       - name: Ağ doğrulaması (150 ms ping, %2 paket kaybı)
         run: python3 tools/net_check.py --godot "$GODOT" --delay 75 --loss 2
+
+      - name: Av döngüsü doğrulaması (gecikmesiz)
+        run: python3 tools/hunt_check.py --godot "$GODOT" --duration 45
+
+      - name: Av döngüsü doğrulaması (150 ms ping, %2 paket kaybı)
+        run: python3 tools/hunt_check.py --godot "$GODOT" --delay 75 --loss 2
 
       - name: Logları sakla
         if: failure()

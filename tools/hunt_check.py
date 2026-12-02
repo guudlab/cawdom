@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Av döngüsü uçtan uca doğrulaması.
+
+Bir sunucu ve düşmanlarla savaşan iki bot istemci çalıştırır. Av bittikten
+sonra (sunucu `--hunt-once` ile zaferde bekler) herkesin aynı sonucu gördüğünü
+kontrol eder:
+  - Sunucu üç dalgayı da bitirip zafere ulaştı.
+  - Düşmanlar oyunculara saldırdı (isabet ya da kaçınılan vuruş var).
+  - İstemciler oyuncu canlarını, konumları ve av durumunu sunucuyla aynı görüyor.
+  - Yerel tahmin düzeltmeleri sınırın altında.
+
+Kullanım:
+  python3 tools/hunt_check.py --godot /path/to/godot [--delay 75 --loss 2]
+"""
+import argparse
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+GAME = ROOT / "game"
+WAVES = 3
+
+
+def parse_metrics(text):
+    rows = []
+    for line in text.splitlines():
+        if line.startswith("METRIC "):
+            rows.append(dict(part.split("=", 1) for part in line.split()[1:] if "=" in part))
+    return rows
+
+
+def run(args):
+    logs = Path(args.logs)
+    logs.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env.pop("CROWZI_TICKET_SECRET", None)
+    godot = [args.godot, "--headless"]
+    procs = []
+
+    def start(name, cmd):
+        path = logs / f"hunt-{name}.log"
+        procs.append((name, subprocess.Popen(cmd, cwd=GAME, stdout=open(path, "w"),
+                                             stderr=subprocess.STDOUT, env=env), path))
+
+    server_port = args.port
+    client_port = server_port
+    at = args.duration
+    start("server", godot + ["--", "--server", "--hunt-once", f"--port={server_port}",
+                             f"--metrics-at={at + 1.5}", f"--quit-after={at + 4}"])
+    proxy = None
+    if args.delay > 0 or args.loss > 0:
+        client_port = server_port + 1
+        proxy = subprocess.Popen(
+            godot + ["-s", "tools/lag_proxy.gd", "--", f"--listen={client_port}",
+                     f"--target=127.0.0.1:{server_port}", f"--delay={args.delay}", f"--loss={args.loss}"],
+            cwd=GAME, stdout=open(logs / "hunt-proxy.log", "w"), stderr=subprocess.STDOUT, env=env)
+    time.sleep(1.5)
+    for index in (1, 2):
+        start(f"client{index}", godot + ["--", "--connect=127.0.0.1", f"--port={client_port}",
+                                          "--hunt-bot", f"--metrics-at={at}", f"--quit-after={at + 2}"])
+
+    failed = False
+    for name, proc, _ in procs:
+        try:
+            proc.wait(timeout=at + 40)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            print(f"FAIL  {name} zamanında kapanmadı")
+            failed = True
+    if proxy is not None:
+        proxy.terminate()
+        proxy.wait(timeout=10)
+
+    metrics = {name: parse_metrics(path.read_text(errors="replace")) for name, _, path in procs}
+    for name, rows in metrics.items():
+        if not rows:
+            print(f"FAIL  {name} ölçüm üretmedi (log: {logs}/hunt-{name}.log)")
+            failed = True
+    if failed:
+        return 1
+
+    def check(ok, message):
+        nonlocal failed
+        print(("ok    " if ok else "FAIL  ") + message)
+        failed = failed or not ok
+
+    def pick(rows, key):
+        return next((r for r in rows if key in r), {})
+
+    server = metrics["server"]
+    stats = pick(server, "victories")
+    hunt = pick(server, "hunt_phase")
+    victories = int(stats.get("victories", 0))
+    defeats = int(stats.get("defeats", 0))
+    waves_cleared = int(stats.get("waves_cleared", 0))
+    player_hits = int(stats.get("player_hits", 0))
+    dodged = int(stats.get("strikes_dodged", 0))
+    check(victories == 1 and hunt.get("hunt_phase") == "VICTORY",
+          f"sunucu avı zaferle bitirdi (zafer {victories}, yenilgi {defeats}, durum {hunt.get('hunt_phase')})")
+    check(waves_cleared >= WAVES, f"en az {WAVES} dalga temizlendi ({waves_cleared})")
+    check(int(hunt.get("active_enemies", -1)) == 0, "av bitince etkin düşman kalmadı")
+    check(player_hits + dodged > 0,
+          f"düşmanlar saldırdı (isabet {player_hits}, kaçınılan vuruş {dodged})")
+    check(int(pick(server, "hits").get("hits", 0)) > 0, "oyuncular düşmanlara hasar verdi")
+
+    server_health = {r["player"]: int(r["health"]) for r in server if "player" in r}
+    server_avatars = {r["avatar"]: (float(r["x"]), float(r["z"])) for r in server if "avatar" in r}
+    check(len(server_health) == 2, f"sunucuda 2 oyuncu var ({len(server_health)})")
+
+    for name in ("client1", "client2"):
+        rows = metrics[name]
+        health = {r["player"]: int(r["health"]) for r in rows if "player" in r}
+        check(health == server_health, f"{name}: oyuncu canları sunucuyla aynı ({health})")
+        client_hunt = pick(rows, "hunt_phase")
+        check((client_hunt.get("hunt_phase"), client_hunt.get("wave"), client_hunt.get("active_enemies"))
+              == (hunt.get("hunt_phase"), hunt.get("wave"), hunt.get("active_enemies")),
+              f"{name}: av durumu sunucuyla aynı ({client_hunt.get('hunt_phase')})")
+        avatars = {r["avatar"]: (float(r["x"]), float(r["z"])) for r in rows if "avatar" in r}
+        worst = 0.0
+        for avatar, (sx, sz) in server_avatars.items():
+            if avatar in avatars:
+                worst = max(worst, abs(avatars[avatar][0] - sx), abs(avatars[avatar][1] - sz))
+        check(set(avatars) == set(server_avatars) and worst <= 0.05,
+              f"{name}: konumlar sunucuyla aynı (en büyük fark {worst:.4f} m)")
+        net = pick(rows, "max_correction")
+        max_correction = float(net.get("max_correction", 99))
+        check(max_correction <= args.max_correction,
+              f"{name}: tahmin düzeltmesi {net.get('corrections')} kez, en büyük {max_correction:.3f} m "
+              f"(sınır {args.max_correction} m)")
+
+    print("SONUÇ: " + ("BAŞARISIZ" if failed else "BAŞARILI")
+          + f"  (gecikme tek yön {args.delay} ms, kayıp %{args.loss})")
+    return 1 if failed else 0
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--godot", required=True)
+    parser.add_argument("--port", type=int, default=24585)
+    parser.add_argument("--delay", type=int, default=0)
+    parser.add_argument("--loss", type=float, default=0.0)
+    parser.add_argument("--duration", type=float, default=60.0)
+    parser.add_argument("--max-correction", type=float, default=1.0)
+    parser.add_argument("--logs", default=str(ROOT / "tmp-test-logs"))
+    return run(parser.parse_args())
+
+
+if __name__ == "__main__":
+    sys.exit(main())

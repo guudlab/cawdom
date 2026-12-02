@@ -27,6 +27,9 @@ static func defaults() -> Dictionary:
 		"port": DEFAULT_PORT,
 		"bot": false,
 		"touch": false,
+		"training": false,
+		"hunt_bot": false,
+		"hunt_once": false,
 		"backend": "",
 		"login": false,
 		"guest_id": "",
@@ -60,6 +63,16 @@ static func parse(args: PackedStringArray) -> Dictionary:
 				options["bot"] = true
 			"--touch":
 				options["touch"] = true
+			"--training":
+				# Sunucu: av yerine eğitim kuklaları (ağ doğrulama testleri).
+				options["training"] = true
+			"--hunt-bot":
+				# İstemci: düşmanlarla savaşan test botu.
+				options["bot"] = true
+				options["hunt_bot"] = true
+			"--hunt-once":
+				# Sunucu: ilk zaferden sonra av yeniden başlamaz (testler için).
+				options["hunt_once"] = true
 			"--backend":
 				options["backend"] = value.trim_suffix("/")
 			"--login":
