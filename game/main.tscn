@@ -137,7 +137,7 @@ theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="HUD/Menu/Box"]
 layout_mode = 2
-text = "Crowzi – Faz 0 prototipi"
+text = "Crowzi – geliştirme sürümü"
 label_settings = SubResource("title_settings")
 horizontal_alignment = 1
 

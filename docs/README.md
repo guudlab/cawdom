@@ -4,3 +4,5 @@
 - [Faz 0 raporu](faz-0-raporu.md)
 - [ADR 0001 – Teknoloji yığını](adr/0001-teknoloji-yigini.md)
 - [iPhone'da test (Mac olmadan)](ios-test.md)
+- [Faz 1 raporu](faz-1-raporu.md)
+- [Backend kurulumu](../backend/README.md)
