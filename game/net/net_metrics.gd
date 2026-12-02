@@ -1,0 +1,67 @@
+class_name NetMetrics
+extends Node
+## Ağ doğrulama ölçümleri. Yerel oyuncunun tahmininin sunucu tarafından ne
+## kadar düzeltildiğini izler ve istenirse `METRIC` satırları olarak yazdırır.
+## Bu satırları tools/net_check.py okur.
+
+@export var spawner: PlayerSpawner
+@export var combat_server: CombatServer
+
+## Sunucunun yerel tahmini düzelttiği kare sayısı ve en büyük düzeltme (metre).
+var correction_count: int = 0
+var max_correction: float = 0.0
+
+var _last_position: Vector3
+var _last_tick: int = -1
+var _has_last: bool = false
+
+
+func _ready() -> void:
+	NetworkTime.after_tick_loop.connect(_after_tick_loop)
+	spawner.avatar_removed.connect(func(_id: int) -> void: _has_last = false)
+	if LaunchOptions.metrics_at > 0.0:
+		get_tree().create_timer(LaunchOptions.metrics_at).timeout.connect(print_metrics)
+
+
+func _after_tick_loop() -> void:
+	var avatar := spawner.local_avatar()
+	if avatar == null:
+		_has_last = false
+		return
+	var tick := NetworkTime.tick
+	if _has_last and tick > _last_tick:
+		# Bir karede karakter en fazla (hız x geçen süre) kadar ilerleyebilir.
+		# Fazlası, sunucunun tahmini düzelttiği (reconciliation) anlamına gelir.
+		var allowed := Balance.PLAYER_SPEED * NetworkTime.ticktime * (tick - _last_tick)
+		var moved := avatar.position.distance_to(_last_position)
+		var excess := moved - allowed
+		if excess > 0.01:
+			correction_count += 1
+			max_correction = maxf(max_correction, excess)
+	_last_position = avatar.position
+	_last_tick = tick
+	_has_last = true
+
+
+func rtt_ms() -> float:
+	return NetworkTimeSynchronizer.rtt * 1000.0
+
+
+func print_metrics() -> void:
+	var role := "server" if multiplayer.is_server() else "client"
+	var id := multiplayer.get_unique_id()
+	print("METRIC role=%s peer=%d tick=%d" % [role, id, NetworkTime.tick])
+	var peer_ids := spawner.avatars.keys()
+	peer_ids.sort()
+	for peer_id: int in peer_ids:
+		var p := spawner.avatars[peer_id].position
+		print("METRIC role=%s peer=%d avatar=%d x=%.4f z=%.4f" % [role, id, peer_id, p.x, p.z])
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var dummy := node as TrainingDummy
+		print("METRIC role=%s peer=%d dummy=%s health=%d" % [role, id, dummy.name, dummy.health])
+	if multiplayer.is_server():
+		print("METRIC role=server peer=1 hits=%d" % combat_server.hits_resolved)
+	else:
+		print("METRIC role=client peer=%d rtt_ms=%.1f corrections=%d max_correction=%.4f" % [
+			id, rtt_ms(), correction_count, max_correction
+		])
