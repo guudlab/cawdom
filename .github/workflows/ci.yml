@@ -44,3 +44,60 @@ jobs:
         with:
           name: net-check-logs
           path: tmp-test-logs/
+
+  server-image:
+    name: Dedicated server imajı
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GODOT_TEMPLATE_DIR: 4.7.1.stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux şablonu önbelleği
+        id: template-cache
+        uses: actions/cache@v4
+        with:
+          path: linux-template
+          key: godot-linux-template-${{ env.GODOT_VERSION }}
+
+      - name: Godot'yu indir
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot"
+          echo "GODOT=$RUNNER_TEMP/godot" >> "$GITHUB_ENV"
+
+      - name: Linux dışa aktarım şablonunu indir
+        if: steps.template-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -sSL -o "$RUNNER_TEMP/templates.tpz" "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          mkdir -p linux-template
+          unzip -q -j "$RUNNER_TEMP/templates.tpz" templates/linux_release.x86_64 templates/version.txt -d linux-template
+          rm "$RUNNER_TEMP/templates.tpz"
+
+      - name: Şablonu yerleştir
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          cp linux-template/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+
+      - name: Sunucuyu dışa aktar
+        working-directory: game
+        run: |
+          $GODOT --headless --import
+          mkdir -p ../build/server
+          $GODOT --headless --export-release "Server" ../build/server/crowzi-server.x86_64
+          test -f ../build/server/crowzi-server.pck
+
+      - name: İmajı derle
+        run: docker build -f server-image/Dockerfile -t crowzi-server build/server
+
+      - name: Duman testi (konteynere bot istemci bağlanır)
+        run: |
+          docker run -d --name crowzi-server -p 24565:24565/udp crowzi-server
+          sleep 3
+          timeout 60 $GODOT --headless --path game -- --connect=127.0.0.1 --bot --metrics-at=8 --quit-after=10 | tee client.log
+          docker logs crowzi-server
+          grep -q "METRIC role=client .* rtt_ms=" client.log
+          grep -q "METRIC role=client .* avatar=" client.log
