@@ -65,8 +65,34 @@ const STRIKE_GRACE_TICKS: int = 5
 
 # --- Faz 2: av döngüsü ---
 
-## Her dalgadaki düşman sayısı.
+## Her dalgadaki düşmanlar: [kovalayan sayısı, tüküren sayısı].
 ## PLACEHOLDER: Av tanımları veri dosyalarına taşınacak.
-const HUNT_WAVES: Array[int] = [2, 3, 4]
+const HUNT_WAVES: Array[Array] = [[2, 0], [2, 1], [3, 2]]
 const HUNT_WAVE_DELAY_TICKS: int = 60
 const HUNT_RESTART_DELAY_TICKS: int = 240
+
+# --- Faz 2: tüküren düşman (menzilli arketip) ---
+
+const SPITTER_MAX_HEALTH: int = 50
+const SPITTER_RADIUS: float = 0.45
+const SPITTER_SPEED: float = 2.8
+## Bu mesafeye girince durur ve hedefin bulunduğu noktaya nişan alır.
+const SPITTER_ATTACK_RANGE: float = 7.5
+## Yere düşen atışın yarıçapı. Nişan noktası hazırlık başında sabitlenir.
+const SPITTER_BLAST_RADIUS: float = 1.5
+const SPITTER_WINDUP_TICKS: int = 27
+const SPITTER_RECOVER_TICKS: int = 45
+const SPITTER_DAMAGE: int = 20
+
+# --- Faz 2: yetenek (dönen darbe) ---
+
+## Karakterin çevresindeki tüm düşmanlara vuran alan saldırısı.
+## PLACEHOLDER: Tek ve sabit yetenek. Sınıfa ve ekipmana bağlı yetenekler gelecek.
+const SKILL_RADIUS: float = 3.2
+const SKILL_DAMAGE: int = 35
+const SKILL_COOLDOWN_TICKS: int = 150
+
+# --- Faz 2: av ödülü ---
+
+## PLACEHOLDER: Sabit ödül. Ödül tabloları ve eşya düşürme ekonomi fazında gelecek.
+const HUNT_REWARD_GOLD: int = 50

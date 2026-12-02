@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://gameplay/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://gameplay/player/player_input.gd" id="2_input"]
@@ -26,6 +26,17 @@ size = Vector3(0.25, 0.25, 0.5)
 material = SubResource("mat_accent")
 size = Vector3(2, 0.08, 1.4)
 
+[sub_resource type="StandardMaterial3D" id="mat_ring"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.95, 0.68, 0.2, 0.4)
+
+[sub_resource type="CylinderMesh" id="mesh_ring"]
+material = SubResource("mat_ring")
+top_radius = 3.2
+bottom_radius = 3.2
+height = 0.05
+
 [node name="Player" type="Node3D"]
 script = ExtResource("1_player")
 
@@ -43,17 +54,25 @@ mesh = SubResource("mesh_nose")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -1.5)
 mesh = SubResource("mesh_slash")
 
+[node name="SkillRing" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+visible = false
+mesh = SubResource("mesh_ring")
+
 [node name="Input" type="Node" parent="."]
 script = ExtResource("2_input")
 
 [node name="AttackAction" type="Node" parent="."]
 script = ExtResource("5_action")
 
+[node name="SkillAction" type="Node" parent="."]
+script = ExtResource("5_action")
+
 [node name="RollbackSynchronizer" type="Node" parent="." node_paths=PackedStringArray("root")]
 script = ExtResource("3_rollback")
 root = NodePath("..")
-state_properties = Array[String]([":position", ":facing", ":last_attack_tick", ":dodge_tick", ":dodge_dir"])
-input_properties = Array[String](["Input:movement", "Input:attack", "Input:dodge"])
+state_properties = Array[String]([":position", ":facing", ":last_attack_tick", ":last_skill_tick", ":dodge_tick", ":dodge_dir"])
+input_properties = Array[String](["Input:movement", "Input:attack", "Input:dodge", "Input:skill"])
 enable_input_broadcast = false
 
 [node name="TickInterpolator" type="Node" parent="." node_paths=PackedStringArray("root")]

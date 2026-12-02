@@ -9,6 +9,8 @@ var hits_resolved: int = 0
 var player_hits: int = 0
 ## Kaçınma sayesinde boşa giden düşman vuruşu sayısı.
 var strikes_dodged: int = 0
+## Yeteneğin düşmanlara isabet sayısı.
+var skill_hits: int = 0
 
 # İsabetler rollback döngüsü içinde hesaplanır ama bir sonraki tick'in başında
 # uygulanır. netfox, sunucuya ait durumu her tick'in sonunda kaydeder ve tick
@@ -54,18 +56,46 @@ func resolve_melee(attacker: Player) -> void:
 			})
 
 
-## Düşmanın vuruşu. Vuruş alanı o anki konum ve yönle sabitlenir; kimin
-## vurulduğuna birkaç tick sonra karar verilir.
-func queue_enemy_strike(enemy: ChaserEnemy, tick: int, players: Array[Player]) -> void:
+## Oyuncunun yeteneği (dönen darbe): çevresindeki tüm düşmanlara isabet eder.
+func resolve_skill(attacker: Player) -> void:
+	if not multiplayer.is_server():
+		return
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy == null or not enemy.is_targetable():
+			continue
+		if CombatRules.in_circle(attacker.position, Balance.SKILL_RADIUS, enemy.position, enemy.radius()):
+			_pending_hits.append({
+				"target": enemy,
+				"amount": CombatRules.damage(Balance.SKILL_DAMAGE, 0, 0),
+			})
+			skill_hits += 1
+
+
+## Düşmanın vuruşu. Vuruş alanı o anki konum, yön ve nişan noktasıyla
+## sabitlenir; kimin vurulduğuna birkaç tick sonra karar verilir.
+func queue_enemy_strike(enemy: AiEnemy, tick: int, players: Array[Player]) -> void:
 	if not multiplayer.is_server():
 		return
 	_pending_strikes.append({
 		"origin": enemy.position,
 		"facing": enemy.facing,
+		"aim": enemy.aim_point,
+		"stats": enemy.stats(),
 		"tick": tick,
 		"resolve_tick": tick + Balance.STRIKE_GRACE_TICKS,
 		"players": players,
 	})
+
+
+## Oyuncu bu vuruşun alanında mı?
+static func strike_covers(strike: Dictionary, target: Vector3) -> bool:
+	var stats: EnemyStats = strike["stats"]
+	if stats.shape == EnemyStats.Shape.CIRCLE:
+		return CombatRules.in_circle(strike["aim"], stats.strike_range, target, Balance.PLAYER_RADIUS)
+	return CombatRules.melee_hits(
+		strike["origin"], strike["facing"], target,
+		stats.strike_range, stats.strike_half_angle_deg, Balance.PLAYER_RADIUS)
 
 
 func _before_tick(_delta: float, tick: int) -> void:
@@ -85,14 +115,7 @@ func _resolve_due_strikes(tick: int) -> void:
 		for player in players:
 			if not is_instance_valid(player) or not player.is_targetable():
 				continue
-			var in_area := CombatRules.melee_hits(
-				strike["origin"],
-				strike["facing"],
-				player.position,
-				Balance.CHASER_STRIKE_RANGE,
-				Balance.CHASER_STRIKE_HALF_ANGLE_DEG,
-				Balance.PLAYER_RADIUS
-			)
+			var in_area := strike_covers(strike, player.position)
 			# Vuruş anında kaçınıyor muydu? O tick'in girdisi artık sunucuda.
 			if DodgeRules.is_invulnerable(player.dodge_tick, strike["tick"]):
 				if in_area or DodgeRules.is_dodging(player.dodge_tick, strike["tick"]):
@@ -101,7 +124,7 @@ func _resolve_due_strikes(tick: int) -> void:
 			if in_area:
 				_pending_hits.append({
 					"target": player,
-					"amount": CombatRules.damage(Balance.CHASER_DAMAGE, 0, 0),
+					"amount": CombatRules.damage((strike["stats"] as EnemyStats).damage, 0, 0),
 				})
 	_pending_strikes = remaining
 

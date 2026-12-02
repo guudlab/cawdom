@@ -33,6 +33,14 @@ static func melee_hits(
 	return cos_angle >= cos(deg_to_rad(half_angle_deg))
 
 
+## Hedef, merkezi `center` olan dairenin içinde mi? Hedefin yarıçapı eklenir.
+static func in_circle(center: Vector3, circle_radius: float, target: Vector3, target_radius: float) -> bool:
+	var dx := target.x - center.x
+	var dz := target.z - center.z
+	var reach := circle_radius + target_radius
+	return dx * dx + dz * dz <= reach * reach
+
+
 ## Hasar formülü. En az 1 hasar verir.
 ## PLACEHOLDER: Faz 2'de element, kritik ve ekipman çarpanları eklenecek.
 static func damage(base_damage: int, attack_power: int, defense: int) -> int:

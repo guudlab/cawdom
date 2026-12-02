@@ -18,6 +18,10 @@ var guest_id: String = ""
 ## Yalnızca sunucu: bilet imza anahtarı. Ortam değişkeninden okunur, hiçbir
 ## zaman istemci build'ine ya da komut satırına yazılmaz.
 var ticket_secret: String = ""
+## Yalnızca sunucu: ödül yazmak için backend adresi ve sunucu anahtarı. Ortam
+## değişkenlerinden okunur (CROWZI_BACKEND_URL, CROWZI_BACKEND_HTTP_KEY).
+var server_backend_url: String = ""
+var server_backend_key: String = ""
 var quit_after: float = 0.0
 
 
@@ -35,6 +39,8 @@ func _enter_tree() -> void:
 	login = options["login"]
 	guest_id = options["guest_id"]
 	ticket_secret = OS.get_environment("CROWZI_TICKET_SECRET")
+	server_backend_url = OS.get_environment("CROWZI_BACKEND_URL").trim_suffix("/")
+	server_backend_key = OS.get_environment("CROWZI_BACKEND_HTTP_KEY")
 	metrics_at = options["metrics_at"]
 	quit_after = options["quit_after"]
 

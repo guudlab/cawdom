@@ -9,6 +9,7 @@ extends Node
 var movement: Vector2 = Vector2.ZERO
 var attack: bool = false
 var dodge: bool = false
+var skill: bool = false
 
 var source: InputSource
 
@@ -23,3 +24,4 @@ func _gather() -> void:
 	movement = source.get_movement()
 	attack = source.get_attack()
 	dodge = source.get_dodge()
+	skill = source.get_skill()

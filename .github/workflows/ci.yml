@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Elle çalıştırma: Actions > CI > Run workflow.
+  workflow_dispatch:
 
 env:
   GODOT_VERSION: 4.7.1-stable
@@ -39,7 +41,7 @@ jobs:
         run: python3 tools/net_check.py --godot "$GODOT" --delay 75 --loss 2
 
       - name: Av döngüsü doğrulaması (gecikmesiz)
-        run: python3 tools/hunt_check.py --godot "$GODOT" --duration 45
+        run: python3 tools/hunt_check.py --godot "$GODOT"
 
       - name: Av döngüsü doğrulaması (150 ms ping, %2 paket kaybı)
         run: python3 tools/hunt_check.py --godot "$GODOT" --delay 75 --loss 2
@@ -136,12 +138,13 @@ jobs:
             echo "CROWZI_TICKET_SECRET=ci-ticket-secret"
             echo "NAKAMA_SESSION_KEY=ci-session-key"
             echo "NAKAMA_CONSOLE_PASSWORD=ci-console"
+            echo "NAKAMA_HTTP_KEY=ci-http-key"
             echo "CROWZI_GAME_SERVER=127.0.0.1:24565"
           } > .env
           docker compose up -d --wait --wait-timeout 180
 
-      - name: Misafir girişi ve biletli bağlantı doğrulaması
-        run: python3 tools/backend_check.py --godot "$GODOT" --secret ci-ticket-secret
+      - name: Misafir girişi, biletli bağlantı ve av ödülü doğrulaması
+        run: python3 tools/backend_check.py --godot "$GODOT" --secret ci-ticket-secret --http-key ci-http-key
 
       - name: Backend logları
         if: failure()

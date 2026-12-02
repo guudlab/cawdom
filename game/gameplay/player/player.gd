@@ -8,6 +8,8 @@ extends Node3D
 ## Sunucuda, saldırı ilk kez kesinleştiğinde bir kez yayılır. Hasarı
 ## CombatServer hesaplar; istemcide hasar kodu çalışmaz.
 signal melee_swing(player: Player)
+## Sunucuda, yetenek ilk kez kesinleştiğinde bir kez yayılır.
+signal skill_used(player: Player)
 
 ## Bu yuvayı kontrol eden oyuncunun ağ kimliği; 0 ise yuva boştur.
 ## PlayerRoster tarafından atanır.
@@ -21,6 +23,7 @@ const DEFAULT_FACING: Vector3 = Vector3(0.0, 0.0, -1.0)
 # --- Geri sarılabilir durum (RollbackSynchronizer state_properties) ---
 var facing: Vector3 = DEFAULT_FACING
 var last_attack_tick: int = -100000
+var last_skill_tick: int = -100000
 ## Son kaçınmanın başladığı tick ve yönü.
 var dodge_tick: int = -100000
 var dodge_dir: Vector3 = DEFAULT_FACING
@@ -34,11 +37,14 @@ var total_damage_taken: int = 0
 
 @onready var input: PlayerInput = $Input
 @onready var attack_action: RewindableAction = $AttackAction
+@onready var skill_action: RewindableAction = $SkillAction
+@onready var skill_ring: Node3D = $SkillRing
 @onready var rollback_synchronizer: RollbackSynchronizer = $RollbackSynchronizer
 @onready var visual: Node3D = $Visual
 @onready var slash: Node3D = $Visual/Slash
 
 var _slash_time_left: float = 0.0
+var _ring_time_left: float = 0.0
 var _needs_respawn: bool = false
 # Sunucu: yere düşen karakterin kalkacağı tick.
 var _revive_tick: int = -1
@@ -48,6 +54,8 @@ func _ready() -> void:
 	# Saldırının durumu değişirse (ör. sunucu reddederse) bu düğüm ilgili
 	# tick'ten itibaren yeniden simüle edilir.
 	attack_action.mutate(self)
+	skill_action.mutate(self)
+	skill_ring.visible = false
 	NetworkTime.after_tick_loop.connect(_after_tick_loop)
 	NetworkTime.on_tick.connect(_on_tick)
 	slash.visible = false
@@ -114,6 +122,7 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		position = spawn_point
 		facing = DEFAULT_FACING
 		dodge_tick = -100000
+		last_skill_tick = -100000
 
 	# Yerdeki karakter hareket edemez ve saldıramaz. Can sunucudan geldiği için
 	# istemci bu geçişi en fazla bir gecikme kadar geç görür.
@@ -156,11 +165,27 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		RewindableAction.CANCELLING:
 			attack_action.erase_context()
 
+	var wants_skill := input.skill and not downed and not dodging and CombatRules.cooldown_ready(
+		last_skill_tick, tick, Balance.SKILL_COOLDOWN_TICKS
+	)
+	skill_action.set_active(wants_skill)
+
+	match skill_action.get_status():
+		RewindableAction.CONFIRMING, RewindableAction.ACTIVE:
+			last_skill_tick = tick
+			if multiplayer.is_server() and not skill_action.has_context():
+				skill_action.set_context(true)
+				skill_used.emit(self)
+		RewindableAction.CANCELLING:
+			skill_action.erase_context()
+
 
 func _after_tick_loop() -> void:
 	# Görsel efekt tick döngüsünün sonunda, kare başına en fazla bir kez oynar.
 	if attack_action.has_confirmed():
 		_slash_time_left = 0.15
+	if skill_action.has_confirmed():
+		_ring_time_left = 0.25
 
 
 func _process(delta: float) -> void:
@@ -176,3 +201,12 @@ func _process(delta: float) -> void:
 	if _slash_time_left > 0.0:
 		_slash_time_left -= delta
 	slash.visible = _slash_time_left > 0.0
+	if _ring_time_left > 0.0:
+		_ring_time_left -= delta
+	skill_ring.visible = _ring_time_left > 0.0
+
+
+## Yeteneğin yeniden kullanılabilmesine kalan oran (0: hazır, 1: yeni kullanıldı).
+func skill_cooldown_ratio() -> float:
+	var elapsed := NetworkTime.tick - last_skill_tick
+	return clampf(1.0 - float(elapsed) / float(Balance.SKILL_COOLDOWN_TICKS), 0.0, 1.0)

@@ -6,11 +6,14 @@ extends Node
 ## modlarıyla çalışmaya devam eder.
 
 signal status_changed(text: String)
+signal gold_changed(gold: int)
 
 const GUEST_ID_PATH: String = "user://guest_device_id.txt"
 
 var client: NakamaClient
 var status: String = ""
+## Cüzdandaki altın; bilinmiyorsa -1. Yalnızca gösterim içindir, doğrusu backend'dedir.
+var gold: int = -1
 
 
 func _ready() -> void:
@@ -32,15 +35,15 @@ func set_url(url: String) -> void:
 
 ## Misafir girişi yapar, bilet alır ve biletin gösterdiği oyun sunucusuna bağlanır.
 func play_as_guest() -> bool:
-	if not client.is_logged_in():
-		_set_status("Giriş yapılıyor...")
-		var login := await client.authenticate_device(_guest_device_id())
-		if not login["ok"]:
-			return _fail(login["error"])
-		print("[backend] misafir girişi yapıldı, oyuncu=%s" % client.user_id)
+	_set_status("Giriş yapılıyor...")
+	if not await _ensure_logged_in():
+		return _fail("Backend'e giriş yapılamadı")
+	refresh_gold()
 
 	_set_status("Oda bileti alınıyor...")
 	var response := await client.call_rpc("issue_match_ticket")
+	if not response["ok"] and not client.is_logged_in() and await _ensure_logged_in():
+		response = await client.call_rpc("issue_match_ticket")
 	if not response["ok"]:
 		return _fail(response["error"])
 	var data: Dictionary = response["data"]
@@ -58,6 +61,35 @@ func play_as_guest() -> bool:
 
 	_set_status("")
 	return Session.start_client(host, port, ticket) == OK
+
+
+## Cüzdandaki altını backend'den yeniden okur.
+func refresh_gold() -> void:
+	if not await _ensure_logged_in():
+		return
+	var result := await client.fetch_gold()
+	if not result["ok"] and not client.is_logged_in():
+		# Oturum süresi dolmuştu; bir kez yeniden giriş yapıp tekrar dene.
+		if await _ensure_logged_in():
+			result = await client.fetch_gold()
+	if result["ok"]:
+		gold = (result["data"] as Dictionary)["gold"]
+		print("[backend] cüzdan: %d altın" % gold)
+		gold_changed.emit(gold)
+
+
+## Giriş yapılmamışsa (ya da oturum düşmüşse) misafir girişi yapar.
+func _ensure_logged_in() -> bool:
+	if client.is_logged_in():
+		return true
+	if client.base_url == "":
+		return false
+	var login := await client.authenticate_device(_guest_device_id())
+	if not login["ok"]:
+		push_warning("[backend] " + str(login["error"]))
+		return false
+	print("[backend] misafir girişi yapıldı, oyuncu=%s" % client.user_id)
+	return true
 
 
 ## Bu kurulumun misafir kimliği. İlk açılışta rastgele üretilir ve saklanır.

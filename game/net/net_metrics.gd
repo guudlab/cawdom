@@ -7,6 +7,7 @@ extends Node
 @export var roster: PlayerRoster
 @export var combat_server: CombatServer
 @export var hunt: HuntDirector
+@export var rewards: RewardService
 
 ## Sunucunun yerel tahmini düzelttiği kare sayısı ve en büyük düzeltme (metre).
 var correction_count: int = 0
@@ -69,15 +70,17 @@ func print_metrics() -> void:
 		var dummy := node as TrainingDummy
 		if dummy != null and dummy.active:
 			print("METRIC role=%s peer=%d dummy=%s health=%d" % [role, id, dummy.name, dummy.health])
-		elif node is ChaserEnemy and (node as Enemy).is_targetable():
+		elif node is AiEnemy and (node as Enemy).is_targetable():
 			active_enemies += 1
 	print("METRIC role=%s peer=%d hunt_phase=%s wave=%d active_enemies=%d" % [
 		role, id, HuntRules.Phase.keys()[hunt.phase], hunt.wave, active_enemies])
 	if multiplayer.is_server():
 		print("METRIC role=server peer=1 hits=%d" % combat_server.hits_resolved)
-		print("METRIC role=server peer=1 player_hits=%d strikes_dodged=%d waves_cleared=%d victories=%d defeats=%d" % [
-			combat_server.player_hits, combat_server.strikes_dodged,
+		print("METRIC role=server peer=1 player_hits=%d strikes_dodged=%d skill_hits=%d waves_cleared=%d victories=%d defeats=%d" % [
+			combat_server.player_hits, combat_server.strikes_dodged, combat_server.skill_hits,
 			hunt.waves_cleared, hunt.victories, hunt.defeats])
+		print("METRIC role=server peer=1 grants_persisted=%d grants_failed=%d" % [
+			rewards.grants_persisted, rewards.grants_failed])
 	else:
 		print("METRIC role=client peer=%d rtt_ms=%.1f corrections=%d max_correction=%.4f" % [
 			id, rtt_ms(), correction_count, max_correction
