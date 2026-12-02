@@ -80,8 +80,18 @@ jobs:
         with:
           name: ios-xcode-project
 
+      # Godot 4.7 şablonları iOS 26 SDK'sı ister; koşucudaki en yeni Xcode seçilir.
+      - name: En yeni Xcode'u seç
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_[0-9]*.app | sort -V | tail -n 1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+
       - name: Xcode ile derle (imzasız)
         run: |
+          set -o pipefail
           tar -xf ios-xcode.tar
           cd ios
           xcodebuild -project Crowzi.xcodeproj -scheme Crowzi \
@@ -99,6 +109,8 @@ jobs:
           cp -R "$APP" Payload/
           zip -qry Crowzi-unsigned.ipa Payload
           ls -lh Crowzi-unsigned.ipa
+          test -f "$APP/Crowzi"
+          test -f "$APP/Crowzi.pck"
 
       - uses: actions/upload-artifact@v4
         with:
