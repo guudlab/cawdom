@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://gameplay/enemies/training_dummy.tscn" id="3_dummy"]
 [ext_resource type="Script" path="res://net/player_roster.gd" id="4_roster"]
+[ext_resource type="Script" path="res://net/player_admission.gd" id="9_admission"]
 [ext_resource type="Script" path="res://server/combat_server.gd" id="5_combat"]
 [ext_resource type="Script" path="res://net/net_metrics.gd" id="6_metrics"]
 [ext_resource type="Script" path="res://ui/debug_hud.gd" id="7_hud"]
@@ -63,19 +64,24 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -3)
 [node name="CombatServer" type="Node" parent="."]
 script = ExtResource("5_combat")
 
-[node name="PlayerRoster" type="Node" parent="." node_paths=PackedStringArray("slot_root", "combat_server")]
+[node name="PlayerAdmission" type="Node" parent="."]
+script = ExtResource("9_admission")
+
+[node name="PlayerRoster" type="Node" parent="." node_paths=PackedStringArray("slot_root", "combat_server", "admission")]
 script = ExtResource("4_roster")
 slot_root = NodePath("../Players")
 combat_server = NodePath("../CombatServer")
+admission = NodePath("../PlayerAdmission")
 
 [node name="NetMetrics" type="Node" parent="." node_paths=PackedStringArray("roster", "combat_server")]
 script = ExtResource("6_metrics")
 roster = NodePath("../PlayerRoster")
 combat_server = NodePath("../CombatServer")
 
-[node name="HUD" type="CanvasLayer" parent="." node_paths=PackedStringArray("metrics")]
+[node name="HUD" type="CanvasLayer" parent="." node_paths=PackedStringArray("metrics", "admission")]
 script = ExtResource("7_hud")
 metrics = NodePath("../NetMetrics")
+admission = NodePath("../PlayerAdmission")
 
 [node name="TouchControls" type="Control" parent="HUD"]
 layout_mode = 3
@@ -131,7 +137,7 @@ theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="HUD/Menu/Box"]
 layout_mode = 2
-text = "Crowzi – Faz 0 prototipi"
+text = "Crowzi – geliştirme sürümü"
 label_settings = SubResource("title_settings")
 horizontal_alignment = 1
 
@@ -150,6 +156,17 @@ virtual_keyboard_type = 2
 custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
 text = "Adrese bağlan"
+
+[node name="BackendAddress" type="LineEdit" parent="HUD/Menu/Box"]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+placeholder_text = "Backend adresi (ör. 192.168.1.20:7350)"
+virtual_keyboard_type = 7
+
+[node name="Guest" type="Button" parent="HUD/Menu/Box"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+text = "Misafir girişi yap ve oyna"
 
 [node name="Host" type="Button" parent="HUD/Menu/Box"]
 custom_minimum_size = Vector2(0, 52)

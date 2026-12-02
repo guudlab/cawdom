@@ -14,6 +14,7 @@ signal avatar_released(peer_id: int)
 
 @export var slot_root: Node
 @export var combat_server: CombatServer
+@export var admission: PlayerAdmission
 
 ## Yerel oyuncunun girdi kaynağını üreten fonksiyon: func(avatar: Player) -> InputSource.
 ## Sahne (arena) tarafından verilir; kadro, klavye veya dokunmatik gibi
@@ -39,8 +40,9 @@ func _ready() -> void:
 	assert(slots.size() == Session.MAX_PLAYERS, "Sahnede MAX_PLAYERS kadar yuva olmalı")
 
 	NetworkEvents.on_server_start.connect(_on_server_start)
-	NetworkEvents.on_peer_join.connect(_on_peer_join)
-	NetworkEvents.on_peer_leave.connect(_on_peer_leave)
+	# Yuva yalnızca sunucunun kabul ettiği (bileti doğrulanan) oyunculara verilir.
+	admission.peer_admitted.connect(_on_peer_admitted)
+	admission.peer_removed.connect(_on_peer_removed)
 	NetworkEvents.on_client_stop.connect(_release_all)
 	NetworkEvents.on_server_stop.connect(_release_all)
 
@@ -75,9 +77,7 @@ func _on_server_start() -> void:
 			_apply(slot, 1)
 
 
-func _on_peer_join(peer_id: int) -> void:
-	if not multiplayer.is_server():
-		return
+func _on_peer_admitted(peer_id: int, _user_id: String) -> void:
 	var slot := free_slot()
 	if slot < 0:
 		# ENet zaten MAX_PLAYERS ile sınırlar; bu ikinci bir güvenliktir.
@@ -94,9 +94,7 @@ func _on_peer_join(peer_id: int) -> void:
 	_client_assign.rpc(slot, peer_id)
 
 
-func _on_peer_leave(peer_id: int) -> void:
-	if not multiplayer.is_server():
-		return
+func _on_peer_removed(peer_id: int) -> void:
 	var slot := slot_of(peer_id)
 	if slot < 0:
 		return
@@ -131,9 +129,12 @@ func _apply(slot: int, peer_id: int) -> void:
 	input.source = null
 	input.movement = Vector2.ZERO
 	input.attack = false
-	if peer_id != 0 and peer_id == multiplayer.get_unique_id():
+	if peer_id != 0 and _peer_is_usable() and peer_id == multiplayer.get_unique_id():
 		input.source = _make_input_source(avatar)
-	avatar.rollback_synchronizer.process_authority()
+	# Sunucu bağlantıyı kestiyse peer artık etkin değildir; netfox'a yeniden
+	# kayıt yalnızca etkin (ya da çevrimdışı) oturumda yapılır.
+	if _peer_is_usable():
+		avatar.rollback_synchronizer.process_authority()
 
 	if previous != 0:
 		avatar_released.emit(previous)
@@ -141,6 +142,12 @@ func _apply(slot: int, peer_id: int) -> void:
 		avatars[peer_id] = avatar
 		print("[roster] yuva %d -> peer %d" % [slot, peer_id])
 		avatar_assigned.emit(avatar)
+
+
+func _peer_is_usable() -> bool:
+	var peer := multiplayer.multiplayer_peer
+	return peer != null \
+			and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 
 
 func _release_all() -> void:

@@ -44,3 +44,107 @@ jobs:
         with:
           name: net-check-logs
           path: tmp-test-logs/
+
+  server-image:
+    name: Dedicated server imajı
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GODOT_TEMPLATE_DIR: 4.7.1.stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux şablonu önbelleği
+        id: template-cache
+        uses: actions/cache@v4
+        with:
+          path: linux-template
+          key: godot-linux-template-${{ env.GODOT_VERSION }}
+
+      - name: Godot'yu indir
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot"
+          echo "GODOT=$RUNNER_TEMP/godot" >> "$GITHUB_ENV"
+
+      - name: Linux dışa aktarım şablonunu indir
+        if: steps.template-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -sSL -o "$RUNNER_TEMP/templates.tpz" "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          mkdir -p linux-template
+          unzip -q -j "$RUNNER_TEMP/templates.tpz" templates/linux_release.x86_64 templates/version.txt -d linux-template
+          rm "$RUNNER_TEMP/templates.tpz"
+
+      - name: Şablonu yerleştir
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          cp linux-template/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+
+      - name: Sunucuyu dışa aktar
+        working-directory: game
+        run: |
+          $GODOT --headless --import
+          mkdir -p ../build/server
+          $GODOT --headless --export-release "Server" ../build/server/crowzi-server.x86_64
+          test -f ../build/server/crowzi-server.pck
+
+      - name: İmajı derle
+        run: docker build -f server-image/Dockerfile -t crowzi-server build/server
+
+      - name: Duman testi (konteynere bot istemci bağlanır)
+        run: |
+          docker run -d --name crowzi-server -p 24565:24565/udp crowzi-server
+          sleep 3
+          timeout 60 $GODOT --headless --path game -- --connect=127.0.0.1 --bot --metrics-at=8 --quit-after=10 | tee client.log
+          docker logs crowzi-server
+          grep -q "METRIC role=client .* rtt_ms=" client.log
+          grep -q "METRIC role=client .* avatar=" client.log
+
+  backend:
+    name: Backend (Nakama) uçtan uca
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot'yu indir
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot"
+          echo "GODOT=$RUNNER_TEMP/godot" >> "$GITHUB_ENV"
+
+      - name: Projeyi içe aktar
+        working-directory: game
+        run: $GODOT --headless --import
+
+      # Değerler yalnızca bu geçici CI ortamı içindir; gerçek sır değildir.
+      - name: Backend'i başlat (PostgreSQL + Nakama)
+        working-directory: backend
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=ci-postgres"
+            echo "CROWZI_TICKET_SECRET=ci-ticket-secret"
+            echo "NAKAMA_SESSION_KEY=ci-session-key"
+            echo "NAKAMA_CONSOLE_PASSWORD=ci-console"
+            echo "CROWZI_GAME_SERVER=127.0.0.1:24565"
+          } > .env
+          docker compose up -d --wait --wait-timeout 180
+
+      - name: Misafir girişi ve biletli bağlantı doğrulaması
+        run: python3 tools/backend_check.py --godot "$GODOT" --secret ci-ticket-secret
+
+      - name: Backend logları
+        if: failure()
+        working-directory: backend
+        run: docker compose logs --no-color | tail -n 200
+
+      - name: Logları sakla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-check-logs
+          path: tmp-test-logs/
