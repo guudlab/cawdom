@@ -1,0 +1,104 @@
+class_name ArenaMap
+extends RefCounted
+## Haritanın oyun kurallarını etkileyen kısmı: içinden geçilemeyen engeller.
+## Saf veridir ve saf fonksiyonlardır; istemci tahmini ve sunucu aynı kodu
+## çalıştırdığı için engellere çarpma iki tarafta birebir aynı sonucu verir.
+## Görsel sahne (MapScenery) de aynı listeden kurulur; böylece gördüğün kaya ile
+## çarptığın kaya hep aynı yerdedir.
+##
+## PLACEHOLDER: Tek ve sabit harita. Harita tanımları veri dosyalarına taşınacak.
+
+enum Kind { ROCK, TREE, HUT, CHEST }
+
+## Engeller: tür, merkez (x, z), çarpışma yarıçapı (metre), görselin dönüşü (derece).
+const OBSTACLES: Array[Dictionary] = [
+	{"kind": Kind.ROCK, "x": -6.0, "z": -1.5, "radius": 1.1, "turn": 20.0},
+	{"kind": Kind.ROCK, "x": 6.5, "z": 2.5, "radius": 0.9, "turn": 140.0},
+	{"kind": Kind.TREE, "x": 5.5, "z": -12.0, "radius": 0.6, "turn": 0.0},
+	{"kind": Kind.TREE, "x": -7.5, "z": 6.5, "radius": 0.6, "turn": 75.0},
+	{"kind": Kind.TREE, "x": 10.0, "z": -4.0, "radius": 0.6, "turn": 200.0},
+	{"kind": Kind.HUT, "x": -10.5, "z": -10.5, "radius": 2.3, "turn": 135.0},
+	{"kind": Kind.CHEST, "x": -7.4, "z": -11.2, "radius": 0.55, "turn": 160.0},
+]
+
+## Engelin çevresinden dolanmaya bu mesafeden başlanır (metre).
+const STEER_LOOKAHEAD: float = 1.6
+
+
+## `radius` yarıçaplı bir karakteri engellerin dışına ve arena sınırının içine
+## iter. Aynı girdi her zaman aynı sonucu verir.
+static func resolve(position: Vector3, radius: float, obstacles: Array[Dictionary] = OBSTACLES) -> Vector3:
+	var p := Vector3(position.x, 0.0, position.z)
+	for obstacle in obstacles:
+		var cx: float = obstacle["x"]
+		var cz: float = obstacle["z"]
+		var reach: float = (obstacle["radius"] as float) + radius
+		var dx := p.x - cx
+		var dz := p.z - cz
+		var distance_squared := dx * dx + dz * dz
+		if distance_squared >= reach * reach:
+			continue
+		var distance := sqrt(distance_squared)
+		if distance < 0.0001:
+			# Tam merkezde: belirli (deterministik) bir yöne it.
+			p.x = cx + reach
+			p.z = cz
+		else:
+			p.x = cx + dx / distance * reach
+			p.z = cz + dz / distance * reach
+	p.x = clampf(p.x, -Balance.ARENA_HALF_EXTENT, Balance.ARENA_HALF_EXTENT)
+	p.z = clampf(p.z, -Balance.ARENA_HALF_EXTENT, Balance.ARENA_HALF_EXTENT)
+	return p
+
+
+## Verilen nokta bir engelin içinde mi (ya da `radius` kadar yakınında mı)?
+static func is_blocked(position: Vector3, radius: float, obstacles: Array[Dictionary] = OBSTACLES) -> bool:
+	for obstacle in obstacles:
+		var reach: float = (obstacle["radius"] as float) + radius
+		var dx: float = position.x - (obstacle["x"] as float)
+		var dz: float = position.z - (obstacle["z"] as float)
+		if dx * dx + dz * dz < reach * reach - 0.0001:
+			return true
+	return false
+
+
+## Yapay zekâ için basit dolanma: `direction` yönünde yürüyen karakterin önünde
+## engel varsa, yönü engelin çevresinden dolanacak şekilde büker. Yol bulma
+## değildir; tek tek duran yuvarlak engeller için yeterlidir.
+static func steer(
+	position: Vector3,
+	direction: Vector3,
+	radius: float,
+	obstacles: Array[Dictionary] = OBSTACLES
+) -> Vector3:
+	var flat := Vector3(direction.x, 0.0, direction.z)
+	if flat.length_squared() < 0.0001:
+		return Vector3.ZERO
+	flat = flat.normalized()
+	var best_weight := 0.0
+	var best_tangent := Vector3.ZERO
+	for obstacle in obstacles:
+		var reach: float = (obstacle["radius"] as float) + radius + 0.1
+		var to_center := Vector3((obstacle["x"] as float) - position.x, 0.0, (obstacle["z"] as float) - position.z)
+		var along := to_center.dot(flat)
+		var distance := to_center.length()
+		if along <= 0.0 or distance > reach + STEER_LOOKAHEAD:
+			continue
+		# Yürüyüş çizgisinin engel merkezine yan uzaklığı.
+		var side := flat.x * to_center.z - flat.z * to_center.x
+		if absf(side) >= reach:
+			continue
+		# Merkez soldaysa sağdan, sağdaysa soldan dolan. Tam karşıdaysa hep aynı yandan.
+		var tangent := Vector3(-to_center.z, 0.0, to_center.x) / maxf(distance, 0.0001)
+		if side > 0.0:
+			tangent = -tangent
+		var weight := clampf(1.0 - (distance - reach) / STEER_LOOKAHEAD, 0.0, 1.0)
+		if weight > best_weight:
+			best_weight = weight
+			best_tangent = tangent
+	if best_weight <= 0.0:
+		return flat
+	var steered := flat.lerp(best_tangent, best_weight)
+	if steered.length_squared() < 0.0001:
+		return best_tangent
+	return steered.normalized()

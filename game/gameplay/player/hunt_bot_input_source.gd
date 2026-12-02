@@ -5,7 +5,8 @@ extends InputSource
 
 const ATTACK_DISTANCE: float = 1.7
 const STOP_DISTANCE: float = 1.3
-const DANGER_DISTANCE: float = 3.0
+const DANGER_MARGIN: float = 0.9
+const REVIVE_STOP_DISTANCE: float = 1.0
 
 var _avatar: Player
 var _tree: SceneTree
@@ -39,7 +40,7 @@ func _threat() -> AiEnemy:
 		if enemy.stats().shape == EnemyStats.Shape.CIRCLE:
 			if enemy.aim_point.distance_to(_avatar.position) <= enemy.stats().strike_range + 1.0:
 				return enemy
-		elif enemy.position.distance_to(_avatar.position) <= DANGER_DISTANCE:
+		elif enemy.position.distance_to(_avatar.position) <= enemy.stats().strike_range + DANGER_MARGIN:
 			return enemy
 	return null
 
@@ -58,14 +59,33 @@ func get_movement() -> Vector2:
 		var away := _avatar.position - _threat_center(threat)
 		var flat_away := Vector2(away.x, away.z)
 		return flat_away.normalized() if flat_away.length() > 0.01 else Vector2(1, 0)
+	# Yerdeki takım arkadaşı her şeyden önce gelir: yanına git ve kaldır.
+	var friend := _downed_friend()
+	if friend != null:
+		return _walk_to(friend.position, REVIVE_STOP_DISTANCE)
 	var enemy := _nearest()
 	if enemy == null:
 		return Vector2.ZERO
-	var to_enemy := enemy.position - _avatar.position
-	var flat := Vector2(to_enemy.x, to_enemy.z)
-	if flat.length() <= STOP_DISTANCE:
+	return _walk_to(enemy.position, STOP_DISTANCE)
+
+
+## Hedefe yürür; önünde engel varsa çevresinden dolanır.
+func _walk_to(target: Vector3, stop_distance: float) -> Vector2:
+	var to_target := target - _avatar.position
+	var flat := Vector2(to_target.x, to_target.z)
+	if flat.length() <= stop_distance:
 		return Vector2.ZERO
-	return flat.normalized()
+	var steered := ArenaMap.steer(
+		_avatar.position, Vector3(flat.x, 0.0, flat.y), Balance.PLAYER_RADIUS)
+	return Vector2(steered.x, steered.z)
+
+
+func _downed_friend() -> Player:
+	for node in _tree.get_nodes_in_group(&"players"):
+		var other := node as Player
+		if other != null and other != _avatar and other.peer_id != 0 and other.is_downed():
+			return other
+	return null
 
 
 func get_attack() -> bool:

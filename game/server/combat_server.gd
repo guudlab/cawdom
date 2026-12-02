@@ -73,10 +73,15 @@ func resolve_skill(attacker: Player) -> void:
 
 
 ## Düşmanın vuruşu. Vuruş alanı o anki konum, yön ve nişan noktasıyla
-## sabitlenir; kimin vurulduğuna birkaç tick sonra karar verilir.
+## sabitlenir; kimin vurulduğuna birkaç tick sonra karar verilir (bkz.
+## `_resolve_due_strikes`).
 func queue_enemy_strike(enemy: AiEnemy, tick: int, players: Array[Player]) -> void:
 	if not multiplayer.is_server():
 		return
+	# Vuruş anındaki konumlar: telegraf bittikten sonra alana giren oyuncu vurulmaz.
+	var positions: Dictionary = {}
+	for player in players:
+		positions[player] = player.position
 	_pending_strikes.append({
 		"origin": enemy.position,
 		"facing": enemy.facing,
@@ -85,6 +90,7 @@ func queue_enemy_strike(enemy: AiEnemy, tick: int, players: Array[Player]) -> vo
 		"tick": tick,
 		"resolve_tick": tick + Balance.STRIKE_GRACE_TICKS,
 		"players": players,
+		"positions": positions,
 	})
 
 
@@ -115,7 +121,10 @@ func _resolve_due_strikes(tick: int) -> void:
 		for player in players:
 			if not is_instance_valid(player) or not player.is_targetable():
 				continue
-			var in_area := strike_covers(strike, player.position)
+			# Oyuncu hem vuruş anında hem de şimdi (gecikmeli girdiler işlendikten
+			# sonra) alandaysa vurulur. Zamanında çıkan da, sonradan giren de vurulmaz.
+			var at_strike: Vector3 = (strike["positions"] as Dictionary).get(player, player.position)
+			var in_area := strike_covers(strike, at_strike) and strike_covers(strike, player.position)
 			# Vuruş anında kaçınıyor muydu? O tick'in girdisi artık sunucuda.
 			if DodgeRules.is_invulnerable(player.dodge_tick, strike["tick"]):
 				if in_area or DodgeRules.is_dodging(player.dodge_tick, strike["tick"]):

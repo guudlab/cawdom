@@ -109,11 +109,15 @@ func _hunt_text() -> String:
 		return ""
 	var avatar := roster.local_avatar()
 	if avatar != null and avatar.is_downed() and hunt.phase == HuntRules.Phase.FIGHT:
-		return "Yere düştün, birazdan kalkacaksın"
+		return "Yere düştün! Takım arkadaşın yanına gelip seni kaldırabilir"
 	match hunt.phase:
 		HuntRules.Phase.INTERMISSION:
+			if hunt.is_boss_wave():
+				return "Boss geliyor: Bramble King"
 			return "Dalga %d / %d geliyor" % [hunt.wave + 1, hunt.wave_count()]
 		HuntRules.Phase.FIGHT:
+			if hunt.is_boss_wave():
+				return "Boss: Bramble King"
 			return "Dalga %d / %d" % [hunt.wave + 1, hunt.wave_count()]
 		HuntRules.Phase.VICTORY:
 			return "Av tamamlandı!"

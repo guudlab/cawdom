@@ -66,6 +66,21 @@ static func step(
 	return result
 
 
+## Oyuncu sayısına göre bir dalgadaki düşman sayısı. Tek oyuncuda `base` kadar;
+## her ek oyuncu HUNT_ENEMIES_PER_EXTRA_PLAYER oranında ekler. `pool` üst sınırdır.
+static func scaled_count(base: int, players: int, pool: int) -> int:
+	if base <= 0:
+		return 0
+	var extra := maxi(players - 1, 0)
+	var scaled := roundi(float(base) * (1.0 + Balance.HUNT_ENEMIES_PER_EXTRA_PLAYER * float(extra)))
+	return clampi(scaled, 1, maxi(pool, 1))
+
+
+## Oyuncu sayısına göre boss can çarpanı.
+static func boss_health_scale(players: int) -> float:
+	return 1.0 + Balance.HUNT_BOSS_HEALTH_PER_EXTRA_PLAYER * float(maxi(players - 1, 0))
+
+
 static func _enter(result: Dictionary, phase: int, wave: int) -> void:
 	result["phase"] = phase
 	result["wave"] = wave

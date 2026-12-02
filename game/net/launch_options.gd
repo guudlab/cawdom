@@ -10,6 +10,8 @@ var training: bool = false
 var hunt_bot: bool = false
 var hunt_once: bool = false
 var metrics_at: float = 0.0
+## Yalnızca test: sunucu bu tick'te ilk oyuncuyu yere düşürür (kaldırma testi).
+var test_down_tick: int = 0
 ## Backend (Nakama) adresi, ör. http://127.0.0.1:7350. Boşsa backend kullanılmaz.
 var backend: String = ""
 ## Açılışta misafir girişi yapıp biletle bağlan.
@@ -42,6 +44,7 @@ func _enter_tree() -> void:
 	server_backend_url = OS.get_environment("CROWZI_BACKEND_URL").trim_suffix("/")
 	server_backend_key = OS.get_environment("CROWZI_BACKEND_HTTP_KEY")
 	metrics_at = options["metrics_at"]
+	test_down_tick = options["test_down_tick"]
 	quit_after = options["quit_after"]
 
 	# Dedicated server olarak dışa aktarılan build argüman olmadan da sunucudur.

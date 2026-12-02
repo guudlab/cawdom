@@ -50,3 +50,31 @@ static func spitter() -> EnemyStats:
 	s.shape = Shape.CIRCLE
 	s.strike_range = Balance.SPITTER_BLAST_RADIUS
 	return s
+
+
+## Boss'un yakın darbesi: önündeki geniş yay.
+static func boss_slam() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.BOSS_MAX_HEALTH
+	s.radius = Balance.BOSS_RADIUS
+	s.speed = Balance.BOSS_SPEED
+	s.attack_range = Balance.BOSS_SLAM_ATTACK_RANGE
+	s.windup_ticks = Balance.BOSS_SLAM_WINDUP_TICKS
+	s.recover_ticks = Balance.BOSS_SLAM_RECOVER_TICKS
+	s.damage = Balance.BOSS_SLAM_DAMAGE
+	s.shape = Shape.ARC
+	s.strike_range = Balance.BOSS_SLAM_RANGE
+	s.strike_half_angle_deg = Balance.BOSS_SLAM_HALF_ANGLE_DEG
+	return s
+
+
+## Boss'un uzak saldırısı: hedefin bulunduğu noktada patlayan diken alanı.
+static func boss_burst() -> EnemyStats:
+	var s := boss_slam()
+	s.attack_range = Balance.BOSS_BURST_ATTACK_RANGE
+	s.windup_ticks = Balance.BOSS_BURST_WINDUP_TICKS
+	s.recover_ticks = Balance.BOSS_BURST_RECOVER_TICKS
+	s.damage = Balance.BOSS_BURST_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.BOSS_BURST_RADIUS
+	return s

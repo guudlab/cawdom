@@ -92,7 +92,7 @@ def check_hunt_reward(args, run_id, failures):
     guests = [Guest(args.backend, device) for device in devices]
     before = [guest.gold() for guest in guests]
 
-    duration = 60
+    duration = 100
     procs = [start(args.godot, "hunt-server",
                    ["--server", "--hunt-once", f"--port={args.port}",
                     f"--metrics-at={duration + 1.5}", f"--quit-after={duration + 4}"],
