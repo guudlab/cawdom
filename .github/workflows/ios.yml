@@ -1,0 +1,108 @@
+name: iOS derlemesi
+
+# İmzasız .ipa üretir; Sideloadly kendi Apple kimliğinle yeniden imzalar.
+# macOS dakikaları özel depolarda 10 kat sayıldığı için yalnızca elle ya da
+# ios-build dalına itildiğinde çalışır.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios-build]
+
+env:
+  GODOT_VERSION: 4.7.1-stable
+  GODOT_TEMPLATE_DIR: 4.7.1.stable
+
+jobs:
+  export:
+    name: Xcode projesini dışa aktar (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: iOS şablonu önbelleği
+        id: template-cache
+        uses: actions/cache@v4
+        with:
+          path: ios-template
+          key: godot-ios-template-${{ env.GODOT_VERSION }}
+
+      - name: Godot'yu indir
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot"
+          echo "GODOT=$RUNNER_TEMP/godot" >> "$GITHUB_ENV"
+
+      - name: iOS dışa aktarım şablonunu indir
+        if: steps.template-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -sSL -o "$RUNNER_TEMP/templates.tpz" "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          mkdir -p ios-template
+          unzip -q -j "$RUNNER_TEMP/templates.tpz" templates/ios.zip templates/version.txt -d ios-template
+          rm "$RUNNER_TEMP/templates.tpz"
+
+      - name: Şablonu yerleştir
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          cp ios-template/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+
+      - name: Projeyi içe aktar
+        working-directory: game
+        run: $GODOT --headless --import
+
+      - name: Xcode projesini dışa aktar
+        working-directory: game
+        run: |
+          mkdir -p ../build/ios
+          $GODOT --headless --export-release "iOS" ../build/ios/Crowzi.ipa
+          test -f ../build/ios/Crowzi.xcodeproj/project.pbxproj
+          test -f ../build/ios/Crowzi.pck
+
+      - name: Xcode projesini paketle
+        run: tar -C build -cf ios-xcode.tar ios
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-xcode-project
+          path: ios-xcode.tar
+          retention-days: 1
+          compression-level: 1
+
+  build:
+    name: .ipa derle (macOS)
+    needs: export
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-xcode-project
+
+      - name: Xcode ile derle (imzasız)
+        run: |
+          tar -xf ios-xcode.tar
+          cd ios
+          xcodebuild -project Crowzi.xcodeproj -scheme Crowzi \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 60
+
+      - name: .ipa paketle
+        run: |
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/Crowzi.app"
+          test -d "$APP"
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry Crowzi-unsigned.ipa Payload
+          ls -lh Crowzi-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Crowzi-ios-ipa
+          path: Crowzi-unsigned.ipa
+          retention-days: 30
+          compression-level: 0
