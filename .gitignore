@@ -1,0 +1,12 @@
+# Godot
+.godot/
+*.translation
+export/
+build/
+*.tmp
+# OS
+.DS_Store
+Thumbs.db
+# Test output
+game/tests/output/
+tmp-test-logs/
