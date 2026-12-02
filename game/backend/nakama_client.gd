@@ -60,7 +60,24 @@ func call_rpc(id: String, payload: Dictionary = {}) -> Dictionary:
 	return result
 
 
-func _request(path: String, headers: Array, body: String) -> Dictionary:
+## Oyuncunun cüzdanındaki altın. Dönen "data": {"gold": int}.
+func fetch_gold() -> Dictionary:
+	if not is_logged_in():
+		return _error("Önce giriş yapılmalı")
+	var result := await _request("/v2/account", ["Authorization: Bearer " + token], "",
+			HTTPClient.METHOD_GET)
+	if not result["ok"]:
+		return result
+	var wallet: Variant = JSON.parse_string(str((result["data"] as Dictionary).get("wallet", "{}")))
+	var gold := 0
+	if typeof(wallet) == TYPE_DICTIONARY:
+		gold = int((wallet as Dictionary).get("gold", 0))
+	result["data"] = {"gold": gold}
+	return result
+
+
+func _request(path: String, headers: Array, body: String,
+		method: HTTPClient.Method = HTTPClient.METHOD_POST) -> Dictionary:
 	if base_url == "":
 		return _error("Backend adresi tanımlı değil")
 	var http := HTTPRequest.new()
@@ -68,7 +85,7 @@ func _request(path: String, headers: Array, body: String) -> Dictionary:
 	add_child(http)
 	var all_headers := PackedStringArray(headers)
 	all_headers.append("Content-Type: application/json")
-	var err := http.request(base_url + path, all_headers, HTTPClient.METHOD_POST, body)
+	var err := http.request(base_url + path, all_headers, method, body)
 	if err != OK:
 		http.queue_free()
 		return _error("Backend isteği başlatılamadı (hata %d)" % err)
@@ -81,6 +98,9 @@ func _request(path: String, headers: Array, body: String) -> Dictionary:
 	if transport != HTTPRequest.RESULT_SUCCESS:
 		return _error("Backend'e ulaşılamadı (%d)" % transport)
 	var parsed: Variant = JSON.parse_string(raw.get_string_from_utf8())
+	if status == 401 and token != "":
+		# Oturumun süresi dolmuş; çağıran yeniden giriş yapabilsin.
+		logout()
 	if status < 200 or status >= 300:
 		var message := "HTTP %d" % status
 		if typeof(parsed) == TYPE_DICTIONARY and (parsed as Dictionary).has("message"):

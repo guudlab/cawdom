@@ -3,10 +3,9 @@ extends Control
 ## Dokunmatik kontroller: ekranın sol yarısında dokunulan yerde beliren
 ## joystick, sağ altta saldırı düğmesi. Çoklu dokunmayı destekler.
 ##
-## Saldırının sol üstünde kaçınma düğmesi bulunur.
+## Saldırının solunda kaçınma, üstünde yetenek düğmesi bulunur.
 ##
-## PLACEHOLDER: Görsel tasarım geçicidir (düz daireler). Yetenek düğmeleri
-## yetenek sistemiyle birlikte eklenecek.
+## PLACEHOLDER: Görsel tasarım geçicidir (düz daireler, simge yok).
 
 const JOYSTICK_RADIUS: float = 110.0
 const KNOB_RADIUS: float = 46.0
@@ -18,6 +17,13 @@ const DODGE_RADIUS: float = 60.0
 ## Kaçınma düğmesinin saldırı düğmesine göre konumu.
 const DODGE_OFFSET: Vector2 = Vector2(-170.0, -40.0)
 
+const SKILL_RADIUS: float = 60.0
+## Yetenek düğmesinin saldırı düğmesine göre konumu.
+const SKILL_OFFSET: Vector2 = Vector2(-60.0, -170.0)
+
+const COLOR_SKILL: Color = Color(0.8, 0.5, 0.95, 0.55)
+const COLOR_SKILL_DOWN: Color = Color(0.8, 0.5, 0.95, 0.9)
+const COLOR_COOLDOWN: Color = Color(0, 0, 0, 0.55)
 const COLOR_DODGE: Color = Color(0.45, 0.75, 0.95, 0.5)
 const COLOR_DODGE_DOWN: Color = Color(0.45, 0.75, 0.95, 0.9)
 const COLOR_BASE: Color = Color(1, 1, 1, 0.14)
@@ -31,12 +37,21 @@ var movement: Vector2 = Vector2.ZERO
 var attack_pressed: bool = false
 ## Kaçınma düğmesi basılı mı?
 var dodge_pressed: bool = false
+## Yetenek düğmesi basılı mı?
+var skill_pressed: bool = false
+## Yeteneğin bekleme oranı (0: hazır, 1: yeni kullanıldı). Arena her kare günceller.
+var skill_cooldown: float = 0.0:
+	set(value):
+		if not is_equal_approx(value, skill_cooldown):
+			skill_cooldown = value
+			queue_redraw()
 
 var _stick_touch: int = -1
 var _stick_center: Vector2 = Vector2.ZERO
 var _stick_position: Vector2 = Vector2.ZERO
 var _attack_touch: int = -1
 var _dodge_touch: int = -1
+var _skill_touch: int = -1
 
 
 func _ready() -> void:
@@ -50,6 +65,10 @@ func attack_center() -> Vector2:
 
 func dodge_center() -> Vector2:
 	return attack_center() + DODGE_OFFSET
+
+
+func skill_center() -> Vector2:
+	return attack_center() + SKILL_OFFSET
 
 
 func _input(event: InputEvent) -> void:
@@ -80,6 +99,9 @@ func _on_press(index: int, point: Vector2) -> void:
 	elif _dodge_touch < 0 and point.distance_to(dodge_center()) <= DODGE_RADIUS * 1.25:
 		_dodge_touch = index
 		dodge_pressed = true
+	elif _skill_touch < 0 and point.distance_to(skill_center()) <= SKILL_RADIUS * 1.25:
+		_skill_touch = index
+		skill_pressed = true
 	elif _stick_touch < 0 and point.x < size.x * 0.5:
 		_stick_touch = index
 		_stick_center = point
@@ -95,6 +117,9 @@ func _on_release(index: int) -> void:
 	elif index == _dodge_touch:
 		_dodge_touch = -1
 		dodge_pressed = false
+	elif index == _skill_touch:
+		_skill_touch = -1
+		skill_pressed = false
 	elif index == _stick_touch:
 		_stick_touch = -1
 		movement = Vector2.ZERO
@@ -112,6 +137,8 @@ func reset() -> void:
 	_stick_touch = -1
 	_attack_touch = -1
 	_dodge_touch = -1
+	_skill_touch = -1
+	skill_pressed = false
 	movement = Vector2.ZERO
 	attack_pressed = false
 	dodge_pressed = false
@@ -135,3 +162,13 @@ func _draw() -> void:
 		draw_circle(rest, KNOB_RADIUS, COLOR_BASE)
 	draw_circle(attack_center(), ATTACK_RADIUS, COLOR_ATTACK_DOWN if attack_pressed else COLOR_ATTACK)
 	draw_circle(dodge_center(), DODGE_RADIUS, COLOR_DODGE_DOWN if dodge_pressed else COLOR_DODGE)
+	draw_circle(skill_center(), SKILL_RADIUS, COLOR_SKILL_DOWN if skill_pressed else COLOR_SKILL)
+	if skill_cooldown > 0.0:
+		# Bekleme süresi: düğmenin üstünde saat yönünde açılan koyu dilim.
+		var points := PackedVector2Array([skill_center()])
+		var steps := 24
+		for i in steps + 1:
+			var angle := -PI / 2.0 + TAU * skill_cooldown * float(i) / float(steps)
+			points.append(skill_center() + Vector2(cos(angle), sin(angle)) * SKILL_RADIUS)
+		if points.size() >= 3:
+			draw_colored_polygon(points, COLOR_COOLDOWN)

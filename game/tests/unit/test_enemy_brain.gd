@@ -4,9 +4,11 @@ const S := EnemyBrain.State
 const DT := 1.0 / 30.0
 const FWD := Vector3(0, 0, -1)
 
+var stats: EnemyStats = EnemyStats.chaser()
+
 
 func _step(state: int, ticks: int, pos: Vector3, has_target: bool, target: Vector3) -> Dictionary:
-	return EnemyBrain.step(state, ticks, pos, FWD, has_target, target, DT)
+	return EnemyBrain.step(state, ticks, pos, FWD, has_target, target, DT, stats)
 
 
 func test_idle_starts_chasing_when_target_appears() -> void:
@@ -37,7 +39,7 @@ func test_windup_locks_facing_then_strikes_once() -> void:
 	var facing := FWD
 	for i in Balance.CHASER_WINDUP_TICKS + Balance.CHASER_RECOVER_TICKS - 1:
 		# Hedef arkaya geçse bile yön değişmemeli.
-		var r := EnemyBrain.step(state, ticks, Vector3.ZERO, facing, true, Vector3(0, 0, 3), DT)
+		var r := EnemyBrain.step(state, ticks, Vector3.ZERO, facing, true, Vector3(0, 0, 3), DT, stats)
 		state = r["state"]
 		ticks = r["state_ticks"]
 		facing = r["facing"]
@@ -67,3 +69,21 @@ func test_pick_target_chooses_nearest() -> void:
 	assert_eq(EnemyBrain.pick_target(Vector3.ZERO, candidates), 1)
 	var none: Array[Vector3] = []
 	assert_eq(EnemyBrain.pick_target(Vector3.ZERO, none), -1)
+
+
+func test_windup_locks_aim_point_at_target() -> void:
+	var spitter := EnemyStats.spitter()
+	var target := Vector3(spitter.attack_range - 0.5, 0, 0)
+	var r := EnemyBrain.step(S.CHASE, 0, Vector3.ZERO, FWD, true, target, DT, spitter)
+	assert_eq(r["state"], S.WINDUP)
+	assert_eq(r["aim"], target)
+	# Hedef kaçsa bile nişan noktası değişmez.
+	var later := EnemyBrain.step(S.WINDUP, 3, Vector3.ZERO, r["facing"], true, Vector3(0, 0, 9), DT,
+			spitter, r["aim"])
+	assert_eq(later["aim"], target)
+
+
+func test_spitter_stops_farther_than_chaser() -> void:
+	var target := Vector3(5, 0, 0)
+	assert_eq(EnemyBrain.step(S.CHASE, 0, Vector3.ZERO, FWD, true, target, DT, EnemyStats.spitter())["state"], S.WINDUP)
+	assert_eq(EnemyBrain.step(S.CHASE, 0, Vector3.ZERO, FWD, true, target, DT, EnemyStats.chaser())["state"], S.CHASE)

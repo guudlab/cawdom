@@ -19,3 +19,7 @@ func get_attack() -> bool:
 
 func get_dodge() -> bool:
 	return is_instance_valid(_controls) and _controls.dodge_pressed
+
+
+func get_skill() -> bool:
+	return is_instance_valid(_controls) and _controls.skill_pressed

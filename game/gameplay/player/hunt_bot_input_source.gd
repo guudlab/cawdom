@@ -30,21 +30,32 @@ func _nearest() -> Enemy:
 	return best
 
 
-func _threat() -> ChaserEnemy:
+## Kaçınılması gereken düşman: hazırlanan ve vuruş alanı bota yakın olan.
+func _threat() -> AiEnemy:
 	for node in _tree.get_nodes_in_group(&"enemies"):
-		var chaser := node as ChaserEnemy
-		if chaser != null and chaser.is_targetable() \
-				and chaser.state == EnemyBrain.State.WINDUP \
-				and chaser.position.distance_to(_avatar.position) <= DANGER_DISTANCE:
-			return chaser
+		var enemy := node as AiEnemy
+		if enemy == null or not enemy.is_targetable() or enemy.state != EnemyBrain.State.WINDUP:
+			continue
+		if enemy.stats().shape == EnemyStats.Shape.CIRCLE:
+			if enemy.aim_point.distance_to(_avatar.position) <= enemy.stats().strike_range + 1.0:
+				return enemy
+		elif enemy.position.distance_to(_avatar.position) <= DANGER_DISTANCE:
+			return enemy
 	return null
+
+
+## Tehdidin merkezi: dairesel vuruşta nişan noktası, yakın vuruşta düşmanın kendisi.
+func _threat_center(threat: AiEnemy) -> Vector3:
+	if threat.stats().shape == EnemyStats.Shape.CIRCLE:
+		return threat.aim_point
+	return threat.position
 
 
 func get_movement() -> Vector2:
 	var threat := _threat()
 	if threat != null:
 		# Tehditten uzağa kaç.
-		var away := _avatar.position - threat.position
+		var away := _avatar.position - _threat_center(threat)
 		var flat_away := Vector2(away.x, away.z)
 		return flat_away.normalized() if flat_away.length() > 0.01 else Vector2(1, 0)
 	var enemy := _nearest()
@@ -66,3 +77,16 @@ func get_attack() -> bool:
 
 func get_dodge() -> bool:
 	return _threat() != null
+
+
+## İki ya da daha fazla düşman yeteneğin menzilindeyse kullan.
+func get_skill() -> bool:
+	if _threat() != null:
+		return false
+	var close := 0
+	for node in _tree.get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy != null and enemy.is_targetable() \
+				and enemy.position.distance_to(_avatar.position) <= Balance.SKILL_RADIUS:
+			close += 1
+	return close >= 2

@@ -30,3 +30,10 @@ func get_dodge() -> bool:
 		if source.get_dodge():
 			return true
 	return false
+
+
+func get_skill() -> bool:
+	for source in _sources:
+		if source.get_skill():
+			return true
+	return false

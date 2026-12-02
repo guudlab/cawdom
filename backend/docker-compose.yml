@@ -3,7 +3,9 @@
 #   cp .env.example .env    # değerleri doldur
 #   docker compose up -d
 #
-# Oyun sunucusu aynı CROWZI_TICKET_SECRET değeriyle çalıştırılmalıdır.
+# Oyun sunucusu aynı CROWZI_TICKET_SECRET değeriyle çalıştırılmalıdır. Ödül
+# yazabilmesi için ayrıca CROWZI_BACKEND_URL ve CROWZI_BACKEND_HTTP_KEY
+# (= NAKAMA_HTTP_KEY) verilir.
 services:
   postgres:
     image: postgres:16-alpine
@@ -32,6 +34,7 @@ services:
       NAKAMA_SERVER_KEY: ${NAKAMA_SERVER_KEY:-defaultkey}
       NAKAMA_SESSION_KEY: ${NAKAMA_SESSION_KEY:?NAKAMA_SESSION_KEY gerekli}
       NAKAMA_CONSOLE_PASSWORD: ${NAKAMA_CONSOLE_PASSWORD:?NAKAMA_CONSOLE_PASSWORD gerekli}
+      NAKAMA_HTTP_KEY: ${NAKAMA_HTTP_KEY:?NAKAMA_HTTP_KEY gerekli}
     entrypoint:
       - /bin/sh
       - -ec
@@ -45,6 +48,7 @@ services:
           --session.encryption_key "$$NAKAMA_SESSION_KEY" \
           --session.token_expiry_sec 7200 \
           --console.password "$$NAKAMA_CONSOLE_PASSWORD" \
+          --runtime.http_key "$$NAKAMA_HTTP_KEY" \
           --runtime.env "CROWZI_TICKET_SECRET=$$CROWZI_TICKET_SECRET" \
           --runtime.env "CROWZI_GAME_SERVER=$$CROWZI_GAME_SERVER"
     volumes:

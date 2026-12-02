@@ -16,3 +16,8 @@ func get_attack() -> bool:
 ## Kaçınma düğmesi basılı mı?
 func get_dodge() -> bool:
 	return false
+
+
+## Yetenek düğmesi basılı mı?
+func get_skill() -> bool:
+	return false

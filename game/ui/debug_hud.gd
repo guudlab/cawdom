@@ -8,6 +8,7 @@ extends CanvasLayer
 @export var admission: PlayerAdmission
 @export var roster: PlayerRoster
 @export var hunt: HuntDirector
+@export var rewards: RewardService
 
 @onready var menu: Control = $Menu
 @onready var address: LineEdit = $Menu/Box/Address
@@ -21,6 +22,10 @@ extends CanvasLayer
 @onready var stats: Label = $Stats
 @onready var health_bar: ProgressBar = $Health
 @onready var hunt_label: Label = $Hunt
+@onready var reward_label: Label = $Reward
+@onready var gold_label: Label = $Gold
+
+var _reward_time_left: float = 0.0
 
 
 func _ready() -> void:
@@ -31,6 +36,10 @@ func _ready() -> void:
 	join_button.pressed.connect(_on_join)
 	backend_address.text = LaunchOptions.backend
 	guest_button.pressed.connect(_on_guest)
+	rewards.reward_received.connect(_on_reward)
+	Backend.gold_changed.connect(func(gold: int) -> void: gold_label.text = "Altın: %d" % gold)
+	reward_label.text = ""
+	gold_label.text = ""
 	Backend.status_changed.connect(func(text: String) -> void: status.text = text)
 	admission.rejected.connect(func(reason: String) -> void:
 		status.text = "Sunucu reddetti: " + reason
@@ -85,6 +94,16 @@ func _on_guest() -> void:
 		menu.visible = false
 
 
+func _on_reward(gold: int, persisted: bool) -> void:
+	if persisted:
+		reward_label.text = "Ödül: %d altın" % gold
+		Backend.refresh_gold()
+	else:
+		# Geliştirme modu ya da backend'e ulaşılamadı: ödül hesaba yazılmadı.
+		reward_label.text = "Ödül: %d altın (kaydedilmedi)" % gold
+	_reward_time_left = 6.0
+
+
 func _hunt_text() -> String:
 	if not Session.is_active() or menu.visible:
 		return ""
@@ -103,7 +122,11 @@ func _hunt_text() -> String:
 	return ""
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _reward_time_left > 0.0:
+		_reward_time_left -= delta
+		if _reward_time_left <= 0.0:
+			reward_label.text = ""
 	var local := roster.local_avatar() if Session.is_active() else null
 	health_bar.visible = local != null
 	if local != null:

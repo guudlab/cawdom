@@ -36,6 +36,7 @@ func _ready() -> void:
 		avatar.assign(0)
 		if combat_server != null:
 			avatar.melee_swing.connect(combat_server.resolve_melee)
+			avatar.skill_used.connect(combat_server.resolve_skill)
 		slots.append(avatar)
 	assert(slots.size() == Session.MAX_PLAYERS, "Sahnede MAX_PLAYERS kadar yuva olmalı")
 
@@ -130,6 +131,7 @@ func _apply(slot: int, peer_id: int) -> void:
 	input.movement = Vector2.ZERO
 	input.attack = false
 	input.dodge = false
+	input.skill = false
 	if peer_id != 0 and _peer_is_usable() and peer_id == multiplayer.get_unique_id():
 		input.source = _make_input_source(avatar)
 	# Sunucu bağlantıyı kestiyse peer artık etkin değildir; netfox'a yeniden

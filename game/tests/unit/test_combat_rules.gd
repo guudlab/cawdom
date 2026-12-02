@@ -51,3 +51,11 @@ func test_damage_formula() -> void:
 
 func test_damage_is_at_least_one() -> void:
 	assert_eq(CombatRules.damage(5, 0, 100), 1)
+
+
+func test_in_circle_includes_target_radius() -> void:
+	var center := Vector3(2, 0, 2)
+	assert_true(CombatRules.in_circle(center, 1.5, Vector3(3.4, 0, 2), 0.0))
+	assert_false(CombatRules.in_circle(center, 1.5, Vector3(3.6, 0, 2), 0.0))
+	assert_true(CombatRules.in_circle(center, 1.5, Vector3(3.6, 0, 2), 0.4))
+	assert_true(CombatRules.in_circle(center, 1.5, Vector3(2, 9, 2), 0.0), "yükseklik yok sayılır")

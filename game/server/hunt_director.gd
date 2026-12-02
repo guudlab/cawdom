@@ -6,6 +6,9 @@ extends Node
 ##
 ## Eğitim modunda (`--training`) av çalışmaz, yerine eğitim kuklaları etkindir.
 
+## Sunucu: av zaferle bitti. `players` o anda odada olan oyunculardır.
+signal hunt_won(hunt_id: String, players: Array[Player])
+
 @export var roster: PlayerRoster
 @export var combat_server: CombatServer
 @export var enemy_root: Node
@@ -21,18 +24,23 @@ var defeats: int = 0
 
 var _phase_ticks: int = 0
 var _chasers: Array[ChaserEnemy] = []
+var _spitters: Array[SpitterEnemy] = []
 var _dummies: Array[TrainingDummy] = []
 
 
 func _ready() -> void:
 	for child in enemy_root.get_children():
+		if child is AiEnemy:
+			(child as AiEnemy).struck.connect(_on_enemy_struck)
 		if child is ChaserEnemy:
-			var chaser := child as ChaserEnemy
-			chaser.struck.connect(_on_enemy_struck)
-			_chasers.append(chaser)
+			_chasers.append(child as ChaserEnemy)
+		elif child is SpitterEnemy:
+			_spitters.append(child as SpitterEnemy)
 		elif child is TrainingDummy:
 			_dummies.append(child as TrainingDummy)
-	assert(_chasers.size() >= (Balance.HUNT_WAVES.max() as int), "Havuz en büyük dalgaya yetmeli")
+	for wave_def: Array in Balance.HUNT_WAVES:
+		assert(_chasers.size() >= (wave_def[0] as int) and _spitters.size() >= (wave_def[1] as int),
+			"Düşman havuzu en büyük dalgaya yetmeli")
 	NetworkTime.on_tick.connect(_on_tick)
 	NetworkEvents.on_server_start.connect(_on_server_start)
 
@@ -43,10 +51,17 @@ func wave_count() -> int:
 
 func alive_enemy_count() -> int:
 	var count := 0
-	for chaser in _chasers:
-		if chaser.is_targetable():
+	for enemy in _ai_enemies():
+		if enemy.is_targetable():
 			count += 1
 	return count
+
+
+func _ai_enemies() -> Array[AiEnemy]:
+	var all: Array[AiEnemy] = []
+	all.append_array(_chasers)
+	all.append_array(_spitters)
+	return all
 
 
 ## Dalganın `index`. düşmanının doğuş noktası: arenanın üst kenarında bir yay.
@@ -63,8 +78,8 @@ func _on_server_start() -> void:
 	waves_cleared = 0
 	victories = 0
 	defeats = 0
-	for chaser in _chasers:
-		chaser.despawn()
+	for enemy in _ai_enemies():
+		enemy.despawn()
 	for dummy in _dummies:
 		dummy.active = LaunchOptions.training
 		dummy.health = dummy.max_health()
@@ -85,8 +100,8 @@ func _on_tick(delta: float, tick: int) -> void:
 			targets.append(avatar.position)
 
 	if phase == HuntRules.Phase.FIGHT:
-		for chaser in _chasers:
-			chaser.server_tick(delta, tick, targets)
+		for enemy in _ai_enemies():
+			enemy.server_tick(delta, tick, targets)
 
 	var result := HuntRules.step(
 		phase, wave, _phase_ticks, players.size(), alive.size(), alive_enemy_count(),
@@ -100,11 +115,14 @@ func _on_tick(delta: float, tick: int) -> void:
 		waves_cleared += 1
 	if result["victory"]:
 		victories += 1
+		# Av kimliği ödülün tek seferlik verilmesini sağlar (bkz. RewardService).
+		var hunt_id := "hunt-" + Crypto.new().generate_random_bytes(12).hex_encode()
+		hunt_won.emit(hunt_id, players)
 	if result["defeat"]:
 		defeats += 1
 	if result["reset"]:
-		for chaser in _chasers:
-			chaser.despawn()
+		for enemy in _ai_enemies():
+			enemy.despawn()
 		combat_server.clear()
 		for avatar in players:
 			avatar.restore()
@@ -116,12 +134,16 @@ func _on_tick(delta: float, tick: int) -> void:
 
 
 func _spawn_wave(index: int) -> void:
-	var count: int = Balance.HUNT_WAVES[index]
-	for i in count:
-		_chasers[i].spawn_at(spawn_point(i, count))
+	var chasers: int = Balance.HUNT_WAVES[index][0]
+	var spitters: int = Balance.HUNT_WAVES[index][1]
+	for i in chasers:
+		_chasers[i].spawn_at(spawn_point(i, chasers))
+	# Tükürenler kovalayanların arkasında, arenanın üst kenarında doğar.
+	for i in spitters:
+		_spitters[i].spawn_at(spawn_point(i, spitters) * 1.3)
 
 
-func _on_enemy_struck(enemy: ChaserEnemy, tick: int) -> void:
+func _on_enemy_struck(enemy: AiEnemy, tick: int) -> void:
 	var players: Array[Player] = []
 	for avatar: Player in roster.avatars.values():
 		players.append(avatar)

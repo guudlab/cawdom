@@ -1,0 +1,53 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://gameplay/enemies/spitter_enemy.gd" id="1_chaser"]
+[ext_resource type="Script" path="res://addons/netfox/state-synchronizer.gd" id="2_state"]
+[ext_resource type="Script" path="res://addons/netfox/tick-interpolator.gd" id="3_interp"]
+
+[sub_resource type="StandardMaterial3D" id="mat_body"]
+albedo_color = Color(0.2, 0.5, 0.35, 1)
+
+[sub_resource type="BoxMesh" id="mesh_body"]
+material = SubResource("mat_body")
+size = Vector3(0.7, 1.7, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="mat_telegraph"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.15, 0.1, 0.45)
+
+[sub_resource type="CylinderMesh" id="mesh_telegraph"]
+material = SubResource("mat_telegraph")
+top_radius = 1.5
+bottom_radius = 1.5
+height = 0.04
+
+[node name="SpitterEnemy" type="Node3D"]
+script = ExtResource("1_chaser")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+mesh = SubResource("mesh_body")
+
+[node name="Telegraph" type="MeshInstance3D" parent="Visual"]
+top_level = true
+visible = false
+mesh = SubResource("mesh_telegraph")
+
+[node name="Label" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
+billboard = 1
+text = "50"
+font_size = 48
+
+[node name="StateSynchronizer" type="Node" parent="." node_paths=PackedStringArray("root")]
+script = ExtResource("2_state")
+root = NodePath("..")
+properties = Array[String]([":position", ":facing", ":health", ":active", ":state", ":aim_point"])
+
+[node name="TickInterpolator" type="Node" parent="." node_paths=PackedStringArray("root")]
+script = ExtResource("3_interp")
+root = NodePath("..")
+properties = Array[String]([":position"])
