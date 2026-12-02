@@ -7,3 +7,4 @@
 - [Faz 1 raporu](faz-1-raporu.md)
 - [Backend kurulumu](../backend/README.md)
 - [Faz 2 ilerleme (1. parça)](faz-2-ilerleme.md)
+- Art direction ve Tripo asset şartnamesi (stil, palet, ölçek, bütçeler, rig, export, promptlar): https://claude.ai/artifact/479Lpbw1s2jKMDvUrQyxJL
