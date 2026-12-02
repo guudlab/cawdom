@@ -23,6 +23,7 @@ var victories: int = 0
 var defeats: int = 0
 
 var _phase_ticks: int = 0
+var _test_down_done: bool = false
 var _chasers: Array[ChaserEnemy] = []
 var _spitters: Array[SpitterEnemy] = []
 var _bosses: Array[BossEnemy] = []
@@ -87,6 +88,7 @@ func _on_server_start() -> void:
 	wave = 0
 	_phase_ticks = 0
 	waves_cleared = 0
+	_test_down_done = false
 	victories = 0
 	defeats = 0
 	for enemy in _ai_enemies():
@@ -131,6 +133,15 @@ func _on_tick(delta: float, tick: int) -> void:
 	phase = result["phase"]
 	wave = result["wave"]
 	_phase_ticks = result["phase_ticks"]
+
+	# Yalnızca test (`--test-down`): iki oyuncu odadayken, bir dalga arasının
+	# başında ilk oyuncuyu bir kez yere düşür. Dalga arası seçilir ki diğer
+	# oyuncunun onu kaldırmaya zamanı olsun ve test zamanlamaya bağlı kalmasın.
+	if LaunchOptions.test_down and not _test_down_done and players.size() >= 2 \
+			and phase == HuntRules.Phase.INTERMISSION and _phase_ticks == 1:
+		_test_down_done = true
+		players[0].take_damage(players[0].health)
+		print("[hunt] test: oyuncu %d yere düşürüldü (tick %d)" % [players[0].peer_id, tick])
 
 	if result["wave_cleared"]:
 		waves_cleared += 1

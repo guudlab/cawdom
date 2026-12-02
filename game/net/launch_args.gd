@@ -34,7 +34,7 @@ static func defaults() -> Dictionary:
 		"login": false,
 		"guest_id": "",
 		"metrics_at": 0.0,
-		"test_down_tick": 0,
+		"test_down": false,
 		"quit_after": 0.0,
 	}
 
@@ -82,10 +82,9 @@ static func parse(args: PackedStringArray) -> Dictionary:
 				# Test içindir: aynı makinede birden çok misafir hesabı açabilmek için.
 				if value.length() >= 16:
 					options["guest_id"] = value
-			"--test-down-tick":
-				# Test içindir: sunucu bu tick'te ilk oyuncuyu yere düşürür.
-				if value.is_valid_int():
-					options["test_down_tick"] = maxi(0, int(value))
+			"--test-down":
+				# Test içindir: sunucu bir dalga arasında ilk oyuncuyu yere düşürür.
+				options["test_down"] = true
 			"--metrics-at":
 				if value.is_valid_float():
 					options["metrics_at"] = maxf(0.0, float(value))
