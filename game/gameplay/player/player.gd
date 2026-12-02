@@ -9,11 +9,17 @@ extends Node3D
 ## CombatServer hesaplar; istemcide hasar kodu çalışmaz.
 signal melee_swing(player: Player)
 
-## Bu karakteri kontrol eden oyuncunun ağ kimliği. Spawner tarafından atanır.
+## Bu yuvayı kontrol eden oyuncunun ağ kimliği; 0 ise yuva boştur.
+## PlayerRoster tarafından atanır.
 var peer_id: int = 0
 
+## Yuvanın doğuş noktası. PlayerRoster tarafından atanır.
+var spawn_point: Vector3 = Vector3.ZERO
+
+const DEFAULT_FACING: Vector3 = Vector3(0.0, 0.0, -1.0)
+
 # --- Geri sarılabilir durum (RollbackSynchronizer state_properties) ---
-var facing: Vector3 = Vector3(0.0, 0.0, -1.0)
+var facing: Vector3 = DEFAULT_FACING
 var last_attack_tick: int = -100000
 
 @onready var input: PlayerInput = $Input
@@ -23,6 +29,7 @@ var last_attack_tick: int = -100000
 @onready var slash: Node3D = $Visual/Slash
 
 var _slash_time_left: float = 0.0
+var _needs_respawn: bool = false
 
 
 func _ready() -> void:
@@ -33,11 +40,24 @@ func _ready() -> void:
 	slash.visible = false
 
 
+## Yuvayı bir oyuncuya atar (0: boşalt). Boş yuva görünmez.
+func assign(new_peer_id: int) -> void:
+	peer_id = new_peer_id
+	visible = new_peer_id != 0
+	# Konum geri sarılabilir durumdur; sıfırlama sunucuda, tick içinde yapılır.
+	_needs_respawn = true
+
+
 func is_local() -> bool:
 	return peer_id != 0 and peer_id == multiplayer.get_unique_id()
 
 
 func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
+	if _needs_respawn and multiplayer.is_server():
+		_needs_respawn = false
+		position = spawn_point
+		facing = DEFAULT_FACING
+
 	position = MovementRules.step(
 		position, input.movement, Balance.PLAYER_SPEED, delta, Balance.ARENA_HALF_EXTENT
 	)

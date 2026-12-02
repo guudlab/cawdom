@@ -4,7 +4,7 @@ extends Node
 ## kadar düzeltildiğini izler ve istenirse `METRIC` satırları olarak yazdırır.
 ## Bu satırları tools/net_check.py okur.
 
-@export var spawner: PlayerSpawner
+@export var roster: PlayerRoster
 @export var combat_server: CombatServer
 
 ## Sunucunun yerel tahmini düzelttiği kare sayısı ve en büyük düzeltme (metre).
@@ -18,13 +18,13 @@ var _has_last: bool = false
 
 func _ready() -> void:
 	NetworkTime.after_tick_loop.connect(_after_tick_loop)
-	spawner.avatar_removed.connect(func(_id: int) -> void: _has_last = false)
+	roster.avatar_released.connect(func(_id: int) -> void: _has_last = false)
 	if LaunchOptions.metrics_at > 0.0:
 		get_tree().create_timer(LaunchOptions.metrics_at).timeout.connect(print_metrics)
 
 
 func _after_tick_loop() -> void:
-	var avatar := spawner.local_avatar()
+	var avatar := roster.local_avatar()
 	if avatar == null:
 		_has_last = false
 		return
@@ -51,10 +51,10 @@ func print_metrics() -> void:
 	var role := "server" if multiplayer.is_server() else "client"
 	var id := multiplayer.get_unique_id()
 	print("METRIC role=%s peer=%d tick=%d" % [role, id, NetworkTime.tick])
-	var peer_ids := spawner.avatars.keys()
+	var peer_ids := roster.avatars.keys()
 	peer_ids.sort()
 	for peer_id: int in peer_ids:
-		var p := spawner.avatars[peer_id].position
+		var p := roster.avatars[peer_id].position
 		print("METRIC role=%s peer=%d avatar=%d x=%.4f z=%.4f" % [role, id, peer_id, p.x, p.z])
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var dummy := node as TrainingDummy
