@@ -20,6 +20,8 @@ static var current: DuelDirector
 # --- Eşitlenen durum ---
 ## Bu oda düello modunda mı?
 var enabled: bool = false
+## Takım başına oyuncu (1: 1v1, 2: 2v2).
+var team_size: int = 1
 var phase: int = DuelRules.Phase.WAITING
 var score_0: int = 0
 var score_1: int = 0
@@ -92,6 +94,7 @@ func _ready() -> void:
 
 func _on_server_start() -> void:
 	enabled = Session.duel
+	team_size = clampi(Session.duel_size, 1, 2)
 	DuelRules.match_seconds_override = LaunchOptions.duel_seconds
 	phase = DuelRules.Phase.WAITING
 	_phase_ticks = 0
@@ -107,7 +110,7 @@ func _on_server_start() -> void:
 	ready_count = 0
 	seconds_left = DuelRules.seconds_left(phase, 0)
 	if enabled:
-		print("[duel] düello modu: %d sn maç" % seconds_left)
+		print("[duel] düello modu: %dv%d, %d sn maç" % [team_size, team_size, seconds_left])
 
 
 ## Oyuncunun takımına göre skoru.

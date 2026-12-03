@@ -92,6 +92,11 @@ func _on_peer_admitted(peer_id: int, user_id: String) -> void:
 	if _held.has(user_id):
 		_resume(peer_id, user_id)
 		return
+	# Düello odası takım boyutuna göre dolar (1v1'de 2 kişi).
+	if Session.duel and _humans() >= DuelRules.seats(Session.duel_size):
+		push_warning("[roster] düello odası dolu, peer %d reddedildi" % peer_id)
+		multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+		return
 	# Arkadaş geldi: yoldaşlar yerini ona bırakır.
 	_sync_companions(1)
 	var slot := free_slot()
@@ -178,9 +183,11 @@ func _sync_companions(incoming_humans: int = 0) -> void:
 			companions.append(avatar.peer_id)
 		else:
 			free += 1
-	var want := CompanionRules.desired_count(
-		# Düelloda tek başına oynayan oyuncuya rakip bot gelir (ayar kapalı olsa da).
-		Session.host_plays, LocalProfile.companion or Session.duel, humans, free + companions.size() - incoming_humans)
+	var room := free + companions.size() - incoming_humans
+	var want := CompanionRules.desired_count(Session.host_plays, LocalProfile.companion, humans, room)
+	if Session.duel:
+		# Düelloda iki takım botlarla tamamlanır (ayar kapalı olsa da).
+		want = CompanionRules.duel_count(Session.host_plays, Session.duel_size, humans, room)
 	while companions.size() > want:
 		var slot := slot_of(companions.pop_back())
 		_apply(slot, 0)
@@ -199,9 +206,34 @@ func _sync_companions(incoming_humans: int = 0) -> void:
 			if avatar.peer_id != id:
 				taken.append(avatar.hero)
 		_set_profile(slot, CompanionRules.pick_hero(taken, companions.size()),
-			CompanionRules.display_name(companions.size(), Session.duel))
+			CompanionRules.display_name(companions.size()))
 		companions.append(id)
 		print("[roster] yapay zekâ takım arkadaşı yuva %d -> %d" % [slot, id])
+	if Session.duel:
+		_name_duel_bots(humans <= 1)
+
+
+func _humans() -> int:
+	var count := 0
+	for avatar in slots:
+		if avatar.peer_id > 0:
+			count += 1
+	return count
+
+
+## Düello botlarını yuvalarına göre adlandırır (bkz. CompanionRules.duel_name).
+## Oyuncu katılınca ya da ayrılınca adlar yeniden hesaplanır.
+func _name_duel_bots(solo_human: bool) -> void:
+	var counts: Dictionary = {}
+	for i in slots.size():
+		if not CompanionRules.is_companion(slots[i].peer_id):
+			continue
+		var base := CompanionRules.duel_name(i, solo_human, 0)
+		var index: int = counts.get(base, 0)
+		counts[base] = index + 1
+		var wanted := CompanionRules.duel_name(i, solo_human, index)
+		if slots[i].display_name != wanted:
+			_set_profile(i, slots[i].hero, wanted)
 
 
 ## İstemcinin görünüm isteği (kahraman ve ad). Yalnızca sunucuda işlenir;
