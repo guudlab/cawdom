@@ -30,6 +30,7 @@ LaunchOptions="*res://net/launch_options.gd"
 Session="*res://net/session.gd"
 Backend="*res://backend/backend.gd"
 Sfx="*res://audio/sfx.gd"
+Music="*res://audio/music.gd"
 
 [display]
 

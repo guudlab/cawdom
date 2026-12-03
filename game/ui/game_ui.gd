@@ -180,6 +180,7 @@ func _build_menu() -> void:
 	var toggles := Ui.hbox(14)
 	_menu.content.add_child(toggles)
 	toggles.add_child(SettingToggle.create(SettingToggle.SOUND))
+	toggles.add_child(SettingToggle.create(SettingToggle.MUSIC))
 	toggles.add_child(SettingToggle.create(SettingToggle.HAPTICS))
 	_menu.content.add_child(SettingToggle.create(SettingToggle.STATS))
 	var row := Ui.hbox(14)
@@ -261,6 +262,8 @@ func _process(delta: float) -> void:
 	if _safe_area_check_left <= 0.0:
 		_safe_area_check_left = SAFE_AREA_CHECK_SECONDS
 		_refresh_safe_area()
+
+	Music.play(MusicCatalog.track_for(_in_game, hunt.phase, hunt.is_boss_wave(), _results.visible))
 
 	if not _in_game:
 		return
@@ -425,6 +428,8 @@ func _refresh_menu() -> void:
 
 
 func _on_summary(data: Dictionary) -> void:
+	Music.play(MusicCatalog.track_for(_in_game, hunt.phase, hunt.is_boss_wave(), _results.visible))
+
 	if not _in_game:
 		return
 	var local := roster.local_avatar()

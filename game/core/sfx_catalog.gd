@@ -3,9 +3,10 @@ extends RefCounted
 ## Oyundaki ses efektlerinin listesi ve çalma ayarları. Saf veridir; sesi `Sfx`
 ## çalar.
 ##
-## PLACEHOLDER: Dosyalar tools/gen_sfx.py ile sentezlenmiş geçici seslerdir.
-## Gerçek ses paketi geldiğinde dosyalar aynı adlarla değiştirilir; buradaki
-## adlar ve ayarlar kalır.
+## Dosyalar ElevenLabs Sound Effects ile üretildi (istemler ve işleme adımları:
+## docs/ses.md). Bir sesi değiştirmek için dosyayı aynı adla değiştirmek yeter;
+## buradaki adlar ve ayarlar kalır. Dosyaların tepe düzeyi -1 dBFS'e eşitlidir,
+## böylece aşağıdaki düzeyler seslerin birbirine göre dengesini belirler.
 
 const DIR: String = "res://assets/audio/sfx/"
 
@@ -28,6 +29,13 @@ const SOUNDS: Dictionary = {
 	&"swing": [-12.0, 0.08, 90],
 	&"skill": [-6.0, 0.04, 200],
 	&"dodge": [-12.0, 0.06, 150],
+	# Silahlar ve özel güçler (yay, asa, buz yelpazesi, meteor, yanma, donma)
+	&"bow_shot": [-11.0, 0.06, 90],
+	&"staff_cast": [-10.0, 0.05, 90],
+	&"frost_fan": [-6.0, 0.03, 200],
+	&"meteor": [-4.0, 0.03, 200],
+	&"burn_tick": [-14.0, 0.1, 120],
+	&"freeze_hit": [-9.0, 0.06, 80],
 	&"hit": [-6.0, 0.08, 45],
 	&"hit_strong": [-3.0, 0.05, 60],
 	&"enemy_die": [-7.0, 0.1, 60],
@@ -41,6 +49,26 @@ const SOUNDS: Dictionary = {
 	&"defeat": [-4.0, 0.0, 2000],
 	&"coin": [-6.0, 0.0, 200],
 }
+
+
+## Silaha göre normal saldırı sesi (Player.weapon().id).
+static func attack_sound(weapon_id: String) -> StringName:
+	match weapon_id:
+		"bow":
+			return &"bow_shot"
+		"staff":
+			return &"staff_cast"
+	return &"swing"
+
+
+## Özel güce göre ses (Player.skill().id).
+static func skill_sound(skill_id: String) -> StringName:
+	match skill_id:
+		"frost_fan":
+			return &"frost_fan"
+		"meteor":
+			return &"meteor"
+	return &"skill"
 
 
 static func names() -> Array[StringName]:

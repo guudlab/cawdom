@@ -27,7 +27,9 @@ func listen(watch: CombatWatch) -> void:
 	watch.player_damaged.connect(_on_player_damaged)
 	watch.player_downed.connect(_on_player_downed)
 	watch.player_revived.connect(_on_player_revived)
-	watch.player_attacked.connect(func(player: Player) -> void: Sfx.play(&"swing", _gain(player)))
+	watch.player_attacked.connect(func(player: Player) -> void:
+		Sfx.play(SfxCatalog.attack_sound(player.weapon().id), _gain(player)))
+	watch.enemy_status_gained.connect(_on_enemy_status_gained)
 	watch.player_used_skill.connect(_on_player_used_skill)
 	watch.player_dodged.connect(_on_player_dodged)
 
@@ -69,6 +71,15 @@ func _on_enemy_damaged(enemy: Enemy, amount: int) -> void:
 		Haptics.bump()
 
 
+## Ateş tutuşunca kısa çıtırtı, buz tutunca çatlama. Yanma her tick'te değil,
+## yalnızca başlarken duyulur; sürekli çıtırtı kalabalık avda gürültü olurdu.
+func _on_enemy_status_gained(_enemy: Enemy, gained: int) -> void:
+	if gained & Element.FLAG_CHILLED:
+		Sfx.play(&"freeze_hit")
+	if gained & Element.FLAG_BURNING:
+		Sfx.play(&"burn_tick")
+
+
 func _on_player_damaged(player: Player, _amount: int) -> void:
 	Sfx.play(&"hurt", _gain(player))
 	if player.is_local() and not player.is_downed():
@@ -88,7 +99,7 @@ func _on_player_revived(player: Player) -> void:
 
 
 func _on_player_used_skill(player: Player) -> void:
-	Sfx.play(&"skill", _gain(player))
+	Sfx.play(SfxCatalog.skill_sound(player.skill().id), _gain(player))
 	if player.is_local():
 		Haptics.bump()
 

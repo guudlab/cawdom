@@ -16,6 +16,8 @@ static var backend_address: String = ""
 static var show_stats: bool = false
 ## Ses efektleri çalsın mı?
 static var sound: bool = true
+## Arka plan müziği çalsın mı?
+static var music: bool = true
 ## Telefon titreşsin mi (dokunsal geri bildirim)?
 static var haptics: bool = true
 ## Hareketli efektler (düğme yaylanması, pencere ve ekran geçişleri) kısılsın mı?
@@ -39,6 +41,7 @@ static func load_once(hero_override: int = -1, name_override: String = "") -> vo
 		backend_address = str(config.get_value(SECTION, "backend_address", ""))
 		show_stats = bool(config.get_value(SECTION, "show_stats", false))
 		sound = bool(config.get_value(SECTION, "sound", true))
+		music = bool(config.get_value(SECTION, "music", true))
 		haptics = bool(config.get_value(SECTION, "haptics", true))
 		reduce_effects = bool(config.get_value(SECTION, "reduce_effects", false))
 	if hero_override >= 0:
@@ -55,6 +58,7 @@ static func save() -> void:
 	config.set_value(SECTION, "backend_address", backend_address)
 	config.set_value(SECTION, "show_stats", show_stats)
 	config.set_value(SECTION, "sound", sound)
+	config.set_value(SECTION, "music", music)
 	config.set_value(SECTION, "haptics", haptics)
 	config.set_value(SECTION, "reduce_effects", reduce_effects)
 	config.save(PATH)

@@ -10,6 +10,9 @@ extends Node
 
 signal enemy_damaged(enemy: Enemy, amount: int)
 signal enemy_died(enemy: Enemy)
+## Düşmana yeni bir durum bindi (yanma, üşüme). `gained` yalnızca yeni açılan
+## bitleri taşır (Element.FLAG_*).
+signal enemy_status_gained(enemy: Enemy, gained: int)
 signal player_damaged(player: Player, amount: int)
 signal player_downed(player: Player)
 signal player_revived(player: Player)
@@ -25,6 +28,8 @@ const SETTLE_SECONDS: float = 0.6
 var _health: Dictionary[int, int] = {}
 ## Oyuncu (instance id) -> son görülen kaçınma tick'i.
 var _dodge_tick: Dictionary[int, int] = {}
+## Düşman (instance id) -> son görülen durum bitleri.
+var _status: Dictionary[int, int] = {}
 var _connected: Dictionary[int, bool] = {}
 var _settle_left: float = SETTLE_SECONDS
 
@@ -33,6 +38,7 @@ var _settle_left: float = SETTLE_SECONDS
 func reset() -> void:
 	_health.clear()
 	_dodge_tick.clear()
+	_status.clear()
 	_settle_left = SETTLE_SECONDS
 
 
@@ -55,6 +61,11 @@ func _watch_enemy(enemy: Enemy, quiet: bool) -> void:
 	var health := enemy.health if enemy.active else -1
 	var before: int = _health.get(id, -1)
 	_health[id] = health
+	var flags := enemy.status_flags if health > 0 else 0
+	var gained := flags & ~int(_status.get(id, 0))
+	_status[id] = flags
+	if not quiet and gained != 0:
+		enemy_status_gained.emit(enemy, gained)
 	if quiet or before <= 0 or health < 0 or health >= before:
 		return
 	enemy_damaged.emit(enemy, before - health)
