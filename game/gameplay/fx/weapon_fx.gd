@@ -12,6 +12,9 @@ extends Node3D
 const ARROW_SPEED: float = 55.0
 const BOLT_SPEED: float = 38.0
 const TRAIL_SECONDS: float = 0.18
+## İz okun arkasında en fazla bu uzunlukta kalır; atış noktasına kadar uzanan
+## uzun bir çizgi, yürüyen kahramandan kopuk görünür.
+const TRAIL_MAX_LENGTH: float = 2.6
 const BLAST_SECONDS: float = 0.34
 const METEOR_FALL_SECONDS: float = 0.22
 const METEOR_SECONDS: float = 0.55
@@ -160,8 +163,7 @@ func show_attack() -> void:
 	var weapon := player.weapon()
 	var targets := _targets()
 	var origin := player.global_position
-	var aim := CombatRules.auto_aim(origin, player.facing, weapon.attack_range,
-		weapon.aim_half_angle_deg, targets[0], targets[1])
+	var aim := _aim(origin, weapon.attack_range, weapon.aim_half_angle_deg, targets)
 	match weapon.shape:
 		WeaponStats.Shape.LINE:
 			var direction := player.facing if aim < 0 else (targets[0][aim] as Vector3) - origin
@@ -182,8 +184,7 @@ func show_skill() -> void:
 	var skill := player.skill()
 	var targets := _targets()
 	var origin := player.global_position
-	var aim := CombatRules.auto_aim(origin, player.facing, skill.attack_range,
-		Balance.RANGED_AIM_HALF_ANGLE_DEG, targets[0], targets[1])
+	var aim := _aim(origin, skill.attack_range, Balance.RANGED_AIM_HALF_ANGLE_DEG, targets)
 	match skill.shape:
 		SkillStats.Shape.FAN:
 			var center := player.facing if aim < 0 else (targets[0][aim] as Vector3) - origin
@@ -198,6 +199,15 @@ func show_skill() -> void:
 			_meteor_left = METEOR_SECONDS + METEOR_FALL_SECONDS
 			_meteor_landed = false
 			_meteor_trail.emitting = true
+
+
+## Oyuncunun saldırırken döndüğü hedef: menzildeki en yakın düşman (Player ile
+## aynı kural); yoksa baktığı yöndeki koni. -1: hedef yok, bakış yönüne atılır.
+func _aim(origin: Vector3, max_range: float, half_angle_deg: float, targets: Array) -> int:
+	var nearest := CombatRules.nearest_in_range(origin, max_range, targets[0], targets[1])
+	if nearest >= 0:
+		return nearest
+	return CombatRules.auto_aim(origin, player.facing, max_range, half_angle_deg, targets[0], targets[1])
 
 
 ## Ekrandaki canlı düşmanların konumları ve yarıçapları: [konumlar, yarıçaplar].
@@ -274,13 +284,16 @@ func _update_arrow(arrow: Dictionary, delta: float) -> void:
 				_burst(FxBursts.Kind.FROST, end, 0.8)
 	trail_left -= delta
 	arrow["trail_left"] = trail_left
-	var length := start.distance_to(head)
+	var tail := start
+	if start.distance_to(head) > TRAIL_MAX_LENGTH:
+		tail = head - (head - start).normalized() * TRAIL_MAX_LENGTH
+	var length := tail.distance_to(head)
 	trail.visible = trail_left > 0.0 and length > 0.05
 	if trail.visible:
 		var dir := (end - start).normalized()
 		trail.global_transform = Transform3D(
 			Basis.looking_at(dir, Vector3.UP) * Basis.from_scale(Vector3(1.0, 1.0, length)),
-			(start + head) * 0.5)
+			(tail + head) * 0.5)
 		var mat := (trail.mesh as BoxMesh).material as StandardMaterial3D
 		mat.albedo_color.a = 0.6 * clampf(trail_left / TRAIL_SECONDS, 0.0, 1.0)
 
