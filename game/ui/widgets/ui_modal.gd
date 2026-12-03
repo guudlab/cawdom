@@ -20,8 +20,6 @@ const OPEN_SCALE: float = 0.9
 
 ## Kurdelenin pencere gövdesinin üstünde kalan yüksekliği.
 const TOP_GAP: float = 34.0
-## Gövdenin içinde, içeriğin kurdelenin altından başlaması için üst boşluk.
-const RIBBON_CLEAR: float = 58.0
 
 var content: VBoxContainer
 
@@ -62,7 +60,7 @@ func _init(title: String, width: float = 620.0) -> void:
 	center.add_child(layout)
 
 	# Gövde: kurdele başlık üst kenara biner, içerik onun altından başlar.
-	var frame := WindowFrame.new(Vector4(36, RIBBON_CLEAR, 36, 28))
+	var frame := WindowFrame.new(Vector4(36, WindowSkin.content_top(), 36, 28))
 	frame.custom_minimum_size = Vector2(width, 0.0)
 	layout.add_child(frame)
 	content = Ui.vbox(14)

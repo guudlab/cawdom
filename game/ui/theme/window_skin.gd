@@ -1,7 +1,9 @@
 class_name WindowSkin
 extends RefCounted
-## Açılan pencerelerin (ayarlar, ekipman, kahramanlar, menü) görünüşü: sade,
-## "low poly" macera tarzı. Çerçeve köşeleri kesik (sekizgen) çizilir, kenar
+## Açılan pencerelerin (ayarlar, ekipman, kahramanlar, menü) görünüşü. Varsayılan
+## "Oyuncak" stilidir (Kaan'ın 2026-12-03 seçimi, tasarım yönü B: Oyuncak Kutusu):
+## kalın koyu çizgili, yuvarlak köşeli krem kart ve üstünde mavi başlık bandı.
+## Diğer stiller "low poly" macera tarzıdır. Çerçeve köşeleri kesik (sekizgen) çizilir, kenar
 ## yüzeyleri ışığa göre ayrı tonlarda durur (üst açık, alt koyu), altta düğmeler
 ## gibi bir kalınlık vardır. Doku kullanılmaz; her boyutta keskin kalır.
 ##
@@ -9,7 +11,7 @@ extends RefCounted
 ## Ekranlar pencere içinde Ui renklerini (CREAM, MUTED, GOLD) kullanmayı sürdürür;
 ## açık zeminli bir stilde UiModal bu renkleri `ink` karşılıklarına çevirir.
 
-enum Style { PARCHMENT, STONE, MOSS }
+enum Style { TOY, PARCHMENT, STONE, MOSS }
 
 ## Kesik köşenin boyu.
 const CHAMFER: float = 26.0
@@ -21,14 +23,36 @@ const OUTLINE: float = 4.0
 const DROP: float = 10.0
 ## Kurdele başlığın yüksekliği.
 const RIBBON_HEIGHT: float = 58.0
+## Oyuncak stili: köşe yarıçapı, dış çizgi kalınlığı ve başlık bandının yüksekliği.
+const TOY_RADIUS: float = 34.0
+const TOY_OUTLINE: float = 5.0
+const TOY_HEADER: float = 70.0
 
 const NAMES: Dictionary = {
+	Style.TOY: "Oyuncak",
 	Style.PARCHMENT: "Parşömen",
 	Style.STONE: "Gece taşı",
 	Style.MOSS: "Yosun",
 }
 
 const PALETTES: Dictionary = {
+	Style.TOY: {
+		"edge": Color("2b1d44"),
+		"rim_light": Color("6cc3ff"),
+		"rim_mid": Color("3fa9ff"),
+		"rim_dark": Color("1f72d6"),
+		"face": Color("fff8e8"),
+		"face_shade": Color("fdf0d6"),
+		"card": Color("f3e6c8"),
+		"card_line": Color("d8c49c"),
+		"ink": Color("2b1d44"),
+		"ink_soft": Color("5e507a"),
+		"heading": Color("c4531a"),
+		"warn": Color("b8322a"),
+		"ribbon": Color("3fa9ff"),
+		"ribbon_dark": Color("1f72d6"),
+		"light": true,
+	},
 	Style.PARCHMENT: {
 		"edge": Color("3a2314"),
 		"rim_light": Color("d29a5c"),
@@ -89,15 +113,28 @@ static var _style: int = -1
 ## değiştirilebilir (alternatifleri karşılaştırmak için).
 static func style() -> Style:
 	if _style < 0:
-		_style = Style.PARCHMENT
+		_style = Style.TOY
 		for arg in OS.get_cmdline_user_args():
 			if arg.begins_with("--window-skin="):
 				match arg.substr(14):
+					"parchment":
+						_style = Style.PARCHMENT
 					"stone":
 						_style = Style.STONE
 					"moss":
 						_style = Style.MOSS
 	return _style as Style
+
+
+## Oyuncak stili mi? (yuvarlak kart + başlık bandı; diğerleri kesik köşeli çerçeve + kurdele)
+static func is_toy() -> bool:
+	return style() == Style.TOY
+
+
+## Pencere içeriğinin gövdenin üst kenarından ne kadar aşağıda başlayacağı
+## (başlık kurdelesinin ya da bandının altı).
+static func content_top() -> float:
+	return TOY_HEADER + 20.0 if is_toy() else 58.0
 
 
 static func color(key: String) -> Color:

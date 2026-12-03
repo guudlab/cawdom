@@ -20,6 +20,14 @@ func _init(title: String = "") -> void:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	label.offset_bottom = -6.0
+	if WindowSkin.is_toy():
+		# Kurdele yok: yazı, gövdenin (UiModal.TOP_GAP aşağıda başlar) mavi
+		# başlık bandının ortasında durur.
+		label.add_theme_font_size_override(&"font_size", 38)
+		Ui.outline(label, 10, WindowSkin.color("edge"))
+		Ui.drop_shadow(label, 4, WindowSkin.color("edge"))
+		label.offset_top = UiModal.TOP_GAP - 2.0
+		label.offset_bottom = UiModal.TOP_GAP + WindowSkin.TOY_HEADER - WindowSkin.RIBBON_HEIGHT - 16.0
 	add_child(label)
 	_fit()
 
@@ -42,6 +50,8 @@ func _fit() -> void:
 
 
 func _draw() -> void:
+	if WindowSkin.is_toy():
+		return
 	var edge := WindowSkin.color("edge")
 	var ribbon := WindowSkin.color("ribbon")
 	var dark := WindowSkin.color("ribbon_dark")
