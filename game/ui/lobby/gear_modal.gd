@@ -70,6 +70,9 @@ func open_for(hero: int) -> void:
 	if not await Backend.refresh_progress():
 		_status.text = "Ekipman hesabına kayıtlı. Şu an backend'e bağlı değilsin; " \
 				+ "sunucu barındırma (hosting) gelince burada görünecek."
+	elif Backend.test_mode():
+		# PLACEHOLDER (TEST MODU): sunucu yokken kayıt bu cihazda (bkz. TestSave).
+		_status.text = "Test modu: ilerleme yalnızca bu cihazda saklanıyor."
 	else:
 		_status.text = ""
 
