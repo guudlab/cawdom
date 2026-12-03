@@ -1,6 +1,6 @@
 class_name BossEnemy
 extends AiEnemy
-## İlk boss (Bramble King). İki saldırıyı sırayla kullanır: önündeki geniş yaya
+## İlk boss (Diken Kral). İki saldırıyı sırayla kullanır: önündeki geniş yaya
 ## vuran darbe ve uzaktaki oyuncunun bulunduğu noktada patlayan diken alanı.
 ## Canı oyuncu sayısına göre artar (bkz. HuntRules.boss_health_scale).
 ##
@@ -15,7 +15,7 @@ func _make_attacks() -> Array[EnemyStats]:
 
 
 func display_name() -> String:
-	return "Bramble King"
+	return "Diken Kral"
 
 
 ## Hazırlanmakta olduğu saldırının adı.

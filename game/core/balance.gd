@@ -116,7 +116,7 @@ const SKILL_COOLDOWN_TICKS: int = 150
 # Av ödülleri (altın, XP, malzeme) Faz 4A'dan beri res://data/loot.json ve
 # res://data/progression.json dosyalarında (bkz. LootRules, ProgressionRules).
 
-# --- Faz 2: ilk boss (Bramble King) ---
+# --- Faz 2: ilk boss (Diken Kral) ---
 
 ## Boss iki saldırıyı sırayla kullanır: önündeki geniş yaya vuran darbe (slam)
 ## ve uzaktaki oyuncunun bulunduğu noktada patlayan diken alanı (burst).

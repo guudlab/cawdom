@@ -276,7 +276,7 @@ func _build_hunt_column() -> void:
 	var boss_info := Ui.vbox(-3)
 	boss_info.alignment = BoxContainer.ALIGNMENT_CENTER
 	boss_row.add_child(boss_info)
-	boss_info.add_child(Ui.text("Boss: Bramble King", 21))
+	boss_info.add_child(Ui.text("Boss: Diken Kral", 21))
 	boss_info.add_child(Ui.text("%d dalga" % Balance.HUNT_WAVES.size(), 21, Ui.GOLD))
 
 	_play_button = ShinyButton.new("AVA ÇIK", "Co-op  ·  1-%d oyuncu" % Session.MAX_PLAYERS)
