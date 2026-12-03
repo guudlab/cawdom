@@ -89,6 +89,8 @@ const HUNT_RESTART_DELAY_TICKS: int = 1350
 const SOLO_COMPANIONS: int = 1
 ## Sonuç ekranı en az bu kadar görünür (herkes hemen hazır dese bile).
 const HUNT_RESULTS_MIN_TICKS: int = 45
+## Saldırıdan sonra karakter bu kadar tick hedefine dönük kalır (yürürken de).
+const ATTACK_FACE_HOLD_TICKS: int = 8
 
 # --- Faz 2: tüküren düşman (menzilli arketip) ---
 

@@ -184,7 +184,11 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		position = MovementRules.step(
 			position, movement, Balance.PLAYER_SPEED, delta, Balance.ARENA_HALF_EXTENT
 		)
-		facing = MovementRules.facing(facing, movement)
+		# Saldırıdan hemen sonra karakter hedefine dönük kalır; sonra yürüdüğü
+		# yöne döner.
+		if tick - last_attack_tick >= Balance.ATTACK_FACE_HOLD_TICKS \
+				and tick - last_skill_tick >= Balance.ATTACK_FACE_HOLD_TICKS:
+			facing = MovementRules.facing(facing, movement)
 
 	if rollback_synchronizer.is_predicting():
 		return
@@ -193,6 +197,8 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		last_attack_tick, tick, weapon().cooldown_ticks
 	)
 	attack_action.set_active(wants_attack)
+	if wants_attack:
+		_face_nearest(weapon().attack_range)
 
 	match attack_action.get_status():
 		RewindableAction.CONFIRMING, RewindableAction.ACTIVE:
@@ -209,6 +215,8 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		last_skill_tick, tick, skill().cooldown_ticks
 	)
 	skill_action.set_active(wants_skill)
+	if wants_skill and skill().shape != SkillStats.Shape.NOVA:
+		_face_nearest(skill().attack_range)
 
 	match skill_action.get_status():
 		RewindableAction.CONFIRMING, RewindableAction.ACTIVE:
@@ -218,6 +226,25 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 				skill_used.emit(self)
 		RewindableAction.CANCELLING:
 			skill_action.erase_context()
+
+
+## Saldırı başlarken menzildeki en yakın düşmana döner; bakış yönü önemli
+## değildir. Menzilde düşman yoksa bakış yönü değişmez. `facing` geri sarılabilir
+## durumdur; sunucu kendi düşman konumlarıyla aynı hesabı yapar ve sonucu belirler.
+func _face_nearest(max_range: float) -> void:
+	var positions: Array[Vector3] = []
+	var radii: Array[float] = []
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy != null and enemy.is_targetable():
+			positions.append(enemy.position)
+			radii.append(enemy.radius())
+	var index := CombatRules.nearest_in_range(position, max_range, positions, radii)
+	if index < 0:
+		return
+	var to_target := Vector3(positions[index].x - position.x, 0.0, positions[index].z - position.z)
+	if to_target.length_squared() > 0.0001:
+		facing = to_target.normalized()
 
 
 func _after_tick_loop() -> void:
