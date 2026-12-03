@@ -83,6 +83,14 @@ const FENCE_SCALE: float = 1.7
 ## Çit, karakterlerin yürüyebildiği sınırın bu kadar dışındadır (metre).
 const FENCE_MARGIN: float = 0.7
 const OUTER_TREE_COUNT: int = 24
+## Ağaç tacının yatay yarıçapı, boyun oranı olarak (model ölçümünden).
+const CANOPY_RADIUS: Dictionary = {
+	ArenaMap.Kind.TREE: 0.55,
+	ArenaMap.Kind.PINE: 0.45,
+	ArenaMap.Kind.THORN_TREE: 0.5,
+}
+## Taç ile çit arasında bırakılan boşluk (metre).
+const OUTER_TREE_GAP: float = 0.3
 ## Dış halkadaki ağaçlar bu sırayla döner (meşe ağırlıklı, arada çam ve diken).
 const OUTER_TREE_KINDS: Array[int] = [
 	ArenaMap.Kind.TREE, ArenaMap.Kind.PINE, ArenaMap.Kind.TREE, ArenaMap.Kind.PINE, ArenaMap.Kind.THORN_TREE,
@@ -181,20 +189,23 @@ func _build_outer_trees() -> void:
 	var by_kind: Dictionary = {}
 	for kind: int in OUTER_TREE_KINDS:
 		by_kind[kind] = []
-	var edge := Balance.ARENA_HALF_EXTENT + 3.0
+	var fence := Balance.ARENA_HALF_EXTENT + FENCE_MARGIN
 	for i in OUTER_TREE_COUNT:
 		var t := float(i) / float(OUTER_TREE_COUNT)
 		var angle := t * TAU
-		# Kare çevre üzerinde, hafifçe içeri dışarı oynayan bir halka.
+		var kind: int = OUTER_TREE_KINDS[i % OUTER_TREE_KINDS.size()]
+		var size: float = (HEIGHT[kind] as float) * (1.0 + 0.2 * sin(float(i) * 1.7))
+		# Kare çevre üzerinde bir halka. Ağacın tacı çite değmesin diye gövde,
+		# çitten en az taç yarıçapı + pay kadar dışarıda durur; sonra biraz
+		# daha dışarı oynar (hep dışarı, asla içeri).
+		var clearance: float = (CANOPY_RADIUS[kind] as float) * size + OUTER_TREE_GAP
+		var push := clearance + 1.2 * (0.5 + 0.5 * sin(float(i) * 2.4))
 		var direction := Vector3(cos(angle), 0.0, sin(angle))
 		var stretch := 1.0 / maxf(absf(direction.x), absf(direction.z))
-		var wobble := 1.0 + 0.12 * sin(float(i) * 2.4)
-		var at := direction * edge * stretch * wobble
+		var at := direction * stretch * (fence + push)
 		# Kameranın önünü (ekranın altı, +Z) kapatmasınlar.
 		if at.z > Balance.ARENA_HALF_EXTENT:
 			continue
-		var kind: int = OUTER_TREE_KINDS[i % OUTER_TREE_KINDS.size()]
-		var size: float = (HEIGHT[kind] as float) * (1.0 + 0.2 * sin(float(i) * 1.7))
 		(by_kind[kind] as Array).append(Transform3D(
 			Basis(Vector3.UP, float(i) * 1.3).scaled(Vector3.ONE * size), at))
 	for kind: int in by_kind:
