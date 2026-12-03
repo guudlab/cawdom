@@ -113,10 +113,8 @@ const SKILL_RADIUS: float = 3.2
 const SKILL_DAMAGE: int = 35
 const SKILL_COOLDOWN_TICKS: int = 150
 
-# --- Faz 2: av ödülü ---
-
-## PLACEHOLDER: Sabit ödül. Ödül tabloları ve eşya düşürme ekonomi fazında gelecek.
-const HUNT_REWARD_GOLD: int = 50
+# Av ödülleri (altın, XP, malzeme) Faz 4A'dan beri res://data/loot.json ve
+# res://data/progression.json dosyalarında (bkz. LootRules, ProgressionRules).
 
 # --- Faz 2: ilk boss (Bramble King) ---
 

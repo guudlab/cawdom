@@ -54,9 +54,9 @@ var _safe_area_check_left: float = 0.0
 var _results_saw_end: bool = false
 ## Bu av sonunda "Tekrar oyna"ya basıldı mı?
 var _again_sent: bool = false
-## Bu avın ödülü: [altın, hesaba yazıldı mı]. Ödül bildirimi özetten önce de
+## Bu avın ödülü (bkz. RewardService._reward_for). Ödül bildirimi özetten önce de
 ## sonra da gelebilir; sonuç ekranı hangisi geç gelirse onunla tamamlanır.
-var _reward: Array = []
+var _reward: Dictionary = {}
 
 
 func _ready() -> void:
@@ -455,8 +455,8 @@ func _on_summary(data: Dictionary) -> void:
 	_results_saw_end = false
 	_again_sent = false
 	_results.show_summary(data, local.slot if local != null else -1)
-	if data["victory"] and not _reward.is_empty():
-		_results.set_reward(_reward[0], _reward[1])
+	if not _reward.is_empty():
+		_results.set_reward(_reward)
 		Sfx.play(&"coin")
 
 
@@ -467,12 +467,12 @@ func _on_again_pressed() -> void:
 	hunt.request_play_again()
 
 
-func _on_reward(gold: int, persisted: bool) -> void:
-	_reward = [gold, persisted]
+func _on_reward(reward: Dictionary) -> void:
+	_reward = reward
 	if _results.visible:
-		_results.set_reward(gold, persisted)
+		_results.set_reward(reward)
 		Sfx.play(&"coin")
-	if persisted:
+	if reward.get("persisted", false):
 		Backend.refresh_gold()
 
 

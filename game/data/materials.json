@@ -1,0 +1,8 @@
+{
+	"_not": "Düşmana bağlı malzemeler. Sıra önemli değil; kimlik (id) kalıcıdır, değiştirilmez. Nakama modülü (crowzi.lua) aynı kimlik listesini doğrular.",
+	"materials": [
+		{"id": "diken_lifi", "name": "Diken Lifi", "enemy": "Thornling", "tier": "common"},
+		{"id": "yosun_kabugu", "name": "Yosun Kabuğu", "enemy": "Mossback", "tier": "common"},
+		{"id": "bogurtlen_taci_parcasi", "name": "Böğürtlen Tacı Parçası", "enemy": "Bramble King", "tier": "boss"}
+	]
+}

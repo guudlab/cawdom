@@ -1,0 +1,24 @@
+{
+	"_not": "PLACEHOLDER: Av sonu düşüş tabloları, ilk tahmin. Düşüşü yalnızca oyun sunucusu atar (core/loot_rules.gd). Her oyuncunun düşüşü kendine aittir.",
+	"daily_boss_chests": 3,
+	"after_daily_factor": 0.5,
+	"victory": {
+		"gold": 50,
+		"materials": [
+			{"id": "diken_lifi", "min": 2, "max": 3},
+			{"id": "yosun_kabugu", "min": 1, "max": 2}
+		]
+	},
+	"boss_chest": {
+		"gold": 70,
+		"materials": [
+			{"id": "bogurtlen_taci_parcasi", "min": 1, "max": 1}
+		]
+	},
+	"defeat": {
+		"gold": 15,
+		"materials": [
+			{"id": "diken_lifi", "min": 1, "max": 1}
+		]
+	}
+}

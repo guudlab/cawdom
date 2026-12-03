@@ -6,8 +6,10 @@ extends Node
 ##
 ## Eğitim modunda (`--training`) av çalışmaz, yerine eğitim kuklaları etkindir.
 
-## Sunucu: av zaferle bitti. `players` o anda odada olan oyunculardır.
-signal hunt_won(hunt_id: String, players: Array[Player])
+## Sunucu: av zaferle ya da yenilgiyle bitti. `players` o anda odada olan oyunculardır. `waves_cleared` bu avda temizlenen
+## dalga sayısı, `boss_defeated` avın bossu yenildi mi. Ödül bu sinyalle hesaplanır.
+signal hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
+		waves_cleared: int, boss_defeated: bool)
 
 @export var roster: PlayerRoster
 @export var combat_server: CombatServer
@@ -211,10 +213,10 @@ func _on_tick(delta: float, tick: int) -> void:
 	if result["victory"]:
 		victories += 1
 		# Av kimliği ödülün tek seferlik verilmesini sağlar (bkz. RewardService).
-		var hunt_id := "hunt-" + Crypto.new().generate_random_bytes(12).hex_encode()
-		hunt_won.emit(hunt_id, players)
+		hunt_ended.emit(_new_hunt_id(), players, true, wave_count(), has_boss())
 	if result["defeat"]:
 		defeats += 1
+		hunt_ended.emit(_new_hunt_id(), players, false, wave, false)
 	if result["victory"] or result["defeat"]:
 		restart_deadline_tick = tick + Balance.HUNT_RESTART_DELAY_TICKS
 	if result["reset"]:
@@ -231,6 +233,18 @@ func _on_tick(delta: float, tick: int) -> void:
 		print("[hunt] canlar=%s" % [players.map(func(p: Player) -> int: return p.health)])
 		print("[hunt] durum=%s dalga=%d/%d" % [
 			HuntRules.Phase.keys()[phase], wave + 1, wave_count()])
+
+
+func _new_hunt_id() -> String:
+	return "hunt-" + Crypto.new().generate_random_bytes(12).hex_encode()
+
+
+## Avın son dalgalarından birinde boss var mı.
+func has_boss() -> bool:
+	for wave_def: Array in Balance.HUNT_WAVES:
+		if (wave_def[2] as int) > 0:
+			return true
+	return false
 
 
 ## Hazır isteklerini işler. Yalnızca av bitmişken ve odadaki oyunculardan
