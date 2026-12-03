@@ -7,12 +7,14 @@ extends RefCounted
 ## Ayarlar LocalProfile'da durur.
 
 const SOUND: StringName = &"sound"
+const MUSIC: StringName = &"music"
 const HAPTICS: StringName = &"haptics"
 const REDUCE_EFFECTS: StringName = &"reduce_effects"
 const STATS: StringName = &"show_stats"
 
 const LABELS: Dictionary = {
 	SOUND: "Ses",
+	MUSIC: "Müzik",
 	HAPTICS: "Titreşim",
 	REDUCE_EFFECTS: "Efektleri azalt",
 	STATS: "Ağ göstergeleri (ping, FPS)",
@@ -35,6 +37,8 @@ static func value(setting: StringName) -> bool:
 	match setting:
 		SOUND:
 			return LocalProfile.sound
+		MUSIC:
+			return LocalProfile.music
 		HAPTICS:
 			return LocalProfile.haptics
 		REDUCE_EFFECTS:
@@ -53,6 +57,8 @@ static func _flip(button: Button, setting: StringName) -> void:
 	match setting:
 		SOUND:
 			LocalProfile.sound = on
+		MUSIC:
+			LocalProfile.music = on
 		HAPTICS:
 			LocalProfile.haptics = on
 		REDUCE_EFFECTS:

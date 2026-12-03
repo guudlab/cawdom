@@ -386,7 +386,7 @@ func _build_modals() -> void:
 	_name_edit.text = LocalProfile.player_name
 	_name_edit.text_changed.connect(func(_text: String) -> void: _save_name())
 	player_column.add_child(_name_edit)
-	for setting: StringName in [SettingToggle.SOUND, SettingToggle.HAPTICS, SettingToggle.REDUCE_EFFECTS]:
+	for setting: StringName in [SettingToggle.SOUND, SettingToggle.MUSIC, SettingToggle.HAPTICS, SettingToggle.REDUCE_EFFECTS]:
 		player_column.add_child(SettingToggle.create(setting))
 
 	dev_column.add_child(Ui.text("Geliştirici", 21, Ui.GOLD))
