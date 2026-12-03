@@ -199,6 +199,8 @@ def run(args):
     if 1 in heroes:
         check(int(weapons.get("chills", 0)) > 0, f"buz düşmanları üşüttü ({weapons.get('chills', 0)} kez)")
 
+    # Bilgi: süreç duraklamaları (yoğun işlemcide netfox saati atlatır; düzeltmenin nedeni olabilir).
+    print(f"bilgi sunucu duraklaması: {pick(server, 'stalls').get('stalls', '?')}")
     for name in clients:
         rows = metrics[name]
         health = {r["player"]: int(r["health"]) for r in rows if "player" in r}
@@ -218,7 +220,7 @@ def run(args):
         max_correction = float(net.get("max_correction", 99))
         check(max_correction <= args.max_correction,
               f"{name}: tahmin düzeltmesi {net.get('corrections')} kez, en büyük {max_correction:.3f} m "
-              f"(sınır {args.max_correction} m)")
+              f"(sınır {args.max_correction} m, istemci duraklaması {net.get('stalls', '?')})")
 
     print("SONUÇ: " + ("BAŞARISIZ" if failed else "BAŞARILI")
           + f"  (gecikme tek yön {args.delay} ms, kayıp %{args.loss})")

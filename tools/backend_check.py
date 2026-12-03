@@ -219,8 +219,6 @@ def check_hunt_reward(args, run_id, failures):
         if status == 200:
             failures.append(f"av: geçersiz ödül kabul edildi: {bad}")
 
-    check_economy(guests[0], failures)
-
     # Oyuncu ilerleme kaydını kendisi yazamamalı.
     guests[0].login()
     status, data = http_post(
@@ -230,6 +228,9 @@ def check_hunt_reward(args, run_id, failures):
         {"Authorization": f"Bearer {guests[0].token}"}, method="PUT")
     if status == 200:
         failures.append("av: oyuncu ilerleme kaydını kendisi yazabildi")
+
+    # Ekonomi cüzdanı değiştirir; yukarıdaki cüzdan karşılaştırmalarından sonra çalışır.
+    check_economy(guests[0], failures)
 
     # Oyuncu kendi oturumuyla ödül yazamamalı.
     guests[0].login()
