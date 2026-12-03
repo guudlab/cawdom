@@ -36,6 +36,7 @@ var _overlay: WorldOverlay
 var _hud: GameHud
 var _lobby: LobbyScreen
 var _results: ResultsScreen
+var _room: RoomScreen
 var _menu: UiModal
 var _menu_info: Label
 var _confirm: UiModal
@@ -135,6 +136,7 @@ func _build() -> void:
 	_lobby.stage = lobby_stage
 	_lobby.play_requested.connect(_on_play)
 	_lobby.duel_requested.connect(_on_duel)
+	_lobby.room_requested.connect(_on_room)
 	_lobby.join_requested.connect(_on_join)
 	_lobby.guest_requested.connect(_on_guest)
 	_lobby.host_only_requested.connect(_on_host_only)
@@ -146,6 +148,14 @@ func _build() -> void:
 	_results.lobby_pressed.connect(_request_leave.bind(false))
 	_results.again_pressed.connect(_on_again_pressed)
 	add_child(_results)
+
+	# Bekleme odası, menü ve onay penceresinin altında kalır (çıkış onayı üstte görünsün).
+	_room = RoomScreen.new()
+	_room.start_pressed.connect(func(with_bots: bool) -> void:
+		if RoomGate.current != null:
+			RoomGate.current.request_start(with_bots))
+	_room.leave_pressed.connect(func() -> void: _request_leave(false))
+	add_child(_room)
 
 	_build_menu()
 	_build_confirm()
@@ -317,11 +327,12 @@ func _process(delta: float) -> void:
 		else:
 			_duel_again_sent = false
 	_hud.set_room_code(_room_code_text() if Session.host_plays and multiplayer.is_server() else "")
-	_hud.visible = not server_only and not _results.visible
+	var gathering := _update_room(server_only)
+	_hud.visible = not server_only and not _results.visible and not gathering
 	_overlay.visible = not _results.visible
 	_server_panel.visible = server_only
 	touch_controls.visible = LaunchOptions.wants_touch_controls() and local != null \
-			and not _menu.visible and not _confirm.visible and not _results.visible
+			and not _menu.visible and not _confirm.visible and not _results.visible and not gathering
 	_vignette.modulate = _vignette.modulate.lerp(
 		Color("3a0f2e") if _boss_fight() else Ui.NIGHT, clampf(delta * 3.0, 0.0, 1.0))
 
@@ -352,6 +363,7 @@ func _apply_screen() -> void:
 		_confirm.close()
 		_reward.clear()
 		_results.visible = false
+		_room.dismiss()
 		_hud.visible = false
 		_overlay.visible = false
 		_server_panel.visible = false
@@ -397,6 +409,7 @@ func _refresh_safe_area() -> void:
 ## Bu cihaz oda kurar ve oynar. Aynı Wi-Fi'daki arkadaşlar adresle katılabilir.
 func _on_play() -> void:
 	Session.duel = false
+	Session.room_wait = false
 	Session.start_host_and_play(LaunchOptions.port)
 
 
@@ -405,6 +418,18 @@ func _on_play() -> void:
 func _on_duel(team_size: int) -> void:
 	Session.duel = true
 	Session.duel_size = clampi(team_size, 1, 2)
+	Session.room_wait = false
+	Session.start_host_and_play(LaunchOptions.port)
+
+
+## Bekleme odası kurar: oyun hemen başlamaz, oda kodu ekranda görünür ve
+## arkadaşlar katılır. Oda sahibi "Başla" ya da "Botlarla başla" der.
+## `team_size` 0 ise av, 1-2 ise düello.
+func _on_room(team_size: int) -> void:
+	Session.duel = team_size > 0
+	Session.duel_size = clampi(team_size, 1, 2)
+	Session.room_wait = true
+	Session.room_bots = false
 	Session.start_host_and_play(LaunchOptions.port)
 
 
@@ -481,7 +506,7 @@ func _open_menu() -> void:
 
 func _refresh_menu() -> void:
 	if multiplayer.is_server():
-		_menu_info.text = "Odan açık. Aynı Wi-Fi'daki arkadaşların lobide \"Arkadaşının odasına katıl\" " \
+		_menu_info.text = "Odan açık. Aynı Wi-Fi'daki arkadaşların lobide \"Arkadaşlarla oyna\" " \
 				+ "deyip oda kodunu yazarak katılabilir: %s\nSen ayrılırsan oda kapanır." % _address_text()
 	else:
 		_menu_info.text = "Oyun arkada devam eder. Ayrılırsan lobiye dönersin; takımın ava devam eder."
@@ -545,6 +570,33 @@ func _address_text() -> String:
 	if LaunchOptions.port != LaunchArgs.DEFAULT_PORT:
 		text += "  (port %d)" % LaunchOptions.port
 	return text
+
+
+## Oda oyuncu topluyorsa bekleme odası ekranını gösterir ve günceller.
+## Oda topluyor mu döner.
+func _update_room(server_only: bool) -> bool:
+	var gathering := RoomGate.is_gathering() and not server_only
+	if not gathering:
+		if _room.is_open():
+			_room.dismiss()
+		return false
+	var duel := DuelDirector.is_on()
+	var team_size := DuelDirector.current.team_size if duel else 1
+	var seats: Array[Dictionary] = []
+	for i in RoomRules.seat_count(duel, team_size):
+		var avatar := roster.slots[i]
+		if avatar.peer_id == 0:
+			seats.append({})
+		else:
+			seats.append({"name": avatar.display_name, "hero": avatar.hero,
+				"local": avatar.is_local(), "bot": CompanionRules.is_companion(avatar.peer_id)})
+	var is_host := multiplayer.is_server()
+	var code := _room_code_text() if is_host else RoomCode.pretty(RoomCode.encode(Session.joined_host()))
+	var gate := RoomGate.current
+	_room.show_room(is_host, code, duel, team_size, seats, gate.can_start(), gate.bots_would_join())
+	if not _room.is_open() and not _confirm.visible:
+		_room.open()
+	return true
 
 
 ## HUD'daki oda kodu: ilk adresin kodu (birden çoksa menüde hepsi yazar).

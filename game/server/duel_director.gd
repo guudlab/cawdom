@@ -147,6 +147,9 @@ func _on_play_again(peer_id: int) -> void:
 func _on_tick(_delta: float, tick: int) -> void:
 	if not enabled:
 		return
+	# Bekleme odası: oda sahibi başlatana kadar oyun durur.
+	if RoomGate.is_gathering():
+		return
 	if not multiplayer.is_server() or Session.host_plays:
 		_bot_play_again()
 	if not multiplayer.is_server():

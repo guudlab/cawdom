@@ -33,6 +33,7 @@ static func defaults() -> Dictionary:
 		"duel": false,
 		"duel_seconds": 0.0,
 		"duel_size": 1,
+		"room_start": 0.0,
 		"backend": "",
 		"login": false,
 		"guest_id": "",
@@ -92,6 +93,10 @@ static func parse(args: PackedStringArray) -> Dictionary:
 				# Test içindir: maç süresi (saniye) veri dosyası yerine bu olur.
 				if value.is_valid_float() and float(value) > 0.0:
 					options["duel_seconds"] = float(value)
+			"--room-start":
+				# Test içindir: bekleme odası açılır, oda sahibi bu saniyede botlarla başlatır.
+				if value.is_valid_float() and float(value) > 0.0:
+					options["room_start"] = float(value)
 			"--backend":
 				options["backend"] = value.trim_suffix("/")
 			"--login":

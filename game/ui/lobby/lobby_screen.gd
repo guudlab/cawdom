@@ -13,6 +13,8 @@ signal play_requested()
 ## Dost Düellosu odası kur (tek başına bota karşı, ya da Wi-Fi'da arkadaşla).
 signal duel_requested(team_size: int)
 signal join_requested(address: String)
+## Bekleme odası kur: 0 av, 1-2 düello (takım başına oyuncu).
+signal room_requested(team_size: int)
 signal guest_requested(backend_address: String)
 signal host_only_requested()
 signal hero_selected(hero: int)
@@ -339,7 +341,7 @@ func _build_hunt_column() -> void:
 	duel.pressed.connect(func() -> void: _duel_modal.open())
 	column.add_child(duel)
 
-	var join := Ui.button("  Arkadaşının odasına katıl", ButtonSkin.Role.NEUTRAL, 22)
+	var join := Ui.button("  Arkadaşlarla oyna  ·  Oda", ButtonSkin.Role.NEUTRAL, 22)
 	join.name = "JoinButton"
 	join.icon = Ui.icon("party")
 	join.expand_icon = true
@@ -413,7 +415,7 @@ func _build_modals() -> void:
 	_duel_modal.name = "DuelModal"
 	add_child(_duel_modal)
 	var duel_note := Ui.text(
-		"Boş yerlere bot gelir. Aynı Wi-Fi'daki arkadaşın, oyunda sağ üstte görünen oda koduyla katılırsa bir bot ona yer açar. Ödül yok, sadece eğlence.",
+		"Hemen başlar, boş yerlere bot gelir. Arkadaşlarınla oynamak için \"Arkadaşlarla oyna\"dan oda kur. Ödül yok, sadece eğlence.",
 		20, Ui.MUTED, false, true)
 	duel_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_duel_modal.content.add_child(duel_note)
@@ -429,26 +431,49 @@ func _build_modals() -> void:
 			duel_requested.emit(team_size))
 		sizes.add_child(pick)
 
-	# Odaya katılma.
-	_join_modal = UiModal.new("Arkadaşının odasına katıl", 660.0)
+	# Arkadaşlarla oyna: oda kur (oyun öncesi bekleme odası) ya da koda katıl.
+	_join_modal = UiModal.new("Arkadaşlarla oyna", 820.0)
 	_join_modal.name = "JoinModal"
 	add_child(_join_modal)
+	_join_modal.content.add_child(Ui.text("Oda kur", 26, Ui.CREAM, true, true))
+	var create_note := Ui.text(
+		"Oda açılır ama oyun hemen başlamaz: ekranda bir oda kodu görünür, arkadaşların o kodla katılır. Herkes gelince başlatırsın; gelen olmazsa botlarla başla.",
+		20, Ui.MUTED, false, true)
+	create_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_join_modal.content.add_child(create_note)
+	var modes := Ui.hbox(14)
+	_join_modal.content.add_child(modes)
+	for entry: Array in [["RoomHunt", "Av", 0], ["RoomDuel1", "Düello 1v1", 1], ["RoomDuel2", "Düello 2v2", 2]]:
+		var team_size: int = entry[2]
+		var create := Ui.button(entry[1], ButtonSkin.Role.POSITIVE, 26)
+		create.name = entry[0]
+		create.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN + 8)
+		create.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		create.pressed.connect(func() -> void:
+			_join_modal.close()
+			room_requested.emit(team_size))
+		modes.add_child(create)
+
+	_join_modal.content.add_child(Ui.text("Koda katıl", 26, Ui.CREAM, true, true))
 	var join_note := Ui.text(
-		"Arkadaşın oda kurduğunda (Ava çık ya da Dost Düellosu) oyunda sağ üstte görünen oda kodunu buraya yaz. İkiniz de aynı Wi-Fi ağında (ya da birinin telefonunun kişisel erişim noktasında) olmalısınız.",
+		"Arkadaşının oda ekranındaki kodu yaz. Aynı Wi-Fi ağında (ya da birinin telefonunun kişisel erişim noktasında) olmalısınız.",
 		20, Ui.MUTED, false, true)
 	join_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_join_modal.content.add_child(join_note)
+	var join_row := Ui.hbox(14)
+	_join_modal.content.add_child(join_row)
 	_join_address = Ui.line_edit("Oda kodu (ör. K7QM)")
 	_join_address.name = "Address"
 	_join_address.text = LocalProfile.join_address
-	_join_modal.content.add_child(_join_address)
-	var connect_button := Ui.button("Bağlan", ButtonSkin.Role.PRIMARY, 26)
+	_join_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	join_row.add_child(_join_address)
+	var connect_button := Ui.button("Katıl", ButtonSkin.Role.PRIMARY, 26)
 	connect_button.name = "Connect"
-	connect_button.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
+	connect_button.custom_minimum_size = Vector2(200, Ui.TOUCH_MIN)
 	connect_button.pressed.connect(_submit_join)
 	# Ekran klavyesindeki "git" tuşu da bağlanır.
 	_join_address.text_submitted.connect(func(_text: String) -> void: _submit_join())
-	_join_modal.content.add_child(connect_button)
+	join_row.add_child(connect_button)
 
 	# Ayarlar: solda oyuncunun kendi ayarları, sağda geliştirme araçları.
 	_settings_modal = UiModal.new("Ayarlar", 980.0)

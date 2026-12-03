@@ -158,6 +158,9 @@ func _on_tick(delta: float, tick: int) -> void:
 	# Eğitim ve düello modunda av çalışmaz.
 	if LaunchOptions.training or DuelDirector.is_on():
 		return
+	# Bekleme odası: oda sahibi başlatana kadar oyun durur.
+	if RoomGate.is_gathering():
+		return
 	if not multiplayer.is_server() or Session.host_plays:
 		_bot_play_again()
 	if not multiplayer.is_server():
