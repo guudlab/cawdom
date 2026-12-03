@@ -33,6 +33,12 @@ var duel: bool = false
 ## Sunucu: düelloda takım başına oyuncu (1: 1v1, 2: 2v2). Boş yuvalara bot gelir.
 var duel_size: int = 1
 
+## Sunucu: oda "Oda oluştur" ile açıldı; oyun oda sahibi başlatana kadar
+## bekler (bkz. RoomGate). Tek başına "Ava çık" ve düelloda false'tur.
+var room_wait: bool = false
+## Sunucu: bekleme odası "Botlarla başla" ile başladı; boş yerlere bot gelir.
+var room_bots: bool = false
+
 ## İstemci: backend'den alınan giriş bileti. Bağlanınca sunucuya gönderilir.
 var ticket: String = ""
 
@@ -52,6 +58,7 @@ var _was_connected: bool = false
 func _ready() -> void:
 	duel = LaunchOptions.duel
 	duel_size = LaunchOptions.duel_size
+	room_wait = LaunchOptions.room_start > 0.0
 	guest_token = Crypto.new().generate_random_bytes(16).hex_encode()
 	multiplayer.connected_to_server.connect(_on_connected)
 	if LaunchOptions.test_reconnect_at > 0.0:
@@ -147,6 +154,11 @@ func room_codes() -> PackedStringArray:
 		if code != "" and not result.has(code):
 			result.append(code)
 	return result
+
+
+## İstemci: bağlanılan oda sahibinin adresi (oda kodunu göstermek için).
+func joined_host() -> String:
+	return _last_host
 
 
 func is_active() -> bool:

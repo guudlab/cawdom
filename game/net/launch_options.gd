@@ -15,6 +15,9 @@ var duel: bool = false
 var duel_size: int = 1
 ## Yalnızca test: düello maç süresi (saniye; 0: veri dosyasındaki).
 var duel_seconds: float = 0.0
+## Yalnızca test: oda bekleme odası olarak açılır ve oda sahibi bu saniyede
+## "Botlarla başla" der (0: kapalı; bkz. RoomGate).
+var room_start: float = 0.0
 var metrics_at: float = 0.0
 ## Yalnızca test: sunucu bir dalga arasında ilk oyuncuyu yere düşürür (kaldırma testi).
 var test_down: bool = false
@@ -54,6 +57,7 @@ func _enter_tree() -> void:
 	duel = options["duel"]
 	duel_seconds = options["duel_seconds"]
 	duel_size = options["duel_size"]
+	room_start = options["room_start"]
 	backend = options["backend"]
 	login = options["login"]
 	guest_id = options["guest_id"]

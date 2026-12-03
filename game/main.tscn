@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://gameplay/arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="2_player"]
@@ -21,6 +21,7 @@
 [ext_resource type="Script" path="res://gameplay/lobby_stage.gd" id="18_lobby"]
 [ext_resource type="Script" path="res://server/hunt_summary.gd" id="19_summary"]
 [ext_resource type="Script" path="res://server/duel_director.gd" id="20_duel"]
+[ext_resource type="Script" path="res://server/room_gate.gd" id="21_room"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -124,6 +125,15 @@ combat_server = NodePath("../CombatServer")
 script = ExtResource("12_state")
 root = NodePath("..")
 properties = Array[String]([":enabled", ":team_size", ":phase", ":score_0", ":score_1", ":seconds_left", ":countdown_left", ":winner", ":ready_count"])
+
+[node name="RoomGate" type="Node" parent="." node_paths=PackedStringArray("roster")]
+script = ExtResource("21_room")
+roster = NodePath("../PlayerRoster")
+
+[node name="StateSynchronizer" type="Node" parent="RoomGate" node_paths=PackedStringArray("root")]
+script = ExtResource("12_state")
+root = NodePath("..")
+properties = Array[String]([":gathering"])
 
 [node name="ReviveServer" type="Node" parent="." node_paths=PackedStringArray("roster")]
 script = ExtResource("16_revive")

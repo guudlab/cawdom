@@ -168,6 +168,11 @@ func _resume(peer_id: int, user_id: String) -> void:
 
 # --- Yapay zekâ takım arkadaşları (yalnızca sunucu) ---
 
+## Yoldaş sayısını yeniden hesaplar (ör. bekleme odası başlayınca).
+func sync_companions() -> void:
+	_sync_companions()
+
+
 ## Yoldaş sayısını CompanionRules'a göre ayarlar: fazlasını çıkarır, eksikse
 ## boş yuvalara ekler. `incoming_humans`: birazdan yuva alacak gerçek oyuncular.
 func _sync_companions(incoming_humans: int = 0) -> void:
@@ -188,6 +193,12 @@ func _sync_companions(incoming_humans: int = 0) -> void:
 	if Session.duel:
 		# Düelloda iki takım botlarla tamamlanır (ayar kapalı olsa da).
 		want = CompanionRules.duel_count(Session.host_plays, Session.duel_size, humans, room)
+	if Session.room_wait:
+		# Bekleme odası: oyun başlamadan bot gelmez; sonra yalnızca oda sahibi
+		# "Botlarla başla" dediyse gelir (bkz. RoomGate).
+		want = 0
+		if Session.host_plays and Session.room_bots and not RoomGate.is_gathering():
+			want = RoomRules.bot_count(Session.duel, Session.duel_size, humans, room)
 	while companions.size() > want:
 		var slot := slot_of(companions.pop_back())
 		_apply(slot, 0)
