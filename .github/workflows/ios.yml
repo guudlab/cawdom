@@ -48,6 +48,11 @@ jobs:
           mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
           cp ios-template/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
 
+      - name: Sürüm bilgisini yaz
+        working-directory: game
+        # BuildInfo bu dosyayı okur (lobinin köşesindeki sürüm satırı).
+        run: echo "$(git rev-parse --short HEAD) · $(date -u +%Y-%m-%d)" > build_info.txt
+
       - name: Projeyi içe aktar
         working-directory: game
         run: $GODOT --headless --import

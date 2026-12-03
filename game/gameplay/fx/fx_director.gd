@@ -12,6 +12,7 @@ extends Node3D
 const BURN_HIT_MAX: int = Balance.BURN_DAMAGE
 const HURT_SHAKE: float = 0.35
 const DOWN_SHAKE: float = 0.6
+const BOSS_DEATH_SHAKE: float = 1.0
 
 var _bursts: FxBursts
 
@@ -56,6 +57,15 @@ func _on_enemy_died(enemy: Enemy) -> void:
 	if _bursts == null:
 		return
 	_bursts.burst(FxBursts.Kind.SMOKE, _chest(enemy), 0.8 + enemy.radius())
+	if enemy is BossEnemy:
+		# Boss yenildi: büyük patlama, parçalar, toz ve herkeste güçlü sarsıntı.
+		var at := _chest(enemy)
+		_bursts.burst(FxBursts.Kind.FLASH, at, 2.4)
+		_bursts.burst(FxBursts.Kind.EXPLOSION, at, 2.0)
+		_bursts.burst(FxBursts.Kind.DEBRIS, at, 1.8)
+		_bursts.burst(FxBursts.Kind.DUST, enemy.global_position + Vector3(0.0, 0.1, 0.0), 2.2)
+		CameraShake.add(BOSS_DEATH_SHAKE)
+		Haptics.thud()
 
 
 func _on_enemy_status_gained(enemy: Enemy, gained: int) -> void:
