@@ -174,13 +174,8 @@ func _build_top_right() -> void:
 	_gold_label = Ui.text("", 26)
 	gold_row.add_child(_gold_label)
 
-	var menu := Ui.dark_button("", 20, 41.0)
+	var menu := Ui.icon_button("pause")
 	menu.name = "MenuButton"
-	menu.icon = Ui.icon("pause")
-	menu.expand_icon = true
-	menu.custom_minimum_size = Vector2(82, 82)
-	menu.add_theme_color_override("icon_normal_color", Ui.CREAM)
-	menu.add_theme_color_override("icon_hover_color", Ui.CREAM)
 	menu.pressed.connect(func() -> void: menu_pressed.emit())
 	row.add_child(menu)
 

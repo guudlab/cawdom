@@ -32,6 +32,8 @@ const EDGE: float = 66.0
 const TOUCH_MIN: float = 82.0
 ## En küçük yazı boyu (iPhone'da yaklaşık 11 pt). Daha küçüğü telefonda okunmaz.
 const TEXT_MIN: int = 20
+## Düğmelerin olağan iç boşluğu (sol, üst, sağ, alt).
+const BUTTON_MARGINS: Vector4 = Vector4(22, 10, 22, 10)
 
 const FONT_DISPLAY: FontFile = preload("res://assets/fonts/Baloo2-ExtraBold.ttf")
 const FONT_DISPLAY_SOFT: FontFile = preload("res://assets/fonts/Baloo2-Bold.ttf")
@@ -161,37 +163,84 @@ static func icon_rect(icon_name: String, size: float, color: Color = Color.WHITE
 	return node
 
 
-## Koyu, çerçeveli düğme (menü düğmeleri, ikincil eylemler). Dokununca yaylanır
-## ve `sound` sesini çalar (bkz. PressFeel).
-static func dark_button(
+## Oyun düğmesi. `role` düğmenin ne yaptığını söyler ve rengini belirler (bkz.
+## ButtonSkin.Role). Dokununca çöker, yaylanır ve `sound` sesini çalar.
+static func button(
 	label: String,
+	role: ButtonSkin.Role = ButtonSkin.Role.NEUTRAL,
 	size: int = 28,
-	radius: float = 26.0,
 	sound: StringName = &"ui_tap"
 ) -> Button:
-	var button := Button.new()
-	button.text = label
-	button.focus_mode = Control.FOCUS_NONE
-	style_label(button, size, CREAM, true, true)
-	button.add_theme_color_override("font_hover_color", CREAM)
-	button.add_theme_color_override("font_pressed_color", GOLD)
-	button.add_theme_color_override("font_focus_color", CREAM)
-	button.add_theme_color_override("font_disabled_color", Color(CREAM, 0.4))
-	button.add_theme_color_override("icon_normal_color", GOLD)
-	button.add_theme_color_override("icon_hover_color", GOLD)
-	button.add_theme_color_override("icon_pressed_color", GOLD_LIGHT)
-	button.add_theme_color_override("icon_disabled_color", Color(GOLD, 0.4))
-	button.add_theme_constant_override("h_separation", 18)
-	var normal := padded(dark_box(radius), 22, 10, 22, 10)
-	var pressed := padded(box(Color(NAVY, 0.95), Color(GOLD, 0.9), radius), 22, 10, 22, 10)
-	var disabled := padded(box(Color(NIGHT, 0.6), Color(CREAM, 0.12), radius), 22, 10, 22, 10)
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", normal)
-	button.add_theme_stylebox_override("pressed", pressed)
-	button.add_theme_stylebox_override("disabled", disabled)
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	PressFeel.attach(button, sound)
-	return button
+	var made := Button.new()
+	made.text = label
+	made.focus_mode = Control.FOCUS_NONE
+	made.add_theme_font_override("font", font(true, true))
+	made.add_theme_font_size_override("font_size", size)
+	made.add_theme_constant_override("h_separation", 18)
+	made.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	set_button_role(made, role)
+	PressFeel.attach(made, sound)
+	return made
+
+
+## Yalnızca simgeden oluşan yuvarlak düğme (ayarlar, duraklat, kapat).
+static func icon_button(
+	icon_name: String,
+	role: ButtonSkin.Role = ButtonSkin.Role.NEUTRAL,
+	side: float = TOUCH_MIN,
+	icon_size: float = 38.0
+) -> Button:
+	var made := button("", role)
+	made.icon = icon(icon_name)
+	made.expand_icon = true
+	made.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	made.custom_minimum_size = Vector2(side, side)
+	# Simge, alt kenarın üstünde kalan gövdenin ortasında durur.
+	var across := (side - icon_size) * 0.5
+	var down := (side - ButtonSkin.DROP - icon_size) * 0.5
+	set_button_margins(made, Vector4(across, down, across, down))
+	return made
+
+
+## Düğmenin rolünü (rengini) değiştirir; sonradan da çağrılabilir (ör. açılıp
+## kapanan ayar düğmesi).
+static func set_button_role(target: Button, role: ButtonSkin.Role) -> void:
+	_style_button(target, role, target.get_meta(&"button_margins", BUTTON_MARGINS))
+
+
+## Düğmenin iç boşluklarını ayarlar (sol, üst, sağ, alt).
+static func set_button_margins(target: Button, margins: Vector4) -> void:
+	target.set_meta(&"button_margins", margins)
+	var face := target.get_node_or_null(^"Face") as ButtonFace
+	_style_button(target, face.role if face != null else ButtonSkin.Role.NEUTRAL, margins)
+
+
+static func _style_button(target: Button, role: ButtonSkin.Role, margins: Vector4) -> void:
+	ButtonFace.attach(target, role)
+	var color := ButtonSkin.text_color(role)
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color",
+			"font_hover_pressed_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color",
+			"icon_focus_color", "icon_hover_pressed_color"]:
+		target.add_theme_color_override(state, color)
+	target.add_theme_color_override("font_disabled_color", Color(color, 0.75))
+	target.add_theme_color_override("icon_disabled_color", Color(color, 0.75))
+	target.add_theme_color_override("font_outline_color", ButtonSkin.text_outline_color(role))
+	target.add_theme_constant_override("outline_size", ButtonSkin.TEXT_OUTLINE)
+	# Gövdenin alt kenarı içerik alanına girmez; basılınca içerik gövdeyle iner.
+	var rest := StyleBoxEmpty.new()
+	rest.content_margin_left = margins.x
+	rest.content_margin_top = margins.y
+	rest.content_margin_right = margins.z
+	rest.content_margin_bottom = margins.w + ButtonSkin.DROP
+	var down := StyleBoxEmpty.new()
+	down.content_margin_left = margins.x
+	down.content_margin_top = margins.y + ButtonSkin.SINK
+	down.content_margin_right = margins.z
+	down.content_margin_bottom = margins.w + ButtonSkin.DROP - ButtonSkin.SINK
+	for state: String in ["normal", "hover", "disabled"]:
+		target.add_theme_stylebox_override(state, rest)
+	target.add_theme_stylebox_override("pressed", down)
+	target.add_theme_stylebox_override("hover_pressed", down)
 
 
 ## Metin kutusu (adres, oyuncu adı).

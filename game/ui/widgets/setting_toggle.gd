@@ -20,7 +20,7 @@ const LABELS: Dictionary = {
 
 
 static func create(setting: StringName) -> Button:
-	var button := Ui.dark_button("", 22, 20.0, &"ui_toggle")
+	var button := Ui.button("", ButtonSkin.Role.QUIET, 22, &"ui_toggle")
 	button.name = "Toggle" + String(setting).to_pascal_case()
 	button.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -70,3 +70,5 @@ static func _flip(button: Button, setting: StringName) -> void:
 
 static func _refresh(button: Button, setting: StringName) -> void:
 	button.text = text(setting)
+	# Açık ayar yeşil, kapalı ayar gri durur; durum yazıyı okumadan da anlaşılır.
+	Ui.set_button_role(button, ButtonSkin.Role.POSITIVE if value(setting) else ButtonSkin.Role.QUIET)

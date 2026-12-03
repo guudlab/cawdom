@@ -14,8 +14,6 @@ const SAFE_AREA_CHECK_SECONDS: float = 0.5
 const STATS_BOTTOM: float = 6.0
 ## Lobi ile av arasında geçerken ekranın karanlıktan açılma süresi.
 const SCREEN_FADE_SECONDS: float = 0.32
-## Geri alınamayan eylemlerin (ayrılma) yazı rengi.
-const DANGER: Color = Color("ff9a8c")
 
 @export var metrics: NetMetrics
 @export var admission: PlayerAdmission
@@ -186,14 +184,13 @@ func _build_menu() -> void:
 	_menu.content.add_child(SettingToggle.create(SettingToggle.STATS))
 	var row := Ui.hbox(14)
 	_menu.content.add_child(row)
-	var leave := Ui.dark_button("Avdan ayrıl", 26, 22.0)
+	var leave := Ui.button("Avdan ayrıl", ButtonSkin.Role.DANGER, 26)
 	leave.name = "Leave"
 	leave.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	leave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	leave.add_theme_color_override("font_color", DANGER)
 	leave.pressed.connect(_request_leave.bind(true))
 	row.add_child(leave)
-	var resume := Ui.dark_button("Devam et", 26, 22.0)
+	var resume := Ui.button("Devam et", ButtonSkin.Role.POSITIVE, 26)
 	resume.name = "Resume"
 	resume.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	resume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -212,17 +209,16 @@ func _build_confirm() -> void:
 	_confirm.content.add_child(_confirm_info)
 	var row := Ui.hbox(14)
 	_confirm.content.add_child(row)
-	var stay := Ui.dark_button("Vazgeç", 26, 22.0)
+	var stay := Ui.button("Vazgeç", ButtonSkin.Role.NEUTRAL, 26)
 	stay.name = "Stay"
 	stay.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	stay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stay.pressed.connect(_confirm.close)
 	row.add_child(stay)
-	var leave := Ui.dark_button("Ayrıl", 26, 22.0)
+	var leave := Ui.button("Ayrıl", ButtonSkin.Role.DANGER, 26)
 	leave.name = "ConfirmLeave"
 	leave.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	leave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	leave.add_theme_color_override("font_color", DANGER)
 	leave.pressed.connect(_leave)
 	row.add_child(leave)
 
@@ -240,7 +236,7 @@ func _build_server_panel() -> void:
 	column.add_child(Ui.text("Sunucu çalışıyor", 38, Ui.GOLD, true))
 	_server_info = Ui.text("", 22, Ui.CREAM, false, true)
 	column.add_child(_server_info)
-	var close := Ui.dark_button("Sunucuyu kapat", 26, 22.0)
+	var close := Ui.button("Sunucuyu kapat", ButtonSkin.Role.DANGER, 26)
 	close.name = "CloseServer"
 	close.custom_minimum_size = Vector2(380, Ui.TOUCH_MIN)
 	close.pressed.connect(_request_leave.bind(false))
