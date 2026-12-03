@@ -155,6 +155,10 @@ func _build() -> void:
 		if RoomGate.current != null:
 			RoomGate.current.request_start(with_bots))
 	_room.leave_pressed.connect(func() -> void: _request_leave(false))
+	_room.mode_pressed.connect(func(team_size: int) -> void:
+		if RoomGate.current != null:
+			RoomGate.current.request_mode(team_size))
+	_room.hero_pressed.connect(_on_room_hero)
 	add_child(_room)
 
 	_build_menu()
@@ -593,10 +597,24 @@ func _update_room(server_only: bool) -> bool:
 	var is_host := multiplayer.is_server()
 	var code := _room_code_text() if is_host else RoomCode.pretty(RoomCode.encode(Session.joined_host()))
 	var gate := RoomGate.current
-	_room.show_room(is_host, code, duel, team_size, seats, gate.can_start(), gate.bots_would_join())
+	var modes_allowed: Array[bool] = [gate.can_switch_mode(0), gate.can_switch_mode(1), gate.can_switch_mode(2)]
+	_room.show_room(is_host, code, duel, team_size, seats, gate.can_start(), gate.bots_would_join(),
+		modes_allowed, LocalProfile.hero)
 	if not _room.is_open() and not _confirm.visible:
 		_room.open()
 	return true
+
+
+## Bekleme odasında kahraman seçildi: kaydedilir ve sunucuya bildirilir.
+func _on_room_hero(hero: int) -> void:
+	var clean := ProfileRules.clean_hero(hero)
+	if clean == LocalProfile.hero:
+		return
+	LocalProfile.hero = clean
+	LocalProfile.save()
+	lobby_stage.set_selected(clean, false)
+	_lobby.refresh_profile()
+	roster.refresh_local_profile()
 
 
 ## HUD'daki oda kodu: ilk adresin kodu (birden çoksa menüde hepsi yazar).

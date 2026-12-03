@@ -277,7 +277,7 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 	visible = true
 	_fit_width()
 
-	_again.title = "Tekrar oyna"
+	_again.title = _again_text()
 	_again.disabled = false
 	set_ready_state(0, rows.size(), Balance.HUNT_RESTART_DELAY_TICKS / Balance.TICKRATE, false)
 	modulate.a = 0.0
@@ -397,7 +397,15 @@ func set_ready_state(ready: int, players: int, seconds_left: int, local_ready: b
 	elif waiting != "":
 		_again.subtitle = "%s  ·  %s" % [waiting, timer]
 	else:
-		_again.subtitle = "Yeni av %s sonra başlar" % timer if seconds_left > 0 else "Yeni av başlıyor"
+		if RoomGate.is_room():
+			_again.subtitle = "%s sonra odaya dönülür" % timer if seconds_left > 0 else "Odaya dönülüyor"
+		else:
+			_again.subtitle = "Yeni av %s sonra başlar" % timer if seconds_left > 0 else "Yeni av başlıyor"
+
+
+## Bekleme odasında oyun bitince yeni av yerine odaya dönülür.
+func _again_text() -> String:
+	return "Odaya dön" if RoomGate.is_room() else "Tekrar oyna"
 
 
 func _row(row: Dictionary, is_mvp: bool, compact: bool) -> Control:

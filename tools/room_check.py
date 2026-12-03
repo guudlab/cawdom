@@ -8,7 +8,8 @@ Denetlenenler:
   - istemci bekleme durumunu gördü, sonra oyunun başladığını gördü,
   - başlarken bot sayısı kurala uydu (av: iki oyuncuyla bot yok;
     düello 2v2: iki oyuncuyla iki bot),
-  - oyun gerçekten başladı (avda dövüş, düelloda geri sayım).
+  - oyun gerçekten başladı (avda dövüş, düelloda geri sayım),
+  - düelloda: kısa maç bitince herkes bekleme odasına döndü, botlar çıktı.
 
 Kullanım:
   python3 tools/room_check.py --godot /path/to/godot [--duel-size 2]
@@ -37,13 +38,15 @@ def main():
     logs.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     env.pop("CROWZI_TICKET_SECRET", None)
-    total = args.start + 10.0
-    mode = ["--duel", f"--duel-size={args.duel_size}"] if args.duel_size else []
+    match = 8.0
+    total = args.start + (match + 22.0 if args.duel_size else 10.0)
+    mode = ["--duel", f"--duel-size={args.duel_size}", f"--duel-seconds={match}"] if args.duel_size \
+        else ["--hunt-once"]
     host_log = logs / "room-host.log"
     client_log = logs / "room-client.log"
     host = subprocess.Popen(
         [args.godot, "--headless", "--", "--solo", *mode, f"--room-start={args.start}",
-         "--hunt-bot", "--hunt-once", "--hero=0", f"--port={args.port}", f"--quit-after={total}"],
+         "--hunt-bot", "--hero=0", f"--port={args.port}", f"--quit-after={total}"],
         cwd=GAME, stdout=open(host_log, "w"), stderr=subprocess.STDOUT, env=env)
     time.sleep(2.0)
     client = subprocess.Popen(
@@ -76,7 +79,9 @@ def main():
           "başlamadan önce av ya da düello çalışmadı")
     check("yapay zekâ takım arkadaşı" not in before, "başlamadan önce bot gelmedi")
     check("oyun başladı: 2 oyuncu, botlarla" in host_text, "iki oyuncuyla başladı")
-    bots = host_text[started:].count("yapay zekâ takım arkadaşı") if started >= 0 else -1
+    back_at = host_text.find("[room] oyun bitti")
+    bots = host_text[started:back_at if back_at > started else None].count("yapay zekâ takım arkadaşı yuva") \
+        if started >= 0 else -1
     want = args.duel_size * 2 - 2 if args.duel_size else 0
     check(bots == want, f"başlarken {want} bot geldi (gelen {bots})")
     after = host_text[started:] if started >= 0 else ""
@@ -84,6 +89,12 @@ def main():
         check("[duel] durum=COUNTDOWN" in after, "düello geri sayımı başladı")
     else:
         check("[hunt] durum=FIGHT" in after, "av dövüşü başladı")
+    if args.duel_size:
+        back = host_text.find("[room] oyun bitti, odaya dönüldü")
+        check(back > started >= 0, "maç bitince odaya dönüldü")
+        after_back = host_text[back:] if back >= 0 else ""
+        check(after_back.count("takım arkadaşı çıktı") == want, f"odaya dönünce {want} bot çıktı")
+        check(client_text.count("[room] istemci: oda oyuncu topluyor") >= 2, "istemci odaya döndüğünü gördü")
     seen_wait = client_text.find("[room] istemci: oda oyuncu topluyor")
     seen_start = client_text.find("[room] istemci: oyun başladı")
     check(seen_wait >= 0, "istemci bekleme odasını gördü")

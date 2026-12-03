@@ -166,6 +166,7 @@ func _on_tick(_delta: float, tick: int) -> void:
 	_respawn_due(players, tick)
 	_update_ready(players)
 
+	var was_finished := phase == DuelRules.Phase.FINISHED
 	var result := DuelRules.step(phase, _phase_ticks, sizes, [score_0, score_1] as Array[int], ready_count)
 	# Test (`--hunt-once`): ilk maç bitince sonuçta kalınır.
 	if LaunchOptions.hunt_once and phase == DuelRules.Phase.FINISHED and result["reset"]:
@@ -180,6 +181,14 @@ func _on_tick(_delta: float, tick: int) -> void:
 
 	if result["reset"]:
 		_start_match(players)
+		# Bekleme odası: maç bitince yeni maç yerine herkes odaya döner.
+		if changed and result["phase"] == DuelRules.Phase.COUNTDOWN and RoomGate.is_room() \
+				and was_finished:
+			RoomGate.current.regather()
+			phase = DuelRules.Phase.WAITING
+			_phase_ticks = 0
+			seconds_left = DuelRules.seconds_left(phase, 0)
+			countdown_left = 0
 	if result["finished"]:
 		winner = result["winner"]
 		matches_finished += 1

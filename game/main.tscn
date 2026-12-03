@@ -133,7 +133,7 @@ roster = NodePath("../PlayerRoster")
 [node name="StateSynchronizer" type="Node" parent="RoomGate" node_paths=PackedStringArray("root")]
 script = ExtResource("12_state")
 root = NodePath("..")
-properties = Array[String]([":gathering"])
+properties = Array[String]([":gathering", ":room_mode"])
 
 [node name="ReviveServer" type="Node" parent="." node_paths=PackedStringArray("roster")]
 script = ExtResource("16_revive")

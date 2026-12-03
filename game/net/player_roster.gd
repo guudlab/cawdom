@@ -173,6 +173,19 @@ func sync_companions() -> void:
 	_sync_companions()
 
 
+## Bu cihazın oyuncusu kahramanını ya da adını değiştirdi (LocalProfile):
+## sunucuya bildirir (bekleme odasında kahraman seçimi).
+func refresh_local_profile() -> void:
+	var slot := slot_of(multiplayer.get_unique_id())
+	if slot < 0 or not _peer_is_usable():
+		return
+	print("[roster] kahraman seçildi: %s" % HeroCatalog.name_of(LocalProfile.hero))
+	if multiplayer.is_server():
+		_set_profile(slot, LocalProfile.hero, LocalProfile.player_name)
+	else:
+		_submit_profile.rpc_id(1, LocalProfile.hero, LocalProfile.player_name)
+
+
 ## Yoldaş sayısını CompanionRules'a göre ayarlar: fazlasını çıkarır, eksikse
 ## boş yuvalara ekler. `incoming_humans`: birazdan yuva alacak gerçek oyuncular.
 func _sync_companions(incoming_humans: int = 0) -> void:
@@ -203,6 +216,7 @@ func _sync_companions(incoming_humans: int = 0) -> void:
 		var slot := slot_of(companions.pop_back())
 		_apply(slot, 0)
 		_client_assign.rpc(slot, 0)
+		print("[roster] yapay zekâ takım arkadaşı çıktı: yuva %d" % slot)
 	while companions.size() < want:
 		var slot := free_slot()
 		if slot < 0:

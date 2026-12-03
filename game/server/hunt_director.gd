@@ -190,6 +190,7 @@ func _on_tick(delta: float, tick: int) -> void:
 			enemy.server_tick(delta, tick, targets, other_positions, other_radii)
 
 	_update_ready(players)
+	var before := phase
 	var result := HuntRules.step(
 		phase, wave, _phase_ticks, players.size(), alive.size(), alive_enemy_count(),
 		wave_count(), not LaunchOptions.hunt_once, ready_count)
@@ -233,6 +234,14 @@ func _on_tick(delta: float, tick: int) -> void:
 		combat_server.clear()
 		for avatar in players:
 			avatar.restore()
+		# Bekleme odası: av bitince yeni av yerine herkes odaya döner.
+		var ended := before == HuntRules.Phase.VICTORY or before == HuntRules.Phase.DEFEAT
+		if ended and RoomGate.is_room():
+			RoomGate.current.regather()
+			phase = HuntRules.Phase.WAITING
+			wave = 0
+			_phase_ticks = 0
+			changed = true
 	if result["spawn_wave"]:
 		_spawn_wave(wave, players.size())
 	if changed:

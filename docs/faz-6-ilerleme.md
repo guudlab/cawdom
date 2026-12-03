@@ -30,8 +30,11 @@ arkadaş yoksa botlarla başlanabilsin.
 - Doğrulama: `tools/room_check.py` (oda sahibi + katılan istemci; av ve 2v2 düello). CI'da
   iki adım olarak çalışır. Test argümanı `--room-start=S`: oda bekleme odası açılır ve oda
   sahibi S saniyede botlarla başlatır.
-- Bilinen: oyun bittikten sonra "Tekrar oyna" bekleme odasına dönmez, aynı kadroyla devam
-  eder. Oyun başladıktan sonra katılan arkadaş doğrudan oyuna girer.
+- Devamı (aynı gün): oyun bitince sonuç ekranındaki düğme "Odaya dön" olur; herkes hazır
+  deyince ya da süre dolunca oda bekleme ekranına döner, botlar çıkar. Oda sahibi odada modu
+  değiştirebilir (Av, 1v1, 2v2; odadakiler yeni moda sığmalı), herkes kendi kahramanını
+  odada seçebilir. `room_check.py` düelloda kısa bir maçtan sonra odaya dönüşü de dener.
+- Bilinen: oyun başladıktan sonra katılan arkadaş doğrudan oyuna girer.
 
 ## Yayın kontrol listesi (bugünkü durum)
 
