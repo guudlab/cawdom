@@ -11,6 +11,8 @@ var hunt_bot: bool = false
 var hunt_once: bool = false
 ## Sunucu: av yerine Dost Düellosu (bkz. DuelDirector). Lobiden de seçilebilir.
 var duel: bool = false
+## Düelloda takım başına oyuncu (1: 1v1, 2: 2v2).
+var duel_size: int = 1
 ## Yalnızca test: düello maç süresi (saniye; 0: veri dosyasındaki).
 var duel_seconds: float = 0.0
 var metrics_at: float = 0.0
@@ -51,6 +53,7 @@ func _enter_tree() -> void:
 	hunt_once = options["hunt_once"]
 	duel = options["duel"]
 	duel_seconds = options["duel_seconds"]
+	duel_size = options["duel_size"]
 	backend = options["backend"]
 	login = options["login"]
 	guest_id = options["guest_id"]

@@ -136,6 +136,10 @@ func _draw_downed(avatar: Player, at: Vector2) -> void:
 	var reviving := avatar.revive_progress > 0
 	var line := "%s kaldırılıyor" % avatar.shown_name() if reviving \
 			else "%s yerde! Yanına gel" % avatar.shown_name()
+	if DuelDirector.is_on():
+		# Düelloda kaldırma yok: yerdeki oyuncu birazdan kendi tarafında doğar.
+		reviving = false
+		line = "%s yerde" % avatar.shown_name()
 	var font := Ui.FONT_BODY
 	var width := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 36.0
 	var rect := Rect2(at.x - width * 0.5, at.y - 46.0, width, 54.0 if reviving else 38.0)

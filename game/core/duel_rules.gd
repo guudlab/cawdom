@@ -75,6 +75,11 @@ static func team_of_slot(slot: int) -> int:
 	return slot % 2
 
 
+## Odadaki düellocu yuvası: takım başına oyuncu x 2 (1v1: 2, 2v2: 4).
+static func seats(team_size: int) -> int:
+	return clampi(team_size, 1, 2) * 2
+
+
 ## İki oyuncu birbirine vurabilir mi: yalnızca farklı takımlar.
 static func can_damage(attacker_team: int, target_team: int) -> bool:
 	return attacker_team != target_team

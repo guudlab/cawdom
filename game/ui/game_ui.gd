@@ -11,6 +11,8 @@ const STATUS_SECONDS: float = 7.0
 ## Güvenli alanın yeniden okunma aralığı. Telefon ters yatay konuma dönünce
 ## pencere boyutu değişmez ama çentik öbür kenara geçer; bunu yakalar.
 const SAFE_AREA_CHECK_SECONDS: float = 0.5
+## Oda kodu (cihazın Wi-Fi adresi) bu sıklıkla yeniden okunur.
+const ROOM_CODE_REFRESH_SECONDS: float = 3.0
 ## Zaferde sonuç ekranı, boss zafer bandı (BossCallout) görünsün diye bu kadar bekler.
 const RESULTS_AFTER_VICTORY_SECONDS: float = 2.4
 const STATS_BOTTOM: float = 6.0
@@ -51,6 +53,8 @@ var _fx: FxDirector
 var _in_game: bool = false
 var _status_left: float = 0.0
 var _safe_area_check_left: float = 0.0
+var _room_codes: PackedStringArray = PackedStringArray()
+var _room_codes_left: float = 0.0
 ## Sonuç ekranı açıkken av durumunun bittiği (zafer/yenilgi) görüldü mü?
 ## Özet, eşitlenen durumdan bir an önce gelebilir; ekran erken kapanmasın.
 var _results_saw_end: bool = false
@@ -280,6 +284,7 @@ func _process(delta: float) -> void:
 		if _status_left <= 0.0:
 			_lobby.set_status("")
 
+	_room_codes_left -= delta
 	_safe_area_check_left -= delta
 	if _safe_area_check_left <= 0.0:
 		_safe_area_check_left = SAFE_AREA_CHECK_SECONDS
@@ -311,6 +316,7 @@ func _process(delta: float) -> void:
 			_hud.set_duel_ready(duel.ready_count, roster.avatars.size(), _duel_again_sent)
 		else:
 			_duel_again_sent = false
+	_hud.set_room_code(_room_code_text() if Session.host_plays and multiplayer.is_server() else "")
 	_hud.visible = not server_only and not _results.visible
 	_overlay.visible = not _results.visible
 	_server_panel.visible = server_only
@@ -394,10 +400,11 @@ func _on_play() -> void:
 	Session.start_host_and_play(LaunchOptions.port)
 
 
-## Dost Düellosu odası kurar: tek başınaysan rakip bot gelir, aynı Wi-Fi'daki
-## arkadaşın adresle katılırsa bot çıkar ve ona karşı oynarsın.
-func _on_duel() -> void:
+## Dost Düellosu odası kurar (1v1 ya da 2v2): boş yerlere bot gelir, aynı
+## Wi-Fi'daki arkadaşın oda koduyla katılırsa bir bot ona yer açar.
+func _on_duel(team_size: int) -> void:
 	Session.duel = true
+	Session.duel_size = clampi(team_size, 1, 2)
 	Session.start_host_and_play(LaunchOptions.port)
 
 
@@ -408,12 +415,16 @@ func _on_duel_again() -> void:
 	DuelDirector.current.request_play_again()
 
 
-func _on_join(address: String) -> void:
-	var host := address.strip_edges()
-	if host == "":
-		_show_status("Önce arkadaşının adresini yaz")
+func _on_join(text: String) -> void:
+	var typed := text.strip_edges()
+	if typed == "":
+		_show_status("Önce arkadaşının oda kodunu yaz")
 		return
-	LocalProfile.join_address = host
+	var host := RoomCode.resolve(typed)
+	if host == "":
+		_show_status("Oda kodu anlaşılamadı: %s" % typed)
+		return
+	LocalProfile.join_address = typed
 	LocalProfile.save()
 	Session.start_client(host, LaunchOptions.port)
 
@@ -471,7 +482,7 @@ func _open_menu() -> void:
 func _refresh_menu() -> void:
 	if multiplayer.is_server():
 		_menu_info.text = "Odan açık. Aynı Wi-Fi'daki arkadaşların lobide \"Arkadaşının odasına katıl\" " \
-				+ "deyip şu adresi yazarak katılabilir: %s\nSen ayrılırsan oda kapanır." % _address_text()
+				+ "deyip oda kodunu yazarak katılabilir: %s\nSen ayrılırsan oda kapanır." % _address_text()
 	else:
 		_menu_info.text = "Oyun arkada devam eder. Ayrılırsan lobiye dönersin; takımın ava devam eder."
 
@@ -525,10 +536,23 @@ func _show_status(message: String) -> void:
 
 func _address_text() -> String:
 	var addresses := Session.local_addresses()
-	var text := ", ".join(addresses) if not addresses.is_empty() else "bulunamadı (Wi-Fi'a bağlı mısın?)"
+	var codes := PackedStringArray()
+	for code in Session.room_codes():
+		codes.append(RoomCode.pretty(code))
+	var text := "bulunamadı (Wi-Fi'a bağlı mısın?)"
+	if not codes.is_empty():
+		text = "%s  (adres: %s)" % [", ".join(codes), ", ".join(addresses)]
 	if LaunchOptions.port != LaunchArgs.DEFAULT_PORT:
 		text += "  (port %d)" % LaunchOptions.port
 	return text
+
+
+## HUD'daki oda kodu: ilk adresin kodu (birden çoksa menüde hepsi yazar).
+func _room_code_text() -> String:
+	if _room_codes_left <= 0.0:
+		_room_codes = Session.room_codes()
+		_room_codes_left = ROOM_CODE_REFRESH_SECONDS
+	return RoomCode.pretty(_room_codes[0]) if not _room_codes.is_empty() else ""
 
 
 func _stats_text() -> String:
