@@ -29,6 +29,7 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LOGS = ROOT / "tmp-test-logs"
+GAME = ROOT / "game"
 
 
 def start(godot, name, args, env=None):
@@ -106,7 +107,8 @@ def check_hunt_reward(args, run_id, failures):
     status, data = http_post(
         f"{args.backend}/v2/rpc/grant_hunt_reward?http_key={args.http_key}&unwrap",
         {"hunt_id": f"hunt-{run_id}-seed-000000000", "grants": [
-            {"user_id": guests[0].user_id, "gold": 0, "hero": "hero_knight", "xp": seed_xp,
+            {"user_id": guests[0].user_id, "gold": 500, "hero": "hero_knight", "xp": seed_xp,
+             "materials": {"diken_lifi": 20, "yosun_kabugu": 20, "bogurtlen_taci_parcasi": 5},
              "item": {"template": "zirh_kabuk", "rarity": "epic", "level": 1}}]}, {})
     if status != 200 or data.get("granted") != 1:
         failures.append(f"av: başlangıç XP'si yazılamadı ({status} {data})")
@@ -243,6 +245,61 @@ def check_hunt_reward(args, run_id, failures):
         failures.append("av: yanlış sunucu anahtarıyla ödül isteği kabul edildi")
     if [guest.gold() for guest in guests] != after:
         failures.append("av: reddedilmesi gereken istek cüzdanı değiştirdi")
+
+    # Ekonomi cüzdanı değiştirir; cüzdan karşılaştırmalarından sonra çalışır.
+    check_economy(guests[0], failures)
+
+
+def check_economy(guest, failures):
+    """Ekipman ekonomisi: yükseltme, üretim ve eritme maliyetleri game/data/economy.json ile aynı
+    düşülür; yetersiz kaynak ve takılı eşyayı eritme reddedilir."""
+    economy = json.loads((GAME / "data" / "economy.json").read_text())
+
+    def state():
+        p = guest.progress()
+        return guest.gold(), dict(p.get("materials") or {}), p
+
+    gold, materials, progress = state()
+    armor = next((i for i in progress.get("inventory") or [] if i["template"] == "zirh_kabuk"), None)
+    if armor is None:
+        failures.append("ekonomi: zırh bulunamadı")
+        return
+    row = economy["upgrade"]["epic"][armor["level"] - 1]
+    status, data = guest.rpc("upgrade_item", {"uid": armor["uid"]})
+    gold2, materials2, _ = state()
+    if status != 200 or data.get("item", {}).get("level") != armor["level"] + 1:
+        failures.append(f"ekonomi: yükseltme başarısız ({status} {data})")
+    elif gold - gold2 != row["gold"] or materials["yosun_kabugu"] - materials2["yosun_kabugu"] != row["material"]:
+        failures.append(f"ekonomi: yükseltme maliyeti yanlış düştü (altın {gold - gold2}, beklenen {row})")
+
+    status, data = guest.rpc("salvage_item", {"uid": armor["uid"]})
+    if status == 200:
+        failures.append("ekonomi: takılı eşya eritilebildi")
+
+    craft = economy["craft"]["rare"]
+    status, data = guest.rpc("craft_item", {"template": "kilic_diken", "rarity": "rare"})
+    gold3, materials3, _ = state()
+    crafted = data.get("item") if status == 200 else None
+    if not crafted:
+        failures.append(f"ekonomi: üretim başarısız ({status} {data})")
+        return
+    if gold2 - gold3 != craft["gold"] or materials2["diken_lifi"] - materials3["diken_lifi"] != craft["material"]:
+        failures.append("ekonomi: üretim maliyeti yanlış düştü")
+
+    back = economy["salvage"]["rare"]
+    status, data = guest.rpc("salvage_item", {"uid": crafted["uid"]})
+    gold4, materials4, progress4 = state()
+    if status != 200 or gold4 - gold3 != back["gold"] or materials4["diken_lifi"] - materials3["diken_lifi"] != back["material"]:
+        failures.append(f"ekonomi: eritme yanlış ({status} {data}, altın +{gold4 - gold3})")
+    if any(i["uid"] == crafted["uid"] for i in progress4.get("inventory") or []):
+        failures.append("ekonomi: eritilen eşya çantada kaldı")
+
+    status, _ = guest.rpc("craft_item", {"template": "kilic_diken", "rarity": "legendary"})
+    if status == 200:
+        failures.append("ekonomi: yetersiz altınla Efsanevi üretilebildi")
+    status, _ = guest.rpc("craft_item", {"template": "kilic_diken", "rarity": "common"})
+    if status == 200:
+        failures.append("ekonomi: Sıradan eşya üretilebildi")
 
 
 def main():

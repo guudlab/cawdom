@@ -13,15 +13,24 @@ extends Node
 ## Sunucunun yerel tahmini düzelttiği kare sayısı ve en büyük düzeltme (metre).
 var correction_count: int = 0
 var max_correction: float = 0.0
+## İstemci sürecinin durakladığı (kare gelmediği) sayı. Süreç bir süre
+## çalışamazsa (yoğun işlemci, model yükleme, arka plan) netfox saati ileri
+## atlatır ve geride kalan tahmin sunucu durumuna oturur; bu bir tahmin
+## hatası değil, duraklamanın sonucudur.
+var stall_count: int = 0
 
 var _last_position: Vector3
 var _last_tick: int = -1
+## Bir önceki tick döngüsünün sonundaki tick (duraklama ölçümü için).
+var _loop_tick: int = -1
 var _has_last: bool = false
 var _was_downed: bool = false
 var _down_change_tick: int = -100000
 
 const DOWN_SETTLE_TICKS: int = 15
 const JOIN_SETTLE_TICKS: int = 30
+## Bir karede bundan fazla tick geçtiyse süreç durakladı sayılır (0.5 sn).
+const STALL_TICKS: int = 15
 
 
 func _ready() -> void:
@@ -37,11 +46,16 @@ func _ready() -> void:
 
 
 func _after_tick_loop() -> void:
+	var tick := NetworkTime.tick
+	if _loop_tick >= 0 and tick - _loop_tick > STALL_TICKS:
+		stall_count += 1
+		print("[metrics] süreç durakladı: %d tick (tick %d -> %d)" % [tick - _loop_tick, _loop_tick, tick])
+		_down_change_tick = tick
+	_loop_tick = tick
 	var avatar := roster.local_avatar()
 	if avatar == null:
 		_has_last = false
 		return
-	var tick := NetworkTime.tick
 	# Yere düşme ve kalkma sunucunun kararıdır; istemci bunu bir gecikme kadar
 	# geç öğrenir ve o arada tahminle yürüdüğü yol geri alınır. Bu beklenen bir
 	# düzeltmedir, tahmin hatası sayılmaz.
@@ -105,7 +119,8 @@ func print_metrics() -> void:
 			combat_server.chills_applied])
 		print("METRIC role=server peer=1 grants_persisted=%d grants_failed=%d revives=%d" % [
 			rewards.grants_persisted, rewards.grants_failed, revives.revives])
+		print("METRIC role=server peer=1 stalls=%d" % stall_count)
 	else:
-		print("METRIC role=client peer=%d rtt_ms=%.1f corrections=%d max_correction=%.4f" % [
-			id, rtt_ms(), correction_count, max_correction
+		print("METRIC role=client peer=%d rtt_ms=%.1f corrections=%d max_correction=%.4f stalls=%d" % [
+			id, rtt_ms(), correction_count, max_correction, stall_count
 		])

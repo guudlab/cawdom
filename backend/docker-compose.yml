@@ -53,6 +53,8 @@ services:
           --runtime.env "CROWZI_GAME_SERVER=$$CROWZI_GAME_SERVER"
     volumes:
       - ./nakama/modules:/nakama/data/modules:ro
+      # Oyun verisi (ekipman, malzeme, ekonomi): oyunla aynı dosyalar.
+      - ../game/data:/nakama/data/modules/gamedata:ro
     ports:
       - "7350:7350"            # istemci API'si (HTTP)
       - "127.0.0.1:7351:7351"  # yönetim konsolu, yalnızca bu makineden

@@ -69,3 +69,19 @@ seviye 3 ve 106 can uygulamalı.
 Henüz yok: perkler (yan etkiler), ekipman seviyesi yükseltme, üretim, eritme.
 Çanta dolarsa yeni eşya şimdilik atlanır (eritme gelince malzemeye dönecek).
 Telefonda backend olmadığı için Ekipman penceresi bunu söyleyen bir mesaj gösterir.
+
+## Parça 4: Ekipman seviyesi, eritme ve üretim
+
+- `game/data/economy.json`: seviye yükseltme tablosu (nadirlik başına her seviye için
+  altın, şablon malzemesi, Destansı/Efsanevi'de her 5 seviyede 1 Taç Parçası), eritme
+  ve üretim (Nadir, Destansı, Efsanevi) maliyetleri. Eritmek her zaman üretmekten ucuz.
+- Bu dosya artık tek kaynak: Nakama da aynı `game/data` klasörünü okuyor
+  (`docker-compose.yml` onu `gamedata` olarak bağlar, `crowzi.lua` `nk.file_read` ile okur).
+  Malzeme, şablon ve nadirlik listeleri Lua'da ayrıca yazılmıyor.
+- Nakama RPC'leri: `upgrade_item`, `salvage_item` (takılı eşya eritilemez), `craft_item`.
+  Maliyet ve sahiplik Nakama'da doğrulanır; kayıt ve cüzdan tek işlemde yazılır.
+- Ekipman penceresi: eşyaya dokununca seçilir; Yükselt ve Erit maliyetleriyle, Üret
+  penceresi şablon x nadirlik düğmeleriyle. Yetmeyen kaynakta düğme kapalı.
+
+Yayına alırken: Nakama sunucusuna `game/data` klasörü de `modules/gamedata` olarak
+kopyalanmalı (yoksa modül açılışta hata verir).

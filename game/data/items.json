@@ -1,20 +1,92 @@
 {
-	"_not": "PLACEHOLDER: Ekipman şablonları ve nadirlik sayıları, ilk tahmin. Kimlikler (id) kalıcıdır; Nakama modülü (crowzi.lua) aynı listeyi doğrular. Perkler (yan etkiler) sonraki parçada gelecek.",
-	"slots": ["weapon", "armor", "charm"],
+	"_not": "PLACEHOLDER: Ekipman şablonları ve nadirlik sayıları, ilk tahmin. Kimlikler (id) kalıcıdır; Nakama modülü (crowzi.lua) aynı listeyi doğrular. material: seviye yükseltme, üretim ve eritmede kullanılan malzeme. Perkler (yan etkiler) sonraki parçada gelecek.",
+	"slots": [
+		"weapon",
+		"armor",
+		"charm"
+	],
 	"rarities": [
-		{"id": "common", "name": "Sıradan", "weight": 60, "power": 1.0, "max_level": 10},
-		{"id": "rare", "name": "Nadir", "weight": 30, "power": 1.8, "max_level": 15},
-		{"id": "epic", "name": "Destansı", "weight": 9, "power": 2.8, "max_level": 20},
-		{"id": "legendary", "name": "Efsanevi", "weight": 1, "power": 4.0, "max_level": 30}
+		{
+			"id": "common",
+			"name": "Sıradan",
+			"weight": 60,
+			"power": 1.0,
+			"max_level": 10
+		},
+		{
+			"id": "rare",
+			"name": "Nadir",
+			"weight": 30,
+			"power": 1.8,
+			"max_level": 15
+		},
+		{
+			"id": "epic",
+			"name": "Destansı",
+			"weight": 9,
+			"power": 2.8,
+			"max_level": 20
+		},
+		{
+			"id": "legendary",
+			"name": "Efsanevi",
+			"weight": 1,
+			"power": 4.0,
+			"max_level": 30
+		}
 	],
 	"pity_epic_after": 10,
-	"drop_chance": {"boss_chest": 1.0, "reduced_chest": 0.5, "victory": 0.25},
+	"drop_chance": {
+		"boss_chest": 1.0,
+		"reduced_chest": 0.5,
+		"victory": 0.25
+	},
 	"max_inventory": 60,
 	"templates": [
-		{"id": "kilic_diken", "slot": "weapon", "hero": "hero_knight", "name": "Diken Kılıcı", "stat": "damage", "base": 0.06},
-		{"id": "yay_yosun", "slot": "weapon", "hero": "hero_archer", "name": "Yosun Yayı", "stat": "damage", "base": 0.06},
-		{"id": "asa_kor", "slot": "weapon", "hero": "hero_mage", "name": "Kor Asası", "stat": "damage", "base": 0.06},
-		{"id": "zirh_kabuk", "slot": "armor", "hero": "", "name": "Kabuk Zırh", "stat": "health", "base": 0.08},
-		{"id": "tilsim_tuy", "slot": "charm", "hero": "", "name": "Tüy Tılsımı", "stat": "skill_cooldown", "base": 0.04}
+		{
+			"id": "kilic_diken",
+			"slot": "weapon",
+			"hero": "hero_knight",
+			"name": "Diken Kılıcı",
+			"stat": "damage",
+			"base": 0.06,
+			"material": "diken_lifi"
+		},
+		{
+			"id": "yay_yosun",
+			"slot": "weapon",
+			"hero": "hero_archer",
+			"name": "Yosun Yayı",
+			"stat": "damage",
+			"base": 0.06,
+			"material": "diken_lifi"
+		},
+		{
+			"id": "asa_kor",
+			"slot": "weapon",
+			"hero": "hero_mage",
+			"name": "Kor Asası",
+			"stat": "damage",
+			"base": 0.06,
+			"material": "diken_lifi"
+		},
+		{
+			"id": "zirh_kabuk",
+			"slot": "armor",
+			"hero": "",
+			"name": "Kabuk Zırh",
+			"stat": "health",
+			"base": 0.08,
+			"material": "yosun_kabugu"
+		},
+		{
+			"id": "tilsim_tuy",
+			"slot": "charm",
+			"hero": "",
+			"name": "Tüy Tılsımı",
+			"stat": "skill_cooldown",
+			"base": 0.04,
+			"material": "yosun_kabugu"
+		}
 	]
 }

@@ -1,0 +1,409 @@
+{
+	"_not": "PLACEHOLDER: Ekonomi sayıları, ilk tahmin. Bu dosya hem oyunda (core/economy_rules.gd) hem Nakama modülünde (crowzi.lua, nk.file_read ile) okunur; tek kaynak budur. upgrade[nadirlik][i] = (i+1). seviyeden bir sonrakine geçiş maliyeti. material: eşya şablonunun malzemesi, boss: Böğürtlen Tacı Parçası.",
+	"boss_material": "bogurtlen_taci_parcasi",
+	"upgrade": {
+		"common": [
+			{
+				"gold": 35,
+				"material": 1,
+				"boss": 0
+			},
+			{
+				"gold": 50,
+				"material": 1,
+				"boss": 0
+			},
+			{
+				"gold": 65,
+				"material": 2,
+				"boss": 0
+			},
+			{
+				"gold": 80,
+				"material": 2,
+				"boss": 0
+			},
+			{
+				"gold": 95,
+				"material": 2,
+				"boss": 0
+			},
+			{
+				"gold": 110,
+				"material": 3,
+				"boss": 0
+			},
+			{
+				"gold": 125,
+				"material": 3,
+				"boss": 0
+			},
+			{
+				"gold": 140,
+				"material": 3,
+				"boss": 0
+			},
+			{
+				"gold": 155,
+				"material": 4,
+				"boss": 0
+			}
+		],
+		"rare": [
+			{
+				"gold": 50,
+				"material": 2,
+				"boss": 0
+			},
+			{
+				"gold": 75,
+				"material": 2,
+				"boss": 0
+			},
+			{
+				"gold": 100,
+				"material": 3,
+				"boss": 0
+			},
+			{
+				"gold": 120,
+				"material": 3,
+				"boss": 0
+			},
+			{
+				"gold": 140,
+				"material": 3,
+				"boss": 0
+			},
+			{
+				"gold": 165,
+				"material": 5,
+				"boss": 0
+			},
+			{
+				"gold": 190,
+				"material": 5,
+				"boss": 0
+			},
+			{
+				"gold": 210,
+				"material": 5,
+				"boss": 0
+			},
+			{
+				"gold": 230,
+				"material": 6,
+				"boss": 0
+			},
+			{
+				"gold": 255,
+				"material": 6,
+				"boss": 0
+			},
+			{
+				"gold": 280,
+				"material": 6,
+				"boss": 0
+			},
+			{
+				"gold": 300,
+				"material": 8,
+				"boss": 0
+			},
+			{
+				"gold": 320,
+				"material": 8,
+				"boss": 0
+			},
+			{
+				"gold": 345,
+				"material": 8,
+				"boss": 0
+			}
+		],
+		"epic": [
+			{
+				"gold": 75,
+				"material": 3,
+				"boss": 0
+			},
+			{
+				"gold": 110,
+				"material": 3,
+				"boss": 0
+			},
+			{
+				"gold": 145,
+				"material": 5,
+				"boss": 0
+			},
+			{
+				"gold": 175,
+				"material": 5,
+				"boss": 1
+			},
+			{
+				"gold": 210,
+				"material": 5,
+				"boss": 0
+			},
+			{
+				"gold": 240,
+				"material": 7,
+				"boss": 0
+			},
+			{
+				"gold": 275,
+				"material": 7,
+				"boss": 0
+			},
+			{
+				"gold": 310,
+				"material": 7,
+				"boss": 0
+			},
+			{
+				"gold": 340,
+				"material": 9,
+				"boss": 1
+			},
+			{
+				"gold": 375,
+				"material": 9,
+				"boss": 0
+			},
+			{
+				"gold": 405,
+				"material": 9,
+				"boss": 0
+			},
+			{
+				"gold": 440,
+				"material": 11,
+				"boss": 0
+			},
+			{
+				"gold": 475,
+				"material": 11,
+				"boss": 0
+			},
+			{
+				"gold": 505,
+				"material": 11,
+				"boss": 1
+			},
+			{
+				"gold": 540,
+				"material": 14,
+				"boss": 0
+			},
+			{
+				"gold": 570,
+				"material": 14,
+				"boss": 0
+			},
+			{
+				"gold": 605,
+				"material": 14,
+				"boss": 0
+			},
+			{
+				"gold": 640,
+				"material": 16,
+				"boss": 0
+			},
+			{
+				"gold": 670,
+				"material": 16,
+				"boss": 1
+			}
+		],
+		"legendary": [
+			{
+				"gold": 105,
+				"material": 3,
+				"boss": 0
+			},
+			{
+				"gold": 150,
+				"material": 3,
+				"boss": 0
+			},
+			{
+				"gold": 195,
+				"material": 6,
+				"boss": 0
+			},
+			{
+				"gold": 240,
+				"material": 6,
+				"boss": 1
+			},
+			{
+				"gold": 285,
+				"material": 6,
+				"boss": 0
+			},
+			{
+				"gold": 330,
+				"material": 9,
+				"boss": 0
+			},
+			{
+				"gold": 375,
+				"material": 9,
+				"boss": 0
+			},
+			{
+				"gold": 420,
+				"material": 9,
+				"boss": 0
+			},
+			{
+				"gold": 465,
+				"material": 12,
+				"boss": 1
+			},
+			{
+				"gold": 510,
+				"material": 12,
+				"boss": 0
+			},
+			{
+				"gold": 555,
+				"material": 12,
+				"boss": 0
+			},
+			{
+				"gold": 600,
+				"material": 15,
+				"boss": 0
+			},
+			{
+				"gold": 645,
+				"material": 15,
+				"boss": 0
+			},
+			{
+				"gold": 690,
+				"material": 15,
+				"boss": 1
+			},
+			{
+				"gold": 735,
+				"material": 18,
+				"boss": 0
+			},
+			{
+				"gold": 780,
+				"material": 18,
+				"boss": 0
+			},
+			{
+				"gold": 825,
+				"material": 18,
+				"boss": 0
+			},
+			{
+				"gold": 870,
+				"material": 21,
+				"boss": 0
+			},
+			{
+				"gold": 915,
+				"material": 21,
+				"boss": 1
+			},
+			{
+				"gold": 960,
+				"material": 21,
+				"boss": 0
+			},
+			{
+				"gold": 1005,
+				"material": 24,
+				"boss": 0
+			},
+			{
+				"gold": 1050,
+				"material": 24,
+				"boss": 0
+			},
+			{
+				"gold": 1095,
+				"material": 24,
+				"boss": 0
+			},
+			{
+				"gold": 1140,
+				"material": 27,
+				"boss": 1
+			},
+			{
+				"gold": 1185,
+				"material": 27,
+				"boss": 0
+			},
+			{
+				"gold": 1230,
+				"material": 27,
+				"boss": 0
+			},
+			{
+				"gold": 1275,
+				"material": 30,
+				"boss": 0
+			},
+			{
+				"gold": 1320,
+				"material": 30,
+				"boss": 0
+			},
+			{
+				"gold": 1365,
+				"material": 30,
+				"boss": 1
+			}
+		]
+	},
+	"salvage": {
+		"common": {
+			"gold": 10,
+			"material": 2,
+			"boss": 0
+		},
+		"rare": {
+			"gold": 25,
+			"material": 4,
+			"boss": 0
+		},
+		"epic": {
+			"gold": 60,
+			"material": 8,
+			"boss": 1
+		},
+		"legendary": {
+			"gold": 150,
+			"material": 15,
+			"boss": 3
+		}
+	},
+	"salvage_level_material": 1,
+	"craft": {
+		"rare": {
+			"gold": 150,
+			"material": 12,
+			"boss": 0
+		},
+		"epic": {
+			"gold": 400,
+			"material": 25,
+			"boss": 3
+		},
+		"legendary": {
+			"gold": 1200,
+			"material": 50,
+			"boss": 10
+		}
+	}
+}
