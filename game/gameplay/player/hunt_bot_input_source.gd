@@ -17,6 +17,8 @@ const TURN_STEP: float = 0.05
 
 var _avatar: Player
 var _tree: SceneTree
+## Bu toplamada güç kullanılıyor mu (nişanın menzili ona göre seçilir).
+var _skill_now: bool = false
 
 
 func _init(avatar: Player, tree: SceneTree) -> void:
@@ -129,6 +131,11 @@ func get_dodge() -> bool:
 ## Yakın güçte iki ya da daha fazla düşman menzildeyse, uzak güçlerde
 ## nişan konisinde bir düşman varsa kullan.
 func get_skill() -> bool:
+	_skill_now = _wants_skill()
+	return _skill_now
+
+
+func _wants_skill() -> bool:
 	if _threat() != null:
 		return false
 	var skill := _avatar.skill()
@@ -147,3 +154,23 @@ func get_skill() -> bool:
 				and enemy.position.distance_to(_avatar.position) <= Balance.SKILL_RADIUS:
 			close += 1
 	return close >= 2
+
+
+## Menzilli bot elle nişan alır: en yakın düşmanın tam üstüne (oyuncunun
+## kaydırarak nişan alması gibi). Böylece ağ testleri elle nişan yolunu da
+## dener. Kılıçlı bot otomatik hedeflemeyi kullanır.
+func get_aim() -> Vector2:
+	var weapon := _avatar.weapon()
+	if weapon.shape == WeaponStats.Shape.ARC:
+		return Vector2.ZERO
+	var enemy := _nearest()
+	if enemy == null:
+		return Vector2.ZERO
+	var to_enemy := enemy.position - _avatar.position
+	var flat := Vector2(to_enemy.x, to_enemy.z)
+	if flat.length() < 0.5:
+		return Vector2.ZERO
+	var max_range := _avatar.skill().attack_range if _skill_now else weapon.attack_range
+	if max_range <= 0.0:
+		return Vector2.ZERO
+	return (flat / max_range).limit_length(1.0)

@@ -165,14 +165,20 @@ func show_attack() -> void:
 	var weapon := player.weapon()
 	var targets := _targets()
 	var origin := player.global_position
-	var aim := _aim(origin, weapon.attack_range, weapon.aim_half_angle_deg, targets)
+	var manual := CombatRules.is_manual_aim(player.attack_aim)
+	var aim := -1 if manual else _aim(origin, weapon.attack_range, weapon.aim_half_angle_deg, targets)
 	match weapon.shape:
 		WeaponStats.Shape.LINE:
 			var direction := player.facing if aim < 0 else (targets[0][aim] as Vector3) - origin
+			if manual:
+				direction = CombatRules.aim_direction(player.attack_aim)
 			_shoot(_arrows[0], direction, weapon.attack_range, weapon.width, targets)
 		WeaponStats.Shape.BLAST:
-			_bolt_to = CombatRules.blast_point(origin, player.facing, aim,
-				targets[0], weapon.fallback_distance)
+			if manual:
+				_bolt_to = CombatRules.aimed_point(origin, player.attack_aim, weapon.attack_range)
+			else:
+				_bolt_to = CombatRules.blast_point(origin, player.facing, aim,
+					targets[0], weapon.fallback_distance)
 			_bolt_from = origin + Vector3(0.0, 1.1, 0.0) + player.facing.normalized() * 0.4
 			_bolt_total = maxf(0.05, _bolt_from.distance_to(_bolt_to) / BOLT_SPEED)
 			_bolt_left = _bolt_total
@@ -186,18 +192,24 @@ func show_skill() -> void:
 	var skill := player.skill()
 	var targets := _targets()
 	var origin := player.global_position
-	var aim := _aim(origin, skill.attack_range, Balance.RANGED_AIM_HALF_ANGLE_DEG, targets)
+	var manual := CombatRules.is_manual_aim(player.skill_aim)
+	var aim := -1 if manual else _aim(origin, skill.attack_range, Balance.RANGED_AIM_HALF_ANGLE_DEG, targets)
 	match skill.shape:
 		SkillStats.Shape.FAN:
 			var center := player.facing if aim < 0 else (targets[0][aim] as Vector3) - origin
+			if manual:
+				center = CombatRules.aim_direction(player.skill_aim)
 			for i in mini(skill.projectiles, _arrows.size()):
 				var direction := SkillStats.fan_direction(center, i, skill.projectiles,
 					skill.spread_half_angle_deg)
 				_shoot(_arrows[i], direction, skill.attack_range, skill.radius, targets)
 			_burst(FxBursts.Kind.FROST, origin + Vector3(0.0, ARROW_HEIGHT, 0.0) + center.normalized() * 0.6, 1.2)
 		SkillStats.Shape.METEOR:
-			_meteor_point = CombatRules.blast_point(origin, player.facing, aim, targets[0],
-				skill.fallback_distance)
+			if manual:
+				_meteor_point = CombatRules.aimed_point(origin, player.skill_aim, skill.attack_range)
+			else:
+				_meteor_point = CombatRules.blast_point(origin, player.facing, aim, targets[0],
+					skill.fallback_distance)
 			_meteor_left = METEOR_SECONDS + METEOR_FALL_SECONDS
 			# Yetenek dalı (Alev Çemberi) patlama alanını büyütür.
 			_meteor_area = player.skill_area_scale()
@@ -205,15 +217,13 @@ func show_skill() -> void:
 			_meteor_trail.emitting = true
 
 
-## Oyuncunun saldırırken döndüğü hedef: menzildeki en yakın düşman (Player ile
-## aynı kural); yoksa baktığı yöndeki koni. -1: hedef yok, bakış yönüne atılır.
+## Otomatik hedeflemede oyuncunun döndüğü hedef: menzildeki en yakın düşman
+## (Player ile aynı kural); yoksa baktığı yöndeki koni. -1: hedef yok, bakış
+## yönüne atılır. Elle nişan sunucudan gelen nişanla çizilir (bkz. Player.attack_aim).
 func _aim(origin: Vector3, max_range: float, half_angle_deg: float, targets: Array) -> int:
-	# Elle nişanda oyuncu o yöne bakar; yalnızca o yöndeki dar koni yardım eder
-	# (sunucuyla aynı kural). Uzak oyuncunun girdisi bilinmez, en yakını varsayılır.
-	if not (player.is_local() and player.has_manual_aim()):
-		var nearest := CombatRules.nearest_in_range(origin, max_range, targets[0], targets[1])
-		if nearest >= 0:
-			return nearest
+	var nearest := CombatRules.nearest_in_range(origin, max_range, targets[0], targets[1])
+	if nearest >= 0:
+		return nearest
 	return CombatRules.auto_aim(origin, player.facing, max_range, half_angle_deg, targets[0], targets[1])
 
 

@@ -99,6 +99,32 @@ static func sector_outline(
 	return mesh
 
 
+## Kahramandan -Z yönüne uzanan dikdörtgen şerit (okun yolu).
+static func strip(length: float, half_width: float, color: Color, priority: int = 0) -> ArrayMesh:
+	var vertices := PackedVector3Array([
+		Vector3(-half_width, 0.0, 0.0), Vector3(half_width, 0.0, 0.0), Vector3(half_width, 0.0, -length),
+		Vector3(-half_width, 0.0, 0.0), Vector3(half_width, 0.0, -length), Vector3(-half_width, 0.0, -length),
+	])
+	return _mesh(vertices, color, priority)
+
+
+## Şeridin çevre çizgisi: iki uzun kenar ve uç.
+static func strip_outline(length: float, half_width: float, width: float, color: Color, priority: int = 0) -> ArrayMesh:
+	var vertices := PackedVector3Array()
+	var quads: Array[Rect2] = [
+		Rect2(-half_width, -length, width, length),
+		Rect2(half_width - width, -length, width, length),
+		Rect2(-half_width, -length, half_width * 2.0, width),
+	]
+	for quad in quads:
+		var a := Vector3(quad.position.x, 0.0, quad.position.y)
+		var b := Vector3(quad.end.x, 0.0, quad.position.y)
+		var c := Vector3(quad.end.x, 0.0, quad.end.y)
+		var d := Vector3(quad.position.x, 0.0, quad.end.y)
+		vertices.append_array(PackedVector3Array([a, b, c, a, c, d]))
+	return _mesh(vertices, color, priority)
+
+
 static func _mesh(vertices: PackedVector3Array, color: Color, priority: int) -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)

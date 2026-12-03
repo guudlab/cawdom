@@ -65,3 +65,13 @@ func test_cooldown_ready_when_clock_restarts() -> void:
 	# Yeni odada tick sıfırdan başlar; eski odadan kalan büyük değer tuşu kilitlememeli.
 	assert_true(CombatRules.cooldown_ready(50000, 10, 12))
 	assert_true(DodgeRules.can_start(50000, 10))
+
+
+func test_manual_aim_point_stays_in_range() -> void:
+	var origin := Vector3(1.0, 0.0, 2.0)
+	assert_eq(CombatRules.aimed_point(origin, Vector2(0.5, 0.0), 8.0), Vector3(5.0, 0.0, 2.0))
+	# Uzunluğu 1'den büyük nişan menzili aşamaz (sunucu girdiye güvenmez).
+	assert_eq(CombatRules.aimed_point(origin, Vector2(0.0, -3.0), 8.0), Vector3(1.0, 0.0, -6.0))
+	assert_false(CombatRules.is_manual_aim(Vector2.ZERO))
+	assert_true(CombatRules.is_manual_aim(Vector2(0.2, 0.0)))
+	assert_eq(CombatRules.aim_direction(Vector2(0.0, 0.3)), Vector3(0.0, 0.0, 1.0))
