@@ -20,6 +20,8 @@ var skill_hits: int = 0
 var weapon_hits: Dictionary = {}
 ## Yanmanın verdiği hasar vuruşu ve üşütülen düşman sayısı.
 var burn_hits: int = 0
+## Yapay zekâ takım arkadaşlarının düşmana isabetleri (test ölçümü).
+var companion_hits: int = 0
 var chills_applied: int = 0
 
 # İsabetler rollback döngüsü içinde hesaplanır ama bir sonraki tick'in başında
@@ -97,6 +99,8 @@ func _living_enemies() -> Array[Enemy]:
 ## Düşmana isabet: hasar elementin çarpanıyla hesaplanır; element etkisi
 ## (yanma, üşüme) isabet uygulanırken başlar.
 func _queue_enemy_hit(enemy: Enemy, base_damage: int, element: int, by_peer: int) -> void:
+	if CompanionRules.is_companion(by_peer):
+		companion_hits += 1
 	_pending_hits.append({
 		"target": enemy,
 		"amount": CombatRules.damage(base_damage, 0, 0, enemy.element_multiplier(element)),

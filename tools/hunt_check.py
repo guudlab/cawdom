@@ -9,9 +9,14 @@ kontrol eder:
   - Düşmanlar oyunculara saldırdı (isabet ya da kaçınılan vuruş var).
   - İstemciler oyuncu canlarını, konumları ve av durumunu sunucuyla aynı görüyor.
   - Yerel tahmin düzeltmeleri sınırın altında.
+  - Botlar sonuç ekranında "Tekrar oyna" der; sunucu hepsini hazır sayar.
+
+`--solo` ile tek bir cihaz oda kurup oynar: yanına yapay zekâ takım arkadaşı
+gelmeli, düşmanlara vurmalı ve av zaferle bitmeli.
 
 Kullanım:
   python3 tools/hunt_check.py --godot /path/to/godot [--delay 75 --loss 2]
+  python3 tools/hunt_check.py --godot /path/to/godot --solo
 """
 import argparse
 import os
@@ -33,6 +38,53 @@ def parse_metrics(text):
         if line.startswith("METRIC "):
             rows.append(dict(part.split("=", 1) for part in line.split()[1:] if "=" in part))
     return rows
+
+
+def run_solo(args):
+    logs = Path(args.logs)
+    logs.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env.pop("CROWZI_TICKET_SECRET", None)
+    at = args.duration
+    path = logs / "hunt-solo.log"
+    proc = subprocess.Popen(
+        [args.godot, "--headless", "--", "--solo", "--hunt-bot", "--hunt-once", "--hero=0",
+         f"--port={args.port}", f"--metrics-at={at}", f"--quit-after={at + 2}"],
+        cwd=GAME, stdout=open(path, "w"), stderr=subprocess.STDOUT, env=env)
+    try:
+        proc.wait(timeout=at + 40)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        print("FAIL  tek başına oyun zamanında kapanmadı")
+        return 1
+    text = path.read_text(errors="replace")
+    rows = parse_metrics(text)
+    failed = False
+
+    def check(ok, message):
+        nonlocal failed
+        print(("ok    " if ok else "FAIL  ") + message)
+        failed = failed or not ok
+
+    def pick(key):
+        return next((r for r in rows if key in r), {})
+
+    stats = pick("victories")
+    hunt = pick("hunt_phase")
+    players = {r["player"]: int(r["health"]) for r in rows if "player" in r}
+    companions = [p for p in players if int(p) < 0]
+    check(len(players) == 2 and len(companions) == 1,
+          f"oda sahibi ve 1 yapay zekâ takım arkadaşı var (oyuncular {sorted(players)})")
+    check(int(stats.get("victories", 0)) == 1 and hunt.get("hunt_phase") == "VICTORY",
+          f"av zaferle bitti (durum {hunt.get('hunt_phase')})")
+    hits = int(pick("companion_hits").get("companion_hits", 0))
+    check(hits > 0, f"takım arkadaşı düşmanlara vurdu ({hits} isabet)")
+    ready = int(pick("ready_count").get("ready_count", -1))
+    check(ready == 2, f"sonuç ekranında herkes hazır ({ready}/2)")
+    errors = text.count("SCRIPT ERROR")
+    check(errors == 0, f"betik hatası yok ({errors})")
+    print("SONUÇ: " + ("BAŞARISIZ" if failed else "BAŞARILI") + "  (tek başına + yapay zekâ)")
+    return 1 if failed else 0
 
 
 def run(args):
@@ -112,6 +164,8 @@ def run(args):
     check(player_hits + dodged > 0,
           f"düşmanlar saldırdı (isabet {player_hits}, kaçınılan vuruş {dodged})")
     check(int(pick(server, "hits").get("hits", 0)) > 0, "oyuncular düşmanlara hasar verdi")
+    ready = int(pick(server, "ready_count").get("ready_count", -1))
+    check(ready == len(heroes), f"sonuç ekranında herkes \"Tekrar oyna\" dedi ({ready}/{len(heroes)})")
     revives = int(pick(server, "revives").get("revives", 0))
     check(revives >= 1, f"yere düşürülen oyuncuyu takım arkadaşı kaldırdı ({revives} kaldırma)")
     if revives < 1:
@@ -169,7 +223,9 @@ def main():
     parser.add_argument("--heroes", default="0,1,2")
     parser.add_argument("--max-correction", type=float, default=1.0)
     parser.add_argument("--logs", default=str(ROOT / "tmp-test-logs"))
-    return run(parser.parse_args())
+    parser.add_argument("--solo", action="store_true")
+    args = parser.parse_args()
+    return run_solo(args) if args.solo else run(args)
 
 
 if __name__ == "__main__":

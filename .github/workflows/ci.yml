@@ -46,6 +46,9 @@ jobs:
       - name: Av döngüsü doğrulaması (150 ms ping, %2 paket kaybı)
         run: python3 tools/hunt_check.py --godot "$GODOT" --delay 75 --loss 2
 
+      - name: Tek başına av ve yapay zekâ takım arkadaşı
+        run: python3 tools/hunt_check.py --godot "$GODOT" --solo
+
       - name: Logları sakla
         if: failure()
         uses: actions/upload-artifact@v4

@@ -111,7 +111,7 @@ enemy_root = NodePath("../Enemies")
 [node name="StateSynchronizer" type="Node" parent="HuntDirector" node_paths=PackedStringArray("root")]
 script = ExtResource("12_state")
 root = NodePath("..")
-properties = Array[String]([":phase", ":wave"])
+properties = Array[String]([":phase", ":wave", ":ready_count", ":restart_deadline_tick"])
 
 [node name="ReviveServer" type="Node" parent="." node_paths=PackedStringArray("roster")]
 script = ExtResource("16_revive")

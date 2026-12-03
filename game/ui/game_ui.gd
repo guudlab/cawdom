@@ -39,6 +39,7 @@ var _confirm_info: Label
 var _server_panel: PanelContainer
 var _server_info: Label
 var _stats: Label
+var _fps := FpsMeter.new()
 var _fade: ColorRect
 var _fade_tween: Tween
 var _watch: CombatWatch
@@ -50,6 +51,8 @@ var _safe_area_check_left: float = 0.0
 ## Sonuç ekranı açıkken av durumunun bittiği (zafer/yenilgi) görüldü mü?
 ## Özet, eşitlenen durumdan bir an önce gelebilir; ekran erken kapanmasın.
 var _results_saw_end: bool = false
+## Bu av sonunda "Tekrar oyna"ya basıldı mı?
+var _again_sent: bool = false
 ## Bu avın ödülü: [altın, hesaba yazıldı mı]. Ödül bildirimi özetten önce de
 ## sonra da gelebilir; sonuç ekranı hangisi geç gelirse onunla tamamlanır.
 var _reward: Array = []
@@ -122,7 +125,7 @@ func _build() -> void:
 	_results = ResultsScreen.new()
 	_results.name = "Results"
 	_results.lobby_pressed.connect(_request_leave.bind(false))
-	_results.again_pressed.connect(func() -> void: _results.visible = false)
+	_results.again_pressed.connect(_on_again_pressed)
 	add_child(_results)
 
 	_build_menu()
@@ -274,6 +277,9 @@ func _process(delta: float) -> void:
 	if _results.visible:
 		if ended:
 			_results_saw_end = true
+			var left := maxi(hunt.restart_deadline_tick - NetworkTime.tick, 0)
+			_results.set_ready_state(hunt.ready_count, roster.avatars.size(),
+				ceili(float(left) / float(Balance.TICKRATE)), _again_sent)
 		elif _results_saw_end:
 			# Yeni av başladı.
 			_results.visible = false
@@ -292,12 +298,14 @@ func _process(delta: float) -> void:
 		_server_info.text = "Adres: %s\nBağlı oyuncu: %d / %d" % [
 			_address_text(), multiplayer.get_peers().size(), Session.MAX_PLAYERS]
 	_stats.visible = LocalProfile.show_stats
+	_fps.frame(delta)
 	if _stats.visible:
 		_stats.text = _stats_text()
 
 
 func _apply_screen() -> void:
 	_watch.reset()
+	_fps.reset()
 	_watch.set_process(_in_game)
 	_feedback.reset()
 	_lobby.visible = not _in_game
@@ -436,10 +444,18 @@ func _on_summary(data: Dictionary) -> void:
 	_menu.close()
 	_confirm.close()
 	_results_saw_end = false
+	_again_sent = false
 	_results.show_summary(data, local.slot if local != null else -1)
 	if data["victory"] and not _reward.is_empty():
 		_results.set_reward(_reward[0], _reward[1])
 		Sfx.play(&"coin")
+
+
+func _on_again_pressed() -> void:
+	if _again_sent:
+		return
+	_again_sent = true
+	hunt.request_play_again()
 
 
 func _on_reward(gold: int, persisted: bool) -> void:
@@ -476,11 +492,19 @@ func _stats_text() -> String:
 			NetworkTime.tick,
 			multiplayer.get_peers().size(),
 			Engine.get_frames_per_second(),
-		]
+		] + _fps_text()
 	return "tick %d  ping %.0f ms  düzeltme %d (en büyük %.2f m)  %d FPS" % [
 		NetworkTime.tick,
 		metrics.rtt_ms(),
 		metrics.correction_count,
 		metrics.max_correction,
 		Engine.get_frames_per_second(),
-	]
+	] + _fps_text()
+
+
+## Son 10 saniyenin ortalama ve en düşük kare hızı (telefonda 30 FPS ölçümü için).
+func _fps_text() -> String:
+	if not _fps.has_data():
+		return ""
+	return "\nson %d sn: ort. %.0f FPS, en düşük %.0f FPS" % [
+		FpsMeter.WINDOW_SECONDS, _fps.average(), _fps.lowest()]

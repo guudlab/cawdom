@@ -23,6 +23,8 @@ static var haptics: bool = true
 ## Hareketli efektler (düğme yaylanması, pencere ve ekran geçişleri) kısılsın mı?
 ## Hareketten rahatsız olan oyuncular içindir.
 static var reduce_effects: bool = false
+## Tek başına oynarken yanına yapay zekâ takım arkadaşı gelsin mi?
+static var companion: bool = true
 
 static var _loaded: bool = false
 
@@ -44,6 +46,7 @@ static func load_once(hero_override: int = -1, name_override: String = "") -> vo
 		music = bool(config.get_value(SECTION, "music", true))
 		haptics = bool(config.get_value(SECTION, "haptics", true))
 		reduce_effects = bool(config.get_value(SECTION, "reduce_effects", false))
+		companion = bool(config.get_value(SECTION, "companion", true))
 	if hero_override >= 0:
 		hero = ProfileRules.clean_hero(hero_override)
 	if name_override != "":
@@ -61,4 +64,5 @@ static func save() -> void:
 	config.set_value(SECTION, "music", music)
 	config.set_value(SECTION, "haptics", haptics)
 	config.set_value(SECTION, "reduce_effects", reduce_effects)
+	config.set_value(SECTION, "companion", companion)
 	config.save(PATH)
