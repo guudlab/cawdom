@@ -1,7 +1,10 @@
 class_name GameHud
 extends Control
-## Oyun içi HUD: oyuncu ve takım can kartları, dalga göstergesi, boss can barı,
+## Oyun içi HUD: oyuncu ve takım can kartları, dalga yolu, boss can barı,
 ## altın, menü düğmesi ve ekran ortası bildirimleri.
+##
+## Çubuklar ve madalyonlar düğmelerle aynı "Şeker" dilinde çizilir (HudBar,
+## HudBadge, WaveTrail): koyu dış çizgi, parlak renkli yüz.
 ##
 ## Yalnızca gösterir: sunucudan eşitlenen durumu okur, hiçbir kuralı değiştirmez.
 
@@ -10,7 +13,12 @@ signal menu_pressed()
 const BOSS_WIDTH: float = 650.0
 ## Üst sıradaki kartların ve bildirimin ekranın üst kenarına uzaklığı.
 const TOP_MARGIN: float = 22.0
-const BANNER_TOP: float = 104.0
+const BANNER_TOP: float = 112.0
+const LOCAL_BAR_WIDTH: float = 214.0
+## Ortadaki göstergeyle oyuncu kartı arasında en az bu kadar boşluk kalır.
+const CARD_GAP: float = 18.0
+## Can bu oranın altına inince kalp madalyonu nabız atar.
+const HEART_PULSE_BELOW: float = 0.3
 
 var roster: PlayerRoster
 var hunt: HuntDirector
@@ -18,20 +26,20 @@ var hunt: HuntDirector
 var _local_card: PanelContainer
 var _local_portrait: UiPortrait
 var _local_name: Label
-var _local_health: Label
-var _local_bar: UiBar
+var _local_bar: HudBar
+var _local_heart: HudBadge
 var _local_color: Color = Color.TRANSPARENT
 var _mate_cards: Array[Dictionary] = []
 
 var _wave_pill: PanelContainer
 var _wave_title: Label
-var _wave_segments: Control
+var _wave_trail: WaveTrail
+var _wave_skull: HudBadge
 var _wave_left: Label
 
 var _boss_box: HBoxContainer
 var _boss_name: Label
-var _boss_health: Label
-var _boss_bar: UiBar
+var _boss_bar: HudBar
 
 var _gold_pill: PanelContainer
 var _gold_label: Label
@@ -43,6 +51,7 @@ var _cards_box: VBoxContainer
 var _top_center_box: CenterContainer
 var _top_right_box: HBoxContainer
 var _banner_box: VBoxContainer
+var _top_stack: VBoxContainer
 
 
 func _init() -> void:
@@ -62,29 +71,37 @@ func _build_cards() -> void:
 	add_child(column)
 	_cards_box = column
 
-	_local_card = Ui.panel(Ui.padded(Ui.box(Color(Ui.NIGHT, 0.84), Ui.GOLD, 44.0), 7, 7, 22, 7))
+	_local_card = Ui.panel(_plaque(Ui.GOLD, 44.0, 4.0, Vector4(8, 8, 24, 10)))
 	_local_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	column.add_child(_local_card)
 	var row := Ui.hbox(14)
 	_local_card.add_child(row)
 	_local_portrait = UiPortrait.new(66.0, Color.TRANSPARENT)
 	row.add_child(_local_portrait)
-	var info := Ui.vbox(5)
+	var info := Ui.vbox(2)
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(info)
-	var line := Ui.hbox(18)
-	info.add_child(line)
-	_local_name = Ui.text("", 21)
-	_local_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.add_child(_local_name)
-	_local_health = Ui.text("", 21)
-	line.add_child(_local_health)
-	_local_bar = UiBar.new(15.0, Ui.GOLD)
-	_local_bar.custom_minimum_size.x = 196.0
-	info.add_child(_local_bar)
+	_local_name = Ui.text("", 22, Ui.CREAM, true)
+	Ui.outline(_local_name, 6, ButtonSkin.EDGE)
+	info.add_child(_local_name)
+	# Can çubuğu, başında kalp madalyonuyla; kalp çubuğun ucuna biner.
+	var heart_size := 40.0
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.custom_minimum_size = Vector2(LOCAL_BAR_WIDTH + heart_size * 0.5, heart_size)
+	info.add_child(holder)
+	_local_bar = HudBar.new(LOCAL_BAR_WIDTH, 30.0, 4, 20)
+	_local_bar.position = Vector2(heart_size * 0.5, (heart_size - 30.0) * 0.5 + 1.0)
+	_local_bar.size = _local_bar.custom_minimum_size
+	# Yazı kalbin üstüne binmesin diye çubuğun kalan kısmında ortalanır.
+	_local_bar.label.offset_left = heart_size * 0.5
+	holder.add_child(_local_bar)
+	_local_heart = HudBadge.new("heart_fill", heart_size, ButtonSkin.Role.DANGER)
+	_local_heart.size = Vector2(heart_size, heart_size)
+	holder.add_child(_local_heart)
 
 	for i in Session.MAX_PLAYERS - 1:
-		var card := Ui.panel(Ui.padded(Ui.box(Color(Ui.NIGHT, 0.8), Ui.CYAN, 33.0), 5, 5, 18, 5))
+		var card := Ui.panel(_plaque(Ui.CYAN, 33.0, 3.0, Vector4(6, 6, 18, 7)))
 		card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		card.visible = false
 		column.add_child(card)
@@ -96,9 +113,9 @@ func _build_cards() -> void:
 		mate_info.alignment = BoxContainer.ALIGNMENT_CENTER
 		mate_row.add_child(mate_info)
 		var mate_name := Ui.text("", Ui.TEXT_MIN)
+		Ui.outline(mate_name, 5, ButtonSkin.EDGE)
 		mate_info.add_child(mate_name)
-		var bar := UiBar.new(9.0, Ui.CYAN)
-		bar.custom_minimum_size.x = 146.0
+		var bar := HudBar.new(150.0, 15.0)
 		mate_info.add_child(bar)
 		_mate_cards.append({"card": card, "portrait": portrait, "name": mate_name, "bar": bar,
 			"hero": -1, "color": Color.TRANSPARENT, "downed": false})
@@ -112,21 +129,26 @@ func _build_top_center() -> void:
 	_top_center_box = holder
 	var stack := Ui.vbox(0)
 	holder.add_child(stack)
+	_top_stack = stack
 
-	_wave_pill = Ui.panel(Ui.padded(Ui.dark_box(32.0), 30, 10, 30, 10))
+	_wave_pill = Ui.panel(_plaque(Ui.GOLD, 34.0, 3.0, Vector4(28, 4, 26, 6)))
 	_wave_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	stack.add_child(_wave_pill)
-	var row := Ui.hbox(22)
+	var row := Ui.hbox(18)
 	_wave_pill.add_child(row)
-	_wave_title = Ui.text("", 30, Ui.CREAM, true, true)
+	_wave_title = Ui.text("", 30, Ui.GOLD_LIGHT, true)
+	Ui.outline(_wave_title, 7, ButtonSkin.EDGE)
 	row.add_child(_wave_title)
-	_wave_segments = Control.new()
-	_wave_segments.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_wave_segments.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_wave_segments.draw.connect(_draw_segments)
-	row.add_child(_wave_segments)
-	_wave_left = Ui.text("", 22, Color("dff59a"))
-	row.add_child(_wave_left)
+	_wave_trail = WaveTrail.new()
+	row.add_child(_wave_trail)
+	var left := Ui.hbox(8)
+	row.add_child(left)
+	_wave_skull = HudBadge.new("skull_fill", 34.0, ButtonSkin.Role.QUIET)
+	left.add_child(_wave_skull)
+	_wave_left = Ui.text("", 22, Ui.CREAM, true)
+	_wave_left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	Ui.outline(_wave_left, 6, ButtonSkin.EDGE)
+	left.add_child(_wave_left)
 
 	# Boss can barı: portre, ad, sayı ve geniş çubuk.
 	_boss_box = Ui.hbox(15)
@@ -136,23 +158,14 @@ func _build_top_center() -> void:
 	var portrait := UiPortrait.new(86.0, Ui.LIME, 0.3, Color("3b2440"))
 	portrait.set_texture(Ui.portrait("boss_bramble_king"))
 	_boss_box.add_child(portrait)
-	var info := Ui.vbox(4)
+	var info := Ui.vbox(0)
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
 	_boss_box.add_child(info)
-	var line := Ui.hbox(12)
-	info.add_child(line)
 	_boss_name = Ui.text("Bramble King", 35, Ui.CREAM, true)
-	_boss_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	Ui.outline(_boss_name, 9)
-	line.add_child(_boss_name)
-	_boss_health = Ui.text("", 22)
-	_boss_health.size_flags_vertical = Control.SIZE_SHRINK_END
-	Ui.outline(_boss_health, 7)
-	line.add_child(_boss_health)
-	_boss_bar = UiBar.new(26.0, Color("b0418a"))
-	_boss_bar.back_color = Ui.NIGHT
-	_boss_bar.frame = 4.0
-	_boss_bar.custom_minimum_size.x = BOSS_WIDTH - 101.0
+	Ui.outline(_boss_name, 9, ButtonSkin.EDGE)
+	info.add_child(_boss_name)
+	_boss_bar = HudBar.new(BOSS_WIDTH - 101.0, 34.0, 10, 21)
+	_boss_bar.set_colors(WaveTrail.BOSS_TOP, WaveTrail.BOSS_BOTTOM)
 	info.add_child(_boss_bar)
 
 
@@ -164,7 +177,7 @@ func _build_top_right() -> void:
 	add_child(row)
 	_top_right_box = row
 
-	_gold_pill = Ui.panel(Ui.padded(Ui.dark_box(30.0), 11, 9, 22, 9))
+	_gold_pill = Ui.panel(_plaque(Ui.GOLD, 30.0, 3.0, Vector4(11, 9, 22, 9)))
 	_gold_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_gold_pill.visible = false
 	row.add_child(_gold_pill)
@@ -209,6 +222,14 @@ func apply_safe_area() -> void:
 	_banner_box.offset_top = SafeArea.top_margin(BANNER_TOP)
 
 
+## Dar ekranda (ör. 1280 geniş) ortadaki dalga ya da boss göstergesi oyuncu
+## kartının üstüne binmesin diye sağa kaydırılır; geniş ekranda ortada kalır.
+func _keep_top_center_clear() -> void:
+	var card_right := _cards_box.position.x + _cards_box.size.x + CARD_GAP
+	var needed := 2.0 * card_right - size.x + _top_stack.size.x
+	_top_center_box.offset_left = maxf(needed, 0.0)
+
+
 ## Hesaptaki altın; bilinmiyorsa (-1) gösterge gizlenir.
 func set_gold(gold: int) -> void:
 	_gold_pill.visible = gold >= 0
@@ -220,6 +241,7 @@ func _process(_delta: float) -> void:
 		return
 	_update_cards()
 	_update_hunt()
+	_keep_top_center_clear()
 
 
 func _update_cards() -> void:
@@ -229,14 +251,14 @@ func _update_cards() -> void:
 		_local_portrait.set_texture(Ui.portrait(HeroCatalog.id_of(local.hero)))
 		_local_portrait.set_gray(local.is_downed())
 		_local_name.text = local.shown_name()
-		_local_health.text = "%d / %d" % [local.health, Balance.PLAYER_MAX_HEALTH]
+		_local_bar.set_text("%d / %d" % [local.health, Balance.PLAYER_MAX_HEALTH])
 		_local_bar.ratio = float(local.health) / float(Balance.PLAYER_MAX_HEALTH)
+		var low := _local_bar.ratio < HEART_PULSE_BELOW and not local.is_downed()
+		_local_heart.pulse = 1.0 + 0.09 * absf(sin(Time.get_ticks_msec() / 1000.0 * TAU * 1.4)) if low else 1.0
 		var color := Ui.player_color(local.slot)
-		_local_bar.fill_color = color
 		if color != _local_color:
 			_local_color = color
-			_local_card.add_theme_stylebox_override("panel",
-				Ui.padded(Ui.box(Color(Ui.NIGHT, 0.84), color, 44.0), 7, 7, 22, 7))
+			_local_card.add_theme_stylebox_override("panel", _plaque(color, 44.0, 4.0, Vector4(8, 8, 24, 10)))
 
 	var index := 0
 	for avatar in roster.slots:
@@ -255,14 +277,12 @@ func _update_cards() -> void:
 			(entry["portrait"] as UiPortrait).set_texture(Ui.portrait(HeroCatalog.id_of(avatar.hero)))
 		if entry["color"] != color:
 			entry["color"] = color
-			card.add_theme_stylebox_override("panel",
-				Ui.padded(Ui.box(Color(Ui.NIGHT, 0.8), Color(color, 0.85), 33.0), 5, 5, 18, 5))
+			card.add_theme_stylebox_override("panel", _plaque(color, 33.0, 3.0, Vector4(6, 6, 18, 7)))
 		if entry["downed"] != downed:
 			entry["downed"] = downed
 			(entry["portrait"] as UiPortrait).set_gray(downed)
 		(entry["name"] as Label).text = avatar.shown_name() + ("  ·  yerde" if downed else "")
-		var bar := entry["bar"] as UiBar
-		bar.fill_color = Ui.player_color(avatar.slot)
+		var bar := entry["bar"] as HudBar
 		bar.ratio = float(avatar.health) / float(Balance.PLAYER_MAX_HEALTH)
 	for i in range(index, _mate_cards.size()):
 		(_mate_cards[i]["card"] as PanelContainer).visible = false
@@ -279,15 +299,15 @@ func _update_hunt() -> void:
 	if _wave_pill.visible:
 		_wave_title.text = "Dalga %d / %d" % [hunt.wave + 1, hunt.wave_count()]
 		var left := _enemies_left()
+		_wave_skull.visible = fighting
 		if fighting:
 			_wave_left.text = "%d düşman kaldı" % left
 		else:
 			_wave_left.text = "Boss geliyor" if hunt.is_boss_wave() else "Hazırlan"
-		_wave_segments.custom_minimum_size = Vector2(hunt.wave_count() * 40.0 - 7.0, 12.0)
-		_wave_segments.queue_redraw()
+		_wave_trail.set_progress(hunt.wave_count(), hunt.wave, _boss_waves())
 	if boss != null:
 		_boss_name.text = boss.display_name()
-		_boss_health.text = "%s / %s" % [Ui.number(boss.health), Ui.number(boss.max_health())]
+		_boss_bar.set_text("%s / %s" % [Ui.number(boss.health), Ui.number(boss.max_health())])
 		_boss_bar.ratio = float(boss.health) / float(maxi(boss.max_health(), 1))
 
 	# Ekran ortası bildirimi: en önemli tek durum gösterilir.
@@ -343,28 +363,21 @@ func _enemies_left() -> int:
 	return count
 
 
-## Dalga ilerlemesi: biten dalgalar altın, sıradakiler soluk, boss dalgası mor.
-func _draw_segments() -> void:
-	var count := hunt.wave_count()
-	var style := StyleBoxFlat.new()
-	style.set_corner_radius_all(6)
-	style.anti_aliasing = true
-	for i in count:
-		var rect := Rect2(i * 40.0, 0.0, 33.0, 12.0)
-		var is_boss := (Balance.HUNT_WAVES[i][2] as int) > 0
-		var done := i < hunt.wave
-		var current := i == hunt.wave
-		style.set_border_width_all(0)
-		if done:
-			style.bg_color = Ui.GOLD
-		elif is_boss:
-			style.bg_color = Ui.BERRY
-			style.border_color = Ui.LIME
-			style.set_border_width_all(2)
-		else:
-			style.bg_color = Color(Ui.CREAM, 0.25)
-		_wave_segments.draw_style_box(style, rect)
-		if current and not is_boss:
-			# Süren dalga: yarısı dolu.
-			style.bg_color = Ui.GOLD
-			_wave_segments.draw_style_box(style, Rect2(rect.position, Vector2(rect.size.x * 0.5, rect.size.y)))
+## Boss'un çıktığı dalgaların sırası.
+func _boss_waves() -> Array[int]:
+	var found: Array[int] = []
+	for i in Balance.HUNT_WAVES.size():
+		if (Balance.HUNT_WAVES[i][2] as int) > 0:
+			found.append(i)
+	return found
+
+
+## HUD kartlarının zemini: koyu yarı saydam plaka, renkli kenar ve altında
+## düğmelerdeki gibi kısa gölge.
+static func _plaque(trim: Color, radius: float, border: float, margins: Vector4) -> StyleBoxFlat:
+	var style := Ui.padded(Ui.box(Color(Ui.NIGHT, 0.86), trim, radius, border),
+		margins.x, margins.y, margins.z, margins.w)
+	style.shadow_color = Color(ButtonSkin.EDGE, 0.55)
+	style.shadow_size = 1
+	style.shadow_offset = Vector2(0.0, 5.0)
+	return style
