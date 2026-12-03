@@ -42,6 +42,11 @@ var last_skill_tick: int = -100000
 ## Son kaçınmanın başladığı tick ve yönü.
 var dodge_tick: int = -100000
 var dodge_dir: Vector3 = DEFAULT_FACING
+## Son saldırının ve gücün elle nişanı (dünyada x, z; uzunluk 0-1 menzil oranı).
+## Sıfır: otomatik hedefleme. Sunucu isabeti buna göre hesaplar; diğer
+## oyuncular efekti doğru yere çizmek için bunu alır.
+var attack_aim: Vector2 = Vector2.ZERO
+var skill_aim: Vector2 = Vector2.ZERO
 
 # --- Sunucuya ait durum (StateSynchronizer) ---
 ## Can yalnızca sunucuda değişir; istemci yalnızca okur. 0 ise karakter yerdedir.
@@ -303,6 +308,7 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 	)
 	attack_action.set_active(wants_attack)
 	if wants_attack:
+		attack_aim = _manual_aim()
 		_face_aim_or_nearest(weapon().attack_range)
 
 	match attack_action.get_status():
@@ -320,6 +326,8 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		last_skill_tick, tick, skill_cooldown_ticks()
 	)
 	skill_action.set_active(wants_skill)
+	if wants_skill:
+		skill_aim = _manual_aim()
 	if wants_skill and skill().shape != SkillStats.Shape.NOVA:
 		_face_aim_or_nearest(skill().attack_range)
 
@@ -334,18 +342,18 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 
 
 ## Oyuncu düğmeyi kaydırarak elle nişan aldıysa o yöne, almadıysa en yakın
-## düşmana döner. Elle nişanda isabet yine sunucunun o yöndeki dar koni
-## yardımıyla hesaplanır (bkz. CombatRules.auto_aim).
+## düşmana döner. Elle nişanda isabet tam o yöne ve o noktaya hesaplanır
+## (bkz. CombatServer); otomatik hedefleme yardımı yoktur.
 func _face_aim_or_nearest(max_range: float) -> void:
-	if input.aim.length_squared() > 0.01:
-		facing = Vector3(input.aim.x, 0.0, input.aim.y).normalized()
+	if CombatRules.is_manual_aim(input.aim):
+		facing = CombatRules.aim_direction(input.aim)
 	else:
 		_face_nearest(max_range)
 
 
-## Elle nişan alındı mı (yalnızca girdisi olan yerde, yani sunucu ve sahibi bilir).
-func has_manual_aim() -> bool:
-	return input.aim.length_squared() > 0.01
+## Girdideki elle nişan (sınırlı) ya da sıfır.
+func _manual_aim() -> Vector2:
+	return input.aim.limit_length(1.0) if CombatRules.is_manual_aim(input.aim) else Vector2.ZERO
 
 
 ## Saldırı başlarken menzildeki en yakın düşmana döner; bakış yönü önemli

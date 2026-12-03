@@ -73,6 +73,10 @@ func _ready() -> void:
 	_weapon_fx = WeaponFx.new()
 	_weapon_fx.player = player
 	add_child(_weapon_fx)
+	# Yerel oyuncunun nişan göstergesi (düğme basılı tutulup kaydırılırken).
+	var aim_indicator := AimIndicator.new()
+	aim_indicator.player = player
+	add_child(aim_indicator)
 	player.attack_shown.connect(_on_attack_shown)
 	player.skill_shown.connect(_on_skill_shown)
 

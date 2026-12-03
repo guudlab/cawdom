@@ -6,9 +6,11 @@ extends Control
 ## Düğmelerin gövdesi menü düğmeleriyle aynı malzemeden çizilir (bkz.
 ## ButtonSkin): saldırı altın, yetenek mavi, kaçınma yeşildir.
 ##
-## Saldırı ve özel güç düğmesi basılı tutulup kaydırılırsa elle nişan alınır:
-## saldırı, parmak kaydırıldığı yöne sürekli vurur; özel güç parmak bırakılınca
-## o yöne atılır. Dokunup bırakmak otomatik hedeflemeyi kullanır.
+## Saldırı ve özel güç parmak bırakılınca bir kez atılır (basılı tutmak
+## art arda vurmaz). Dokunup bırakmak otomatik hedeflemeyi kullanır. Düğme
+## basılıyken kaydırılırsa elle nişan alınır: yerde vuruş alanı belirir
+## (bkz. AimIndicator) ve parmak bırakılınca o yöne, büyüde o noktaya atılır.
+## Kaydırıp düğmenin üstüne geri dönerek bırakmak atışı iptal eder.
 ##
 ## Saldırının solunda kaçınma, üstünde yetenek düğmesi bulunur. Kaçınma ve
 ## yetenek bekleme süresindeyken düğmenin üstü kararır; yetenekte kalan saniye
@@ -30,8 +32,12 @@ const SKILL_OFFSET: Vector2 = Vector2(-60.0, -170.0)
 
 ## Nişan için parmağın düğme merkezinden en az bu kadar kayması gerekir (px).
 const AIM_DEAD_DISTANCE: float = 34.0
-## Nişan okunun uzunluğu (px).
-const AIM_ARROW_LENGTH: float = 150.0
+## Parmak düğmeden bu kadar uzaklaşınca nişan menzilin sonuna ulaşır (px).
+const AIM_MAX_DISTANCE: float = 170.0
+## Bırakılan atış, kahraman hazır değilse bu kadar girdi toplaması boyunca
+## bekler (yaklaşık 0,13 sn); erken basılan dokunuş kaybolmaz. En kısa saldırı
+## bekleme süresinden kısa olmalıdır, yoksa bir dokunuş iki kez vurur.
+const FIRE_BUFFER_GATHERS: int = 4
 
 var _icon_attack: Texture2D = Ui.icon("sword")
 var _icon_dodge: Texture2D = Ui.icon("dash")
@@ -72,13 +78,20 @@ var _stick_position: Vector2 = Vector2.ZERO
 var _attack_touch: int = -1
 var _dodge_touch: int = -1
 var _skill_touch: int = -1
-## Basılı saldırı ve güç parmaklarının nişan yönü (ekranda; sıfır: otomatik).
+## Basılı saldırı ve güç parmaklarının nişanı (ekranda; uzunluk 0-1, sıfır: otomatik).
 var attack_aim: Vector2 = Vector2.ZERO
 var skill_aim: Vector2 = Vector2.ZERO
-## Güç parmak bırakılınca atılır; bir sonraki girdi toplamasına kadar bekler.
-var _skill_fire: bool = false
+## Parmak ölü bölgenin dışına kaydı mı (geri dönüp bırakmak iptal eder).
+var _attack_dragged: bool = false
+var _skill_dragged: bool = false
+## Bırakılan atışlar: kalan girdi toplaması ve nişanı.
+var _attack_fire_left: int = 0
+var _attack_fire_aim: Vector2 = Vector2.ZERO
+var _skill_fire_left: int = 0
 var _skill_fire_aim: Vector2 = Vector2.ZERO
-var _fired_this_gather: bool = false
+## Bu toplamada hangi atışın gönderildiği (nişan onunkidir).
+var _attack_sent: bool = false
+var _skill_sent: bool = false
 
 
 func _ready() -> void:
@@ -147,11 +160,19 @@ func _input(event: InputEvent) -> void:
 			_stick_position = _to_local(drag.position)
 			_update_movement()
 		elif drag.index == _attack_touch:
-			attack_aim = JoystickMath.aim(attack_center(), _to_local(drag.position), AIM_DEAD_DISTANCE)
+			attack_aim = _aim_from(attack_center(), _to_local(drag.position))
+			_attack_dragged = _attack_dragged or attack_aim != Vector2.ZERO
 			queue_redraw()
 		elif drag.index == _skill_touch:
-			skill_aim = JoystickMath.aim(skill_center(), _to_local(drag.position), AIM_DEAD_DISTANCE)
+			skill_aim = _aim_from(skill_center(), _to_local(drag.position))
+			_skill_dragged = _skill_dragged or skill_aim != Vector2.ZERO
 			queue_redraw()
+
+
+## Ekrandaki kaydırmayı dünyadaki nişana çevirir. Kamera kuzeye bakar: ekranın
+## x'i dünyanın x'i, ekranın aşağısı dünyanın +z'sidir (joystick ile aynı eşleme).
+func _aim_from(center: Vector2, point: Vector2) -> Vector2:
+	return JoystickMath.aim(center, point, AIM_DEAD_DISTANCE, AIM_MAX_DISTANCE)
 
 
 func _to_local(screen_position: Vector2) -> Vector2:
@@ -180,16 +201,24 @@ func _on_release(index: int) -> void:
 	if index == _attack_touch:
 		_attack_touch = -1
 		attack_pressed = false
+		# Kaydırıp merkeze geri dönmek iptaldir; dokunmak ya da nişanla
+		# bırakmak bir kez atar.
+		if attack_aim != Vector2.ZERO or not _attack_dragged:
+			_attack_fire_left = FIRE_BUFFER_GATHERS
+			_attack_fire_aim = attack_aim
 		attack_aim = Vector2.ZERO
+		_attack_dragged = false
 	elif index == _dodge_touch:
 		_dodge_touch = -1
 		dodge_pressed = false
 	elif index == _skill_touch:
 		_skill_touch = -1
 		skill_pressed = false
-		_skill_fire = true
-		_skill_fire_aim = skill_aim
+		if skill_aim != Vector2.ZERO or not _skill_dragged:
+			_skill_fire_left = FIRE_BUFFER_GATHERS
+			_skill_fire_aim = skill_aim
 		skill_aim = Vector2.ZERO
+		_skill_dragged = false
 	elif index == _stick_touch:
 		_stick_touch = -1
 		movement = Vector2.ZERO
@@ -201,20 +230,45 @@ func _update_movement() -> void:
 	queue_redraw()
 
 
-## Girdi toplaması: güç parmak bırakıldıysa bir kez true döner.
+## Girdi toplaması: saldırı parmağı bırakıldıysa birkaç toplama boyunca true
+## döner (sunucu, bekleme süresi dolduğu ilk tick'te bir kez vurur).
+func take_attack() -> bool:
+	_attack_sent = _attack_fire_left > 0
+	_attack_fire_left = maxi(0, _attack_fire_left - 1)
+	return _attack_sent
+
+
+## Girdi toplaması: güç parmağı bırakıldıysa birkaç toplama boyunca true döner.
 func take_skill() -> bool:
-	_fired_this_gather = _skill_fire
-	_skill_fire = false
-	return _fired_this_gather
+	_skill_sent = _skill_fire_left > 0
+	_skill_fire_left = maxi(0, _skill_fire_left - 1)
+	return _skill_sent
 
 
-## Bu toplamanın nişan yönü (dünyada x, z). Güç atıldıysa onun yönü, değilse
-## basılı saldırının yönü. Kamera kuzeye bakar: ekranın x'i dünyanın x'i,
-## ekranın aşağısı dünyanın +z'sidir (joystick ile aynı eşleme).
+## Bu toplamanın nişanı (dünyada x, z; uzunluk 0-1). Güç atıldıysa onun,
+## saldırı atıldıysa onun nişanı; ikisi de yoksa sıfır.
 func current_aim() -> Vector2:
-	if _fired_this_gather:
+	if _skill_sent:
 		return _skill_fire_aim
-	return attack_aim if attack_pressed else Vector2.ZERO
+	if _attack_sent:
+		return _attack_fire_aim
+	return Vector2.ZERO
+
+
+## Gösterge için basılı tutulan nişan: güç basılıysa güç, saldırı kaydırıldıysa
+## saldırı (bkz. InputSource.preview_kind).
+func preview_kind() -> int:
+	if _skill_touch >= 0:
+		return InputSource.Preview.SKILL
+	if _attack_touch >= 0 and attack_aim != Vector2.ZERO:
+		return InputSource.Preview.ATTACK
+	return InputSource.Preview.NONE
+
+
+func preview_aim() -> Vector2:
+	if _skill_touch >= 0:
+		return skill_aim
+	return attack_aim if _attack_touch >= 0 else Vector2.ZERO
 
 
 ## Uygulama arka plana geçerse veya kontroller gizlenirse takılı kalan girdiyi
@@ -225,7 +279,10 @@ func reset() -> void:
 	_dodge_touch = -1
 	_skill_touch = -1
 	skill_pressed = false
-	_skill_fire = false
+	_attack_fire_left = 0
+	_skill_fire_left = 0
+	_attack_dragged = false
+	_skill_dragged = false
 	attack_aim = Vector2.ZERO
 	skill_aim = Vector2.ZERO
 	movement = Vector2.ZERO
@@ -251,10 +308,12 @@ func _draw() -> void:
 		_draw_halo(dodge_center(), DODGE_RADIUS)
 	if skill_cooldown <= 0.0:
 		_draw_halo(skill_center(), SKILL_RADIUS)
+	# Kaydırılan parmağın izi: düğmeden parmağa ince bir bağ (asıl gösterge
+	# yerde çizilir).
 	if attack_aim != Vector2.ZERO:
-		_draw_aim(attack_center(), attack_aim, ATTACK_RADIUS, Ui.GOLD)
+		_draw_tether(attack_center(), attack_aim, ATTACK_RADIUS, Ui.GOLD)
 	if skill_aim != Vector2.ZERO:
-		_draw_aim(skill_center(), skill_aim, SKILL_RADIUS, Color("7cc8ff"))
+		_draw_tether(skill_center(), skill_aim, SKILL_RADIUS, Color("7cc8ff"))
 	_pose_face(_attack_face, attack_center(), ATTACK_RADIUS, attack_pressed)
 	_pose_face(_dodge_face, dodge_center(), DODGE_RADIUS, dodge_pressed)
 	_pose_face(_skill_face, skill_center(), SKILL_RADIUS, skill_pressed)
@@ -268,13 +327,13 @@ func _draw_stick(center: Vector2, knob: Vector2) -> void:
 	_pose_face(_knob_face, knob, KNOB_RADIUS, false)
 
 
-## Kaydırılan nişan yönünü düğmeden çıkan bir okla gösterir.
-func _draw_aim(center: Vector2, direction: Vector2, radius: float, color: Color) -> void:
-	var start := center + direction * (radius + 6.0)
-	var tip := center + direction * (radius + AIM_ARROW_LENGTH)
-	draw_line(start, tip, Color(color, 0.85), 10.0, true)
-	var side := direction.orthogonal() * 18.0
-	draw_colored_polygon(PackedVector2Array([tip + direction * 26.0, tip + side, tip - side]), Color(color, 0.9))
+## Düğmenin çevresinde, parmağın gittiği yöne bakan küçük bir topuz.
+func _draw_tether(center: Vector2, aim: Vector2, radius: float, color: Color) -> void:
+	var direction := aim.normalized()
+	var knob := center + direction * (radius + 14.0 + 40.0 * aim.length())
+	draw_arc(center, radius + 10.0, 0.0, TAU, 48, Color(color, 0.35), 4.0, true)
+	draw_circle(knob, 16.0, Color(color, 0.9))
+	draw_arc(knob, 16.0, 0.0, TAU, 24, Color(Ui.NIGHT, 0.6), 3.0, true)
 
 
 func _draw_halo(center: Vector2, radius: float) -> void:

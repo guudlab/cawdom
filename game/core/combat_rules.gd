@@ -135,3 +135,20 @@ static func blast_point(origin: Vector3, facing: Vector3, target_index: int, tar
 		flat = Vector3(0.0, 0.0, -1.0)
 	var point := origin + flat.normalized() * fallback_distance
 	return Vector3(point.x, 0.0, point.z)
+
+
+## Elle nişan alındı mı? (Oyuncunun girdisindeki nişan; sıfır: otomatik.)
+static func is_manual_aim(aim: Vector2) -> bool:
+	return aim.length_squared() > 0.0025
+
+
+## Elle nişanın yere düşen yönü (birim vektör).
+static func aim_direction(aim: Vector2) -> Vector3:
+	return Vector3(aim.x, 0.0, aim.y).normalized()
+
+
+## Elle nişanın noktası: kahramandan nişan yönünde, menzilin nişan uzunluğu
+## kadarı (uzunluk 1 ile sınırlı; oyuncu menzilin ötesine atamaz).
+static func aimed_point(origin: Vector3, aim: Vector2, max_range: float) -> Vector3:
+	var limited := aim.limit_length(1.0)
+	return Vector3(origin.x + limited.x * max_range, 0.0, origin.z + limited.y * max_range)

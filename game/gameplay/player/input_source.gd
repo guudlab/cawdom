@@ -19,10 +19,24 @@ func get_dodge() -> bool:
 
 
 ## Yetenek düğmesi basılı mı?
-## Elle nişan yönü (x, y = dünyada x, z). Sıfır: otomatik hedefleme.
+func get_skill() -> bool:
+	return false
+
+
+## Bu girdinin elle nişanı (x, y = dünyada x, z; uzunluk 0-1, menzil oranı).
+## Sıfır: otomatik hedefleme. get_attack ve get_skill'den sonra okunur.
 func get_aim() -> Vector2:
 	return Vector2.ZERO
 
 
-func get_skill() -> bool:
-	return false
+## Nişan göstergesi (yalnızca görsel): şu an basılı tutulup nişan alınan
+## düğme ve nişanı. Ağa gönderilmez.
+enum Preview { NONE, ATTACK, SKILL }
+
+
+func preview_kind() -> int:
+	return Preview.NONE
+
+
+func preview_aim() -> Vector2:
+	return Vector2.ZERO

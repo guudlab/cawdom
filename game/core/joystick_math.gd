@@ -17,14 +17,16 @@ static func vector(center: Vector2, touch: Vector2, radius: float, dead_zone: fl
 	return offset / distance * strength
 
 
-## Basılı tutulan saldırı ya da güç düğmesinden kaydırarak nişan: parmak
-## düğme merkezinden `dead_distance` pikselden fazla uzaklaştıysa birim yön,
-## değilse sıfır (otomatik hedefleme). Yön ekran düzleminde (x sağ, y aşağı).
-static func aim(center: Vector2, touch: Vector2, dead_distance: float) -> Vector2:
+## Basılı tutulan saldırı ya da güç düğmesinden kaydırarak nişan. Parmak
+## düğme merkezinden `dead_distance` pikselden az uzaklaştıysa sıfır döner
+## (otomatik hedefleme). Uzaklaştıysa yönü parmağın yönü, uzunluğu
+## uzaklık / `max_distance` olur (en fazla 1): büyü ve meteor bu oranda menzile
+## yakın düşer. Yön ekran düzleminde (x sağ, y aşağı).
+static func aim(center: Vector2, touch: Vector2, dead_distance: float, max_distance: float) -> Vector2:
 	var offset := touch - center
-	if offset.length() <= maxf(dead_distance, 0.0):
+	if offset.length() <= maxf(dead_distance, 0.0) or max_distance <= 0.0:
 		return Vector2.ZERO
-	return offset.normalized()
+	return (offset / max_distance).limit_length(1.0)
 
 
 ## Joystick topuzunun çizileceği nokta: parmağı izler ama yarıçapı aşmaz.

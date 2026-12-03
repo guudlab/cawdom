@@ -76,20 +76,21 @@ func resolve_attack(attacker: Player) -> void:
 						weapon.attack_range, weapon.half_angle_deg, radii[i]):
 					hit.append(enemies[i])
 		WeaponStats.Shape.LINE:
-			var aim := CombatRules.auto_aim(attacker.position, attacker.facing,
-				weapon.attack_range, weapon.aim_half_angle_deg, positions, radii)
 			var direction := attacker.facing
-			if aim >= 0:
-				direction = positions[aim] - attacker.position
+			if CombatRules.is_manual_aim(attacker.attack_aim):
+				direction = CombatRules.aim_direction(attacker.attack_aim)
+			else:
+				var aim := CombatRules.auto_aim(attacker.position, attacker.facing,
+					weapon.attack_range, weapon.aim_half_angle_deg, positions, radii)
+				if aim >= 0:
+					direction = positions[aim] - attacker.position
 			var first := CombatRules.line_first_hit(attacker.position, direction,
 				weapon.attack_range, weapon.width, positions, radii)
 			if first >= 0:
 				hit.append(enemies[first])
 		WeaponStats.Shape.BLAST:
-			var aim := CombatRules.auto_aim(attacker.position, attacker.facing,
-				weapon.attack_range, weapon.aim_half_angle_deg, positions, radii)
-			var point := CombatRules.blast_point(attacker.position, attacker.facing, aim,
-				positions, weapon.fallback_distance)
+			var point := _target_point(attacker, attacker.attack_aim, weapon.attack_range,
+				weapon.aim_half_angle_deg, weapon.fallback_distance, positions, radii)
 			for i in enemies.size():
 				if CombatRules.in_circle(point, weapon.width, positions[i], radii[i]):
 					hit.append(enemies[i])
@@ -104,6 +105,18 @@ func resolve_attack(attacker: Player) -> void:
 		_queue_enemy_hit(enemy, _perk_damage(attacker, enemy, attacker.scaled_damage(weapon.damage)),
 				element, attacker.peer_id)
 		weapon_hits[weapon.id] = int(weapon_hits.get(weapon.id, 0)) + 1
+
+
+## Büyünün ve meteorun düştüğü nokta: elle nişanda oyuncunun seçtiği nokta,
+## yoksa baktığı yöndeki hedef ya da önündeki sabit uzaklık.
+func _target_point(attacker: Player, aim: Vector2, max_range: float, half_angle_deg: float,
+		fallback_distance: float, positions: Array[Vector3], radii: Array[float]) -> Vector3:
+	if CombatRules.is_manual_aim(aim):
+		return CombatRules.aimed_point(attacker.position, aim, max_range)
+	var target := CombatRules.auto_aim(attacker.position, attacker.facing,
+		max_range, half_angle_deg, positions, radii)
+	return CombatRules.blast_point(attacker.position, attacker.facing, target,
+		positions, fallback_distance)
 
 
 func _living_enemies() -> Array[Enemy]:
@@ -158,9 +171,14 @@ func resolve_skill(attacker: Player) -> void:
 						positions[i], radii[i]):
 					hits.append(i)
 		SkillStats.Shape.FAN:
-			var aim := CombatRules.auto_aim(attacker.position, attacker.facing,
-				skill.attack_range, Balance.RANGED_AIM_HALF_ANGLE_DEG, positions, radii)
-			var center := attacker.facing if aim < 0 else positions[aim] - attacker.position
+			var center := attacker.facing
+			if CombatRules.is_manual_aim(attacker.skill_aim):
+				center = CombatRules.aim_direction(attacker.skill_aim)
+			else:
+				var aim := CombatRules.auto_aim(attacker.position, attacker.facing,
+					skill.attack_range, Balance.RANGED_AIM_HALF_ANGLE_DEG, positions, radii)
+				if aim >= 0:
+					center = positions[aim] - attacker.position
 			for arrow in skill.projectiles:
 				var direction := SkillStats.fan_direction(center, arrow, skill.projectiles,
 					skill.spread_half_angle_deg)
@@ -169,10 +187,8 @@ func resolve_skill(attacker: Player) -> void:
 				if first >= 0:
 					hits.append(first)
 		SkillStats.Shape.METEOR:
-			var aim := CombatRules.auto_aim(attacker.position, attacker.facing,
-				skill.attack_range, Balance.RANGED_AIM_HALF_ANGLE_DEG, positions, radii)
-			var point := CombatRules.blast_point(attacker.position, attacker.facing, aim,
-				positions, skill.fallback_distance)
+			var point := _target_point(attacker, attacker.skill_aim, skill.attack_range,
+				Balance.RANGED_AIM_HALF_ANGLE_DEG, skill.fallback_distance, positions, radii)
 			for i in enemies.size():
 				if CombatRules.in_circle(point, skill.radius * attacker.skill_area_scale(), positions[i], radii[i]):
 					hits.append(i)
