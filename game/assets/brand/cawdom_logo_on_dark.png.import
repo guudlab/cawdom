@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dtb7hcgkxka3g"
-path="res://.godot/imported/icon_placeholder.png-66315285d0b7c3c1307626d2bbdafe9c.ctex"
+uid="uid://xkthjj073vbk"
+path="res://.godot/imported/cawdom_logo_on_dark.png-0edb2ef70e1dc27b25a71413eddf2991.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/icon_placeholder.png"
-dest_files=["res://.godot/imported/icon_placeholder.png-66315285d0b7c3c1307626d2bbdafe9c.ctex"]
+source_file="res://assets/brand/cawdom_logo_on_dark.png"
+dest_files=["res://.godot/imported/cawdom_logo_on_dark.png-0edb2ef70e1dc27b25a71413eddf2991.ctex"]
 
 [params]
 
