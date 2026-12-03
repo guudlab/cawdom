@@ -63,3 +63,20 @@ func test_setting_toggle_text() -> void:
 	LocalProfile.sound = false
 	assert_eq(SettingToggle.text(SettingToggle.SOUND), "Ses: Kapalı")
 	LocalProfile.sound = before
+
+
+func test_every_weapon_and_skill_has_a_sound() -> void:
+	for hero in HeroCatalog.count():
+		var attack := SfxCatalog.attack_sound(WeaponStats.for_hero(hero).id)
+		var skill := SfxCatalog.skill_sound(SkillStats.for_hero(hero).id)
+		assert_true(SfxCatalog.has(attack), "kahraman %d saldırı sesi" % hero)
+		assert_true(SfxCatalog.has(skill), "kahraman %d özel güç sesi" % hero)
+
+
+func test_weapon_sounds_differ() -> void:
+	assert_eq(SfxCatalog.attack_sound("sword"), &"swing")
+	assert_eq(SfxCatalog.attack_sound("bow"), &"bow_shot")
+	assert_eq(SfxCatalog.attack_sound("staff"), &"staff_cast")
+	assert_eq(SfxCatalog.skill_sound("spin"), &"skill")
+	assert_eq(SfxCatalog.skill_sound("frost_fan"), &"frost_fan")
+	assert_eq(SfxCatalog.skill_sound("meteor"), &"meteor")

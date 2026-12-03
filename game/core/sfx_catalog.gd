@@ -34,7 +34,7 @@ const SOUNDS: Dictionary = {
 	&"staff_cast": [-10.0, 0.05, 90],
 	&"frost_fan": [-6.0, 0.03, 200],
 	&"meteor": [-4.0, 0.03, 200],
-	&"burn_tick": [-18.0, 0.1, 120],
+	&"burn_tick": [-14.0, 0.1, 120],
 	&"freeze_hit": [-9.0, 0.06, 80],
 	&"hit": [-6.0, 0.08, 45],
 	&"hit_strong": [-3.0, 0.05, 60],
@@ -49,6 +49,26 @@ const SOUNDS: Dictionary = {
 	&"defeat": [-4.0, 0.0, 2000],
 	&"coin": [-6.0, 0.0, 200],
 }
+
+
+## Silaha göre normal saldırı sesi (Player.weapon().id).
+static func attack_sound(weapon_id: String) -> StringName:
+	match weapon_id:
+		"bow":
+			return &"bow_shot"
+		"staff":
+			return &"staff_cast"
+	return &"swing"
+
+
+## Özel güce göre ses (Player.skill().id).
+static func skill_sound(skill_id: String) -> StringName:
+	match skill_id:
+		"frost_fan":
+			return &"frost_fan"
+		"meteor":
+			return &"meteor"
+	return &"skill"
 
 
 static func names() -> Array[StringName]:
