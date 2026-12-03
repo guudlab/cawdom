@@ -18,9 +18,14 @@ const CLOSE_SECONDS: float = 0.1
 ## Pencere açılırken bu ölçekten başlar.
 const OPEN_SCALE: float = 0.9
 
+## Kurdelenin pencere gövdesinin üstünde kalan yüksekliği.
+const TOP_GAP: float = 34.0
+## Gövdenin içinde, içeriğin kurdelenin altından başlaması için üst boşluk.
+const RIBBON_CLEAR: float = 58.0
+
 var content: VBoxContainer
 
-var _title: Label
+var _ribbon: RibbonTitle
 var _center: CenterContainer
 ## Klavye yüzünden pencerenin yukarı kaydırıldığı miktar.
 var _shift: float = 0.0
@@ -52,28 +57,36 @@ func _init(title: String, width: float = 620.0) -> void:
 	add_child(center)
 	_center = center
 
-	var window := PanelContainer.new()
-	window.custom_minimum_size = Vector2(width, 0.0)
-	window.add_theme_stylebox_override("panel", Ui.padded(
-		Ui.box(Color(Ui.NIGHT, 0.97), Color(Ui.CREAM, 0.3), 30.0), 30, 22, 30, 28))
-	center.add_child(window)
+	var layout := _WindowLayout.new()
+	layout.name = "Window"
+	center.add_child(layout)
 
-	var column := Ui.vbox(16)
-	window.add_child(column)
+	# Gövde: kurdele başlık üst kenara biner, içerik onun altından başlar.
+	var frame := WindowFrame.new(Vector4(36, RIBBON_CLEAR, 36, 28))
+	frame.custom_minimum_size = Vector2(width, 0.0)
+	layout.add_child(frame)
+	content = Ui.vbox(14)
+	frame.add_child(content)
 
-	var header := Ui.hbox(12)
-	column.add_child(header)
-	_title = Ui.text(title, 36, Ui.GOLD, true)
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(_title)
+	# Üst şerit: ortada kurdele, sağ köşede kapatma düğmesi. Gövdeden sonra
+	# eklenir ki önde çizilsin ve dokunuşu önce o alsın.
+	var top := Control.new()
+	top.name = "Top"
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layout.add_child(top)
+	_ribbon = RibbonTitle.new(title)
+	_ribbon.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_ribbon.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	top.add_child(_ribbon)
 	var close_button := Ui.icon_button("close", ButtonSkin.Role.DANGER, Ui.TOUCH_MIN, 30.0)
 	close_button.name = "Close"
-	close_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	close_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	close_button.offset_left = -Ui.TOUCH_MIN + 18.0
+	close_button.offset_right = 18.0
+	close_button.offset_top = TOP_GAP - Ui.TOUCH_MIN * 0.5 + 4.0
+	close_button.offset_bottom = close_button.offset_top + Ui.TOUCH_MIN
 	close_button.pressed.connect(close)
-	header.add_child(close_button)
-
-	content = Ui.vbox(14)
-	column.add_child(content)
+	top.add_child(close_button)
 
 	_shield = Control.new()
 	_shield.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -82,8 +95,28 @@ func _init(title: String, width: float = 620.0) -> void:
 	add_child(_shield)
 
 
+func _enter_tree() -> void:
+	get_tree().node_added.connect(_on_node_added)
+
+
+func _exit_tree() -> void:
+	get_tree().node_added.disconnect(_on_node_added)
+
+
+## Pencereye sonradan eklenen yazılar da stilin renklerine uyar.
+func _on_node_added(node: Node) -> void:
+	if content != null and content.is_ancestor_of(node):
+		WindowSkin.adapt(node)
+
+
+func _adapt_all(node: Node) -> void:
+	WindowSkin.adapt(node)
+	for child in node.get_children():
+		_adapt_all(child)
+
+
 func set_title(title: String) -> void:
-	_title.text = title
+	_ribbon.set_text(title)
 
 
 ## Pencere açık mı? Kapanma solması sırasında false döner.
@@ -97,6 +130,7 @@ func open() -> void:
 	_stop_tween()
 	_closing = false
 	_shield.visible = false
+	_adapt_all(content)
 	visible = true
 	set_process(true)
 	Sfx.play(&"ui_open")
@@ -180,3 +214,29 @@ func _keyboard_shift() -> float:
 	# Kutunun, pencere hiç kaydırılmamışken durduğu yer.
 	var field_bottom := focused.get_global_rect().end.y + _shift
 	return maxf(0.0, field_bottom + KEYBOARD_GAP - keyboard_top)
+
+
+## Pencere gövdesini ve üst şeridi üst üste yerleştiren kap: gövde TOP_GAP kadar
+## aşağıda durur, üst şerit gövdenin enini kaplar.
+class _WindowLayout extends Container:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _get_minimum_size() -> Vector2:
+		var frame := get_child(0) as Control if get_child_count() > 0 else null
+		if frame == null:
+			return Vector2.ZERO
+		var top := get_child(1) as Control if get_child_count() > 1 else null
+		var ribbon_width := 0.0
+		if top != null and top.get_child_count() > 0:
+			ribbon_width = (top.get_child(0) as Control).get_combined_minimum_size().x
+		var frame_size := frame.get_combined_minimum_size()
+		return Vector2(maxf(frame_size.x, ribbon_width), frame_size.y + TOP_GAP)
+
+	func _notification(what: int) -> void:
+		if what != NOTIFICATION_SORT_CHILDREN or get_child_count() < 2:
+			return
+		var frame := get_child(0) as Control
+		var top := get_child(1) as Control
+		fit_child_in_rect(frame, Rect2(0.0, TOP_GAP, size.x, size.y - TOP_GAP))
+		fit_child_in_rect(top, Rect2(0.0, 0.0, size.x, TOP_GAP * 2.0))
