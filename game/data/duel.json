@@ -1,0 +1,10 @@
+{
+	"_not": "Dost Düellosu (Faz 4B) kuralları. PLACEHOLDER: ilk tahmin, cihaz testinden sonra ayarlanacak. Bkz. core/duel_rules.gd",
+	"match_seconds": 180,
+	"countdown_seconds": 3,
+	"respawn_seconds": 4,
+	"spawn_shield_seconds": 1.5,
+	"results_min_seconds": 3,
+	"results_max_seconds": 20,
+	"teams": 2
+}
