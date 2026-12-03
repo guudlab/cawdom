@@ -47,3 +47,23 @@ func test_wave_trail_fits_every_wave() -> void:
 	trail.set_progress(4, 1, bosses)
 	assert_eq(trail.custom_minimum_size.x, WaveTrail.width_for(4))
 	assert_gt(WaveTrail.width_for(5), WaveTrail.width_for(4))
+
+
+func test_medal_card_shows_name_and_ring() -> void:
+	var card := MedalCard.new()
+	add_child_autofree(card)
+	card.set_player_name("Kaan")
+	card.ring_color = Ui.CYAN
+	assert_eq(card.ring_color, Ui.CYAN)
+	assert_not_null(card.bar)
+	assert_not_null(card.heart)
+	# Portre kartın içinde kalır.
+	assert_lte(card.portrait.position.x + card.portrait.size.x, card.custom_minimum_size.x)
+
+
+func test_wave_banner_parts_are_readable() -> void:
+	var banner := WaveBanner.new()
+	add_child_autofree(banner)
+	assert_gte(banner.title.get_theme_font_size("font_size"), Ui.TEXT_MIN)
+	assert_gte(banner.left_label.get_theme_font_size("font_size"), Ui.TEXT_MIN)
+	assert_not_null(banner.trail)
