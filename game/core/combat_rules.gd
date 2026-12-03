@@ -4,8 +4,10 @@ extends RefCounted
 ## fonksiyonları yalnızca sunucu sonuç üretmek için çağırır.
 
 ## Son saldırıdan bu yana bekleme süresi doldu mu?
+## Saat geri gittiyse (son kullanım "gelecekte" görünüyorsa; ör. yeni bir oda
+## açılınca tick sıfırdan başlar) hazır sayılır, yoksa tuş uzun süre çalışmaz.
 static func cooldown_ready(last_attack_tick: int, tick: int, cooldown_ticks: int) -> bool:
-	return tick - last_attack_tick >= cooldown_ticks
+	return tick < last_attack_tick or tick - last_attack_tick >= cooldown_ticks
 
 
 ## Yakın saldırı hedefe isabet ediyor mu?

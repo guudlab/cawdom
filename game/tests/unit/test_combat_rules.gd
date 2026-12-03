@@ -59,3 +59,9 @@ func test_in_circle_includes_target_radius() -> void:
 	assert_false(CombatRules.in_circle(center, 1.5, Vector3(3.6, 0, 2), 0.0))
 	assert_true(CombatRules.in_circle(center, 1.5, Vector3(3.6, 0, 2), 0.4))
 	assert_true(CombatRules.in_circle(center, 1.5, Vector3(2, 9, 2), 0.0), "yükseklik yok sayılır")
+
+
+func test_cooldown_ready_when_clock_restarts() -> void:
+	# Yeni odada tick sıfırdan başlar; eski odadan kalan büyük değer tuşu kilitlememeli.
+	assert_true(CombatRules.cooldown_ready(50000, 10, 12))
+	assert_true(DodgeRules.can_start(50000, 10))

@@ -19,6 +19,12 @@ var _last_attack_tick: int = -100000
 var _last_skill_tick: int = -100000
 ## Okçu ve büyücünün yordamsal saldırı pozları (PLACEHOLDER, bkz. HeroPose).
 var _pose: HeroPose
+## Büyücünün asa parlaması (yalnızca asa taşıyan kahramanda).
+var _glow: StaffGlow
+## Şövalyenin Dönen darbe'de modeli kendi ekseninde döndürmesi.
+const SPIN_SECONDS: float = 0.42
+var _spin_left: float = 0.0
+var _model_yaw: float = 0.0
 var _was_downed: bool = false
 var _locked_until_done: bool = false
 var _last_health: int = 0
@@ -37,12 +43,14 @@ func _ready() -> void:
 	_last_attack_tick = player.last_attack_tick
 	_last_skill_tick = player.last_skill_tick
 	_pose = _add_pose(model)
+	_model_yaw = model.rotation.y
 	_last_health = player.health
 	_was_downed = player.is_downed()
 	_play(&"down" if _was_downed else &"idle")
 
 
 func _process(delta: float) -> void:
+	_update_spin(delta)
 	var speed := 0.0
 	if delta > 0.0:
 		speed = player.position.distance_to(_last_position) / delta
@@ -98,6 +106,8 @@ func _on_attack() -> bool:
 			_play_pose(HeroPose.Kind.BOW_SHOT)
 		WeaponStats.Shape.BLAST:
 			_play_pose(HeroPose.Kind.CAST)
+			if _staff_glow() != null:
+				_staff_glow().flash_attack()
 		_:
 			_play(&"attack_1", true)
 			_locked_until_done = true
@@ -113,12 +123,33 @@ func _on_skill() -> bool:
 			_play_pose(HeroPose.Kind.BOW_VOLLEY)
 		SkillStats.Shape.METEOR:
 			_play_pose(HeroPose.Kind.METEOR)
+			if _staff_glow() != null:
+				_staff_glow().flash_skill()
 		_:
+			# Dönen darbe: ikinci vuruş animasyonu oynarken model kendi
+			# ekseninde bir tam tur döner.
 			var spin := &"attack_2" if _anim.has_animation(&"attack_2") else &"attack_1"
 			_play(spin, true)
 			_locked_until_done = true
+			_spin_left = SPIN_SECONDS
 			return true
 	return false
+
+
+func _staff_glow() -> StaffGlow:
+	if _glow == null and player.weapon().shape == WeaponStats.Shape.BLAST:
+		_glow = StaffGlow.attach(_find_skeleton(model))
+	return _glow
+
+
+## Dönüşte modelin yönü: hızlı başlayıp yavaşlayan bir tam tur.
+func _update_spin(delta: float) -> void:
+	if _spin_left <= 0.0:
+		return
+	_spin_left = maxf(_spin_left - delta, 0.0)
+	var t := 1.0 - _spin_left / SPIN_SECONDS
+	var eased := 1.0 - pow(1.0 - t, 2.0)
+	model.rotation.y = _model_yaw + TAU * eased if _spin_left > 0.0 else _model_yaw
 
 
 func _play_pose(kind: int) -> void:
