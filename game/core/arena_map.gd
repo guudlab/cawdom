@@ -8,7 +8,8 @@ extends RefCounted
 ##
 ## PLACEHOLDER: Tek ve sabit harita. Harita tanımları veri dosyalarına taşınacak.
 
-enum Kind { ROCK, TREE, HUT, CHEST }
+## Yeni türler sona eklenir; mevcut sayısal değerler değişmesin.
+enum Kind { ROCK, TREE, HUT, CHEST, PINE, THORN_TREE, STUMP, LOG }
 
 ## Engeller: tür, merkez (x, z), çarpışma yarıçapı (metre), görselin dönüşü (derece).
 const OBSTACLES: Array[Dictionary] = [
@@ -19,6 +20,11 @@ const OBSTACLES: Array[Dictionary] = [
 	{"kind": Kind.TREE, "x": 10.0, "z": -4.0, "radius": 0.6, "turn": 200.0},
 	{"kind": Kind.HUT, "x": -10.5, "z": -10.5, "radius": 2.3, "turn": 135.0},
 	{"kind": Kind.CHEST, "x": -7.4, "z": -11.2, "radius": 0.55, "turn": 160.0},
+	{"kind": Kind.PINE, "x": -11.5, "z": 1.0, "radius": 0.6, "turn": 30.0},
+	{"kind": Kind.PINE, "x": 11.0, "z": 9.0, "radius": 0.6, "turn": 110.0},
+	{"kind": Kind.THORN_TREE, "x": 9.5, "z": -10.0, "radius": 0.5, "turn": 250.0},
+	{"kind": Kind.STUMP, "x": -3.0, "z": 10.5, "radius": 0.6, "turn": 40.0},
+	{"kind": Kind.LOG, "x": 11.5, "z": -2.5, "radius": 0.75, "turn": 15.0},
 ]
 
 ## Engelin çevresinden dolanmaya bu mesafeden başlanır (metre).

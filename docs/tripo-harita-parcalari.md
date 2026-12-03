@@ -188,3 +188,20 @@ var mı, doku gölgesiz mi.
 - Tripo, Texture & PBR: https://www.tripo3d.ai/product-doc/module-post-processing/texture-pbr
 - Tripo, How to Generate a 3D Model with H3.5: https://www.tripo3d.ai/help/getting-started/how-to-generate-a-3d-model-with-h3-5
 - Tripo, Standard vs Ultra mesh: https://www.tripo3d.ai/blog/standard-vs-ultra-mesh
+
+---
+
+## Durum (2026-12-03)
+
+Parti 1'in 12 parçası Tripo MCP ile üretildi ve haritaya eklendi
+(`game/assets/environment/`, ham dosyalar `crowzi_assets\harita\`).
+Ayarlar: Smart Mesh Nexus-v2.0-20260801, triangle, listedeki tris, doku 2K,
+aydınlatma kaldırıldı, PBR kapalı.
+
+**Kredi:** dokulu Smart Mesh üretimi parça başına yaklaşık 110 kredi tuttu
+(12 parça ~1.320 kredi). Parti 2 ve 3 (14 parça) bu yüzden üretilmedi;
+yapılacaksa önce maliyet planlanmalı.
+
+MCP'nin verdiği GLB meshopt sıkıştırmalı, ortalanmış ve en uzun kenarı 1
+birimdir. Oyuna girmeden önce: gltf-transform ile çözülür, pivot tabana alınır,
+boy (Y) 1 birime getirilir, sonra `tools/glb_pack.py` ile 512 px'e küçültülür.
