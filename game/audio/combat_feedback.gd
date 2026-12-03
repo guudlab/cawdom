@@ -112,9 +112,12 @@ func _is_own_hit(enemy: Enemy) -> bool:
 	var tick := NetworkTime.tick
 	var reach := 0.0
 	if tick - local.last_skill_tick <= OWN_HIT_TICKS:
-		reach = Balance.SKILL_RADIUS
+		var skill := local.skill()
+		reach = skill.radius if skill.shape == SkillStats.Shape.NOVA else skill.attack_range + skill.radius
 	elif tick - local.last_attack_tick <= OWN_HIT_TICKS:
-		reach = Balance.MELEE_RANGE
+		# Menzilli silahlarda isabet uzakta olur; menzil silahtan gelir.
+		var weapon := local.weapon()
+		reach = weapon.attack_range + (weapon.width if weapon.shape == WeaponStats.Shape.BLAST else 0.0)
 	else:
 		return false
 	return local.global_position.distance_to(enemy.global_position) \

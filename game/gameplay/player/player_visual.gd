@@ -26,6 +26,7 @@ var _slash: MeshInstance3D
 var _slash_left: float = 0.0
 var _skill: MeshInstance3D
 var _skill_left: float = 0.0
+var _weapon_fx: WeaponFx
 
 
 func _ready() -> void:
@@ -53,8 +54,12 @@ func _ready() -> void:
 	_skill.visible = false
 	add_child(_skill)
 
-	player.attack_shown.connect(func() -> void: _slash_left = SLASH_SECONDS)
-	player.skill_shown.connect(func() -> void: _skill_left = SKILL_SECONDS)
+	# Menzilli silahların efekti (ok izi, ateş patlaması); kılıç hilali kullanır.
+	_weapon_fx = WeaponFx.new()
+	_weapon_fx.player = player
+	add_child(_weapon_fx)
+	player.attack_shown.connect(_on_attack_shown)
+	player.skill_shown.connect(_on_skill_shown)
 
 
 func _process(delta: float) -> void:
@@ -90,6 +95,20 @@ func _process(delta: float) -> void:
 		_skill.scale = Vector3(grow, 1.0, grow)
 		_set_alpha(_skill, 0.95 * (1.0 - t))
 		_set_alpha(_skill.get_child(0) as MeshInstance3D, 0.22 * (1.0 - t))
+
+
+func _on_attack_shown() -> void:
+	if player.weapon().shape == WeaponStats.Shape.ARC:
+		_slash_left = SLASH_SECONDS
+	else:
+		_weapon_fx.show_attack()
+
+
+func _on_skill_shown() -> void:
+	if player.skill().shape == SkillStats.Shape.NOVA:
+		_skill_left = SKILL_SECONDS
+	else:
+		_weapon_fx.show_skill()
 
 
 func _show_hero(hero: int) -> void:

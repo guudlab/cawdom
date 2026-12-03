@@ -16,6 +16,11 @@ var player_hits: int = 0
 var strikes_dodged: int = 0
 ## Yeteneğin düşmanlara isabet sayısı.
 var skill_hits: int = 0
+## Silah kimliğine göre isabet sayısı ("sword", "bow", "staff").
+var weapon_hits: Dictionary = {}
+## Yanmanın verdiği hasar vuruşu ve üşütülen düşman sayısı.
+var burn_hits: int = 0
+var chills_applied: int = 0
 
 # İsabetler rollback döngüsü içinde hesaplanır ama bir sonraki tick'in başında
 # uygulanır. netfox, sunucuya ait durumu her tick'in sonunda kaydeder ve tick
@@ -37,46 +42,111 @@ func clear() -> void:
 	_pending_strikes.clear()
 
 
-## Oyuncunun yakın saldırısı: öndeki yay içindeki tüm düşmanlara isabet eder.
-func resolve_melee(attacker: Player) -> void:
+## Oyuncunun saldırısı. Şekli, hasarı ve elementi kahramanın silahından gelir
+## (bkz. WeaponStats): kılıç öndeki yaya, ok çizgideki ilk düşmana, büyü nişan
+## noktasındaki alana vurur.
+func resolve_attack(attacker: Player) -> void:
 	if not multiplayer.is_server():
 		return
+	var weapon := WeaponStats.for_hero(attacker.hero)
+	var enemies := _living_enemies()
+	var positions: Array[Vector3] = []
+	var radii: Array[float] = []
+	for enemy in enemies:
+		positions.append(enemy.position)
+		radii.append(enemy.radius())
+	var hit: Array[Enemy] = []
+	match weapon.shape:
+		WeaponStats.Shape.ARC:
+			for i in enemies.size():
+				if CombatRules.melee_hits(attacker.position, attacker.facing, positions[i],
+						weapon.attack_range, weapon.half_angle_deg, radii[i]):
+					hit.append(enemies[i])
+		WeaponStats.Shape.LINE:
+			var aim := CombatRules.auto_aim(attacker.position, attacker.facing,
+				weapon.attack_range, weapon.aim_half_angle_deg, positions, radii)
+			var direction := attacker.facing
+			if aim >= 0:
+				direction = positions[aim] - attacker.position
+			var first := CombatRules.line_first_hit(attacker.position, direction,
+				weapon.attack_range, weapon.width, positions, radii)
+			if first >= 0:
+				hit.append(enemies[first])
+		WeaponStats.Shape.BLAST:
+			var aim := CombatRules.auto_aim(attacker.position, attacker.facing,
+				weapon.attack_range, weapon.aim_half_angle_deg, positions, radii)
+			var point := CombatRules.blast_point(attacker.position, attacker.facing, aim,
+				positions, weapon.fallback_distance)
+			for i in enemies.size():
+				if CombatRules.in_circle(point, weapon.width, positions[i], radii[i]):
+					hit.append(enemies[i])
+	for enemy in hit:
+		_queue_enemy_hit(enemy, weapon.damage, weapon.element, attacker.peer_id)
+		weapon_hits[weapon.id] = int(weapon_hits.get(weapon.id, 0)) + 1
+
+
+func _living_enemies() -> Array[Enemy]:
+	var result: Array[Enemy] = []
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
-		if enemy == null or not enemy.is_targetable():
-			continue
-		var hit := CombatRules.melee_hits(
-			attacker.position,
-			attacker.facing,
-			enemy.position,
-			Balance.MELEE_RANGE,
-			Balance.MELEE_HALF_ANGLE_DEG,
-			enemy.radius()
-		)
-		if hit:
-			# PLACEHOLDER: saldırı gücü ve savunma ekipmandan gelecek.
-			_pending_hits.append({
-				"target": enemy,
-				"amount": CombatRules.damage(Balance.MELEE_BASE_DAMAGE, 0, 0),
-				"by": attacker.peer_id,
-			})
+		if enemy != null and enemy.is_targetable():
+			result.append(enemy)
+	return result
 
 
-## Oyuncunun yeteneği (dönen darbe): çevresindeki tüm düşmanlara isabet eder.
+## Düşmana isabet: hasar elementin çarpanıyla hesaplanır; element etkisi
+## (yanma, üşüme) isabet uygulanırken başlar.
+func _queue_enemy_hit(enemy: Enemy, base_damage: int, element: int, by_peer: int) -> void:
+	_pending_hits.append({
+		"target": enemy,
+		"amount": CombatRules.damage(base_damage, 0, 0, enemy.element_multiplier(element)),
+		"element": element,
+		"by": by_peer,
+	})
+
+
+## Oyuncunun özel gücü. Şekli kahramana göredir (bkz. SkillStats): dönen
+## darbe çevresine, buz yelpazesi önüne açılan oklarla, meteor uzaktaki alana vurur.
 func resolve_skill(attacker: Player) -> void:
 	if not multiplayer.is_server():
 		return
-	for node in get_tree().get_nodes_in_group(&"enemies"):
-		var enemy := node as Enemy
-		if enemy == null or not enemy.is_targetable():
-			continue
-		if CombatRules.in_circle(attacker.position, Balance.SKILL_RADIUS, enemy.position, enemy.radius()):
-			_pending_hits.append({
-				"target": enemy,
-				"amount": CombatRules.damage(Balance.SKILL_DAMAGE, 0, 0),
-				"by": attacker.peer_id,
-			})
-			skill_hits += 1
+	var skill := SkillStats.for_hero(attacker.hero)
+	var enemies := _living_enemies()
+	var positions: Array[Vector3] = []
+	var radii: Array[float] = []
+	for enemy in enemies:
+		positions.append(enemy.position)
+		radii.append(enemy.radius())
+	# Hasar alan her düşman bir kez sayılır; yelpazede birden çok ok aynı
+	# düşmana değebilir ve her ok ayrı hasar verir.
+	var hits: Array[int] = []
+	match skill.shape:
+		SkillStats.Shape.NOVA:
+			for i in enemies.size():
+				if CombatRules.in_circle(attacker.position, skill.radius, positions[i], radii[i]):
+					hits.append(i)
+		SkillStats.Shape.FAN:
+			var aim := CombatRules.auto_aim(attacker.position, attacker.facing,
+				skill.attack_range, Balance.RANGED_AIM_HALF_ANGLE_DEG, positions, radii)
+			var center := attacker.facing if aim < 0 else positions[aim] - attacker.position
+			for arrow in skill.projectiles:
+				var direction := SkillStats.fan_direction(center, arrow, skill.projectiles,
+					skill.spread_half_angle_deg)
+				var first := CombatRules.line_first_hit(attacker.position, direction,
+					skill.attack_range, skill.radius, positions, radii)
+				if first >= 0:
+					hits.append(first)
+		SkillStats.Shape.METEOR:
+			var aim := CombatRules.auto_aim(attacker.position, attacker.facing,
+				skill.attack_range, Balance.RANGED_AIM_HALF_ANGLE_DEG, positions, radii)
+			var point := CombatRules.blast_point(attacker.position, attacker.facing, aim,
+				positions, skill.fallback_distance)
+			for i in enemies.size():
+				if CombatRules.in_circle(point, skill.radius, positions[i], radii[i]):
+					hits.append(i)
+	for i in hits:
+		_queue_enemy_hit(enemies[i], skill.damage, skill.element, attacker.peer_id)
+		skill_hits += 1
 
 
 ## Düşmanın vuruşu. Vuruş alanı o anki konum, yön ve nişan noktasıyla
@@ -113,7 +183,31 @@ static func strike_covers(strike: Dictionary, target: Vector3) -> bool:
 
 func _before_tick(_delta: float, tick: int) -> void:
 	_resolve_due_strikes(tick)
-	_apply_pending_hits()
+	_tick_statuses(tick)
+	_apply_pending_hits(tick)
+
+
+## Yanma hasarını verir, süresi dolan etkileri kaldırır.
+func _tick_statuses(tick: int) -> void:
+	if not multiplayer.is_server():
+		return
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy == null:
+			continue
+		if not enemy.is_targetable():
+			if enemy.status_flags != 0:
+				enemy.clear_status()
+			continue
+		if StatusRules.burn_ticks_now(enemy.burn_start, enemy.burn_until, tick):
+			_pending_hits.append({
+				"target": enemy,
+				"amount": CombatRules.damage(Balance.BURN_DAMAGE, 0, 0,
+					enemy.element_multiplier(Element.Kind.FIRE)),
+				"by": enemy.burn_by,
+			})
+			burn_hits += 1
+		enemy.status_flags = StatusRules.flags(enemy.burn_until, enemy.chill_until, tick)
 
 
 func _resolve_due_strikes(tick: int) -> void:
@@ -145,7 +239,7 @@ func _resolve_due_strikes(tick: int) -> void:
 	_pending_strikes = remaining
 
 
-func _apply_pending_hits() -> void:
+func _apply_pending_hits(tick: int) -> void:
 	if _pending_hits.is_empty():
 		return
 	for hit in _pending_hits:
@@ -158,6 +252,11 @@ func _apply_pending_hits() -> void:
 				var before := enemy.health
 				enemy.take_damage(hit["amount"])
 				hits_resolved += 1
+				if hit.has("element") and enemy.is_targetable():
+					var element: int = hit["element"]
+					if element == Element.Kind.FROST:
+						chills_applied += 1
+					enemy.apply_element(element, tick, int(hit.get("by", 0)))
 				enemy_damaged.emit(int(hit.get("by", 0)), before - enemy.health)
 		elif target is Player:
 			var player := target as Player

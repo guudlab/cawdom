@@ -11,12 +11,26 @@ var health: int = 0
 ## Düşmanlar çalışma anında oluşturulmaz; hazır havuzdan etkinleştirilir.
 var active: bool = false
 
+## Eşitlenen durum etkileri (Element.FLAG_*). Yalnızca görsel içindir; etkinin
+## kendisini sunucu yürütür.
+var status_flags: int = 0
+
 ## Sunucuda toplam alınan hasar (doğrulama testleri için).
 var total_damage_taken: int = 0
+
+# Yalnızca sunucu: durum etkilerinin bittiği tick'ler ve yakan oyuncu.
+var burn_start: int = -100000
+var burn_until: int = -100000
+var burn_by: int = 0
+var chill_until: int = -100000
 
 
 func _ready() -> void:
 	add_to_group(&"enemies")
+	if DisplayServer.get_name() != "headless":
+		var fx := StatusFx.new()
+		fx.enemy = self
+		add_child(fx)
 
 
 func max_health() -> int:
@@ -25,6 +39,40 @@ func max_health() -> int:
 
 func radius() -> float:
 	return 0.5
+
+
+## Bu elementin hasar çarpanı (zayıflık > 1, direnç < 1).
+func element_multiplier(_element: int) -> float:
+	return 1.0
+
+
+## Üşüdüğündeki hız çarpanı.
+func chill_factor() -> float:
+	return Balance.CHILL_SPEED_FACTOR
+
+
+## Yalnızca sunucu: elementin durum etkisini başlatır ya da süresini yeniler.
+func apply_element(element: int, tick: int, by_peer: int) -> void:
+	if not multiplayer.is_server() or not is_targetable():
+		return
+	match element:
+		Element.Kind.FIRE:
+			if not StatusRules.is_active(burn_until, tick):
+				burn_start = tick
+			burn_until = StatusRules.refresh(burn_until, tick, Balance.BURN_TICKS)
+			burn_by = by_peer
+		Element.Kind.FROST:
+			chill_until = StatusRules.refresh(chill_until, tick, Balance.CHILL_TICKS)
+	status_flags = StatusRules.flags(burn_until, chill_until, tick)
+
+
+## Yalnızca sunucu: durum etkilerini temizler (doğma, ölme, havuza dönme).
+func clear_status() -> void:
+	burn_start = -100000
+	burn_until = -100000
+	burn_by = 0
+	chill_until = -100000
+	status_flags = 0
 
 
 func is_targetable() -> bool:
