@@ -126,7 +126,7 @@ func _build_top_center() -> void:
 	var info := Ui.vbox(0)
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
 	_boss_box.add_child(info)
-	_boss_name = Ui.text("Bramble King", 35, Ui.CREAM, true)
+	_boss_name = Ui.text("Diken Kral", 35, Ui.CREAM, true)
 	Ui.outline(_boss_name, 9, ButtonSkin.EDGE)
 	info.add_child(_boss_name)
 	_boss_bar = HudBar.new(BOSS_WIDTH - 101.0, 34.0, 10, 21)
@@ -288,7 +288,7 @@ func _update_hunt() -> void:
 	elif hunt.phase == HuntRules.Phase.INTERMISSION:
 		if hunt.is_boss_wave():
 			title = "Boss geliyor"
-			sub = "Bramble King"
+			sub = "Diken Kral"
 			color = Ui.RED
 		elif hunt.wave == 0:
 			title = "Av başlıyor"
