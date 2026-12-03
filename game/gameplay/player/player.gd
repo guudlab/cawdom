@@ -5,10 +5,11 @@ extends Node3D
 ## prediction) çalıştırır; sunucu farklı sonuç bulursa netfox geri sarıp
 ## düzeltir (reconciliation).
 
-## Sunucuda, saldırı ilk kez kesinleştiğinde bir kez yayılır. Hasarı
+## Sunucuda, saldırı ilk kez kesinleştiğinde bir kez yayılır (adı tarihsel:
+## silah menzilli de olabilir, bkz. WeaponStats). Hasarı
 ## CombatServer hesaplar; istemcide hasar kodu çalışmaz.
 signal melee_swing(player: Player)
-## Sunucuda, yetenek ilk kez kesinleştiğinde bir kez yayılır.
+## Sunucuda, özel güç (kahramana göre, bkz. SkillStats) ilk kez kesinleştiğinde bir kez yayılır.
 signal skill_used(player: Player)
 ## Her süreçte, saldırı ya da yetenek ekranda gösterilecekken yayılır (yalnızca
 ## görsel; kare başına en fazla bir kez).
@@ -92,6 +93,16 @@ func set_profile(new_hero: int, new_name: String) -> void:
 	hero = new_hero
 	display_name = new_name
 	profile_changed.emit()
+
+
+## Kahramanın silahı (saldırının şekli, hasarı, elementi ve bekleme süresi).
+func weapon() -> WeaponStats:
+	return WeaponStats.for_hero(hero)
+
+
+## Kahramanın özel gücü.
+func skill() -> SkillStats:
+	return SkillStats.for_hero(hero)
 
 
 ## Arayüzde gösterilecek ad; oyuncu ad girmediyse kahramanının adı.
@@ -179,7 +190,7 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		return
 
 	var wants_attack := input.attack and not downed and not dodging and CombatRules.cooldown_ready(
-		last_attack_tick, tick, Balance.ATTACK_COOLDOWN_TICKS
+		last_attack_tick, tick, weapon().cooldown_ticks
 	)
 	attack_action.set_active(wants_attack)
 
@@ -195,7 +206,7 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 			attack_action.erase_context()
 
 	var wants_skill := input.skill and not downed and not dodging and CombatRules.cooldown_ready(
-		last_skill_tick, tick, Balance.SKILL_COOLDOWN_TICKS
+		last_skill_tick, tick, skill().cooldown_ticks
 	)
 	skill_action.set_active(wants_skill)
 
@@ -220,7 +231,7 @@ func _after_tick_loop() -> void:
 ## Yeteneğin yeniden kullanılabilmesine kalan oran (0: hazır, 1: yeni kullanıldı).
 func skill_cooldown_ratio() -> float:
 	var elapsed := NetworkTime.tick - last_skill_tick
-	return clampf(1.0 - float(elapsed) / float(Balance.SKILL_COOLDOWN_TICKS), 0.0, 1.0)
+	return clampf(1.0 - float(elapsed) / float(skill().cooldown_ticks), 0.0, 1.0)
 
 
 ## Kaçınmanın yeniden kullanılabilmesine kalan oran (0: hazır, 1: yeni kullanıldı).

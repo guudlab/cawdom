@@ -62,8 +62,11 @@ def run(args):
                      f"--target=127.0.0.1:{server_port}", f"--delay={args.delay}", f"--loss={args.loss}"],
             cwd=GAME, stdout=open(logs / "hunt-proxy.log", "w"), stderr=subprocess.STDOUT, env=env)
     time.sleep(1.5)
-    for index in (1, 2):
+    heroes = [int(h) for h in args.heroes.split(",")]
+    clients = [f"client{i + 1}" for i in range(len(heroes))]
+    for index, hero in enumerate(heroes, start=1):
         start(f"client{index}", godot + ["--", "--connect=127.0.0.1", f"--port={client_port}",
+                                          f"--hero={hero}",
                                           "--hunt-bot", f"--metrics-at={at}", f"--quit-after={at + 2}"])
 
     failed = False
@@ -118,9 +121,18 @@ def run(args):
 
     server_health = {r["player"]: int(r["health"]) for r in server if "player" in r}
     server_avatars = {r["avatar"]: (float(r["x"]), float(r["z"])) for r in server if "avatar" in r}
-    check(len(server_health) == 2, f"sunucuda 2 oyuncu var ({len(server_health)})")
+    check(len(server_health) == len(heroes), f"sunucuda {len(heroes)} oyuncu var ({len(server_health)})")
+    weapons = pick(server, "sword_hits")
+    names = {0: ("sword_hits", "kılıç"), 1: ("bow_hits", "buz yayı"), 2: ("staff_hits", "ateş asası")}
+    for hero in sorted(set(heroes)):
+        key, label = names[hero]
+        check(int(weapons.get(key, 0)) > 0, f"{label} düşmanlara isabet etti ({weapons.get(key, 0)})")
+    if 2 in heroes:
+        check(int(weapons.get("burn_hits", 0)) > 0, f"ateş düşmanları yaktı ({weapons.get('burn_hits', 0)} yanma vuruşu)")
+    if 1 in heroes:
+        check(int(weapons.get("chills", 0)) > 0, f"buz düşmanları üşüttü ({weapons.get('chills', 0)} kez)")
 
-    for name in ("client1", "client2"):
+    for name in clients:
         rows = metrics[name]
         health = {r["player"]: int(r["health"]) for r in rows if "player" in r}
         check(health == server_health, f"{name}: oyuncu canları sunucuyla aynı ({health})")
@@ -153,6 +165,8 @@ def main():
     parser.add_argument("--delay", type=int, default=0)
     parser.add_argument("--loss", type=float, default=0.0)
     parser.add_argument("--duration", type=float, default=100.0)
+    # Her istemcinin kahramanı (0 Şövalye/kılıç, 1 Okçu/yay, 2 Büyücü/asa).
+    parser.add_argument("--heroes", default="0,1,2")
     parser.add_argument("--max-correction", type=float, default=1.0)
     parser.add_argument("--logs", default=str(ROOT / "tmp-test-logs"))
     return run(parser.parse_args())

@@ -1,12 +1,19 @@
 class_name HuntBotInputSource
 extends InputSource
 ## Av doğrulama testi için bot: en yakın düşmana yürür ve saldırır; düşman
-## saldırıya hazırlanırken yakınındaysa kaçınır. Yalnızca testlerde kullanılır.
+## saldırıya hazırlanırken yakınındaysa kaçınır. Menzilli silahla (yay, asa)
+## mesafeyi korur ve düşmana dönüp ateş eder. Yalnızca testlerde kullanılır.
 
 const ATTACK_DISTANCE: float = 1.7
 const STOP_DISTANCE: float = 1.3
 const DANGER_MARGIN: float = 0.9
 const REVIVE_STOP_DISTANCE: float = 1.0
+## Menzilli silahla düşmandan uzak durulacak en kısa mesafe ve menzilin
+## kullanılacak oranı.
+const RANGED_MIN_DISTANCE: float = 3.2
+const RANGED_PREFERRED_RATIO: float = 0.7
+## Yerinde durup düşmana dönmek için çok küçük bir adım (yalnızca yön değişir).
+const TURN_STEP: float = 0.05
 
 var _avatar: Player
 var _tree: SceneTree
@@ -66,7 +73,19 @@ func get_movement() -> Vector2:
 	var enemy := _nearest()
 	if enemy == null:
 		return Vector2.ZERO
-	return _walk_to(enemy.position, STOP_DISTANCE)
+	var weapon := _avatar.weapon()
+	if weapon.shape == WeaponStats.Shape.ARC:
+		return _walk_to(enemy.position, STOP_DISTANCE)
+	var to_enemy := enemy.position - _avatar.position
+	var flat := Vector2(to_enemy.x, to_enemy.z)
+	var distance := flat.length()
+	if distance < RANGED_MIN_DISTANCE + enemy.radius():
+		# Çok yakın: geri çekil.
+		return _walk_to(_avatar.position - to_enemy, 0.0)
+	if distance > weapon.attack_range * RANGED_PREFERRED_RATIO + enemy.radius():
+		return _walk_to(enemy.position, 0.0)
+	# Menzilde: yerinde düşmana dön.
+	return flat.normalized() * TURN_STEP if distance > 0.01 else Vector2.ZERO
 
 
 ## Hedefe yürür; önünde engel varsa çevresinden dolanır.
@@ -92,17 +111,35 @@ func get_attack() -> bool:
 	if _threat() != null:
 		return false
 	var enemy := _nearest()
-	return enemy != null and enemy.position.distance_to(_avatar.position) <= ATTACK_DISTANCE + enemy.radius()
+	if enemy == null:
+		return false
+	var weapon := _avatar.weapon()
+	if weapon.shape == WeaponStats.Shape.ARC:
+		return enemy.position.distance_to(_avatar.position) <= ATTACK_DISTANCE + enemy.radius()
+	var positions: Array[Vector3] = [enemy.position]
+	var radii: Array[float] = [enemy.radius()]
+	return CombatRules.auto_aim(_avatar.position, _avatar.facing, weapon.attack_range,
+		weapon.aim_half_angle_deg, positions, radii) >= 0
 
 
 func get_dodge() -> bool:
 	return _threat() != null
 
 
-## İki ya da daha fazla düşman yeteneğin menzilindeyse kullan.
+## Yakın güçte iki ya da daha fazla düşman menzildeyse, uzak güçlerde
+## nişan konisinde bir düşman varsa kullan.
 func get_skill() -> bool:
 	if _threat() != null:
 		return false
+	var skill := _avatar.skill()
+	if skill.shape != SkillStats.Shape.NOVA:
+		var enemy := _nearest()
+		if enemy == null:
+			return false
+		var positions: Array[Vector3] = [enemy.position]
+		var radii: Array[float] = [enemy.radius()]
+		return CombatRules.auto_aim(_avatar.position, _avatar.facing, skill.attack_range,
+			Balance.RANGED_AIM_HALF_ANGLE_DEG, positions, radii) >= 0
 	var close := 0
 	for node in _tree.get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy

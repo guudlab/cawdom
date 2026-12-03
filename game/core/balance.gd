@@ -21,6 +21,7 @@ const MELEE_RANGE: float = 2.2
 const MELEE_HALF_ANGLE_DEG: float = 60.0
 
 ## Yakın saldırının taban hasarı ve iki saldırı arası bekleme (tick).
+## Kılıcın sayılarıdır; silahlar aşağıda (bkz. WeaponStats).
 const MELEE_BASE_DAMAGE: int = 20
 const ATTACK_COOLDOWN_TICKS: int = 12
 
@@ -127,3 +128,45 @@ const BOSS_BURST_RADIUS: float = 2.6
 const BOSS_BURST_WINDUP_TICKS: int = 36
 const BOSS_BURST_RECOVER_TICKS: int = 30
 const BOSS_BURST_DAMAGE: int = 25
+
+# --- Faz 2: silahlar (kahramana bağlı) ve elementler ---
+
+## Şövalye: kılıç. Fiziksel, yakın, en yüksek tek hedef hasarı.
+const SWORD_DAMAGE: int = MELEE_BASE_DAMAGE
+const SWORD_COOLDOWN_TICKS: int = ATTACK_COOLDOWN_TICKS
+## Okçu: buz yayı. Düz çizgide ilk düşmana isabet eder ve onu üşütür.
+const BOW_DAMAGE: int = 13
+const BOW_COOLDOWN_TICKS: int = 14
+const BOW_RANGE: float = 9.0
+const BOW_WIDTH: float = 0.35
+## Büyücü: ateş asası. Nişan noktasında küçük bir alan patlatır ve yakar.
+const STAFF_DAMAGE: int = 12
+const STAFF_COOLDOWN_TICKS: int = 22
+const STAFF_RANGE: float = 7.5
+const STAFF_BLAST_RADIUS: float = 1.6
+const STAFF_FALLBACK_DISTANCE: float = 4.5
+## Menzilli silahlarda otomatik nişan konisinin yarım açısı (derece).
+const RANGED_AIM_HALF_ANGLE_DEG: float = 35.0
+
+## Yanma: her BURN_INTERVAL_TICKS'te bir BURN_DAMAGE, toplam BURN_TICKS boyunca.
+## Yeniden yakılırsa süre yenilenir, üst üste binmez.
+const BURN_DAMAGE: int = 4
+const BURN_INTERVAL_TICKS: int = 15
+const BURN_TICKS: int = 90
+## Üşüme: yürüme hızı bu oranla çarpılır, CHILL_TICKS boyunca. Boss daha az yavaşlar.
+const CHILL_SPEED_FACTOR: float = 0.55
+const CHILL_TICKS: int = 60
+const BOSS_CHILL_SPEED_FACTOR: float = 0.8
+
+# --- Faz 2: kahramanlara özel güçler (bkz. SkillStats) ---
+
+## Okçu: Buz yelpazesi. Her ok çizgideki ilk düşmana vurur; aynı düşmana
+## birden çok ok değebilir.
+const FAN_ARROWS: int = 5
+const FAN_SPREAD_HALF_ANGLE_DEG: float = 28.0
+const FAN_ARROW_DAMAGE: int = 18
+## Büyücü: Meteor. Uzaktaki hedefe büyük ateş patlaması.
+const METEOR_DAMAGE: int = 40
+const METEOR_RADIUS: float = 3.0
+const METEOR_RANGE: float = 9.0
+const METEOR_FALLBACK_DISTANCE: float = 5.0

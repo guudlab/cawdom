@@ -28,4 +28,4 @@ font_size = 48
 [node name="StateSynchronizer" type="Node" parent="." node_paths=PackedStringArray("root")]
 script = ExtResource("2_state")
 root = NodePath("..")
-properties = Array[String]([":health", ":active"])
+properties = Array[String]([":health", ":active", ":status_flags"])

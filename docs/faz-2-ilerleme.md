@@ -176,3 +176,37 @@ Tarih: 2 Aralık 2026
 - Yol bulma yok; düşmanlar yalnızca tek tek duran yuvarlak engelleri dolanır.
 - Havuz sınırı: bir dalgada en çok 6 kovalayan ve 4 tüküren doğar.
 - Düşman adları (Thornling, Mossback, Bramble King) öneridir, onay bekliyor.
+
+# 4. parça: silahlar, element sistemi ve kahramana özel güçler
+
+## Oyunda ne değişti
+
+- Her kahramanın kendi silahı var: Şövalye kılıç (yakın, yay şeklinde alan), Okçu yay (9 m, ilk düşmana çarpan ok, buz), Büyücü asa (7,5 m, hedefte 1,6 m patlama, ateş).
+- Uzak silahlarda otomatik nişan (auto-aim): baktığın yönün 35° içindeki en yakın düşmanı seçer. Hedef yoksa ok düz gider, büyü önüne düşer.
+- Her kahramanın ayrı özel gücü var: Şövalye "Dönen darbe" (çevresine vurur), Okçu "Buz yelpazesi" (5 ok yelpaze halinde, donma), Büyücü "Meteor" (hedefe gökten düşen 3 m patlama, yanma).
+- Element sistemi: Ateş isabet eden düşmanı yakar (2 sn arayla hasar, 3 sn). Buz düşmanı yavaşlatır (%55 hız, 2 sn; boss %80). Düşmanların zayıflıkları var: koşucu ateşe, tükürücü buza zayıf; boss ateşe zayıf, buza dirençli.
+- Yanma ve donma düşmanın altında renkli halka olarak görünür.
+- Okçu ve Büyücü artık Şövalyenin kılıç animasyonunu oynatmıyor: yay germe, yaylım, büyü fırlatma ve meteor çağırma pozları kodla üretiliyor. Şövalyenin özel gücü modelin kullanılmayan ikinci vuruş animasyonunu (attack_2) oynatıyor.
+
+## Sunucu otoriterliği
+
+Silah ve güç kahramandan türetilir; kahraman lobide seçilir ve sunucu tarafından tüm cihazlara dağıtılır. İsabet, hasar, element çarpanı, yanma hasarı ve yavaşlama yalnızca sunucuda hesaplanır. İstemcilere sadece düşmanın durum bayrakları (yanıyor, donmuş) görüntü için gönderilir.
+
+## Doğrulama
+
+- Birim testleri: 161/161 geçti (yeni `test_weapons.gd`: nişan, ok, patlama, yelpaze yönleri, yanma sayımı, element çarpanı).
+- Av testi 3 kahramanla (Şövalye, Okçu, Büyücü), 0 ms: zafer, boss dahil. Sunucu sayaçları: kılıç 33, yay 43, asa 33 isabet, 52 yanma hasarı, 48 donma, 27 özel güç isabeti.
+- Av testi 75 ms gecikme ve %2 kayıpla: başarılı (3 kahraman, zafer). Ağ testi (net_check): başarılı.
+- Pozlar Godot'da render edilip gözle kontrol edildi.
+
+## Doğrulanmayanlar
+
+- Telefonda görünüş ve his (otomatik nişanın rahat olup olmadığı, pozların okunurluğu).
+- Denge: hasar ve bekleme süreleri ilk tahmin.
+
+## Yer tutucular ve eksikler
+
+- PLACEHOLDER: Okçu ve Büyücü saldırı pozları koddan üretiliyor (`hero_pose.gd`). Tripo'dan gerçek yay ve büyü animasyonları gelince değiştirilecek.
+- PLACEHOLDER: Ok, büyü patlaması ve meteor basit şekillerden yapılmış efektler (`weapon_fx.gd`).
+- Silah değiştirme ve silah envanteri yok; silah kahramana sabit.
+- Yay, asa, meteor sesleri ses işinde ekleniyor.

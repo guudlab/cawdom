@@ -91,6 +91,10 @@ func print_metrics() -> void:
 		print("METRIC role=server peer=1 player_hits=%d strikes_dodged=%d skill_hits=%d waves_cleared=%d victories=%d defeats=%d" % [
 			combat_server.player_hits, combat_server.strikes_dodged, combat_server.skill_hits,
 			hunt.waves_cleared, hunt.victories, hunt.defeats])
+		print("METRIC role=server peer=1 sword_hits=%d bow_hits=%d staff_hits=%d burn_hits=%d chills=%d" % [
+			int(combat_server.weapon_hits.get("sword", 0)), int(combat_server.weapon_hits.get("bow", 0)),
+			int(combat_server.weapon_hits.get("staff", 0)), combat_server.burn_hits,
+			combat_server.chills_applied])
 		print("METRIC role=server peer=1 grants_persisted=%d grants_failed=%d revives=%d" % [
 			rewards.grants_persisted, rewards.grants_failed, revives.revives])
 	else:

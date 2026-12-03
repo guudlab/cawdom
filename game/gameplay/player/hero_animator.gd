@@ -16,6 +16,9 @@ const RUN_SPEED_THRESHOLD: float = 0.6
 var _anim: AnimationPlayer
 var _last_position: Vector3 = Vector3.ZERO
 var _last_attack_tick: int = -100000
+var _last_skill_tick: int = -100000
+## Okçu ve büyücünün yordamsal saldırı pozları (PLACEHOLDER, bkz. HeroPose).
+var _pose: HeroPose
 var _was_downed: bool = false
 var _locked_until_done: bool = false
 var _last_health: int = 0
@@ -32,6 +35,8 @@ func _ready() -> void:
 	_anim.animation_finished.connect(_on_animation_finished)
 	_last_position = player.position
 	_last_attack_tick = player.last_attack_tick
+	_last_skill_tick = player.last_skill_tick
+	_pose = _add_pose(model)
 	_last_health = player.health
 	_was_downed = player.is_downed()
 	_play(&"down" if _was_downed else &"idle")
@@ -62,12 +67,17 @@ func _process(delta: float) -> void:
 		_play(&"dodge")
 		return
 
+	if player.last_skill_tick != _last_skill_tick:
+		_last_skill_tick = player.last_skill_tick
+		if NetworkTime.tick - _last_skill_tick < player.skill().cooldown_ticks:
+			if _on_skill():
+				return
+
 	if player.last_attack_tick != _last_attack_tick:
 		_last_attack_tick = player.last_attack_tick
-		if NetworkTime.tick - _last_attack_tick < Balance.ATTACK_COOLDOWN_TICKS:
-			_play(&"attack_1", true)
-			_locked_until_done = true
-			return
+		if NetworkTime.tick - _last_attack_tick < player.weapon().cooldown_ticks:
+			if _on_attack():
+				return
 
 	if _locked_until_done:
 		return
@@ -77,6 +87,64 @@ func _process(delta: float) -> void:
 		_locked_until_done = true
 		return
 	_play(&"run" if speed > RUN_SPEED_THRESHOLD else &"idle")
+
+
+## Saldırı başladı. Kılıç modelin kendi vuruş animasyonunu oynatır; yay ve
+## asa koşu ya da bekleme animasyonunun üstüne kol pozu ekler. Animasyon
+## kilitlendiyse true döner.
+func _on_attack() -> bool:
+	match player.weapon().shape:
+		WeaponStats.Shape.LINE:
+			_play_pose(HeroPose.Kind.BOW_SHOT)
+		WeaponStats.Shape.BLAST:
+			_play_pose(HeroPose.Kind.CAST)
+		_:
+			_play(&"attack_1", true)
+			_locked_until_done = true
+			return true
+	return false
+
+
+## Özel güç kullanıldı: Şövalye ikinci vuruş animasyonunu (varsa) oynatır,
+## Okçu yaylım pozu, Büyücü iki kolu kaldırıp meteor çağırma pozu alır.
+func _on_skill() -> bool:
+	match player.skill().shape:
+		SkillStats.Shape.FAN:
+			_play_pose(HeroPose.Kind.BOW_VOLLEY)
+		SkillStats.Shape.METEOR:
+			_play_pose(HeroPose.Kind.METEOR)
+		_:
+			var spin := &"attack_2" if _anim.has_animation(&"attack_2") else &"attack_1"
+			_play(spin, true)
+			_locked_until_done = true
+			return true
+	return false
+
+
+func _play_pose(kind: int) -> void:
+	if _pose != null:
+		_pose.play(kind)
+
+
+func _add_pose(root: Node) -> HeroPose:
+	var skeleton := _find_skeleton(root)
+	if skeleton == null:
+		return null
+	var pose := HeroPose.new()
+	skeleton.add_child(pose)
+	return pose
+
+
+func _find_skeleton(root: Node) -> Skeleton3D:
+	if root == null:
+		return null
+	for child in root.get_children():
+		if child is Skeleton3D:
+			return child
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
 
 
 func _play(anim_name: StringName, restart: bool = false) -> void:
