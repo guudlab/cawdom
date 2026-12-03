@@ -34,6 +34,10 @@ var _duel_phase: int = -1
 var _down_change_tick: int = -100000
 
 const DOWN_SETTLE_TICKS: int = 15
+## Düello ışınlaması sayılan sıçrama: en az bu kadar uzun ve doğuş noktasına
+## bu kadar yakın (gecikme sırasında oyuncu doğuştan biraz yürümüş olabilir).
+const TELEPORT_MIN_JUMP: float = 1.5
+const TELEPORT_SPAWN_RADIUS: float = 3.0
 const JOIN_SETTLE_TICKS: int = 30
 ## Bir karede bundan fazla tick geçtiyse süreç durakladı sayılır (0.5 sn).
 const STALL_TICKS: int = 15
@@ -87,6 +91,13 @@ func _after_tick_loop() -> void:
 	# Yerdeki karakter yürümez; konumunu yalnızca sunucu değiştirir (düelloda
 	# yeniden doğma ışınlaması, can bilgisinden önce gelebilir).
 	var settling := tick - _down_change_tick <= DOWN_SETTLE_TICKS or avatar.is_downed()
+	# Düelloda sunucu karakteri kendi doğuş noktasına ışınlar (maç başı, yeniden
+	# doğma). Bunun haberi (spawn_serial, aşama) konumla aynı pakette gelmez,
+	# kayıplı ağda konumdan sonra gelebilir. Doğuş noktasına doğru büyük sıçrama
+	# beklenen ışınlamadır, tahmin hatası sayılmaz.
+	if not settling and _has_last and _duel_teleport(avatar):
+		_down_change_tick = tick
+		settling = true
 	if _has_last and tick > _last_tick and not settling:
 		# Bir karede karakter en fazla (hız x geçen süre) kadar ilerleyebilir.
 		# Fazlası, sunucunun tahmini düzelttiği (reconciliation) anlamına gelir.
@@ -110,6 +121,23 @@ func _after_tick_loop() -> void:
 	_last_position = avatar.position
 	_last_tick = tick
 	_has_last = true
+
+
+## Karakter bu karede kendi takımının doğuş noktalarından birinin yakınına
+## sıçradı mı (düello)?
+func _duel_teleport(avatar: Player) -> bool:
+	if not DuelDirector.is_on():
+		return false
+	var flat := Vector2(avatar.position.x, avatar.position.z)
+	var before := Vector2(_last_position.x, _last_position.z)
+	if flat.distance_to(before) < TELEPORT_MIN_JUMP:
+		return false
+	var team := DuelDirector.team_of(avatar)
+	for index in Session.MAX_PLAYERS / 2:
+		var spawn := DuelRules.spawn_point(team, index)
+		if flat.distance_to(Vector2(spawn.x, spawn.z)) <= TELEPORT_SPAWN_RADIUS:
+			return true
+	return false
 
 
 func rtt_ms() -> float:
