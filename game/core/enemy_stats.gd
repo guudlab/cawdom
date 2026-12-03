@@ -44,7 +44,7 @@ static func chaser() -> EnemyStats:
 	s.shape = Shape.ARC
 	s.strike_range = Balance.CHASER_STRIKE_RANGE
 	s.strike_half_angle_deg = Balance.CHASER_STRIKE_HALF_ANGLE_DEG
-	# Thornling: kuru dikenli bitki; ateşte iyi yanar.
+	# Dikencik: kuru dikenli bitki; ateşte iyi yanar.
 	s.element_multipliers = {Element.Kind.FIRE: 1.5}
 	return s
 
@@ -60,7 +60,7 @@ static func spitter() -> EnemyStats:
 	s.damage = Balance.SPITTER_DAMAGE
 	s.shape = Shape.CIRCLE
 	s.strike_range = Balance.SPITTER_BLAST_RADIUS
-	# Mossback: ıslak yosun; buz tutar, yumuşak gövdesi darbeleri emer.
+	# Yosunsırt: ıslak yosun; buz tutar, yumuşak gövdesi darbeleri emer.
 	s.element_multipliers = {Element.Kind.FROST: 1.5, Element.Kind.PHYSICAL: 0.75}
 	return s
 
@@ -78,7 +78,7 @@ static func boss_slam() -> EnemyStats:
 	s.shape = Shape.ARC
 	s.strike_range = Balance.BOSS_SLAM_RANGE
 	s.strike_half_angle_deg = Balance.BOSS_SLAM_HALF_ANGLE_DEG
-	# Bramble King: ateşe zayıf, kalın kabuğu buzu az geçirir; az yavaşlar.
+	# Diken Kral: ateşe zayıf, kalın kabuğu buzu az geçirir; az yavaşlar.
 	s.element_multipliers = {Element.Kind.FIRE: 1.5, Element.Kind.FROST: 0.75}
 	s.chill_factor = Balance.BOSS_CHILL_SPEED_FACTOR
 	return s
