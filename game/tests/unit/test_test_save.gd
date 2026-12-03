@@ -86,4 +86,5 @@ func test_craft_needs_materials() -> void:
 	assert_eq(save.craft("zirh_kabuk", "rare"), "")
 	assert_eq(save.gold(), 850)
 	assert_eq(str((save.data["inventory"] as Array)[0]["rarity"]), "rare")
+	assert_eq(((save.data["inventory"] as Array)[0]["perks"] as Array).size(), 1, "nadir eşya 1 yan etkiyle üretilir")
 	assert_eq(save.craft("yok", "rare"), "Bu eşya üretilemez")

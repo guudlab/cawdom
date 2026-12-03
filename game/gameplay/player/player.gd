@@ -56,6 +56,14 @@ var gear_damage: float = 0.0
 var gear_health: float = 0.0
 var gear_cooldown: float = 0.0
 
+# --- Yalnızca sunucu: ekipman yan etkileri (perk) ---
+## Takılı eşyaların yan etki kimlikleri (bkz. GearRules.perks_of).
+var perks: Array[String] = []
+## "Kor Vuruş" için isabetli saldırı sayacı.
+var perk_hit_count: int = 0
+## "Kanat Kalkanı": bu tick'e kadar alınan hasar yarıya iner.
+var shield_until_tick: int = -1
+
 ## Yere düşen oyuncuyu kaldırma ilerlemesi (tick). Sunucu ReviveServer ile yürütür.
 var revive_progress: int = 0
 
@@ -90,6 +98,9 @@ func assign(new_peer_id: int) -> void:
 		gear_damage = 0.0
 		gear_health = 0.0
 		gear_cooldown = 0.0
+		perks.clear()
+		perk_hit_count = 0
+		shield_until_tick = -1
 		health = max_health()
 		revive_progress = 0
 	visible = new_peer_id != 0
@@ -176,6 +187,10 @@ func skill_cooldown_ticks() -> int:
 	return maxi(1, int(round(skill().cooldown_ticks * (1.0 - gear_cooldown))))
 
 
+func has_perk(id: String) -> bool:
+	return perks.has(id)
+
+
 ## Ekipman bonuslarını ayarlar (bkz. GearRules.totals). Yalnızca sunucu çağırır.
 func set_gear(totals: Dictionary) -> void:
 	if not multiplayer.is_server():
@@ -183,6 +198,9 @@ func set_gear(totals: Dictionary) -> void:
 	gear_damage = float(totals.get("damage", 0.0))
 	gear_health = float(totals.get("health", 0.0))
 	gear_cooldown = float(totals.get("skill_cooldown", 0.0))
+	var new_perks: Array[String] = []
+	new_perks.assign(totals.get("perks", []))
+	perks = new_perks
 	health = mini(health, max_health())
 
 

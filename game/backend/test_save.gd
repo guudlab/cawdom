@@ -180,8 +180,11 @@ func craft(template_id: String, rarity_id: String) -> String:
 	var error := _pay(cost)
 	if error != "":
 		return error
-	(data["inventory"] as Array).append(
-			{"uid": _new_uid(), "template": template_id, "rarity": rarity_id, "level": 1})
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var slot := str(GearRules.template(template_id).get("slot", ""))
+	(data["inventory"] as Array).append({"uid": _new_uid(), "template": template_id,
+		"rarity": rarity_id, "level": 1, "perks": GearRules.roll_perks(slot, rarity_id, rng)})
 	save_file()
 	return ""
 

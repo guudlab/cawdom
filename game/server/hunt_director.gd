@@ -209,7 +209,8 @@ func _on_tick(delta: float, tick: int) -> void:
 			if avatar.is_downed():
 				avatar.revive()
 			else:
-				avatar.heal(Balance.HUNT_WAVE_CLEAR_HEAL)
+				# Dayanıklılık: dalga arasında iki kat iyileşme.
+				avatar.heal(Balance.HUNT_WAVE_CLEAR_HEAL * (2 if avatar.has_perk("dayaniklilik") else 1))
 	if result["victory"]:
 		victories += 1
 		# Av kimliği ödülün tek seferlik verilmesini sağlar (bkz. RewardService).

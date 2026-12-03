@@ -1,5 +1,5 @@
 {
-	"_not": "PLACEHOLDER: Ekipman şablonları ve nadirlik sayıları, ilk tahmin. Kimlikler (id) kalıcıdır; Nakama modülü (crowzi.lua) aynı listeyi doğrular. material: seviye yükseltme, üretim ve eritmede kullanılan malzeme. Perkler (yan etkiler) sonraki parçada gelecek.",
+	"_not": "PLACEHOLDER: Ekipman şablonları ve nadirlik sayıları, ilk tahmin. Kimlikler (id) kalıcıdır; Nakama modülü (crowzi.lua) aynı listeyi doğrular. material: seviye yükseltme, üretim ve eritmede kullanılan malzeme. perks: nadirliğin verdiği yan etki sayısı; yan etkiler yuvaya göre perks listesinden seçilir.",
 	"slots": [
 		"weapon",
 		"armor",
@@ -11,28 +11,32 @@
 			"name": "Sıradan",
 			"weight": 60,
 			"power": 1.0,
-			"max_level": 10
+			"max_level": 10,
+			"perks": 0
 		},
 		{
 			"id": "rare",
 			"name": "Nadir",
 			"weight": 30,
 			"power": 1.8,
-			"max_level": 15
+			"max_level": 15,
+			"perks": 1
 		},
 		{
 			"id": "epic",
 			"name": "Destansı",
 			"weight": 9,
 			"power": 2.8,
-			"max_level": 20
+			"max_level": 20,
+			"perks": 1
 		},
 		{
 			"id": "legendary",
 			"name": "Efsanevi",
 			"weight": 1,
 			"power": 4.0,
-			"max_level": 30
+			"max_level": 30,
+			"perks": 2
 		}
 	],
 	"pity_epic_after": 10,
@@ -87,6 +91,44 @@
 			"stat": "skill_cooldown",
 			"base": 0.04,
 			"material": "yosun_kabugu"
+		}
+	],
+	"perks": [
+		{
+			"id": "kor_vurus",
+			"slot": "weapon",
+			"name": "Kor Vuruş",
+			"desc": "Her 3. saldırı isabeti düşmanı yakar."
+		},
+		{
+			"id": "dev_avcisi",
+			"slot": "weapon",
+			"name": "Dev Avcısı",
+			"desc": "Bosslara %20 fazla hasar."
+		},
+		{
+			"id": "kacis_kalkani",
+			"slot": "armor",
+			"name": "Kaçış Kalkanı",
+			"desc": "Kaçınmadan sonra 1 sn hasar almazsın."
+		},
+		{
+			"id": "dayaniklilik",
+			"slot": "armor",
+			"name": "Dayanıklılık",
+			"desc": "Dalga aralarında iki kat iyileşirsin."
+		},
+		{
+			"id": "kanat_kalkani",
+			"slot": "charm",
+			"name": "Kanat Kalkanı",
+			"desc": "Takım arkadaşını kaldırınca ikiniz de 3 sn yarı hasar alırsınız."
+		},
+		{
+			"id": "hizli_el",
+			"slot": "charm",
+			"name": "Hızlı El",
+			"desc": "Takım arkadaşını %30 daha hızlı kaldırırsın."
 		}
 	]
 }

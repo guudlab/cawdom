@@ -331,7 +331,9 @@ func set_reward(reward: Dictionary) -> void:
 	# Düşen eşya sandık kutusunda adıyla gösterilir.
 	var item: Dictionary = reward.get("item", {})
 	if not item.is_empty():
-		(_chest_tile["label"] as Label).text = GearRules.display_name(item)
+		var perks := GearModal.perk_names(item)
+		(_chest_tile["label"] as Label).text = GearRules.display_name(item) \
+				+ ("\n✦ " + perks if perks != "" else "")
 		(_chest_tile["value"] as Label).add_theme_color_override("font_color",
 				rarity_color(str(item.get("rarity", ""))))
 	else:

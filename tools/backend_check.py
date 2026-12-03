@@ -109,7 +109,8 @@ def check_hunt_reward(args, run_id, failures):
         {"hunt_id": f"hunt-{run_id}-seed-000000000", "grants": [
             {"user_id": guests[0].user_id, "gold": 500, "hero": "hero_knight", "xp": seed_xp,
              "materials": {"diken_lifi": 20, "yosun_kabugu": 20, "bogurtlen_taci_parcasi": 5},
-             "item": {"template": "zirh_kabuk", "rarity": "epic", "level": 1}}]}, {})
+             "item": {"template": "zirh_kabuk", "rarity": "epic", "level": 1,
+                      "perks": ["dayaniklilik"]}}]}, {})
     if status != 200 or data.get("granted") != 1:
         failures.append(f"av: başlangıç XP'si yazılamadı ({status} {data})")
     # Oyuncu çantasındaki zırhı kendi oturumuyla Şövalye'ye takar.
@@ -170,6 +171,9 @@ def check_hunt_reward(args, run_id, failures):
     if gained != reported_gold:
         failures.append(f"av: cüzdan artışı {gained}, sunucunun bildirdiği {reported_gold}")
 
+    # Yan etki: takılı Destansı zırhın "dayaniklilik" perki sunucuda etkin olmalı.
+    if not re.search(r"\[progress\] oyuncu=\d+ kahraman=hero_knight seviye=3 can=130 .*perk=dayaniklilik", server):
+        failures.append("ekipman: sunucu zırhın yan etkisini (dayaniklilik) uygulamadı")
     # Seviye: önceden XP verilen oyuncu odaya girince 3. seviyeye çıkmalı.
     if not re.search(r"\[progress\] oyuncu=\d+ kahraman=hero_knight seviye=3 can=130", server):
         failures.append("av: sunucu kayıtlı XP ve zırhtan canı uygulamadı (seviye=3 can=130 bekleniyordu)")
@@ -211,7 +215,10 @@ def check_hunt_reward(args, run_id, failures):
         failures.append("av: yinelenen istek ilerlemeyi değiştirdi")
 
     # Bilinmeyen malzeme ve sınır dışı XP reddedilmeli.
-    for bad in ({"materials": {"sahte_tas": 1}}, {"xp": 999999}, {"hero": "hero_yok"}):
+    for bad in ({"materials": {"sahte_tas": 1}}, {"xp": 999999}, {"hero": "hero_yok"},
+                {"item": {"template": "zirh_kabuk", "rarity": "common", "level": 1, "perks": ["kor_vurus"]}},
+                {"item": {"template": "zirh_kabuk", "rarity": "legendary", "level": 1,
+                          "perks": ["dayaniklilik", "dayaniklilik"]}}):
         grant = dict(grants[0], **bad)
         status, data = http_post(
             f"{args.backend}/v2/rpc/grant_hunt_reward?http_key={args.http_key}&unwrap",

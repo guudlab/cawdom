@@ -19,7 +19,11 @@ func _ready() -> void:
 	NetworkEvents.on_server_start.connect(func() -> void: revives = 0)
 
 
-func _on_tick(_delta: float, _tick: int) -> void:
+## Kanat Kalkanı süresi (3 sn).
+const PERK_SHIELD_TICKS: int = 90
+
+
+func _on_tick(_delta: float, tick: int) -> void:
 	if not multiplayer.is_server():
 		return
 	var avatars: Array[Player] = []
@@ -35,8 +39,15 @@ func _on_tick(_delta: float, _tick: int) -> void:
 					helper = other
 					break
 		avatar.revive_progress = ReviveRules.step(avatar.revive_progress, downed, helper != null)
+		# Hızlı El: her 3 tick'te bir fazladan ilerler (yaklaşık %30 hızlı).
+		if helper != null and helper.has_perk("hizli_el") and tick % 3 == 0:
+			avatar.revive_progress = ReviveRules.step(avatar.revive_progress, downed, true)
 		if downed and ReviveRules.is_complete(avatar.revive_progress):
 			avatar.revive()
 			revives += 1
+			# Kanat Kalkanı: kaldıran ve kalkan 3 sn yarı hasar alır.
+			if helper != null and helper.has_perk("kanat_kalkani"):
+				helper.shield_until_tick = tick + PERK_SHIELD_TICKS
+				avatar.shield_until_tick = tick + PERK_SHIELD_TICKS
 			# Birden çok kişi yanındaysa kaldırma ilk bulunana yazılır.
 			revived.emit(helper.peer_id if helper != null else 0, avatar.peer_id)

@@ -23,6 +23,15 @@ var burn_hits: int = 0
 ## Yapay zekâ takım arkadaşlarının düşmana isabetleri (test ölçümü).
 var companion_hits: int = 0
 var chills_applied: int = 0
+## Ekipman yan etkilerinin (perk) devreye girdiği sayı (doğrulama testleri için).
+var perk_triggers: int = 0
+
+## Kor Vuruş: kaçıncı isabetli saldırı yakar.
+const PERK_EMBER_EVERY: int = 3
+## Dev Avcısı: bosslara hasar çarpanı.
+const PERK_GIANT_FACTOR: float = 1.2
+## Kaçış Kalkanı: kaçınma bittikten sonra korunma süresi (1 sn).
+const PERK_DODGE_GUARD_TICKS: int = 30
 
 # İsabetler rollback döngüsü içinde hesaplanır ama bir sonraki tick'in başında
 # uygulanır. netfox, sunucuya ait durumu her tick'in sonunda kaydeder ve tick
@@ -82,9 +91,16 @@ func resolve_attack(attacker: Player) -> void:
 			for i in enemies.size():
 				if CombatRules.in_circle(point, weapon.width, positions[i], radii[i]):
 					hit.append(enemies[i])
+	# Kor Vuruş: her 3. isabetli saldırı ateş elementiyle vurur (düşmanı yakar).
+	var element := weapon.element
+	if not hit.is_empty() and attacker.has_perk("kor_vurus"):
+		attacker.perk_hit_count += 1
+		if attacker.perk_hit_count % PERK_EMBER_EVERY == 0:
+			element = Element.Kind.FIRE
+			perk_triggers += 1
 	for enemy in hit:
-		_queue_enemy_hit(enemy, attacker.scaled_damage(weapon.damage),
-				weapon.element, attacker.peer_id)
+		_queue_enemy_hit(enemy, _perk_damage(attacker, enemy, attacker.scaled_damage(weapon.damage)),
+				element, attacker.peer_id)
 		weapon_hits[weapon.id] = int(weapon_hits.get(weapon.id, 0)) + 1
 
 
@@ -95,6 +111,14 @@ func _living_enemies() -> Array[Enemy]:
 		if enemy != null and enemy.is_targetable():
 			result.append(enemy)
 	return result
+
+
+## Dev Avcısı: bosslara fazla hasar.
+func _perk_damage(attacker: Player, enemy: Enemy, amount: int) -> int:
+	if enemy is BossEnemy and attacker.has_perk("dev_avcisi"):
+		perk_triggers += 1
+		return int(round(amount * PERK_GIANT_FACTOR))
+	return amount
 
 
 ## Düşmana isabet: hasar elementin çarpanıyla hesaplanır; element etkisi
@@ -150,7 +174,7 @@ func resolve_skill(attacker: Player) -> void:
 				if CombatRules.in_circle(point, skill.radius, positions[i], radii[i]):
 					hits.append(i)
 	for i in hits:
-		_queue_enemy_hit(enemies[i], attacker.scaled_damage(skill.damage),
+		_queue_enemy_hit(enemies[i], _perk_damage(attacker, enemies[i], attacker.scaled_damage(skill.damage)),
 				skill.element, attacker.peer_id)
 		skill_hits += 1
 
@@ -233,7 +257,11 @@ func _resolve_due_strikes(tick: int) -> void:
 			var at_strike: Vector3 = (strike["positions"] as Dictionary).get(player, player.position)
 			var in_area := strike_covers(strike, at_strike) and strike_covers(strike, player.position)
 			# Vuruş anında kaçınıyor muydu? O tick'in girdisi artık sunucuda.
-			if DodgeRules.is_invulnerable(player.dodge_tick, strike["tick"]):
+			# Kaçış Kalkanı: kaçınmanın ardından bir süre daha vurulmaz.
+			var since_dodge := int(strike["tick"]) - player.dodge_tick
+			var shielded := player.has_perk("kacis_kalkani") and since_dodge >= 0 \
+					and since_dodge <= Balance.DODGE_TICKS + PERK_DODGE_GUARD_TICKS
+			if DodgeRules.is_invulnerable(player.dodge_tick, strike["tick"]) or shielded:
 				if in_area or DodgeRules.is_dodging(player.dodge_tick, strike["tick"]):
 					strikes_dodged += 1
 				continue
@@ -268,7 +296,12 @@ func _apply_pending_hits(tick: int) -> void:
 			var player := target as Player
 			if player.is_targetable():
 				var before := player.health
-				player.take_damage(hit["amount"])
+				var amount: int = hit["amount"]
+				# Kanat Kalkanı: kaldırmadan sonra hasar yarıya iner.
+				if tick <= player.shield_until_tick:
+					amount = ceili(amount * 0.5)
+					perk_triggers += 1
+				player.take_damage(amount)
 				player_hits += 1
 				player_damaged.emit(player.peer_id, before - player.health, player.is_downed())
 	_pending_hits.clear()

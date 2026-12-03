@@ -74,7 +74,49 @@ for _, entry in ipairs(ITEMS_DATA.templates) do
 end
 local RARITIES = {}
 for _, entry in ipairs(ITEMS_DATA.rarities) do
-  RARITIES[entry.id] = { max_level = entry.max_level }
+  RARITIES[entry.id] = { max_level = entry.max_level, perks = entry.perks or 0 }
+end
+-- Yan etkiler (perk): yuva -> kimlik listesi.
+local PERKS_BY_SLOT = {}
+for _, entry in ipairs(ITEMS_DATA.perks or {}) do
+  PERKS_BY_SLOT[entry.slot] = PERKS_BY_SLOT[entry.slot] or {}
+  table.insert(PERKS_BY_SLOT[entry.slot], entry.id)
+end
+
+-- Eşyanın yan etkileri geçerli mi: sayı nadirliğe uyar, hepsi yuvanın listesinde ve tekrarsız.
+local function valid_perks(perks, slot, rarity_id)
+  perks = perks or {}
+  if type(perks) ~= "table" or #perks ~= RARITIES[rarity_id].perks then
+    return false
+  end
+  local seen = {}
+  for _, id in ipairs(perks) do
+    local known = false
+    for _, allowed in ipairs(PERKS_BY_SLOT[slot] or {}) do
+      if allowed == id then
+        known = true
+      end
+    end
+    if not known or seen[id] then
+      return false
+    end
+    seen[id] = true
+  end
+  return true
+end
+
+-- Üretimde yan etki seçimi (tekrarsız).
+local function roll_perks(slot, rarity_id)
+  local pool = {}
+  for _, id in ipairs(PERKS_BY_SLOT[slot] or {}) do
+    table.insert(pool, id)
+  end
+  local result = {}
+  for _ = 1, math.min(RARITIES[rarity_id].perks, #pool) do
+    local index = math.random(#pool)
+    table.insert(result, table.remove(pool, index))
+  end
+  return result
 end
 local GEAR_SLOTS = { weapon = true, armor = true, charm = true }
 local MAX_INVENTORY = ITEMS_DATA.max_inventory or 60
@@ -211,7 +253,8 @@ local function validate_grant(grant)
     local item = grant.item
     local template = type(item) == "table" and ITEM_TEMPLATES[item.template] or nil
     if template == nil or not RARITIES[item.rarity] or item.level ~= 1
-        or (template.hero ~= "" and template.hero ~= grant.hero) then
+        or (template.hero ~= "" and template.hero ~= grant.hero)
+        or not valid_perks(item.perks, template.slot, item.rarity) then
       error({ "geçersiz eşya", 3 })
     end
   end
@@ -240,7 +283,7 @@ local function apply_grant(hunt_id, grant)
     if grant.item ~= nil then
       if #progress.inventory < MAX_INVENTORY then
         item_added = { uid = nk.uuid_v4(), template = grant.item.template,
-                       rarity = grant.item.rarity, level = 1 }
+                       rarity = grant.item.rarity, level = 1, perks = grant.item.perks or {} }
         table.insert(progress.inventory, item_added)
       else
         -- PLACEHOLDER: Çanta dolu. Eritme gelince fazla eşya malzemeye dönecek.
@@ -534,7 +577,8 @@ local function craft_item(context, payload)
     for id, count in pairs(cost.materials) do
       progress.materials[id] = progress.materials[id] - count
     end
-    local item = { uid = nk.uuid_v4(), template = request.template, rarity = request.rarity, level = 1 }
+    local item = { uid = nk.uuid_v4(), template = request.template, rarity = request.rarity, level = 1,
+                   perks = roll_perks(template.slot, request.rarity) }
     table.insert(progress.inventory, item)
     return { gold = -cost.gold, result = { item = item } }
   end)

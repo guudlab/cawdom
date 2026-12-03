@@ -9,7 +9,9 @@ extends RefCounted
 ##
 ## Bonus = şablonun taban değeri x nadirlik gücü x (1 + 0.1 x (seviye - 1)).
 ## Örnek: Nadir Diken Kılıcı, 1. seviye: 0.06 x 1.8 = %10.8 hasar.
-## PLACEHOLDER: Perkler ve ekipman seviyesi yükseltme sonraki parçada.
+## Nadirlik eşyaya yan etki (perk) de verir: Sıradan 0, Nadir 1, Destansı 1,
+## Efsanevi 2. Yan etkiler yuvaya göre `perks` listesinden, tekrarsız seçilir;
+## etkilerini sunucu uygular (CombatServer, ReviveServer, HuntDirector).
 
 const SLOTS: Array[String] = ["weapon", "armor", "charm"]
 const SLOT_NAMES: Dictionary = {"weapon": "Silah", "armor": "Zırh", "charm": "Tılsım"}
@@ -132,7 +134,59 @@ static func roll_item(chest: String, hero_id: String, since_epic: int,
 	var pity := int(_items().get("pity_epic_after", 10))
 	if chest != "victory" and since_epic + 1 >= pity and not is_epic_or_better(rarity_id):
 		rarity_id = "epic"
-	return {"uid": "", "template": tpl["id"], "rarity": rarity_id, "level": 1}
+	return {"uid": "", "template": tpl["id"], "rarity": rarity_id, "level": 1,
+		"perks": roll_perks(str(tpl.get("slot", "")), rarity_id, rng)}
+
+
+## Yuvanın yan etki kimlikleri.
+static func perk_pool(slot: String) -> Array[String]:
+	var ids: Array[String] = []
+	for entry: Dictionary in _items().get("perks", []):
+		if entry.get("slot", "") == slot:
+			ids.append(str(entry["id"]))
+	return ids
+
+
+static func perk(id: String) -> Dictionary:
+	for entry: Dictionary in _items().get("perks", []):
+		if entry.get("id", "") == id:
+			return entry
+	return {}
+
+
+## Nadirliğe göre tekrarsız yan etki seçer.
+static func roll_perks(slot: String, rarity_id: String, rng: RandomNumberGenerator) -> Array[String]:
+	var pool := perk_pool(slot)
+	var count := mini(int(rarity(rarity_id).get("perks", 0)), pool.size())
+	var result: Array[String] = []
+	for i in count:
+		var pick := pool[rng.randi_range(0, pool.size() - 1)]
+		pool.erase(pick)
+		result.append(pick)
+	return result
+
+
+## Eşyanın yan etkileri (geçersiz ya da yuvaya ait olmayanlar atılır).
+static func item_perks(item: Dictionary) -> Array[String]:
+	var slot := str(template(str(item.get("template", ""))).get("slot", ""))
+	var pool := perk_pool(slot)
+	var result: Array[String] = []
+	var raw: Variant = item.get("perks", [])
+	if raw is Array:
+		for id: Variant in raw:
+			if pool.has(str(id)) and not result.has(str(id)):
+				result.append(str(id))
+	return result
+
+
+## Takılı eşyaların bütün yan etkileri.
+static func perks_of(equipped_items_list: Array[Dictionary]) -> Array[String]:
+	var result: Array[String] = []
+	for item in equipped_items_list:
+		for id in item_perks(item):
+			if not result.has(id):
+				result.append(id)
+	return result
 
 
 ## Kayıttaki şanssızlık koruması sayacı.
