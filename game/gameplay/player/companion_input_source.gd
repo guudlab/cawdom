@@ -22,13 +22,16 @@ func get_movement() -> Vector2:
 	return _walk_to(leader.position, FOLLOW_DISTANCE)
 
 
-## İzlenecek oyuncu: en yakın gerçek (yapay zekâ olmayan) oyuncu.
+## İzlenecek oyuncu: en yakın gerçek (yapay zekâ olmayan) takım arkadaşı.
 func _leader() -> Player:
 	var best: Player = null
 	var best_distance := INF
 	for node in _tree.get_nodes_in_group(&"players"):
 		var other := node as Player
 		if other == null or other.peer_id <= 0:
+			continue
+		# Düelloda yalnızca kendi takımındaki oyuncuyu izler.
+		if DuelDirector.is_on() and DuelDirector.team_of(other) != DuelDirector.team_of(_avatar):
 			continue
 		var d := _avatar.position.distance_squared_to(other.position)
 		if d < best_distance:

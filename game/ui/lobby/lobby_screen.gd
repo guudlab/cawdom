@@ -11,7 +11,7 @@ extends Control
 
 signal play_requested()
 ## Dost Düellosu odası kur (tek başına bota karşı, ya da Wi-Fi'da arkadaşla).
-signal duel_requested()
+signal duel_requested(team_size: int)
 signal join_requested(address: String)
 signal guest_requested(backend_address: String)
 signal host_only_requested()
@@ -50,6 +50,7 @@ var _play_button: ShinyButton
 var _heroes_modal: UiModal
 var _hero_cards: Array[Dictionary] = []
 var _join_modal: UiModal
+var _duel_modal: UiModal
 var _join_address: LineEdit
 var _settings_modal: UiModal
 var _name_edit: LineEdit
@@ -327,13 +328,13 @@ func _build_hunt_column() -> void:
 	_play_button.pressed.connect(func() -> void: play_requested.emit())
 	column.add_child(_play_button)
 
-	var duel := Ui.button("  Dost Düellosu  ·  1v1", ButtonSkin.Role.POSITIVE, 22)
+	var duel := Ui.button("  Dost Düellosu  ·  1v1 / 2v2", ButtonSkin.Role.POSITIVE, 22)
 	duel.name = "DuelButton"
 	duel.icon = Ui.icon("sword")
 	duel.expand_icon = true
 	duel.add_theme_constant_override("icon_max_width", 30)
 	duel.custom_minimum_size = Vector2(362, Ui.TOUCH_MIN)
-	duel.pressed.connect(func() -> void: duel_requested.emit())
+	duel.pressed.connect(func() -> void: _duel_modal.open())
 	column.add_child(duel)
 
 	var join := Ui.button("  Arkadaşının odasına katıl", ButtonSkin.Role.NEUTRAL, 22)
@@ -395,18 +396,38 @@ func _build_modals() -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_heroes_modal.content.add_child(note)
 
+	# Düello: 1v1 ya da 2v2.
+	_duel_modal = UiModal.new("Dost Düellosu", 660.0)
+	_duel_modal.name = "DuelModal"
+	add_child(_duel_modal)
+	var duel_note := Ui.text(
+		"Boş yerlere bot gelir. Aynı Wi-Fi'daki arkadaşın, oyunda sağ üstte görünen oda koduyla katılırsa bir bot ona yer açar. Ödül yok, sadece eğlence.",
+		20, Ui.MUTED, false, true)
+	duel_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_duel_modal.content.add_child(duel_note)
+	var sizes := Ui.hbox(16)
+	_duel_modal.content.add_child(sizes)
+	for team_size in [1, 2]:
+		var pick := Ui.button("%dv%d" % [team_size, team_size], ButtonSkin.Role.POSITIVE, 30)
+		pick.name = "Duel%dv%d" % [team_size, team_size]
+		pick.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN + 16)
+		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pick.pressed.connect(func() -> void:
+			_duel_modal.close()
+			duel_requested.emit(team_size))
+		sizes.add_child(pick)
+
 	# Odaya katılma.
 	_join_modal = UiModal.new("Arkadaşının odasına katıl", 660.0)
 	_join_modal.name = "JoinModal"
 	add_child(_join_modal)
 	var join_note := Ui.text(
-		"Arkadaşın \"Ava çık\" ile oda kurduğunda, menüsünde görünen adresi buraya yaz. İkiniz de aynı Wi-Fi ağında olmalısınız.",
+		"Arkadaşın oda kurduğunda (Ava çık ya da Dost Düellosu) oyunda sağ üstte görünen oda kodunu buraya yaz. İkiniz de aynı Wi-Fi ağında (ya da birinin telefonunun kişisel erişim noktasında) olmalısınız.",
 		20, Ui.MUTED, false, true)
 	join_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_join_modal.content.add_child(join_note)
-	_join_address = Ui.line_edit("Adres (ör. 192.168.1.20)")
+	_join_address = Ui.line_edit("Oda kodu (ör. K7QM)")
 	_join_address.name = "Address"
-	_join_address.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER_DECIMAL
 	_join_address.text = LocalProfile.join_address
 	_join_modal.content.add_child(_join_address)
 	var connect_button := Ui.button("Bağlan", ButtonSkin.Role.PRIMARY, 26)

@@ -20,10 +20,25 @@ Kaan, mimari öneri #3'ü (aynı sunucuda Av ve Düello modu) 3 Aralık 2026'da 
   "Kazandın / Kaybettin / Berabere" ile "Tekrar oyna" ve "Lobiye dön". Rakibin halkası kırmızı.
 - Test: `tools/duel_check.py` (sunucu + 2 bot istemci, gecikmeli de) ve `--solo` (rakip bot). CI'da.
 
+## Parça 2: oda kodu ve 2v2
+
+- `core/room_code.gd`: oda kuran cihazın Wi-Fi adresi kısa koda çevrilir (192.168.x.y için 4
+  karakter, 10.x / 172.16-31.x için 5, diğerleri 7). Kod bir sunucuya sorulmaz, adresin kendisidir;
+  bu yüzden yalnızca aynı ağda (Wi-Fi ya da telefonun kişisel erişim noktası) çalışır. Karışan
+  karakterler (I, O, 0, 1) yok. Katıl kutusu kodu da adresi de kabul eder.
+- Oda sahibinin ekranında sağ üstte "ODA K7QM" görünür; menüde de kod yazar.
+- Lobide "Dost Düellosu" artık 1v1 ve 2v2 seçtirir (`--duel-size=2`). Boş yerlere bot gelir:
+  tek başına 2v2'de yanına "Yoldaş", karşına 2 "Rakip Bot". Arkadaş katılınca bir bot ona yer açar;
+  birden çok gerçek oyuncu varken botların adı tarafsız "Bot" olur. Botlar yalnızca kendi
+  takımındaki oyuncuyu izler. 1v1 odası 2 kişiyle, 2v2 odası 4 kişiyle dolar; fazlası reddedilir.
+- Skor tahtası 2v2'de "BİZ n · süre · n RAKİP" yazar.
+- Test: `tools/duel_check.py --size 2` (4 bot istemci, gecikmeli) ve `--solo --size 2`. CI'da.
+
 ## Henüz yok (bilerek)
 
 - Küçük simetrik düello haritası: şimdilik av haritası kullanılıyor.
 - Oyuncudan oyuncuya vuruşta gecikme telafisi (lag compensation).
 - Lig tavanlı güç (Faz 4C'de, sıralı arenayla); dost düellosunda güç olduğu gibi geçer.
-- Kısa oda kodu: yerel ağda şimdilik adresle katılınıyor; internet üzerinden oda kodu hosting ister.
-- 2v2 kodda hazır (4 yuva, çift/tek takım) ama 4 cihazla denenmedi.
+- İnternet üzerinden oda kodu: hosting ister (yerel ağ kodu hazır).
+- 2v2'de takım seçimi: arkadaş boş yuvanın takımına girer, seçemez.
+- 2v2 bilgisayarda 4 bot istemciyle doğrulandı, 4 telefonla denenmedi.

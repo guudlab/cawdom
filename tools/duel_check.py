@@ -10,10 +10,12 @@ Sunucu `--hunt-once` ile ilk maç bitince sonuçta bekler. Kontroller:
   - Yerel tahmin düzeltmeleri sınırın altında (yeniden doğma sıçraması sayılmaz).
 
 `--solo` ile tek cihaz oda kurar: rakip bot gelmeli ve maç oynanmalı.
+`--size 2` ile 2v2: sunucuya 4 bot istemci bağlanır; `--solo --size 2` ile
+tek cihaza 1 yoldaş ve 2 rakip bot gelir.
 
 Kullanım:
   python3 tools/duel_check.py --godot /path/to/godot [--delay 75 --loss 2]
-  python3 tools/duel_check.py --godot /path/to/godot --solo
+  python3 tools/duel_check.py --godot /path/to/godot --solo [--size 2]
 """
 import argparse
 import os
@@ -77,7 +79,8 @@ def run_solo(args):
     at = args.duration
     path = logs / "duel-solo.log"
     proc = subprocess.Popen(
-        [args.godot, "--headless", "--", "--solo", "--duel", f"--duel-seconds={args.match}",
+        [args.godot, "--headless", "--", "--solo", "--duel", f"--duel-size={args.size}",
+         f"--duel-seconds={args.match}",
          "--hunt-bot", "--hunt-once", "--hero=0", f"--port={args.port}",
          f"--metrics-at={at}", f"--quit-after={at + 2}"],
         cwd=GAME, stdout=open(path, "w"), stderr=subprocess.STDOUT, env=env)
@@ -90,9 +93,13 @@ def run_solo(args):
     text = path.read_text(errors="replace")
     rows = parse_metrics(text)
     check = Checker()
-    check("yapay zekâ takım arkadaşı yuva 1" in text, "tek başına düelloya rakip bot geldi (yuva 1)")
-    check_server(check, rows, 2)
-    print("SONUÇ: " + ("BAŞARISIZ" if check.failed else "BAŞARILI") + "  (tek başına, rakip bot)")
+    seats = args.size * 2
+    for slot in range(1, seats):
+        check(f"yapay zekâ takım arkadaşı yuva {slot}" in text, f"tek başına düelloda yuva {slot} bota verildi")
+    check(f"yapay zekâ takım arkadaşı yuva {seats}" not in text, f"{seats}. yuvadan fazlası açılmadı")
+    check(f"düello modu: {args.size}v{args.size}" in text, f"oda {args.size}v{args.size} açıldı")
+    check_server(check, rows, seats)
+    print("SONUÇ: " + ("BAŞARISIZ" if check.failed else "BAŞARILI") + f"  (tek başına {args.size}v{args.size}, botlarla)")
     return 1 if check.failed else 0
 
 
@@ -112,7 +119,8 @@ def run(args):
     server_port = args.port
     client_port = server_port
     at = args.duration
-    start("server", godot + ["--", "--server", "--duel", f"--duel-seconds={args.match}", "--hunt-once",
+    start("server", godot + ["--", "--server", "--duel", f"--duel-size={args.size}",
+                             f"--duel-seconds={args.match}", "--hunt-once",
                              f"--port={server_port}", f"--metrics-at={at + 1.5}", f"--quit-after={at + 4}"])
     proxy = None
     if args.delay > 0 or args.loss > 0:
@@ -122,7 +130,7 @@ def run(args):
                      f"--target=127.0.0.1:{server_port}", f"--delay={args.delay}", f"--loss={args.loss}"],
             cwd=GAME, stdout=open(logs / "duel-proxy.log", "w"), stderr=subprocess.STDOUT, env=env)
     time.sleep(1.5)
-    heroes = [int(h) for h in args.heroes.split(",")]
+    heroes = [int(h) for h in (args.heroes or ("0,2" if args.size == 1 else "0,2,1,0")).split(",")]
     clients = [f"client{i + 1}" for i in range(len(heroes))]
     for index, hero in enumerate(heroes, start=1):
         start(f"client{index}", godot + ["--", "--connect=127.0.0.1", f"--port={client_port}",
@@ -190,7 +198,8 @@ def main():
     parser.add_argument("--duration", type=float, default=38.0, help="ölçüm anı (sn)")
     parser.add_argument("--delay", type=int, default=0)
     parser.add_argument("--loss", type=float, default=0.0)
-    parser.add_argument("--heroes", default="0,2")
+    parser.add_argument("--heroes", default="", help="istemci kahramanları (varsayılan 1v1: 0,2; 2v2: 0,2,1,0)")
+    parser.add_argument("--size", type=int, choices=(1, 2), default=1, help="takım başına oyuncu")
     parser.add_argument("--max-correction", type=float, default=1.0)
     parser.add_argument("--solo", action="store_true")
     parser.add_argument("--logs", default=str(ROOT / "build" / "duel-logs"))

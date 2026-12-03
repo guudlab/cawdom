@@ -32,6 +32,7 @@ static func defaults() -> Dictionary:
 		"hunt_once": false,
 		"duel": false,
 		"duel_seconds": 0.0,
+		"duel_size": 1,
 		"backend": "",
 		"login": false,
 		"guest_id": "",
@@ -83,6 +84,10 @@ static func parse(args: PackedStringArray) -> Dictionary:
 			"--duel":
 				# Sunucu (ya da tek başına): av yerine Dost Düellosu.
 				options["duel"] = true
+			"--duel-size":
+				# Düelloda takım başına oyuncu: 1 (1v1) ya da 2 (2v2). Boş yuvalara bot gelir.
+				if value.is_valid_int():
+					options["duel_size"] = clampi(value.to_int(), 1, 2)
 			"--duel-seconds":
 				# Test içindir: maç süresi (saniye) veri dosyası yerine bu olur.
 				if value.is_valid_float() and float(value) > 0.0:

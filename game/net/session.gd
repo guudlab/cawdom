@@ -30,6 +30,8 @@ var host_plays: bool = false
 ## Sunucu: bu odada av yerine Dost Düellosu oynanır. Oda açılmadan önce
 ## ayarlanır (lobi ya da `--duel`); istemciler DuelDirector'dan öğrenir.
 var duel: bool = false
+## Sunucu: düelloda takım başına oyuncu (1: 1v1, 2: 2v2). Boş yuvalara bot gelir.
+var duel_size: int = 1
 
 ## İstemci: backend'den alınan giriş bileti. Bağlanınca sunucuya gönderilir.
 var ticket: String = ""
@@ -49,6 +51,7 @@ var _was_connected: bool = false
 
 func _ready() -> void:
 	duel = LaunchOptions.duel
+	duel_size = LaunchOptions.duel_size
 	guest_token = Crypto.new().generate_random_bytes(16).hex_encode()
 	multiplayer.connected_to_server.connect(_on_connected)
 	if LaunchOptions.test_reconnect_at > 0.0:
@@ -133,6 +136,16 @@ func local_addresses() -> PackedStringArray:
 		if address.contains(":") or address.begins_with("127.") or address.begins_with("169.254."):
 			continue
 		result.append(address)
+	return result
+
+
+## Bu cihazın yerel ağ oda kodları (adreslerden, bkz. RoomCode).
+func room_codes() -> PackedStringArray:
+	var result := PackedStringArray()
+	for address in local_addresses():
+		var code := RoomCode.encode(address)
+		if code != "" and not result.has(code):
+			result.append(code)
 	return result
 
 

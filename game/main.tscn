@@ -123,7 +123,7 @@ combat_server = NodePath("../CombatServer")
 [node name="StateSynchronizer" type="Node" parent="DuelDirector" node_paths=PackedStringArray("root")]
 script = ExtResource("12_state")
 root = NodePath("..")
-properties = Array[String]([":enabled", ":phase", ":score_0", ":score_1", ":seconds_left", ":countdown_left", ":winner", ":ready_count"])
+properties = Array[String]([":enabled", ":team_size", ":phase", ":score_0", ":score_1", ":seconds_left", ":countdown_left", ":winner", ":ready_count"])
 
 [node name="ReviveServer" type="Node" parent="." node_paths=PackedStringArray("roster")]
 script = ExtResource("16_revive")

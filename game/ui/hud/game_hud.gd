@@ -50,6 +50,8 @@ var _duel_rival: Label
 var _duel_actions: HBoxContainer
 var _duel_again: Button
 
+var _room_pill: PanelContainer
+var _room_label: Label
 var _gold_pill: PanelContainer
 var _gold_label: Label
 var _banner: Label
@@ -172,6 +174,18 @@ func _build_top_right() -> void:
 	add_child(row)
 	_top_right_box = row
 
+	# Oda sahibinde: arkadaşların yazacağı yerel ağ oda kodu.
+	_room_pill = Ui.panel(_plaque(Ui.CYAN, 30.0, 3.0, Vector4(18, 9, 18, 9)))
+	_room_pill.name = "RoomCode"
+	_room_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_room_pill.visible = false
+	row.add_child(_room_pill)
+	var room_row := Ui.hbox(10)
+	_room_pill.add_child(room_row)
+	room_row.add_child(Ui.text("ODA", 20, Ui.MUTED))
+	_room_label = Ui.text("", 28, Ui.CREAM, true)
+	room_row.add_child(_room_label)
+
 	_gold_pill = Ui.panel(_plaque(Ui.GOLD, 30.0, 3.0, Vector4(11, 9, 22, 9)))
 	_gold_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_gold_pill.visible = false
@@ -247,6 +261,12 @@ func _keep_top_center_clear() -> void:
 	var card_right := _cards_box.position.x + _cards_box.size.x + CARD_GAP
 	var needed := 2.0 * card_right - size.x + _top_stack.size.x
 	_top_center_box.offset_left = maxf(needed, 0.0)
+
+
+## Oda sahibinin oda kodu; "" ise gösterge gizlenir.
+func set_room_code(code: String) -> void:
+	_room_pill.visible = code != ""
+	_room_label.text = code
 
 
 ## Hesaptaki altın; bilinmiyorsa (-1) gösterge gizlenir.
@@ -377,7 +397,7 @@ func _update_duel() -> void:
 	_boss_box.visible = false
 	var my_team := DuelDirector.team_of(local) if local != null else 0
 	_duel_board.visible = duel.phase != DuelRules.Phase.WAITING
-	_duel_mine.text = "SEN  %d" % duel.score_of(my_team)
+	_duel_mine.text = "%s  %d" % ["SEN" if duel.team_size <= 1 else "BİZ", duel.score_of(my_team)]
 	_duel_rival.text = "%d  RAKİP" % duel.score_of(1 - my_team)
 	_duel_clock.text = Ui.clock(duel.seconds_left * Balance.TICKRATE)
 	_duel_clock.add_theme_color_override("font_color",
@@ -392,11 +412,11 @@ func _update_duel() -> void:
 		color = Ui.CREAM
 	elif duel.phase == DuelRules.Phase.WAITING:
 		title = "Rakip bekleniyor"
-		sub = "Aynı Wi-Fi'daki arkadaşın odana katılabilir"
+		sub = "Aynı Wi-Fi'daki arkadaşın sağ üstteki oda koduyla katılabilir"
 		color = Ui.CREAM
 	elif duel.phase == DuelRules.Phase.COUNTDOWN:
 		title = str(maxi(duel.countdown_left, 1))
-		sub = "Dost Düellosu  ·  rakibi en çok yere düşüren kazanır"
+		sub = "Dost Düellosu %dv%d  ·  rakibi en çok yere düşüren kazanır" % [duel.team_size, duel.team_size]
 	elif local.is_downed():
 		title = "Yere düştün!"
 		sub = "Birazdan kendi tarafında yeniden doğacaksın"

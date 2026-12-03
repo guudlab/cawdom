@@ -58,6 +58,12 @@ jobs:
       - name: Tek başına düello ve rakip bot
         run: python3 tools/duel_check.py --godot "$GODOT" --solo
 
+      - name: 2v2 düello (4 oyuncu, 150 ms ping)
+        run: python3 tools/duel_check.py --godot "$GODOT" --size 2 --delay 75
+
+      - name: Tek başına 2v2 düello (yoldaş ve 2 rakip bot)
+        run: python3 tools/duel_check.py --godot "$GODOT" --solo --size 2
+
       - name: Logları sakla
         if: failure()
         uses: actions/upload-artifact@v4
