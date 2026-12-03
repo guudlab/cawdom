@@ -105,7 +105,9 @@ func set_selected(hero: int, animate: bool = true) -> void:
 ## dar ekranda yakın durur ki menünün ve av kartının arkasında kalmasınlar.
 func _spot(spot: int) -> Vector3:
 	var screen := get_viewport().get_visible_rect().size
-	var aspect := screen.x / maxf(screen.y, 1.0)
+	# Güvenli alan menüyü ve av kartını içeri iter; aradaki boşluk o kadar daralır.
+	var inner := screen.x - SafeArea.extra().x - SafeArea.extra().y
+	var aspect := inner / maxf(screen.y, 1.0)
 	var wide := clampf(inverse_lerp(16.0 / 9.0, 19.5 / 9.0, aspect), 0.0, 1.0)
 	var spread := lerpf(SPREAD_NARROW, SPREAD_WIDE, wide)
 	return SPOTS[spot] * Vector3(spread, 1.0, 1.0) + Vector3(lerpf(SHIFT_NARROW, 0.0, wide), 0.0, 0.0)

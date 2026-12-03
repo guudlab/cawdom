@@ -51,6 +51,13 @@ var _stats_toggle: Button
 var _soon_modal: UiModal
 var _soon_text: Label
 
+# Kenarlara göre konumlanan kaplar; güvenli alan değişince yeniden yerleşir.
+var _profile_button: Button
+var _title_box: VBoxContainer
+var _top_right_box: HBoxContainer
+var _menu_box: VBoxContainer
+var _hunt_box: VBoxContainer
+
 
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -64,6 +71,7 @@ func _init() -> void:
 	_build_hunt_column()
 	_build_status()
 	_build_modals()
+	apply_safe_area()
 	refresh_profile()
 
 
@@ -95,7 +103,7 @@ func _build_profile() -> void:
 	var button := Button.new()
 	button.name = "ProfileButton"
 	button.focus_mode = Control.FOCUS_NONE
-	button.position = Vector2(Ui.EDGE, 26.0)
+	_profile_button = button
 	var normal := Ui.padded(Ui.dark_box(56.0), 9, 9, 30, 9)
 	for state: String in ["normal", "hover", "pressed"]:
 		button.add_theme_stylebox_override(state, normal)
@@ -126,8 +134,8 @@ func _build_title() -> void:
 	var column := Ui.vbox(-6)
 	column.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	column.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	column.offset_top = 14.0
 	add_child(column)
+	_title_box = column
 
 	var wide := FontVariation.new()
 	wide.base_font = Ui.FONT_DISPLAY
@@ -141,7 +149,7 @@ func _build_title() -> void:
 	var spaced := FontVariation.new()
 	spaced.base_font = Ui.FONT_BODY_SOFT
 	spaced.spacing_glyph = 3
-	var tagline := Ui.text("KRALLIĞINI KUR  ·  SAVAŞA HÜKMET", 19)
+	var tagline := Ui.text("KRALLIĞINI KUR  ·  SAVAŞA HÜKMET", Ui.TEXT_MIN)
 	tagline.add_theme_font_override("font", spaced)
 	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Ui.drop_shadow(tagline, 2)
@@ -152,10 +160,9 @@ func _build_top_right() -> void:
 	var row := Ui.hbox(15)
 	row.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	row.offset_right = -Ui.EDGE
-	row.offset_top = 30.0
 	row.alignment = BoxContainer.ALIGNMENT_END
 	add_child(row)
+	_top_right_box = row
 
 	_gold_pill = Ui.panel(Ui.padded(Ui.dark_box(30.0), 11, 9, 22, 9))
 	_gold_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -181,8 +188,8 @@ func _build_top_right() -> void:
 func _build_menu() -> void:
 	var column := Ui.vbox(15)
 	column.name = "Menu"
-	column.position = Vector2(Ui.EDGE, 156.0)
 	add_child(column)
+	_menu_box = column
 	for entry in MENU:
 		var button := Ui.dark_button(entry["label"], 28)
 		button.name = (entry["id"] as String).capitalize()
@@ -230,7 +237,7 @@ func _build_hero_tags() -> void:
 		column.add_child(plate)
 		var name_label := Ui.text("", 22)
 		plate.add_child(name_label)
-		var role := Ui.text(HeroCatalog.role_of(hero), 19, Ui.CREAM, false, true)
+		var role := Ui.text(HeroCatalog.role_of(hero), Ui.TEXT_MIN, Ui.CREAM, false, true)
 		role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		Ui.outline(role, 6)
 		column.add_child(role)
@@ -242,10 +249,9 @@ func _build_hunt_column() -> void:
 	column.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	column.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	column.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	column.offset_right = -Ui.EDGE
-	column.offset_bottom = -34.0
 	column.custom_minimum_size = Vector2(362, 0)
 	add_child(column)
+	_hunt_box = column
 
 	var card := Ui.panel(Ui.padded(Ui.dark_box(30.0, 0.88), 22, 16, 22, 18))
 	column.add_child(card)
@@ -254,7 +260,7 @@ func _build_hunt_column() -> void:
 	var spaced := FontVariation.new()
 	spaced.base_font = Ui.FONT_BODY
 	spaced.spacing_glyph = 2
-	var chapter := Ui.text("AV  ·  BÖLÜM 1", 19, Ui.LIME)
+	var chapter := Ui.text("AV  ·  BÖLÜM 1", Ui.TEXT_MIN, Ui.LIME)
 	chapter.add_theme_font_override("font", spaced)
 	info.add_child(chapter)
 	info.add_child(Ui.text("Dikenli Koru", 36, Ui.CREAM, true, true))
@@ -280,7 +286,7 @@ func _build_hunt_column() -> void:
 	join.icon = Ui.icon("party")
 	join.expand_icon = true
 	join.add_theme_constant_override("icon_max_width", 30)
-	join.custom_minimum_size = Vector2(362, 62)
+	join.custom_minimum_size = Vector2(362, Ui.TOUCH_MIN)
 	join.pressed.connect(func() -> void: _join_modal.open())
 	column.add_child(join)
 
@@ -290,7 +296,6 @@ func _build_status() -> void:
 	_status_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_status_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_status_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_status_box.offset_bottom = -22.0
 	_status_box.visible = false
 	add_child(_status_box)
 	_status = Ui.text("", 22)
@@ -324,13 +329,13 @@ func _build_modals() -> void:
 		column.add_child(role)
 		var pick := Ui.dark_button("Seç", 24, 20.0)
 		pick.name = "Pick%d" % hero
-		pick.custom_minimum_size = Vector2(0, 58)
+		pick.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 		pick.pressed.connect(func() -> void: _select_hero(hero))
 		column.add_child(pick)
 		_hero_cards.append({"card": card, "pick": pick})
 	var note := Ui.text(
 		"Şimdilik üç kahraman da aynı saldırıyı ve yeteneği kullanır. Sınıfa özel yetenekler sonraki fazda gelecek.",
-		19, Ui.MUTED, false, true)
+		Ui.TEXT_MIN, Ui.MUTED, false, true)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_heroes_modal.content.add_child(note)
 
@@ -349,11 +354,10 @@ func _build_modals() -> void:
 	_join_modal.content.add_child(_join_address)
 	var connect_button := Ui.dark_button("Bağlan", 26, 22.0)
 	connect_button.name = "Connect"
-	connect_button.custom_minimum_size = Vector2(0, 66)
-	connect_button.pressed.connect(func() -> void:
-		_join_modal.close()
-		join_requested.emit(_join_address.text)
-	)
+	connect_button.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
+	connect_button.pressed.connect(_submit_join)
+	# Ekran klavyesindeki "git" tuşu da bağlanır.
+	_join_address.text_submitted.connect(func(_text: String) -> void: _submit_join())
 	_join_modal.content.add_child(connect_button)
 
 	# Ayarlar.
@@ -369,7 +373,7 @@ func _build_modals() -> void:
 
 	_stats_toggle = Ui.dark_button("", 22, 20.0)
 	_stats_toggle.name = "StatsToggle"
-	_stats_toggle.custom_minimum_size = Vector2(0, 60)
+	_stats_toggle.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	_stats_toggle.pressed.connect(func() -> void:
 		LocalProfile.show_stats = not LocalProfile.show_stats
 		LocalProfile.save()
@@ -388,7 +392,7 @@ func _build_modals() -> void:
 	_settings_modal.content.add_child(dev_row)
 	var guest := Ui.dark_button("Misafir girişiyle oyna", 22, 20.0)
 	guest.name = "Guest"
-	guest.custom_minimum_size = Vector2(0, 60)
+	guest.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	guest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	guest.pressed.connect(func() -> void:
 		_settings_modal.close()
@@ -397,7 +401,7 @@ func _build_modals() -> void:
 	dev_row.add_child(guest)
 	var host := Ui.dark_button("Yalnızca sunucu aç", 22, 20.0)
 	host.name = "HostOnly"
-	host.custom_minimum_size = Vector2(0, 60)
+	host.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	host.pressed.connect(func() -> void:
 		_settings_modal.close()
@@ -411,12 +415,27 @@ func _build_modals() -> void:
 	_soon_text = Ui.text("", 22, Ui.CREAM, false, true)
 	_soon_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_soon_modal.content.add_child(_soon_text)
-	var soon_note := Ui.text("Bu bölüm henüz yapılmadı; sonraki fazlarda eklenecek.", 19, Ui.MUTED, false, true)
+	var soon_note := Ui.text("Bu bölüm henüz yapılmadı; sonraki fazlarda eklenecek.", Ui.TEXT_MIN, Ui.MUTED, false, true)
 	soon_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_soon_modal.content.add_child(soon_note)
 
 
 # --- Davranış ---
+
+## Kenardaki öğeleri cihazın güvenli alanına göre yerleştirir (bkz. SafeArea).
+func apply_safe_area() -> void:
+	_profile_button.position = Vector2(SafeArea.left, SafeArea.top_margin(26.0))
+	_title_box.offset_top = SafeArea.top_margin(14.0)
+	_top_right_box.offset_right = -SafeArea.right
+	_top_right_box.offset_top = SafeArea.top_margin(30.0)
+	_menu_box.position = Vector2(SafeArea.left, SafeArea.top_margin(156.0))
+	_hunt_box.offset_right = -SafeArea.right
+	_hunt_box.offset_bottom = -SafeArea.bottom_margin(34.0)
+	_status_box.offset_bottom = -SafeArea.bottom_margin(22.0)
+	# Kahramanların dizilimi ortada kalan boşluğa göre daralır.
+	if stage != null:
+		stage.set_selected(LocalProfile.hero, false)
+
 
 func _process(_delta: float) -> void:
 	if not is_visible_in_tree() or stage == null:
@@ -482,6 +501,11 @@ func _save_name() -> void:
 	LocalProfile.save()
 	refresh_profile()
 	profile_changed.emit()
+
+
+func _submit_join() -> void:
+	_join_modal.close()
+	join_requested.emit(_join_address.text)
 
 
 func _open_heroes() -> void:

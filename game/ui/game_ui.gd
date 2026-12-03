@@ -8,6 +8,12 @@ extends CanvasLayer
 ## onlara veri taşır; oyun kuralı içermez.
 
 const STATUS_SECONDS: float = 7.0
+## Güvenli alanın yeniden okunma aralığı. Telefon ters yatay konuma dönünce
+## pencere boyutu değişmez ama çentik öbür kenara geçer; bunu yakalar.
+const SAFE_AREA_CHECK_SECONDS: float = 0.5
+const STATS_BOTTOM: float = 6.0
+## Geri alınamayan eylemlerin (ayrılma) yazı rengi.
+const DANGER: Color = Color("ff9a8c")
 
 @export var metrics: NetMetrics
 @export var admission: PlayerAdmission
@@ -29,12 +35,15 @@ var _results: ResultsScreen
 var _menu: UiModal
 var _menu_info: Label
 var _menu_stats: Button
+var _confirm: UiModal
+var _confirm_info: Label
 var _server_panel: PanelContainer
 var _server_info: Label
 var _stats: Label
 
 var _in_game: bool = false
 var _status_left: float = 0.0
+var _safe_area_check_left: float = 0.0
 ## Sonuç ekranı açıkken av durumunun bittiği (zafer/yenilgi) görüldü mü?
 ## Özet, eşitlenen durumdan bir an önce gelebilir; ekran erken kapanmasın.
 var _results_saw_end: bool = false
@@ -45,7 +54,9 @@ var _reward: Array = []
 
 func _ready() -> void:
 	LocalProfile.load_once(LaunchOptions.hero, LaunchOptions.player_name)
+	SafeArea.refresh(get_viewport(), LaunchOptions.safe_area)
 	_build()
+	get_viewport().size_changed.connect(_refresh_safe_area)
 
 	rewards.reward_received.connect(_on_reward)
 	summary.summary_received.connect(_on_summary)
@@ -96,17 +107,18 @@ func _build() -> void:
 
 	_results = ResultsScreen.new()
 	_results.name = "Results"
-	_results.lobby_pressed.connect(_leave)
+	_results.lobby_pressed.connect(_request_leave.bind(false))
 	_results.again_pressed.connect(func() -> void: _results.visible = false)
 	add_child(_results)
 
 	_build_menu()
+	_build_confirm()
 
-	_stats = Ui.text("", 16, Ui.MUTED)
+	_stats = Ui.text("", Ui.TEXT_MIN, Ui.MUTED)
 	_stats.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_stats.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_stats.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_stats.offset_bottom = -6.0
+	_stats.offset_bottom = -SafeArea.bottom_margin(STATS_BOTTOM)
 	_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Ui.outline(_stats, 5)
 	add_child(_stats)
@@ -145,7 +157,7 @@ func _build_menu() -> void:
 	_menu.content.add_child(_menu_info)
 	_menu_stats = Ui.dark_button("", 22, 20.0)
 	_menu_stats.name = "StatsToggle"
-	_menu_stats.custom_minimum_size = Vector2(0, 60)
+	_menu_stats.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	_menu_stats.pressed.connect(func() -> void:
 		LocalProfile.show_stats = not LocalProfile.show_stats
 		LocalProfile.save()
@@ -156,17 +168,43 @@ func _build_menu() -> void:
 	_menu.content.add_child(row)
 	var leave := Ui.dark_button("Avdan ayrıl", 26, 22.0)
 	leave.name = "Leave"
-	leave.custom_minimum_size = Vector2(0, 70)
+	leave.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	leave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	leave.add_theme_color_override("font_color", Color("ff9a8c"))
-	leave.pressed.connect(_leave)
+	leave.add_theme_color_override("font_color", DANGER)
+	leave.pressed.connect(_request_leave.bind(true))
 	row.add_child(leave)
 	var resume := Ui.dark_button("Devam et", 26, 22.0)
 	resume.name = "Resume"
-	resume.custom_minimum_size = Vector2(0, 70)
+	resume.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	resume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	resume.pressed.connect(_menu.close)
 	row.add_child(resume)
+
+
+## "Ayrılmak istediğine emin misin?" penceresi. Yanlışlıkla dokunulan bir
+## düğme avı (oda sahibiyse bütün takımın avını) bitirmesin diye sorulur.
+func _build_confirm() -> void:
+	_confirm = UiModal.new("Avdan ayrıl?", 640.0)
+	_confirm.name = "LeaveConfirm"
+	add_child(_confirm)
+	_confirm_info = Ui.text("", 22, Ui.CREAM, false, true)
+	_confirm_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_confirm.content.add_child(_confirm_info)
+	var row := Ui.hbox(14)
+	_confirm.content.add_child(row)
+	var stay := Ui.dark_button("Vazgeç", 26, 22.0)
+	stay.name = "Stay"
+	stay.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
+	stay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stay.pressed.connect(_confirm.close)
+	row.add_child(stay)
+	var leave := Ui.dark_button("Ayrıl", 26, 22.0)
+	leave.name = "ConfirmLeave"
+	leave.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
+	leave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	leave.add_theme_color_override("font_color", DANGER)
+	leave.pressed.connect(_leave)
+	row.add_child(leave)
 
 
 ## Yalnızca sunucu olarak açılan pencere (bu cihazın karakteri yok).
@@ -184,8 +222,8 @@ func _build_server_panel() -> void:
 	column.add_child(_server_info)
 	var close := Ui.dark_button("Sunucuyu kapat", 26, 22.0)
 	close.name = "CloseServer"
-	close.custom_minimum_size = Vector2(380, 68)
-	close.pressed.connect(_leave)
+	close.custom_minimum_size = Vector2(380, Ui.TOUCH_MIN)
+	close.pressed.connect(_request_leave.bind(false))
 	column.add_child(close)
 
 
@@ -201,6 +239,11 @@ func _process(delta: float) -> void:
 		_status_left -= delta
 		if _status_left <= 0.0:
 			_lobby.set_status("")
+
+	_safe_area_check_left -= delta
+	if _safe_area_check_left <= 0.0:
+		_safe_area_check_left = SAFE_AREA_CHECK_SECONDS
+		_refresh_safe_area()
 
 	if not _in_game:
 		return
@@ -221,7 +264,7 @@ func _process(delta: float) -> void:
 	_overlay.visible = not _results.visible
 	_server_panel.visible = server_only
 	touch_controls.visible = LaunchOptions.wants_touch_controls() and local != null \
-			and not _menu.visible and not _results.visible
+			and not _menu.visible and not _confirm.visible and not _results.visible
 	_vignette.modulate = _vignette.modulate.lerp(
 		Color("3a0f2e") if _boss_fight() else Ui.NIGHT, clampf(delta * 3.0, 0.0, 1.0))
 
@@ -243,6 +286,7 @@ func _apply_screen() -> void:
 		_status_left = 0.0
 	else:
 		_menu.close()
+		_confirm.close()
 		_reward.clear()
 		_results.visible = false
 		_hud.visible = false
@@ -257,6 +301,17 @@ func _apply_screen() -> void:
 
 func _boss_fight() -> bool:
 	return hunt.phase == HuntRules.Phase.FIGHT and hunt.is_boss_wave()
+
+
+## Cihazın güvenli alanını yeniden okur; değiştiyse ekranları yeniden yerleştirir.
+func _refresh_safe_area() -> void:
+	if not SafeArea.refresh(get_viewport(), LaunchOptions.safe_area):
+		return
+	_hud.apply_safe_area()
+	_lobby.apply_safe_area()
+	_results.apply_safe_area()
+	_stats.offset_bottom = -SafeArea.bottom_margin(STATS_BOTTOM)
+	touch_controls.queue_redraw()
 
 
 # --- Lobi istekleri ---
@@ -295,7 +350,27 @@ func _on_host_only() -> void:
 	Session.start_server(LaunchOptions.port)
 
 
+## Ayrılmadan önce sorar. `always` false ise yalnızca ayrılmak başkalarını da
+## etkiliyorsa (oda bu cihazda ve bağlı oyuncu var) sorar; av zaten bittiyse
+## tek başına lobiye dönmek için onay gerekmez.
+func _request_leave(always: bool) -> void:
+	var closes_room := multiplayer.is_server() and not multiplayer.get_peers().is_empty()
+	if not always and not closes_room:
+		_leave()
+		return
+	if closes_room:
+		_confirm_info.text = "Oda senin cihazında açık. Ayrılırsan oda kapanır ve " \
+				+ "takım arkadaşların da avdan düşer."
+	elif multiplayer.is_server():
+		_confirm_info.text = "Ayrılırsan av biter ve lobiye dönersin."
+	else:
+		_confirm_info.text = "Lobiye dönersin; takımın ava sensiz devam eder."
+	_menu.close()
+	_confirm.open()
+
+
 func _leave() -> void:
+	_confirm.close()
 	Session.stop()
 
 
@@ -320,6 +395,7 @@ func _on_summary(data: Dictionary) -> void:
 		return
 	var local := roster.local_avatar()
 	_menu.close()
+	_confirm.close()
 	_results_saw_end = false
 	_results.show_summary(data, local.slot if local != null else -1)
 	if data["victory"] and not _reward.is_empty():

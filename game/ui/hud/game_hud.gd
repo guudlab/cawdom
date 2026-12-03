@@ -8,6 +8,9 @@ extends Control
 signal menu_pressed()
 
 const BOSS_WIDTH: float = 650.0
+## Üst sıradaki kartların ve bildirimin ekranın üst kenarına uzaklığı.
+const TOP_MARGIN: float = 22.0
+const BANNER_TOP: float = 104.0
 
 var roster: PlayerRoster
 var hunt: HuntDirector
@@ -35,6 +38,12 @@ var _gold_label: Label
 var _banner: Label
 var _banner_sub: Label
 
+# Kenarlara göre konumlanan kaplar; güvenli alan değişince yeniden yerleşir.
+var _cards_box: VBoxContainer
+var _top_center_box: CenterContainer
+var _top_right_box: HBoxContainer
+var _banner_box: VBoxContainer
+
 
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -43,14 +52,15 @@ func _init() -> void:
 	_build_top_center()
 	_build_top_right()
 	_build_banner()
+	apply_safe_area()
 
 
 # --- Kurulum ---
 
 func _build_cards() -> void:
 	var column := Ui.vbox(9)
-	column.position = Vector2(Ui.EDGE, 22.0)
 	add_child(column)
+	_cards_box = column
 
 	_local_card = Ui.panel(Ui.padded(Ui.box(Color(Ui.NIGHT, 0.84), Ui.GOLD, 44.0), 7, 7, 22, 7))
 	_local_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -85,7 +95,7 @@ func _build_cards() -> void:
 		var mate_info := Ui.vbox(3)
 		mate_info.alignment = BoxContainer.ALIGNMENT_CENTER
 		mate_row.add_child(mate_info)
-		var mate_name := Ui.text("", 19)
+		var mate_name := Ui.text("", Ui.TEXT_MIN)
 		mate_info.add_child(mate_name)
 		var bar := UiBar.new(9.0, Ui.CYAN)
 		bar.custom_minimum_size.x = 146.0
@@ -97,9 +107,9 @@ func _build_cards() -> void:
 func _build_top_center() -> void:
 	var holder := CenterContainer.new()
 	holder.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	holder.offset_top = 22.0
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(holder)
+	_top_center_box = holder
 	var stack := Ui.vbox(0)
 	holder.add_child(stack)
 
@@ -150,10 +160,9 @@ func _build_top_right() -> void:
 	var row := Ui.hbox(15)
 	row.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	row.offset_right = -Ui.EDGE
-	row.offset_top = 22.0
 	row.alignment = BoxContainer.ALIGNMENT_END
 	add_child(row)
+	_top_right_box = row
 
 	_gold_pill = Ui.panel(Ui.padded(Ui.dark_box(30.0), 11, 9, 22, 9))
 	_gold_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -180,9 +189,9 @@ func _build_banner() -> void:
 	var holder := Ui.vbox(2)
 	holder.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	holder.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	holder.offset_top = 104.0
 	holder.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(holder)
+	_banner_box = holder
 	_banner = Ui.text("", 54, Ui.GOLD, true)
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Ui.outline(_banner, 12)
@@ -194,6 +203,16 @@ func _build_banner() -> void:
 
 
 # --- Güncelleme ---
+
+## Kenardaki öğeleri cihazın güvenli alanına göre yerleştirir (bkz. SafeArea).
+func apply_safe_area() -> void:
+	var top := SafeArea.top_margin(TOP_MARGIN)
+	_cards_box.position = Vector2(SafeArea.left, top)
+	_top_center_box.offset_top = top
+	_top_right_box.offset_right = -SafeArea.right
+	_top_right_box.offset_top = top
+	_banner_box.offset_top = SafeArea.top_margin(BANNER_TOP)
+
 
 ## Hesaptaki altın; bilinmiyorsa (-1) gösterge gizlenir.
 func set_gold(gold: int) -> void:

@@ -5,14 +5,23 @@ extends Control
 
 signal closed()
 
+## Ekran klavyesi açıkken yazılan kutu ile klavye arasında kalan boşluk.
+const KEYBOARD_GAP: float = 14.0
+## Pencerenin klavyeden kaçarken kayma hızı (piksel/sn).
+const KEYBOARD_SLIDE_SPEED: float = 1800.0
+
 var content: VBoxContainer
 
 var _title: Label
+var _center: CenterContainer
+## Klavye yüzünden pencerenin yukarı kaydırıldığı miktar.
+var _shift: float = 0.0
 
 
 func _init(title: String, width: float = 620.0) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
+	set_process(false)
 
 	var dim := ColorRect.new()
 	dim.color = Color(Ui.NIGHT, 0.72)
@@ -27,6 +36,7 @@ func _init(title: String, width: float = 620.0) -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
+	_center = center
 
 	var window := PanelContainer.new()
 	window.custom_minimum_size = Vector2(width, 0.0)
@@ -45,10 +55,12 @@ func _init(title: String, width: float = 620.0) -> void:
 	var close_button := Ui.dark_button("", 20, 26.0)
 	close_button.icon = Ui.icon("close")
 	close_button.expand_icon = true
-	close_button.custom_minimum_size = Vector2(56, 56)
-	# Simge küçük düğmeye sığsın diye standart iç boşluk daraltılır.
+	close_button.name = "Close"
+	close_button.custom_minimum_size = Vector2(Ui.TOUCH_MIN, Ui.TOUCH_MIN)
+	close_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	# Simge düğmenin ortasında, okunaklı bir boyda dursun diye iç boşluk ayarlanır.
 	for state: String in ["normal", "hover", "pressed"]:
-		close_button.add_theme_stylebox_override(state, Ui.padded(Ui.dark_box(26.0), 15, 15, 15, 15))
+		close_button.add_theme_stylebox_override(state, Ui.padded(Ui.dark_box(30.0), 26, 26, 26, 26))
 	close_button.add_theme_color_override("icon_normal_color", Ui.CREAM)
 	close_button.pressed.connect(close)
 	header.add_child(close_button)
@@ -63,10 +75,44 @@ func set_title(title: String) -> void:
 
 func open() -> void:
 	visible = true
+	set_process(true)
 
 
 func close() -> void:
 	if not visible:
 		return
 	visible = false
+	set_process(false)
+	_set_shift(0.0)
 	closed.emit()
+
+
+func _process(delta: float) -> void:
+	var target := _keyboard_shift()
+	if not is_equal_approx(target, _shift):
+		_set_shift(move_toward(_shift, target, KEYBOARD_SLIDE_SPEED * delta))
+
+
+func _set_shift(shift: float) -> void:
+	_shift = shift
+	_center.offset_top = -shift
+	_center.offset_bottom = -shift
+
+
+## Ekran klavyesi yazılan kutunun üstüne geliyorsa pencerenin ne kadar yukarı
+## kayması gerektiği (tuval birimi). Klavyesi olmayan cihazlarda hep 0'dır.
+func _keyboard_shift() -> float:
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		return 0.0
+	var keyboard := float(DisplayServer.virtual_keyboard_get_height())
+	var window := float(DisplayServer.window_get_size().y)
+	if keyboard <= 0.0 or window <= 0.0:
+		return 0.0
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused == null or not is_ancestor_of(focused):
+		return 0.0
+	var canvas := get_viewport_rect().size.y
+	var keyboard_top := canvas - keyboard * canvas / window
+	# Kutunun, pencere hiç kaydırılmamışken durduğu yer.
+	var field_bottom := focused.get_global_rect().end.y + _shift
+	return maxf(0.0, field_bottom + KEYBOARD_GAP - keyboard_top)

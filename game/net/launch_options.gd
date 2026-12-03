@@ -27,6 +27,9 @@ var ticket_secret: String = ""
 ## değişkenlerinden okunur (CROWZI_BACKEND_URL, CROWZI_BACKEND_HTTP_KEY).
 var server_backend_url: String = ""
 var server_backend_key: String = ""
+## Yalnızca test: cihazın güvenli alanı yerine kullanılacak kenar boşlukları
+## (sol, üst, sağ, alt; sıfır: cihazınki kullanılır).
+var safe_area: Vector4 = Vector4.ZERO
 var quit_after: float = 0.0
 
 
@@ -50,6 +53,7 @@ func _enter_tree() -> void:
 	server_backend_key = OS.get_environment("CROWZI_BACKEND_HTTP_KEY")
 	metrics_at = options["metrics_at"]
 	test_down = options["test_down"]
+	safe_area = options["safe_area"]
 	quit_after = options["quit_after"]
 
 	# Dedicated server olarak dışa aktarılan build argüman olmadan da sunucudur.
