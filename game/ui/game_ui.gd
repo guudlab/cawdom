@@ -182,18 +182,22 @@ func _make_vignette() -> TextureRect:
 
 ## Oyun içi menü. Oyun arkada sürer (çok oyunculu olduğu için duraklatılamaz).
 func _build_menu() -> void:
-	_menu = UiModal.new("Menü", 640.0)
+	_menu = UiModal.new("Menü", 760.0)
 	_menu.name = "Menu"
 	add_child(_menu)
 	_menu_info = Ui.text("", 21, Ui.CREAM, false, true)
 	_menu_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_menu.content.add_child(_menu_info)
-	var toggles := Ui.hbox(14)
+	var toggles := GridContainer.new()
+	toggles.columns = 2
+	toggles.add_theme_constant_override("h_separation", 12)
+	toggles.add_theme_constant_override("v_separation", 10)
+	toggles.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_menu.content.add_child(toggles)
-	toggles.add_child(SettingToggle.create(SettingToggle.SOUND))
-	toggles.add_child(SettingToggle.create(SettingToggle.MUSIC))
-	toggles.add_child(SettingToggle.create(SettingToggle.HAPTICS))
-	_menu.content.add_child(SettingToggle.create(SettingToggle.STATS))
+	toggles.add_child(SettingToggle.create_row(SettingToggle.SOUND))
+	toggles.add_child(SettingToggle.create_row(SettingToggle.MUSIC))
+	toggles.add_child(SettingToggle.create_row(SettingToggle.HAPTICS))
+	toggles.add_child(SettingToggle.create_row(SettingToggle.STATS, "Ağ ve FPS"))
 	var row := Ui.hbox(14)
 	_menu.content.add_child(row)
 	var leave := Ui.button("Avdan ayrıl", ButtonSkin.Role.DANGER, 26)

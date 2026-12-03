@@ -367,16 +367,16 @@ func _build_modals() -> void:
 	_join_modal.content.add_child(connect_button)
 
 	# Ayarlar: solda oyuncunun kendi ayarları, sağda geliştirme araçları.
-	_settings_modal = UiModal.new("Ayarlar", 940.0)
+	_settings_modal = UiModal.new("Ayarlar", 980.0)
 	_settings_modal.name = "SettingsModal"
 	add_child(_settings_modal)
-	var settings_columns := Ui.hbox(24)
+	var settings_columns := Ui.hbox(28)
 	_settings_modal.content.add_child(settings_columns)
-	var player_column := Ui.vbox(14)
+	var player_column := Ui.vbox(10)
 	player_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	player_column.size_flags_stretch_ratio = 1.0
 	settings_columns.add_child(player_column)
-	var dev_column := Ui.vbox(14)
+	var dev_column := Ui.vbox(10)
 	dev_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dev_column.size_flags_stretch_ratio = 1.0
 	settings_columns.add_child(dev_column)
@@ -389,33 +389,37 @@ func _build_modals() -> void:
 	_name_edit.text_changed.connect(func(_text: String) -> void: _save_name())
 	player_column.add_child(_name_edit)
 	for setting: StringName in [SettingToggle.SOUND, SettingToggle.MUSIC, SettingToggle.HAPTICS, SettingToggle.REDUCE_EFFECTS]:
-		player_column.add_child(SettingToggle.create(setting))
+		player_column.add_child(SettingToggle.create_row(setting))
 
 	dev_column.add_child(Ui.text("Oyun", 21, Ui.GOLD))
-	dev_column.add_child(SettingToggle.create(SettingToggle.COMPANION))
+	dev_column.add_child(SettingToggle.create_row(SettingToggle.COMPANION, "Yapay zekâ arkadaş"))
 	dev_column.add_child(Ui.text("Geliştirici", 21, Ui.GOLD))
-	dev_column.add_child(SettingToggle.create(SettingToggle.STATS))
+	dev_column.add_child(SettingToggle.create_row(SettingToggle.STATS, "Ağ ve FPS"))
 	_backend_edit = Ui.line_edit("Backend adresi (ör. 192.168.1.20:7350)")
 	_backend_edit.name = "Backend"
 	_backend_edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
 	_backend_edit.text = LocalProfile.backend_address if LocalProfile.backend_address != "" else LaunchOptions.backend
 	dev_column.add_child(_backend_edit)
-	var guest := Ui.button("Misafir girişiyle oyna", ButtonSkin.Role.NEUTRAL, 22)
+	var dev_buttons := Ui.hbox(10)
+	var guest := Ui.button("Misafir girişi", ButtonSkin.Role.NEUTRAL, 22)
 	guest.name = "Guest"
 	guest.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
+	guest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	guest.pressed.connect(func() -> void:
 		_settings_modal.close()
 		guest_requested.emit(_backend_edit.text)
 	)
-	dev_column.add_child(guest)
-	var host := Ui.button("Yalnızca sunucu aç", ButtonSkin.Role.NEUTRAL, 22)
+	dev_buttons.add_child(guest)
+	dev_column.add_child(dev_buttons)
+	var host := Ui.button("Sunucu aç", ButtonSkin.Role.NEUTRAL, 22)
 	host.name = "HostOnly"
 	host.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
+	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	host.pressed.connect(func() -> void:
 		_settings_modal.close()
 		host_only_requested.emit()
 	)
-	dev_column.add_child(host)
+	dev_buttons.add_child(host)
 
 	_gear_modal = GearModal.new()
 	add_child(_gear_modal)
@@ -492,6 +496,7 @@ func refresh_profile() -> void:
 		var chosen := i == hero
 		(_hero_cards[i]["card"] as PanelContainer).add_theme_stylebox_override("panel", Ui.padded(
 			Ui.box(Color(Ui.NAVY, 0.55), Ui.GOLD if chosen else Color(Ui.CREAM, 0.2), 24.0), 14, 12, 14, 14))
+		WindowSkin.adapt(_hero_cards[i]["card"])
 		var pick := _hero_cards[i]["pick"] as Button
 		pick.text = "Seçili" if chosen else "Seç"
 		pick.disabled = chosen
