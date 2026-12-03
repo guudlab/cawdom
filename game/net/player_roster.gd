@@ -39,7 +39,7 @@ func _ready() -> void:
 		avatar.profile_changed.connect(func() -> void: profile_changed.emit(avatar))
 		avatar.assign(0)
 		if combat_server != null:
-			avatar.melee_swing.connect(combat_server.resolve_melee)
+			avatar.melee_swing.connect(combat_server.resolve_attack)
 			avatar.skill_used.connect(combat_server.resolve_skill)
 		slots.append(avatar)
 	assert(slots.size() == Session.MAX_PLAYERS, "Sahnede MAX_PLAYERS kadar yuva olmalı")

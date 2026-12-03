@@ -11,7 +11,8 @@ enum State { IDLE, CHASE, WINDUP, RECOVER }
 
 
 ## Bir tick ilerletir. Dönen sözlük: state, state_ticks, position, facing, aim, strike.
-## `aim` hazırlık başında kilitlenen nişan noktasıdır. `strike` true ise bu
+## `aim` hazırlık başında kilitlenen nişan noktasıdır. `speed_scale` yürüme
+## hızının çarpanıdır (ör. üşüme). `strike` true ise bu
 ## tick'te vuruş yapılmıştır.
 static func step(
 	state: int,
@@ -22,7 +23,8 @@ static func step(
 	target: Vector3,
 	delta: float,
 	stats: EnemyStats,
-	aim: Vector3 = Vector3.ZERO
+	aim: Vector3 = Vector3.ZERO,
+	speed_scale: float = 1.0
 ) -> Dictionary:
 	var result := {
 		"state": state,
@@ -50,7 +52,7 @@ static func step(
 			else:
 				# Önünde engel varsa çevresinden dolanır.
 				var direction := ArenaMap.steer(position, to_target / distance, stats.radius)
-				var step_length := minf(stats.speed * delta, distance)
+				var step_length := minf(stats.speed * speed_scale * delta, distance)
 				result["position"] = ArenaMap.resolve(position + direction * step_length, stats.radius)
 				result["facing"] = direction
 		State.WINDUP:

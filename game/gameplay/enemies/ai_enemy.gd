@@ -118,6 +118,14 @@ func _make_attacks() -> Array[EnemyStats]:
 	return [EnemyStats.chaser()]
 
 
+func element_multiplier(element: int) -> float:
+	return stats().element_multiplier(element)
+
+
+func chill_factor() -> float:
+	return stats().chill_factor
+
+
 func max_health() -> int:
 	return scaled_max_health if scaled_max_health > 0 else stats().max_health
 
@@ -136,6 +144,7 @@ func spawn_at(point: Vector3, health_scale: float = 1.0) -> void:
 	health = scaled_max_health
 	state = EnemyBrain.State.IDLE
 	_state_ticks = 0
+	clear_status()
 	active = true
 
 
@@ -145,6 +154,7 @@ func despawn() -> void:
 	health = 0
 	state = EnemyBrain.State.IDLE
 	_state_ticks = 0
+	clear_status()
 
 
 ## Sunucu: bir tick'lik yapay zekâ. `targets` hayattaki oyuncuların konumları,
@@ -160,8 +170,9 @@ func server_tick(
 		return
 	var index := EnemyBrain.pick_target(position, targets)
 	var target := targets[index] if index >= 0 else Vector3.ZERO
+	var speed := StatusRules.speed_scale(chill_until, tick, chill_factor())
 	var result := EnemyBrain.step(
-		state, _state_ticks, position, facing, index >= 0, target, delta, stats(), aim_point)
+		state, _state_ticks, position, facing, index >= 0, target, delta, stats(), aim_point, speed)
 	state = result["state"]
 	_state_ticks = result["state_ticks"]
 	position = result["position"]
