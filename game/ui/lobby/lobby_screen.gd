@@ -389,6 +389,8 @@ func _build_modals() -> void:
 	for setting: StringName in [SettingToggle.SOUND, SettingToggle.MUSIC, SettingToggle.HAPTICS, SettingToggle.REDUCE_EFFECTS]:
 		player_column.add_child(SettingToggle.create(setting))
 
+	dev_column.add_child(Ui.text("Oyun", 21, Ui.GOLD))
+	dev_column.add_child(SettingToggle.create(SettingToggle.COMPANION))
 	dev_column.add_child(Ui.text("Geliştirici", 21, Ui.GOLD))
 	dev_column.add_child(SettingToggle.create(SettingToggle.STATS))
 	_backend_edit = Ui.line_edit("Backend adresi (ör. 192.168.1.20:7350)")

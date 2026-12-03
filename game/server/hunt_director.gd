@@ -32,7 +32,7 @@ var _test_down_done: bool = false
 ## bu yüzden önce `_ready_requests`e yazılır ve tick içinde işlenir.
 var _ready_peers: Dictionary = {}
 var _ready_requests: Array[int] = []
-## İstemci (yalnızca `--hunt-bot` testi): bu av sonunda hazır isteği gönderildi mi.
+## Oyuncu cihazı (yalnızca `--hunt-bot` testi): bu av sonunda hazır isteği gönderildi mi.
 var _bot_ready_sent: bool = false
 var _chasers: Array[ChaserEnemy] = []
 var _spitters: Array[SpitterEnemy] = []
@@ -147,8 +147,9 @@ func _on_server_start() -> void:
 func _on_tick(delta: float, tick: int) -> void:
 	if LaunchOptions.training:
 		return
-	if not multiplayer.is_server():
+	if not multiplayer.is_server() or Session.host_plays:
 		_bot_play_again()
+	if not multiplayer.is_server():
 		return
 
 	var players: Array[Player] = []
@@ -233,6 +234,10 @@ func _update_ready(players: Array[Player]) -> void:
 	for avatar in players:
 		present[avatar.peer_id] = true
 	if ended:
+		# Yoldaşlar her zaman hazırdır.
+		for peer_id: int in present.keys():
+			if CompanionRules.is_companion(peer_id):
+				_ready_peers[peer_id] = true
 		for peer_id in _ready_requests:
 			if present.has(peer_id):
 				_ready_peers[peer_id] = true

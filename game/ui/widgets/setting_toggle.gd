@@ -11,6 +11,7 @@ const MUSIC: StringName = &"music"
 const HAPTICS: StringName = &"haptics"
 const REDUCE_EFFECTS: StringName = &"reduce_effects"
 const STATS: StringName = &"show_stats"
+const COMPANION: StringName = &"companion"
 
 const LABELS: Dictionary = {
 	SOUND: "Ses",
@@ -18,6 +19,7 @@ const LABELS: Dictionary = {
 	HAPTICS: "Titreşim",
 	REDUCE_EFFECTS: "Efektleri azalt",
 	STATS: "Ağ ve FPS göstergeleri",
+	COMPANION: "Yapay zekâ takım arkadaşı",
 }
 
 
@@ -45,6 +47,8 @@ static func value(setting: StringName) -> bool:
 			return LocalProfile.reduce_effects
 		STATS:
 			return LocalProfile.show_stats
+		COMPANION:
+			return LocalProfile.companion
 	return false
 
 
@@ -65,6 +69,8 @@ static func _flip(button: Button, setting: StringName) -> void:
 			LocalProfile.reduce_effects = on
 		STATS:
 			LocalProfile.show_stats = on
+		COMPANION:
+			LocalProfile.companion = on
 	LocalProfile.save()
 	_refresh(button, setting)
 	# Açılan ayar kendini hemen duyurur: ses açılınca tık, titreşim açılınca titreme.

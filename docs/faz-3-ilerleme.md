@@ -22,3 +22,31 @@
 
 - Telefonda FPS: senin ölçümün gerekiyor (Ayarlar > Ağ ve FPS göstergeleri).
 - Gerçek kişilerle 4 oyunculu oyun (botlarla denendi).
+
+# 2. parça: yapay zekâ takım arkadaşı (Yoldaş)
+
+## Oyunda ne değişti
+
+- "Ava çık" ile tek başına oynayınca yanına yapay zekâ ile oynayan bir takım arkadaşı, **Yoldaş**, gelir. Senin seçmediğin bir kahramanı alır (Şövalyenin yanına Okçu, Okçunun yanına Büyücü).
+- Yoldaş en yakın düşmana saldırır, düşmanın vuruşundan kaçar, menzilli silahla mesafe korur, özel gücünü kullanır ve yere düşen oyuncuyu kaldırır. Düşman yokken senin yanında durur.
+- Bir arkadaşın odana katılınca Yoldaş yerini ona bırakır; arkadaşın çıkarsa geri gelir.
+- Sonuç ekranında Yoldaş her zaman "hazır" sayılır.
+- Ayarlarda "Yapay zekâ takım arkadaşı" ile kapatılabilir (varsayılan açık).
+- Düşman sayısı ve boss canı Yoldaş'ı da oyuncu sayar (2 kişilik av).
+
+![Yoldaş takım panelinde ve sahada](images/faz3-yoldas.png)
+
+## Sunucu otoriterliği
+
+Yoldaş ağda gerçek bir oyuncu değildir: kimliği negatiftir (-1) ve girdisi sunucuda üretilir (`CompanionInputSource`). Bu girdi de diğer oyuncularınki gibi sunucu kurallarından geçer. Ödül hesabı yalnızca gerçek oyunculara yazılır.
+
+## Doğrulama
+
+- Birim testleri: 185/185 (yeni `test_companion_rules.gd`).
+- `hunt_check.py --solo` (CI'ya eklendi): oda sahibi + 1 Yoldaş, av zaferle bitti, Yoldaş 98 kez isabet etti, sonuçta 2/2 hazır, betik hatası yok.
+- Elle: tek başına oda kuruldu, bir istemci katıldı. Yoldaş yuvasını bıraktı; istemci çıkınca geri geldi.
+
+## Yer tutucular ve eksikler
+
+- Yoldaş'ın davranışı test botunun davranışıdır; daha "insan gibi" tepki gecikmesi ve hedef seçimi sonra ayarlanabilir.
+- Adanmış sunucu odalarında (eşleştirme) eksik oyuncu yerine Yoldaş koymak eşleştirme işiyle gelecek.

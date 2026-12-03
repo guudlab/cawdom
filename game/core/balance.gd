@@ -85,6 +85,8 @@ const HUNT_WAVE_CLEAR_HEAL: int = 30
 ## Av bitince (zafer ya da yenilgi) sonuç ekranı en fazla bu kadar bekler; herkes
 ## "Tekrar oyna" derse daha önce başlar. Faz 3: önceden sabit 8 sn idi.
 const HUNT_RESTART_DELAY_TICKS: int = 1350
+## Oda sahibi tek başına oynarken yanına katılan yapay zekâ takım arkadaşı sayısı.
+const SOLO_COMPANIONS: int = 1
 ## Sonuç ekranı en az bu kadar görünür (herkes hemen hazır dese bile).
 const HUNT_RESULTS_MIN_TICKS: int = 45
 
