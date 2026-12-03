@@ -30,3 +30,22 @@ Henüz yok:
 Testler: `test_progression_rules.gd`, `test_loot_rules.gd`, `test_reward_summary.gd`;
 `tools/backend_check.py` gerçek Nakama ile XP, malzeme, günlük sayaç, yinelenen
 istek ve sahte istekleri doğrular (CI "Backend (Nakama) uçtan uca" işi).
+
+## Parça 2: Seviyenin can ve hasara etkisi
+
+Çalışan:
+- `ProgressService` (sunucu): oyuncu odaya kabul edilince ilerlemesini Nakama'dan
+  (`server_get_progress`) okur, kahramanının seviyesini avatara uygular. Kahraman
+  değişince ve av ödülü kaydedilince seviye yeniden hesaplanır.
+- `Player.level` eşitlenir; can (`max_health`), kaldırılınca gelen can ve saldırı/özel
+  güç hasarı seviye başına %3 büyür (`ProgressionRules.scaled`).
+- Yapay zekâ takım arkadaşı odadaki en yüksek oyuncu seviyesini alır.
+- Oyuncu adının yanında "Sv N" görünür (baş üstü ve sol üst kart).
+- `ServerBackend`: sunucudan Nakama'ya http_key ile yapılan çağrılar tek yerde.
+
+Bilinen sınır: backend olmayan odalarda (telefonda tek başına deneme, yerel ağ)
+ilerleme okunmaz ve herkes 1. seviyededir. Kalıcı ilerleme sunucu barındırma
+(hosting) kararından sonra cihazda görünür.
+
+Test: `backend_check.py` oyuncuya önceden 300 XP yazar; sunucu odaya girişte
+seviye 3 ve 106 can uygulamalı.

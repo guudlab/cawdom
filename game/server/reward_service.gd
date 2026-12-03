@@ -17,12 +17,10 @@ extends Node
 ## İstemci: sunucu ödül sonucunu bildirdi. Anahtarlar için bkz. `_reward_for`.
 signal reward_received(reward: Dictionary)
 
-const MAX_ATTEMPTS: int = 3
-const RETRY_DELAY_SECONDS: float = 1.5
-const REQUEST_TIMEOUT_SECONDS: float = 6.0
-
 @export var hunt: HuntDirector
 @export var admission: PlayerAdmission
+## Ödül kaydedilince kahramanın yeni XP'si buraya bildirilir (seviye hemen işler).
+@export var progress_service: ProgressService
 
 ## Doğrulama testleri için.
 var grants_persisted: int = 0
@@ -37,8 +35,7 @@ func _ready() -> void:
 
 
 func can_persist() -> bool:
-	return admission.requires_ticket() and LaunchOptions.server_backend_url != "" \
-			and LaunchOptions.server_backend_key != ""
+	return ServerBackend.enabled(admission)
 
 
 func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
@@ -64,7 +61,7 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		if entry["user_id"] != "":
 			user_ids.append(entry["user_id"])
 	if persist and not user_ids.is_empty():
-		var response: Dictionary = await _call("server_get_progress", {"user_ids": user_ids})
+		var response: Dictionary = await ServerBackend.call_rpc(self, "server_get_progress", {"user_ids": user_ids})
 		if response.is_empty():
 			push_warning("[reward] ilerleme okunamadı; boss sandığı azaltılmış sayılacak")
 		else:
@@ -91,9 +88,12 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 
 	var persisted := false
 	if persist and not grants.is_empty():
-		persisted = not (await _call("grant_hunt_reward", {"hunt_id": hunt_id, "grants": grants})).is_empty()
+		persisted = not (await ServerBackend.call_rpc(self, "grant_hunt_reward", {"hunt_id": hunt_id, "grants": grants})).is_empty()
 		if persisted:
 			grants_persisted += grants.size()
+			if progress_service != null:
+				for grant in grants:
+					progress_service.note_xp(grant["user_id"], grant["hero"], grant["xp"])
 		else:
 			grants_failed += grants.size()
 
@@ -129,35 +129,6 @@ static func _reward_for(loot: Dictionary, xp: int, hero: String, xp_before: int,
 		"boss_chests_today": chests, "boss_chests_limit": LootRules.daily_boss_chests(),
 		"persisted": false,
 	}
-
-
-## Backend RPC'sini sunucu anahtarıyla çağırır. Başarıda yanıt gövdesi, başarısızlıkta
-## boş sözlük döner. Ağ hatası birkaç kez yinelenir; 4xx yinelenmez.
-func _call(rpc_name: String, body: Dictionary) -> Dictionary:
-	var url := "%s/v2/rpc/%s?http_key=%s&unwrap" % [
-		LaunchOptions.server_backend_url, rpc_name, LaunchOptions.server_backend_key.uri_encode()]
-	var text := JSON.stringify(body)
-	for attempt in MAX_ATTEMPTS:
-		var http := HTTPRequest.new()
-		http.timeout = REQUEST_TIMEOUT_SECONDS
-		add_child(http)
-		var err := http.request(url, ["Content-Type: application/json"], HTTPClient.METHOD_POST, text)
-		if err == OK:
-			var response: Array = await http.request_completed
-			http.queue_free()
-			if response[0] == HTTPRequest.RESULT_SUCCESS and response[1] == 200:
-				var parsed: Variant = JSON.parse_string((response[3] as PackedByteArray).get_string_from_utf8())
-				return parsed if parsed is Dictionary and not (parsed as Dictionary).is_empty() else {"ok": true}
-			push_warning("[reward] %s başarısız (deneme %d, sonuç %d, HTTP %d)" % [
-				rpc_name, attempt + 1, response[0], response[1]])
-			# İstek geçersizse (4xx) yinelemek sonucu değiştirmez.
-			if response[1] >= 400 and response[1] < 500:
-				return {}
-		else:
-			http.queue_free()
-			push_warning("[reward] %s başlatılamadı (hata %d)" % [rpc_name, err])
-		await get_tree().create_timer(RETRY_DELAY_SECONDS).timeout
-	return {}
 
 
 @rpc("authority", "call_remote", "reliable")

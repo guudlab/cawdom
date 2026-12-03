@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://gameplay/arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="2_player"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://server/hunt_director.gd" id="11_hunt"]
 [ext_resource type="PackedScene" path="res://gameplay/enemies/spitter_enemy.tscn" id="13_spitter"]
 [ext_resource type="Script" path="res://server/reward_service.gd" id="14_reward"]
+[ext_resource type="Script" path="res://server/progress_service.gd" id="40_progress"]
 [ext_resource type="Script" path="res://addons/netfox/state-synchronizer.gd" id="12_state"]
 [ext_resource type="PackedScene" path="res://gameplay/enemies/boss_enemy.tscn" id="15_boss"]
 [ext_resource type="Script" path="res://server/revive_server.gd" id="16_revive"]
@@ -117,10 +118,16 @@ properties = Array[String]([":phase", ":wave", ":ready_count", ":restart_deadlin
 script = ExtResource("16_revive")
 roster = NodePath("../PlayerRoster")
 
-[node name="RewardService" type="Node" parent="." node_paths=PackedStringArray("hunt", "admission")]
+[node name="ProgressService" type="Node" parent="." node_paths=PackedStringArray("admission", "roster")]
+script = ExtResource("40_progress")
+admission = NodePath("../PlayerAdmission")
+roster = NodePath("../PlayerRoster")
+
+[node name="RewardService" type="Node" parent="." node_paths=PackedStringArray("hunt", "admission", "progress_service")]
 script = ExtResource("14_reward")
 hunt = NodePath("../HuntDirector")
 admission = NodePath("../PlayerAdmission")
+progress_service = NodePath("../ProgressService")
 
 [node name="NetMetrics" type="Node" parent="." node_paths=PackedStringArray("roster", "combat_server", "hunt", "rewards", "revives")]
 script = ExtResource("6_metrics")

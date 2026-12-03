@@ -96,7 +96,17 @@ def check_hunt_reward(args, run_id, failures):
     """4. ve 5. adımlar: av ödülü backend'e bir kez ve yalnızca sunucu tarafından yazılır."""
     devices = [f"check-{run_id}-hunt-{name}-00000000" for name in ("a", "b")]
     guests = [Guest(args.backend, device) for device in devices]
+    # İlk oyuncuya önceden Şövalye XP'si ver: sunucu odaya girişte ilerlemeyi
+    # okuyup seviyeyi (ve canı) uygulamalı.
+    seed_xp = 300
+    status, data = http_post(
+        f"{args.backend}/v2/rpc/grant_hunt_reward?http_key={args.http_key}&unwrap",
+        {"hunt_id": f"hunt-{run_id}-seed-000000000", "grants": [
+            {"user_id": guests[0].user_id, "gold": 0, "hero": "hero_knight", "xp": seed_xp}]}, {})
+    if status != 200 or data.get("granted") != 1:
+        failures.append(f"av: başlangıç XP'si yazılamadı ({status} {data})")
     before = [guest.gold() for guest in guests]
+    progress_before = [guest.progress() for guest in guests]
 
     duration = 100
     procs = [start(args.godot, "hunt-server",
@@ -108,7 +118,7 @@ def check_hunt_reward(args, run_id, failures):
     for name, device in zip(("a", "b"), devices):
         procs.append(start(args.godot, f"hunt-client-{name}", [
             f"--backend={args.backend}", "--login", f"--guest-id={device}", f"--port={args.port}",
-            "--hunt-bot", f"--metrics-at={duration}", f"--quit-after={duration + 2}"]))
+            "--hunt-bot", "--hero=0", f"--metrics-at={duration}", f"--quit-after={duration + 2}"]))
     for proc in procs:
         try:
             proc.wait(timeout=duration + 40)
@@ -137,12 +147,22 @@ def check_hunt_reward(args, run_id, failures):
     if gained != reported_gold:
         failures.append(f"av: cüzdan artışı {gained}, sunucunun bildirdiği {reported_gold}")
 
+    # Seviye: önceden XP verilen oyuncu odaya girince 3. seviyeye çıkmalı.
+    if not re.search(r"\[progress\] oyuncu=\d+ kahraman=hero_knight seviye=3 can=106", server):
+        failures.append("av: sunucu kayıtlı XP'den seviyeyi uygulamadı (seviye=3 can=106 bekleniyordu)")
+
     # İlerleme kaydı: XP, malzeme ve bugünkü boss sandığı sunucunun bildirdiğiyle aynı.
+    def total_xp(p):
+        return sum(h.get("xp", 0) for h in (p.get("heroes") or {}).values())
+
+    def total_materials(p):
+        return sum((p.get("materials") or {}).values())
+
     progress = [guest.progress() for guest in guests]
-    xp = sorted(sum(h.get("xp", 0) for h in (p.get("heroes") or {}).values()) for p in progress)
+    xp = sorted(total_xp(a) - total_xp(b) for a, b in zip(progress, progress_before))
     if xp != sorted(int(x) for _, x, _ in lines):
         failures.append(f"av: kahraman XP'si {xp}, sunucunun bildirdiği {[x for _, x, _ in lines]}")
-    materials = sorted(sum((p.get("materials") or {}).values()) for p in progress)
+    materials = sorted(total_materials(a) - total_materials(b) for a, b in zip(progress, progress_before))
     if materials != reported_materials:
         failures.append(f"av: malzeme toplamı {materials}, sunucunun bildirdiği {reported_materials}")
     if any((p.get("daily") or {}).get("boss_chests") != 1 for p in progress):
