@@ -27,6 +27,14 @@ static func attach(button: BaseButton, button_role: ButtonSkin.Role) -> ButtonFa
 	return face
 
 
+## Rolün renkleri yerine özel renk verir (ör. lobideki renkli menü karoları).
+## Rol yine geçerli kalır; yazı rengi ondan gelir.
+func set_colors(top: Color, bottom: Color, lip: Color) -> void:
+	_material.set_shader_parameter(&"face_top", top)
+	_material.set_shader_parameter(&"face_bottom", bottom)
+	_material.set_shader_parameter(&"lip_color", lip)
+
+
 func _init() -> void:
 	material = _material
 	show_behind_parent = true

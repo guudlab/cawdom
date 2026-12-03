@@ -28,7 +28,7 @@ const PAD: float = 12.0
 ## yuvarlak köşeli dikdörtgen kalır.
 const MAX_RADIUS: float = 46.0
 ## Koyu dış çizginin kalınlığı.
-const OUTLINE: float = 4.0
+const OUTLINE: float = 5.0
 ## Alt kenarın yüksekliği (düğmenin "kalınlığı"); içerik bu kadar yukarıda durur.
 const DROP: float = 9.0
 ## Basılan düğmenin yüzü ve içeriği bu kadar aşağı iner.
@@ -38,15 +38,15 @@ const BEVEL: float = 0.55
 const SHADOW: float = 0.3
 ## Yazının çevresindeki koyu çizginin kalınlığı.
 const TEXT_OUTLINE: int = 7
-const EDGE: Color = Color("1a1d3a")
+const EDGE: Color = Color("2b1d44")
 
 ## Rol -> yüzün üst ve alt rengi, alt kenar, yazı ve yazının dış çizgisi.
 const COLORS: Dictionary[Role, Dictionary] = {
-	Role.PRIMARY: {"top": "ffe066", "bottom": "ffa41c", "lip": "d4700a", "text": "ffffff", "text_outline": "8a4300"},
-	Role.NEUTRAL: {"top": "6fd3ff", "bottom": "2e8ff2", "lip": "1b5db5", "text": "ffffff", "text_outline": "123a78"},
-	Role.POSITIVE: {"top": "9bea6a", "bottom": "3dbe55", "lip": "228a3c", "text": "ffffff", "text_outline": "14572a"},
-	Role.DANGER: {"top": "ff9a8a", "bottom": "f04a42", "lip": "b02a2e", "text": "ffffff", "text_outline": "6a1518"},
-	Role.QUIET: {"top": "c5cbe2", "bottom": "9099bc", "lip": "666e94", "text": "f3f5fc", "text_outline": "3d4366"},
+	Role.PRIMARY: {"top": "ffe066", "bottom": "ffa41c", "lip": "d4700a", "text": "ffffff", "text_outline": "2b1d44"},
+	Role.NEUTRAL: {"top": "6fd3ff", "bottom": "2e8ff2", "lip": "1b5db5", "text": "ffffff", "text_outline": "2b1d44"},
+	Role.POSITIVE: {"top": "9bea6a", "bottom": "3dbe55", "lip": "228a3c", "text": "ffffff", "text_outline": "2b1d44"},
+	Role.DANGER: {"top": "ff9a8a", "bottom": "f04a42", "lip": "b02a2e", "text": "ffffff", "text_outline": "2b1d44"},
+	Role.QUIET: {"top": "c5cbe2", "bottom": "9099bc", "lip": "666e94", "text": "f3f5fc", "text_outline": "2b1d44"},
 }
 
 

@@ -27,6 +27,9 @@ func _notification(what: int) -> void:
 
 func _draw() -> void:
 	var body := Rect2(Vector2.ZERO, Vector2(size.x, size.y - WindowSkin.DROP))
+	if WindowSkin.is_toy():
+		_draw_toy(body)
+		return
 	if body.size.x < 2.0 * WindowSkin.CHAMFER or body.size.y < 2.0 * WindowSkin.CHAMFER:
 		return
 	var chamfer := WindowSkin.CHAMFER
@@ -71,6 +74,45 @@ func _draw() -> void:
 	var line := inner.duplicate()
 	line.append(inner[0])
 	draw_polyline(line, Color(edge, 0.35), 2.0, true)
+
+
+## Oyuncak stili: kalın koyu çizgili, yuvarlak köşeli krem kart; üstte parlak
+## mavi başlık bandı (başlık yazısını RibbonTitle bunun üstüne koyar), altta
+## düğmelerdeki gibi koyu bir kalınlık.
+func _draw_toy(body: Rect2) -> void:
+	var edge := WindowSkin.color("edge")
+	var radius := WindowSkin.TOY_RADIUS
+	var outline := WindowSkin.TOY_OUTLINE
+	var drop := WindowSkin.DROP
+	_round(Rect2(body.position + Vector2(0, drop + SHADOW_OFFSET), body.size).grow(outline),
+			Color(0.02, 0.03, 0.08, 0.3), radius + outline)
+	_round(Rect2(body.position + Vector2(0, drop), body.size).grow(outline), edge, radius + outline)
+	_round(body.grow(outline), edge, radius + outline)
+	_round(body, WindowSkin.color("face"), radius)
+
+	# Başlık bandı: üst köşeleri yuvarlak, altında koyu çizgi ve kendi alt kenarı.
+	var header := Rect2(body.position, Vector2(body.size.x, WindowSkin.TOY_HEADER))
+	_round(Rect2(header.position, header.size + Vector2(0, outline)), edge, radius, true)
+	_round(header, WindowSkin.color("ribbon_dark"), radius, true)
+	_round(Rect2(header.position, header.size - Vector2(0, 7)), WindowSkin.color("ribbon"), radius, true)
+	_round(Rect2(header.position + Vector2(radius * 0.6, 6), Vector2(header.size.x - radius * 1.2, header.size.y * 0.3)),
+			Color(1, 1, 1, 0.28), 10.0)
+
+
+func _round(rect: Rect2, color: Color, radius: float, top_only: Variant = null) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.anti_aliasing = true
+	var r := roundi(radius)
+	if top_only == null:
+		style.set_corner_radius_all(r)
+	elif top_only:
+		style.corner_radius_top_left = r
+		style.corner_radius_top_right = r
+	else:
+		style.corner_radius_bottom_left = r
+		style.corner_radius_bottom_right = r
+	draw_style_box(style, rect)
 
 
 ## Kesik köşeli dikdörtgen (sekizgen), saat yönünde, üst kenardan başlar.
