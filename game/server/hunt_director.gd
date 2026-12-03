@@ -282,15 +282,17 @@ func _spawn_wave(index: int, player_count: int) -> void:
 	var chasers := HuntRules.scaled_count(wave_def[0], player_count, _chasers.size())
 	var spitters := HuntRules.scaled_count(wave_def[1], player_count, _spitters.size())
 	var bosses := mini(wave_def[2], _bosses.size())
+	# Elitler önce kovalayanlardan, sonra tükürenlerden seçilir.
+	var elites: int = wave_def[3] if wave_def.size() > 3 else 0
 	for i in chasers:
-		_chasers[i].spawn_at(spawn_point(i, chasers, 8.0))
+		_chasers[i].spawn_at(spawn_point(i, chasers, 8.0), 1.0, i < elites)
 	# Tükürenler kovalayanların arkasında doğar.
 	for i in spitters:
-		_spitters[i].spawn_at(spawn_point(i, spitters, 11.0))
+		_spitters[i].spawn_at(spawn_point(i, spitters, 11.0), 1.0, chasers + i < elites)
 	for i in bosses:
 		_bosses[i].spawn_at(spawn_point(i, bosses, 10.0), HuntRules.boss_health_scale(player_count))
-	print("[hunt] dalga %d: oyuncu=%d kovalayan=%d tüküren=%d boss=%d" % [
-		index + 1, player_count, chasers, spitters, bosses])
+	print("[hunt] dalga %d: oyuncu=%d kovalayan=%d tüküren=%d boss=%d elit=%d" % [
+		index + 1, player_count, chasers, spitters, bosses, mini(elites, chasers + spitters)])
 
 
 func _on_enemy_struck(enemy: AiEnemy, tick: int) -> void:

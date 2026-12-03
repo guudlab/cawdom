@@ -118,3 +118,15 @@ static func enraged(source: EnemyStats) -> EnemyStats:
 ## Boss canı bu orana inince öfkelenir.
 static func is_enraged(health: int, max_health: int) -> bool:
 	return health > 0 and max_health > 0 and float(health) <= float(max_health) * Balance.BOSS_ENRAGE_BELOW
+
+
+## Elit sürüm: daha büyük, biraz hızlı, daha sert. Can çarpanı doğuşta
+## uygulanır (Balance.ELITE_HEALTH). Kaynak değişmez, kopya döner.
+static func elite(source: EnemyStats) -> EnemyStats:
+	var s := enraged(source)
+	s.speed = source.speed * Balance.ELITE_SPEED
+	s.windup_ticks = source.windup_ticks
+	s.recover_ticks = source.recover_ticks
+	s.radius = source.radius * Balance.ELITE_RADIUS
+	s.damage = roundi(source.damage * Balance.ELITE_DAMAGE)
+	return s

@@ -73,7 +73,7 @@ const STRIKE_GRACE_TICKS: int = 5
 ## Tek oyuncu için her dalgadaki düşmanlar: [kovalayan, tüküren, boss].
 ## Son dalga boss dalgasıdır.
 ## PLACEHOLDER: Av tanımları veri dosyalarına taşınacak.
-const HUNT_WAVES: Array[Array] = [[2, 0, 0], [2, 1, 0], [3, 2, 0], [2, 0, 1]]
+const HUNT_WAVES: Array[Array] = [[2, 0, 0, 0], [2, 1, 0, 0], [3, 2, 0, 1], [2, 0, 1, 1]]
 ## Oyuncu sayısına göre zorluk: ilk oyuncudan sonraki her oyuncu, dalgadaki
 ## sıradan düşman sayısını ve boss'un canını bu oranda artırır.
 const HUNT_ENEMIES_PER_EXTRA_PLAYER: float = 0.5
@@ -162,6 +162,14 @@ const BURN_TICKS: int = 90
 ## Üşüme: yürüme hızı bu oranla çarpılır, CHILL_TICKS boyunca. Boss daha az yavaşlar.
 const CHILL_SPEED_FACTOR: float = 0.55
 const CHILL_TICKS: int = 60
+## Elit düşman (Faz 5): daha büyük, daha dayanıklı, daha sert vuran altın
+## parıltılı sıradan düşman. Dalga tanımının 4. sayısı dalgadaki elit sayısıdır.
+## PLACEHOLDER: ilk tahmin, telefonda denenecek.
+const ELITE_HEALTH: float = 2.5
+const ELITE_RADIUS: float = 1.25
+const ELITE_SPEED: float = 1.1
+const ELITE_DAMAGE: float = 1.4
+
 ## Boss öfkesi (ikinci aşama): canı bu oranın altına inince saldırıları hızlanır.
 ## PLACEHOLDER: ilk tahmin, telefonda denenecek.
 const BOSS_ENRAGE_BELOW: float = 0.5

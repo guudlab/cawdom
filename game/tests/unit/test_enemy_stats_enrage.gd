@@ -28,3 +28,23 @@ func test_enraged_copy_leaves_source_untouched() -> void:
 	EnemyStats.enraged(base).element_multipliers[Element.Kind.FIRE] = 9.0
 	assert_eq(base.windup_ticks, windup)
 	assert_eq(base.element_multipliers[Element.Kind.FIRE], 1.5)
+
+
+func test_elite_is_bigger_and_harder() -> void:
+	var base := EnemyStats.chaser()
+	var elite := EnemyStats.elite(base)
+	assert_gt(elite.radius, base.radius)
+	assert_gt(elite.damage, base.damage)
+	assert_gt(elite.speed, base.speed)
+	assert_eq(elite.windup_ticks, base.windup_ticks, "elit hazırlık süresi aynı: okunabilir kalır")
+	assert_eq(elite.strike_range, base.strike_range)
+
+
+func test_late_waves_have_elites() -> void:
+	var total := 0
+	for wave: Array in Balance.HUNT_WAVES:
+		assert_eq(wave.size(), 4, "dalga: kovalayan, tüküren, boss, elit")
+		assert_true((wave[3] as int) <= (wave[0] as int) + (wave[1] as int), "elit sayısı sıradan düşmanı aşmaz")
+		total += wave[3] as int
+	assert_gt(total, 0)
+	assert_eq(Balance.HUNT_WAVES[0][3], 0, "ilk dalga elitsiz")

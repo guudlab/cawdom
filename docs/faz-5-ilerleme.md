@@ -16,3 +16,11 @@ ve içerik denetimi rehber olarak kullanıldı; çerçeve bu repoya kurulmadı.
 - Diken Kral artık iki aşamalı: canı yarıya inince öfkelenir (`EnemyStats.enraged`): %25 hızlı
   yürür, hazırlığı %25, toparlanması %40 kısalır, %20 sert vurur; kızıl ışık, kor patlaması,
   uyarı sesi; can barında "ÖFKELİ". Sayılar PLACEHOLDER (`Balance.BOSS_ENRAGE_*`).
+
+## Dilim 2: elit düşmanlar
+
+- Dalga tanımının 4. sayısı elit sayısıdır (`Balance.HUNT_WAVES`): 3. ve 4. dalgada birer elit.
+  Elit önce kovalayanlardan seçilir.
+- Elit (`EnemyStats.elite`): 2,5 kat can, %25 büyük, %10 hızlı, %40 sert vuruş; hazırlık süresi
+  aynı kalır, uyarı alanı okunabilir olsun diye. Altın ışıkla parlar. `elite` ve ölçeklenmiş can
+  istemcilere eşitlenir. Sayılar PLACEHOLDER.
