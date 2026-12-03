@@ -38,4 +38,4 @@ properties = Array[String]([":position"])
 [node name="StateSynchronizer" type="Node" parent="." node_paths=PackedStringArray("root")]
 script = ExtResource("6_state")
 root = NodePath("..")
-properties = Array[String]([":health", ":revive_progress", ":level", ":gear_damage", ":gear_health", ":gear_cooldown"])
+properties = Array[String]([":health", ":revive_progress", ":level", ":gear_damage", ":gear_health", ":gear_cooldown", ":skill_area", ":skill_haste"])

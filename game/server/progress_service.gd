@@ -88,6 +88,19 @@ func gear_of(user_id: String, hero: int) -> Dictionary:
 	return totals
 
 
+## Oyuncunun kahramanının yetenek dalı bonusları (bkz. SkillRules.bonuses).
+func skills_of(user_id: String, hero: int, level: int) -> Dictionary:
+	if not _progress.has(user_id):
+		return {}
+	var hero_id := HeroCatalog.id_of(hero)
+	return SkillRules.bonuses(SkillRules.allocation(_progress[user_id], hero_id), hero_id, level)
+
+
+static func _skill_state(avatar: Player) -> String:
+	return "alan%.2f,güç%.2f,can%.2f,koruma%.2f,hız%.2f" % [avatar.skill_area, avatar.skill_power,
+		avatar.skill_leech, avatar.skill_guard, avatar.skill_haste]
+
+
 ## Oyuncunun önbellekteki ilerleme kaydı (yoksa boş).
 func progress_of(user_id: String) -> Dictionary:
 	return _progress.get(user_id, {})
@@ -109,14 +122,16 @@ func apply_levels() -> void:
 	var top := 1
 	for avatar in roster.slots:
 		if avatar.peer_id != 0 and not CompanionRules.is_companion(avatar.peer_id):
-			var before := [avatar.level, avatar.max_health(), avatar.gear_damage, avatar.perks.duplicate()]
+			var before := [avatar.level, avatar.max_health(), avatar.gear_damage, avatar.perks.duplicate(),
+				_skill_state(avatar)]
 			var user_id := _key_of(avatar.peer_id)
 			avatar.set_level(level_of(user_id, avatar.hero))
 			avatar.set_gear(gear_of(user_id, avatar.hero))
-			if [avatar.level, avatar.max_health(), avatar.gear_damage, avatar.perks] != before:
-				print("[progress] oyuncu=%d kahraman=%s seviye=%d can=%d silah=%.3f tılsım=%.3f perk=%s" % [
+			avatar.set_skills(skills_of(user_id, avatar.hero, avatar.level))
+			if [avatar.level, avatar.max_health(), avatar.gear_damage, avatar.perks, _skill_state(avatar)] != before:
+				print("[progress] oyuncu=%d kahraman=%s seviye=%d can=%d silah=%.3f tılsım=%.3f perk=%s yetenek=%s" % [
 					avatar.peer_id, HeroCatalog.id_of(avatar.hero), avatar.level, avatar.max_health(),
-					avatar.gear_damage, avatar.gear_cooldown, ",".join(avatar.perks)])
+					avatar.gear_damage, avatar.gear_cooldown, ",".join(avatar.perks), _skill_state(avatar)])
 			top = maxi(top, avatar.level)
 	for avatar in roster.slots:
 		if CompanionRules.is_companion(avatar.peer_id):
@@ -124,3 +139,4 @@ func apply_levels() -> void:
 		elif avatar.peer_id == 0:
 			avatar.set_level(1)
 			avatar.set_gear({})
+			avatar.set_skills({})

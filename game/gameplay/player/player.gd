@@ -55,6 +55,10 @@ var level: int = 1
 var gear_damage: float = 0.0
 var gear_health: float = 0.0
 var gear_cooldown: float = 0.0
+## Yetenek dallarının istemcinin de bilmesi gereken etkileri (bkz. SkillRules):
+## özel gücün alan çarpanı payı ve bekleme kısalması. Yalnızca sunucu ayarlar.
+var skill_area: float = 0.0
+var skill_haste: float = 0.0
 
 # --- Yalnızca sunucu: ekipman yan etkileri (perk) ---
 ## Takılı eşyaların yan etki kimlikleri (bkz. GearRules.perks_of).
@@ -63,6 +67,13 @@ var perks: Array[String] = []
 var perk_hit_count: int = 0
 ## "Kanat Kalkanı": bu tick'e kadar alınan hasar yarıya iner.
 var shield_until_tick: int = -1
+
+# --- Yalnızca sunucu: yetenek dalları ---
+var skill_power: float = 0.0
+var skill_leech: float = 0.0
+var skill_guard: float = 0.0
+## Güçten sonraki koruma: bu tick'e kadar hasar `skill_guard` kadar azalır.
+var guard_until_tick: int = -1
 
 ## Yere düşen oyuncuyu kaldırma ilerlemesi (tick). Sunucu ReviveServer ile yürütür.
 var revive_progress: int = 0
@@ -76,6 +87,8 @@ var total_damage_taken: int = 0
 @onready var rollback_synchronizer: RollbackSynchronizer = $RollbackSynchronizer
 
 var _needs_respawn: bool = false
+## Teşhis (sunucu): girdisi gelmemiş taze tick sayısı.
+var missing_input_ticks: int = 0
 
 
 func _ready() -> void:
@@ -101,6 +114,7 @@ func assign(new_peer_id: int) -> void:
 		perks.clear()
 		perk_hit_count = 0
 		shield_until_tick = -1
+		set_skills({})
 		health = max_health()
 		revive_progress = 0
 	visible = new_peer_id != 0
@@ -184,7 +198,23 @@ func scaled_damage(base: int) -> int:
 
 ## Tılsımla kısalmış özel güç bekleme süresi.
 func skill_cooldown_ticks() -> int:
-	return maxi(1, int(round(skill().cooldown_ticks * (1.0 - gear_cooldown))))
+	return maxi(1, int(round(skill().cooldown_ticks * (1.0 - gear_cooldown) * (1.0 - skill_haste))))
+
+
+## Yetenek dallarıyla büyümüş özel güç alanı çarpanı.
+func skill_area_scale() -> float:
+	return 1.0 + skill_area
+
+
+## Yetenek dalı bonuslarını ayarlar (bkz. SkillRules.bonuses). Yalnızca sunucu.
+func set_skills(bonus: Dictionary) -> void:
+	if not multiplayer.is_server():
+		return
+	skill_area = float(bonus.get("area", 0.0))
+	skill_haste = float(bonus.get("haste", 0.0))
+	skill_power = float(bonus.get("power", 0.0))
+	skill_leech = float(bonus.get("leech", 0.0))
+	skill_guard = float(bonus.get("guard", 0.0))
 
 
 func has_perk(id: String) -> bool:
@@ -225,6 +255,12 @@ func revive() -> void:
 
 
 func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
+	# Teşhis (sunucu): oyuncunun bu tick için girdisi yoksa say ve ilk birkaçını yaz.
+	if _is_fresh and multiplayer.is_server() and peer_id > 0 and not rollback_synchronizer.has_input():
+		missing_input_ticks += 1
+		if missing_input_ticks <= 12:
+			print("[metrics] girdi yok: oyuncu=%d tick=%d son_girdi=%d" % [
+				peer_id, tick, rollback_synchronizer.get_last_known_input()])
 	if _needs_respawn and multiplayer.is_server():
 		_needs_respawn = false
 		position = spawn_point

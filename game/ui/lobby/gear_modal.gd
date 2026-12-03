@@ -29,6 +29,10 @@ var _selected: String = ""
 var _detail: HBoxContainer
 var _craft_modal: UiModal
 var _craft_list: VBoxContainer
+var _skill_modal: UiModal
+var _skill_list: VBoxContainer
+## Yetenek penceresinde kaydedilmemiş dağılım ({dal: puan}).
+var _skill_draft: Dictionary = {}
 
 
 func _init() -> void:
@@ -70,6 +74,11 @@ func _ready() -> void:
 	add_sibling.call_deferred(_craft_modal)
 	_craft_list = Ui.vbox(10)
 	_craft_modal.content.add_child(_craft_list)
+	_skill_modal = UiModal.new("Yetenekler", 940.0)
+	_skill_modal.name = "SkillModal"
+	add_sibling.call_deferred(_skill_modal)
+	_skill_list = Ui.vbox(10)
+	_skill_modal.content.add_child(_skill_list)
 
 
 ## Pencereyi açar ve kaydı backend'den yeniler.
@@ -91,10 +100,11 @@ func show_progress(progress: Dictionary, hero: int) -> void:
 	_hero = hero
 	var hero_id := HeroCatalog.id_of(hero)
 	var level := ProgressionRules.level_for_xp(LootRules.hero_xp(progress, hero_id))
-	_header.text = "%s  ·  Seviye %d" % [HeroCatalog.name_of(hero), level]
+	_header.text = "%s  ·  Seviye %d  ·  Güç %d" % [HeroCatalog.name_of(hero), level,
+			PowerRules.hero_power(progress, hero_id)]
 	if Backend.test_mode():
 		# PLACEHOLDER (TEST MODU): kayıt bu cihazda (bkz. TestSave), hileye açık.
-		_header.text += "  ·  Test modu (kayıt bu cihazda)"
+		_header.text += "  ·  Test modu"
 
 	var equipped := _equipped_uids(hero_id)
 	for child in _slots_row.get_children():
@@ -253,6 +263,97 @@ func _fill_detail() -> void:
 	craft.custom_minimum_size = Vector2(130, Ui.TOUCH_MIN)
 	craft.pressed.connect(_open_craft)
 	_detail.add_child(craft)
+	var free := _free_skill_points()
+	var skills := Ui.button("Yetenek" + (" (%d)" % free if free > 0 else ""),
+			ButtonSkin.Role.POSITIVE if free > 0 else ButtonSkin.Role.NEUTRAL, 22)
+	skills.name = "SkillsButton"
+	skills.custom_minimum_size = Vector2(170, Ui.TOUCH_MIN)
+	skills.pressed.connect(_open_skills)
+	_detail.add_child(skills)
+
+
+func _hero_level() -> int:
+	return ProgressionRules.level_for_xp(LootRules.hero_xp(_progress, HeroCatalog.id_of(_hero)))
+
+
+## Harcanmamış yetenek puanı.
+func _free_skill_points() -> int:
+	var hero_id := HeroCatalog.id_of(_hero)
+	return maxi(0, ProgressionRules.skill_points(_hero_level())
+			- SkillRules.spent(SkillRules.allocation(_progress, hero_id)))
+
+
+## Yetenek dalları penceresi: her dala puan ver ya da geri al, sonra kaydet.
+## Geri almak ücretsizdir. Doğrulamayı backend yapar.
+func _open_skills() -> void:
+	_skill_draft = SkillRules.allocation(_progress, HeroCatalog.id_of(_hero))
+	_fill_skills()
+	_skill_modal.open()
+
+
+func _fill_skills() -> void:
+	for child in _skill_list.get_children():
+		_skill_list.remove_child(child)
+		child.queue_free()
+	var hero_id := HeroCatalog.id_of(_hero)
+	var total := ProgressionRules.skill_points(_hero_level())
+	var left := total - SkillRules.spent(_skill_draft)
+	var skill := SkillStats.for_hero(_hero)
+	var head := Ui.text("%s  ·  Kalan puan %d / %d" % [skill.name, left, total], 24, Ui.GOLD)
+	_skill_list.add_child(head)
+	for entry in SkillRules.branches(hero_id):
+		var id := str(entry["id"])
+		var points := int(_skill_draft.get(id, 0))
+		var row := Ui.hbox(12)
+		var column := Ui.vbox(2)
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		column.add_child(Ui.text("%s   %s" % [entry.get("name", id),
+				"●".repeat(points) + "○".repeat(SkillRules.max_points() - points)], 24, Ui.CREAM))
+		var desc := Ui.text(str(entry.get("desc", "")), Ui.TEXT_MIN, Ui.MUTED)
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(desc)
+		row.add_child(column)
+		var minus := Ui.button("−", ButtonSkin.Role.QUIET, 26)
+		minus.custom_minimum_size = Vector2(Ui.TOUCH_MIN, Ui.TOUCH_MIN)
+		minus.disabled = points <= 0
+		minus.pressed.connect(func() -> void: _change_skill(id, -1))
+		row.add_child(minus)
+		var plus := Ui.button("+", ButtonSkin.Role.POSITIVE, 26)
+		plus.name = "Plus_" + id
+		plus.custom_minimum_size = Vector2(Ui.TOUCH_MIN, Ui.TOUCH_MIN)
+		plus.disabled = left <= 0 or points >= SkillRules.max_points()
+		plus.pressed.connect(func() -> void: _change_skill(id, 1))
+		row.add_child(plus)
+		_skill_list.add_child(row)
+	if total == 0:
+		_skill_list.add_child(Ui.text("İlk yetenek puanı 2. seviyede açılır.", Ui.TEXT_MIN, Ui.MUTED))
+	var buttons := Ui.hbox(12)
+	buttons.alignment = BoxContainer.ALIGNMENT_END
+	var reset := Ui.button("Sıfırla", ButtonSkin.Role.QUIET, 22)
+	reset.custom_minimum_size = Vector2(150, Ui.TOUCH_MIN)
+	reset.disabled = SkillRules.spent(_skill_draft) == 0
+	reset.pressed.connect(func() -> void:
+		_skill_draft = {}
+		_fill_skills())
+	buttons.add_child(reset)
+	var save := Ui.button("Kaydet", ButtonSkin.Role.POSITIVE, 22)
+	save.name = "SaveSkills"
+	save.custom_minimum_size = Vector2(150, Ui.TOUCH_MIN)
+	save.disabled = _skill_draft == SkillRules.allocation(_progress, hero_id)
+	save.pressed.connect(func() -> void:
+		_skill_modal.close()
+		_run("set_skills", {"hero": hero_id, "skills": _skill_draft.duplicate()}))
+	buttons.add_child(save)
+	_skill_list.add_child(buttons)
+
+
+func _change_skill(id: String, step: int) -> void:
+	var points := clampi(int(_skill_draft.get(id, 0)) + step, 0, SkillRules.max_points())
+	if points == 0:
+		_skill_draft.erase(id)
+	else:
+		_skill_draft[id] = points
+	_fill_skills()
 
 
 func _is_equipped(uid: String) -> bool:

@@ -109,7 +109,8 @@ func _process(delta: float) -> void:
 	if _skill.visible:
 		_skill_left -= delta
 		var t := 1.0 - clampf(_skill_left / SKILL_SECONDS, 0.0, 1.0)
-		var grow := lerpf(0.35, 1.0, sqrt(t))
+		# Yetenek dalı (Genişlik) alanı büyütür; halka gerçek alanı gösterir.
+		var grow := lerpf(0.35, 1.0, sqrt(t)) * player.skill_area_scale()
 		_skill.scale = Vector3(grow, 1.0, grow)
 		_set_alpha(_skill, 0.95 * (1.0 - t))
 		_set_alpha(_skill.get_child(0) as MeshInstance3D, 0.22 * (1.0 - t))

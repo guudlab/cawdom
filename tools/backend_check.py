@@ -128,6 +128,19 @@ def check_hunt_reward(args, run_id, failures):
         status, _ = guests[1].rpc("equip_item", {"hero": "hero_knight", "slot": "armor", "uid": armor[0]["uid"]})
         if status == 200:
             failures.append("ekipman: başka oyuncunun eşyası takılabildi")
+    # Yetenek dalları: 3. seviyede 1 puan var. 2 puan reddedilmeli, 1 puan kaydedilmeli.
+    status, _ = guests[0].rpc("set_skills", {"hero": "hero_knight", "skills": {"koruma": 2}})
+    if status == 200:
+        failures.append("yetenek: açılan puandan fazlası kaydedilebildi")
+    status, _ = guests[0].rpc("set_skills", {"hero": "hero_knight", "skills": {"sahte_dal": 1}})
+    if status == 200:
+        failures.append("yetenek: bilinmeyen dal kaydedilebildi")
+    status, data = guests[0].rpc("set_skills", {"hero": "hero_knight", "skills": {"koruma": 1}})
+    if status != 200:
+        failures.append(f"yetenek: geçerli dağılım kaydedilemedi ({status} {data})")
+    skills = ((guests[0].progress().get("heroes") or {}).get("hero_knight") or {}).get("skills")
+    if skills != {"koruma": 1}:
+        failures.append(f"yetenek: kayıtta {skills} var, {{'koruma': 1}} bekleniyordu")
     before = [guest.gold() for guest in guests]
     progress_before = [guest.progress() for guest in guests]
 
@@ -174,6 +187,9 @@ def check_hunt_reward(args, run_id, failures):
     # Yan etki: takılı Destansı zırhın "dayaniklilik" perki sunucuda etkin olmalı.
     if not re.search(r"\[progress\] oyuncu=\d+ kahraman=hero_knight seviye=3 can=130 .*perk=dayaniklilik", server):
         failures.append("ekipman: sunucu zırhın yan etkisini (dayaniklilik) uygulamadı")
+    # Yetenek dalı: kaydedilen "koruma" puanı sunucuda etkin olmalı (her puan 0.08).
+    if not re.search(r"\[progress\] oyuncu=\d+ kahraman=hero_knight seviye=3 .*koruma0\.08", server):
+        failures.append("yetenek: sunucu kayıtlı yetenek dalını (koruma) uygulamadı")
     # Seviye: önceden XP verilen oyuncu odaya girince 3. seviyeye çıkmalı.
     if not re.search(r"\[progress\] oyuncu=\d+ kahraman=hero_knight seviye=3 can=130", server):
         failures.append("av: sunucu kayıtlı XP ve zırhtan canı uygulamadı (seviye=3 can=130 bekleniyordu)")

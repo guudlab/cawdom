@@ -88,3 +88,15 @@ func test_craft_needs_materials() -> void:
 	assert_eq(str((save.data["inventory"] as Array)[0]["rarity"]), "rare")
 	assert_eq(((save.data["inventory"] as Array)[0]["perks"] as Array).size(), 1, "nadir eşya 1 yan etkiyle üretilir")
 	assert_eq(save.craft("yok", "rare"), "Bu eşya üretilemez")
+
+
+func test_skills_saved_and_kept_after_reward() -> void:
+	var save := _save()
+	assert_eq(save.set_skills("hero_knight", {"koruma": 1}), "Geçersiz yetenek dağılımı", "1. seviyede puan yok")
+	save.grant({"hero": "hero_knight", "xp": 300})
+	assert_eq(save.set_skills("hero_knight", {"koruma": 1}), "")
+	save.grant({"hero": "hero_knight", "xp": 10})
+	var again := _save()
+	assert_eq(SkillRules.allocation(again.data, "hero_knight"), {"koruma": 1}, "ödül yetenekleri silmez")
+	assert_eq(LootRules.hero_xp(again.data, "hero_knight"), 310)
+	assert_eq(save.set_skills("hero_knight", {}), "", "sıfırlama ücretsiz")

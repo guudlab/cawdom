@@ -223,9 +223,15 @@ def run(args):
               f"(sınır {args.max_correction} m, istemci duraklaması {net.get('stalls', '?')})")
 
     for name, _, log in procs:
-        big = [line for line in log.read_text(errors="replace").splitlines() if "büyük düzeltme" in line]
+        big = [line for line in log.read_text(errors="replace").splitlines()
+               if "büyük düzeltme" in line or "girdi yok" in line]
         for line in big[:8]:
             print(f"bilgi {name}: {line.strip()}")
+        text = log.read_text(errors="replace")
+        history = text.count("past the history limit")
+        panics = text.count("saat sıfırlandı")
+        if history or panics:
+            print(f"bilgi {name}: geçmiş sınırı aşımı {history}, saat sıfırlama {panics}")
     print("SONUÇ: " + ("BAŞARISIZ" if failed else "BAŞARILI")
           + f"  (gecikme tek yön {args.delay} ms, kayıp %{args.loss})")
     return 1 if failed else 0

@@ -61,6 +61,8 @@ local function read_data(name)
 end
 
 local ITEMS_DATA = read_data("items")
+local PROGRESSION = read_data("progression")
+local SKILLS = read_data("skills")
 local ECONOMY = read_data("economy")
 
 local MATERIAL_IDS = {}
@@ -585,3 +587,74 @@ local function craft_item(context, payload)
 end
 
 nk.register_rpc(craft_item, "craft_item")
+
+-- --- Yetenek dalları (Faz 4A) ---
+-- Kurallar game/data/skills.json ve progression.json'dan; oyundaki karşılığı
+-- game/core/skill_rules.gd ve progression_rules.gd. Puanlar ücretsiz geri
+-- alınır: istemci dağılımın tamamını gönderir, doğrulanırsa yerine yazılır.
+
+local function round(x)
+  return math.floor(x + 0.5)
+end
+
+local function level_for_xp(xp)
+  local level = 1
+  local needed = 0
+  while level < PROGRESSION.max_level do
+    needed = needed + round(PROGRESSION.xp_first_level * PROGRESSION.xp_growth ^ (level - 1))
+    if xp < needed then
+      break
+    end
+    level = level + 1
+  end
+  return level
+end
+
+local function skill_points(level)
+  return math.floor(math.min(level, PROGRESSION.max_level) / (PROGRESSION.levels_per_skill_point or 2))
+end
+
+-- set_skills: { "hero": "hero_knight", "skills": { "koruma": 1 } } -> { "skills": {...} }
+local function set_skills(context, payload)
+  local user_id = require_user(context)
+  local request = decode(payload)
+  local branches = SKILLS.heroes[request.hero]
+  if branches == nil or type(request.skills) ~= "table" then
+    error({ "geçersiz istek", 3 })
+  end
+  local allowed = {}
+  for _, entry in ipairs(branches) do
+    allowed[entry.id] = true
+  end
+  local clean, total = {}, 0
+  for id, points in pairs(request.skills) do
+    if not allowed[id] or not is_count(points, SKILLS.max_points) then
+      error({ "geçersiz yetenek dağılımı", 3 })
+    end
+    if points > 0 then
+      clean[id] = points
+      total = total + points
+    end
+  end
+  for _ = 1, 3 do
+    local current = read_progress({ user_id })[user_id]
+    local progress = current.value
+    local hero = progress.heroes[request.hero] or { xp = 0 }
+    if total > skill_points(level_for_xp(hero.xp or 0)) then
+      error({ "yetenek puanı yetersiz", 9 })
+    end
+    hero.skills = clean
+    progress.heroes[request.hero] = hero
+    local ok = pcall(nk.storage_write, { {
+      collection = PROGRESS_COLLECTION, key = PROGRESS_KEY, user_id = user_id,
+      value = progress, version = current.version or "*",
+      permission_read = 1, permission_write = 0,
+    } })
+    if ok then
+      return nk.json_encode({ skills = clean })
+    end
+  end
+  error({ "kayıt yazılamadı", 10 })
+end
+
+nk.register_rpc(set_skills, "set_skills")
