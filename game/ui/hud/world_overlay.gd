@@ -126,8 +126,8 @@ func _draw_players(camera: Camera3D) -> void:
 		if avatar.is_downed():
 			_draw_downed(avatar, at)
 			continue
-		_text(avatar.shown_name(), at + Vector2(0.0, -12.0), 21, Ui.CREAM, false, Ui.NIGHT, 7)
-		var ratio := float(avatar.health) / float(Balance.PLAYER_MAX_HEALTH)
+		_text("%s · Sv %d" % [avatar.shown_name(), avatar.level], at + Vector2(0.0, -12.0), 21, Ui.CREAM, false, Ui.NIGHT, 7)
+		var ratio := float(avatar.health) / float(avatar.max_health())
 		_bar(Rect2(at.x - 50.0, at.y - 6.0, 100.0, 13.0), ratio, color)
 
 

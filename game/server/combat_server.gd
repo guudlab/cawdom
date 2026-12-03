@@ -83,7 +83,8 @@ func resolve_attack(attacker: Player) -> void:
 				if CombatRules.in_circle(point, weapon.width, positions[i], radii[i]):
 					hit.append(enemies[i])
 	for enemy in hit:
-		_queue_enemy_hit(enemy, weapon.damage, weapon.element, attacker.peer_id)
+		_queue_enemy_hit(enemy, ProgressionRules.scaled(weapon.damage, attacker.level),
+				weapon.element, attacker.peer_id)
 		weapon_hits[weapon.id] = int(weapon_hits.get(weapon.id, 0)) + 1
 
 
@@ -149,7 +150,8 @@ func resolve_skill(attacker: Player) -> void:
 				if CombatRules.in_circle(point, skill.radius, positions[i], radii[i]):
 					hits.append(i)
 	for i in hits:
-		_queue_enemy_hit(enemies[i], skill.damage, skill.element, attacker.peer_id)
+		_queue_enemy_hit(enemies[i], ProgressionRules.scaled(skill.damage, attacker.level),
+				skill.element, attacker.peer_id)
 		skill_hits += 1
 
 

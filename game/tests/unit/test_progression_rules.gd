@@ -53,3 +53,9 @@ func test_hunt_xp() -> void:
 	# Yenilen av en az 40 verir, çok dalga temizlediyse daha fazla.
 	assert_eq(ProgressionRules.hunt_xp(false, 0, false), 40)
 	assert_eq(ProgressionRules.hunt_xp(false, 3, false), 45)
+
+
+func test_scaled_stats() -> void:
+	assert_eq(ProgressionRules.scaled(100, 1), 100)
+	assert_eq(ProgressionRules.scaled(100, 3), 106)
+	assert_eq(ProgressionRules.scaled(18, 30), 34)

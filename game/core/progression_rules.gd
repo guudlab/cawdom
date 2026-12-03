@@ -59,6 +59,11 @@ static func stat_multiplier(level: int) -> float:
 	return 1.0 + bonus * (clampi(level, 1, max_level()) - 1)
 
 
+## Seviyeye göre büyütülmüş can ya da hasar (tam sayıya yuvarlanır).
+static func scaled(value: int, level: int) -> int:
+	return int(round(float(value) * stat_multiplier(level)))
+
+
 ## Seviyeyle açılan toplam yetenek puanı.
 static func skill_points(level: int) -> int:
 	var every := maxi(int(_cfg().get("levels_per_skill_point", 2)), 1)

@@ -47,6 +47,10 @@ var dodge_dir: Vector3 = DEFAULT_FACING
 ## Can yalnızca sunucuda değişir; istemci yalnızca okur. 0 ise karakter yerdedir.
 var health: int = Balance.PLAYER_MAX_HEALTH
 
+## Kahramanın seviyesi (1-30). Canı ve hasarı büyütür. Yalnızca sunucu
+## ayarlar (ProgressService); istemci gösterir.
+var level: int = 1
+
 ## Yere düşen oyuncuyu kaldırma ilerlemesi (tick). Sunucu ReviveServer ile yürütür.
 var revive_progress: int = 0
 
@@ -77,7 +81,8 @@ func assign(new_peer_id: int) -> void:
 	var connected := peer != null \
 			and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 	if connected and multiplayer.is_server():
-		health = Balance.PLAYER_MAX_HEALTH
+		level = 1
+		health = max_health()
 		revive_progress = 0
 	visible = new_peer_id != 0
 	if new_peer_id == 0:
@@ -136,7 +141,7 @@ func take_damage(amount: int) -> void:
 func restore() -> void:
 	if not multiplayer.is_server():
 		return
-	health = Balance.PLAYER_MAX_HEALTH
+	health = max_health()
 	revive_progress = 0
 	_needs_respawn = true
 
@@ -145,14 +150,31 @@ func restore() -> void:
 func heal(amount: int) -> void:
 	if not multiplayer.is_server() or not is_targetable() or amount <= 0:
 		return
-	health = mini(Balance.PLAYER_MAX_HEALTH, health + amount)
+	health = mini(max_health(), health + amount)
+
+
+## Seviyeye göre en yüksek can.
+func max_health() -> int:
+	return ProgressionRules.scaled(Balance.PLAYER_MAX_HEALTH, level)
+
+
+## Seviyeyi ayarlar. Yalnızca sunucu çağırır. Seviye düşerse can yeni sınıra
+## indirilir; yükselirse can aynı kalır (yeni av başında dolar).
+func set_level(new_level: int) -> void:
+	if not multiplayer.is_server():
+		return
+	new_level = clampi(new_level, 1, ProgressionRules.max_level())
+	if new_level == level:
+		return
+	level = new_level
+	health = mini(health, max_health())
 
 
 ## Yalnızca sunucu çağırır: yere düşen oyuncuyu olduğu yerde kaldırır.
 func revive() -> void:
 	if not multiplayer.is_server() or peer_id == 0 or health > 0:
 		return
-	health = Balance.PLAYER_REVIVE_HEALTH
+	health = mini(ProgressionRules.scaled(Balance.PLAYER_REVIVE_HEALTH, level), max_health())
 	revive_progress = 0
 
 

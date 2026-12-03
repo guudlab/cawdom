@@ -215,9 +215,9 @@ func _update_cards() -> void:
 	if local != null:
 		_local_portrait.set_texture(Ui.portrait(HeroCatalog.id_of(local.hero)))
 		_local_portrait.set_gray(local.is_downed())
-		_local_card.set_player_name(local.shown_name())
-		_local_bar.set_text("%d / %d" % [local.health, Balance.PLAYER_MAX_HEALTH])
-		_local_bar.ratio = float(local.health) / float(Balance.PLAYER_MAX_HEALTH)
+		_local_card.set_player_name("%s · Sv %d" % [local.shown_name(), local.level])
+		_local_bar.set_text("%d / %d" % [local.health, local.max_health()])
+		_local_bar.ratio = float(local.health) / float(local.max_health())
 		var low := _local_bar.ratio < HEART_PULSE_BELOW and not local.is_downed()
 		_local_heart.pulse = 1.0 + 0.09 * absf(sin(Time.get_ticks_msec() / 1000.0 * TAU * 1.4)) if low else 1.0
 		_local_card.ring_color = Ui.player_color(local.slot)
@@ -245,7 +245,7 @@ func _update_cards() -> void:
 			(entry["portrait"] as UiPortrait).set_gray(downed)
 		(entry["name"] as Label).text = avatar.shown_name() + ("  ·  yerde" if downed else "")
 		var bar := entry["bar"] as HudBar
-		bar.ratio = float(avatar.health) / float(Balance.PLAYER_MAX_HEALTH)
+		bar.ratio = float(avatar.health) / float(avatar.max_health())
 	for i in range(index, _mate_cards.size()):
 		(_mate_cards[i]["card"] as PanelContainer).visible = false
 
