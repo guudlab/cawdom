@@ -218,7 +218,8 @@ local function apply_grant(hunt_id, grant)
       wallets = { { user_id = grant.user_id, changeset = { gold = grant.gold },
                     metadata = { source = "hunt", hunt_id = hunt_id } } }
     end
-    local ok, err = pcall(nk.multi_update, {}, writes, wallets, true)
+    -- multi_update(hesaplar, kayıt yazımları, kayıt silmeleri, cüzdanlar, defter)
+    local ok, err = pcall(nk.multi_update, {}, writes, {}, wallets, true)
     if ok then
       return true
     end
