@@ -22,6 +22,8 @@ var attack_index: int = 0
 ## Oyuncu sayısına göre ölçeklenmiş en yüksek can. Sunucu doğuşta belirler;
 ## can barı gösterebilsin diye boss'ta istemcilere eşitlenir (0: ölçeklenmemiş).
 var scaled_max_health: int = 0
+## Elit düşman mı (Faz 5)? Sunucu doğuşta belirler, istemcilere eşitlenir.
+var elite: bool = false
 
 # Yalnızca sunucu.
 var _state_ticks: int = 0
@@ -40,6 +42,10 @@ var _projectile: MeshInstance3D
 var _projectile_from: Vector3 = Vector3.ZERO
 
 var _attacks: Array[EnemyStats] = []
+var _elite_attacks: Array[EnemyStats] = []
+var _shown_elite: bool = false
+var _elite_glow: OmniLight3D
+var _base_body_scale: Vector3 = Vector3.ONE
 var _telegraphs: Array[MeshInstance3D] = []
 
 @onready var visual: Node3D = $Visual
@@ -87,6 +93,23 @@ func display_name() -> String:
 	return "Düşman"
 
 
+## Elit görünüm: gövde büyür, altın ışık yanar.
+func _show_elite() -> void:
+	if _shown_elite == elite and _elite_glow != null:
+		return
+	if _elite_glow == null:
+		_base_body_scale = _body_scale
+		_elite_glow = OmniLight3D.new()
+		_elite_glow.light_color = Color("ffc94a")
+		_elite_glow.light_energy = 1.6
+		_elite_glow.omni_range = 3.0
+		_elite_glow.position = Vector3(0.0, 1.2, 0.0)
+		add_child(_elite_glow)
+	_shown_elite = elite
+	_elite_glow.visible = elite
+	_body_scale = _base_body_scale * (Balance.ELITE_RADIUS if elite else 1.0)
+
+
 ## Saldırı hazırlığının ne kadarı geçti (0-1)? Bu cihazda gözlenen süreden
 ## hesaplanır; yalnızca gösterim içindir.
 func windup_progress() -> float:
@@ -111,6 +134,11 @@ func attacks() -> Array[EnemyStats]:
 ## Sıradaki saldırının sayıları (can, yarıçap ve hız tüm saldırılarda aynıdır).
 func stats() -> EnemyStats:
 	var all := attacks()
+	if elite:
+		if _elite_attacks.is_empty():
+			for attack in all:
+				_elite_attacks.append(EnemyStats.elite(attack))
+		all = _elite_attacks
 	return all[posmod(attack_index, all.size())]
 
 
@@ -136,7 +164,10 @@ func radius() -> float:
 
 ## Sunucu: düşmanı havuzdan çıkarıp verilen noktada canlandırır. `health_scale`
 ## oyuncu sayısına göre can çarpanıdır.
-func spawn_at(point: Vector3, health_scale: float = 1.0) -> void:
+func spawn_at(point: Vector3, health_scale: float = 1.0, is_elite: bool = false) -> void:
+	elite = is_elite
+	if elite:
+		health_scale *= Balance.ELITE_HEALTH
 	position = ArenaMap.resolve(point, radius())
 	facing = Vector3(0.0, 0.0, 1.0)
 	attack_index = 0
@@ -196,6 +227,8 @@ func _process(delta: float) -> void:
 		_death_left -= delta
 	visible = active and (health > 0 or _death_left > 0.0)
 
+	if elite != _shown_elite:
+		_show_elite()
 	_update_impact(delta)
 	if not visible or health <= 0:
 		_shown_health = health if active else -1

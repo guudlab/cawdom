@@ -51,6 +51,7 @@ var _heroes_modal: UiModal
 var _hero_cards: Array[Dictionary] = []
 var _join_modal: UiModal
 var _duel_modal: UiModal
+var _version: Label
 var _join_address: LineEdit
 var _settings_modal: UiModal
 var _name_edit: LineEdit
@@ -78,6 +79,7 @@ func _init() -> void:
 	_build_hero_tags()
 	_build_hunt_column()
 	_build_status()
+	_build_version()
 	_build_modals()
 	apply_safe_area()
 	refresh_profile()
@@ -347,6 +349,16 @@ func _build_hunt_column() -> void:
 	column.add_child(join)
 
 
+## Sol alt köşede sürüm (hata bildirirken hangi derleme olduğu görünsün).
+func _build_version() -> void:
+	_version = Ui.text(BuildInfo.label(), 16, Color(Ui.MUTED, 0.75))
+	_version.name = "Version"
+	_version.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_version.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_version.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_version)
+
+
 func _build_status() -> void:
 	_status_box = Ui.panel(Ui.padded(Ui.box(Color(Ui.NIGHT, 0.92), Ui.GOLD, 24.0), 26, 10, 26, 10))
 	_status_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -520,6 +532,8 @@ func apply_safe_area() -> void:
 	_hunt_box.offset_right = -SafeArea.right
 	_hunt_box.offset_bottom = -SafeArea.bottom_margin(34.0)
 	_status_box.offset_bottom = -SafeArea.bottom_margin(22.0)
+	_version.offset_left = SafeArea.left + 14.0
+	_version.offset_bottom = -SafeArea.bottom_margin(6.0)
 	# Kahramanların dizilimi ortada kalan boşluğa göre daralır.
 	if stage != null:
 		stage.set_selected(LocalProfile.hero, false)

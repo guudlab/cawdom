@@ -13,6 +13,8 @@ const STATUS_SECONDS: float = 7.0
 const SAFE_AREA_CHECK_SECONDS: float = 0.5
 ## Oda kodu (cihazın Wi-Fi adresi) bu sıklıkla yeniden okunur.
 const ROOM_CODE_REFRESH_SECONDS: float = 3.0
+## Zaferde sonuç ekranı, boss zafer bandı (BossCallout) görünsün diye bu kadar bekler.
+const RESULTS_AFTER_VICTORY_SECONDS: float = 2.4
 const STATS_BOTTOM: float = 6.0
 ## Lobi ile av arasında geçerken ekranın karanlıktan açılma süresi.
 const SCREEN_FADE_SECONDS: float = 0.32
@@ -490,6 +492,11 @@ func _on_summary(data: Dictionary) -> void:
 
 	if not _in_game:
 		return
+	if data.get("victory", false) and not LaunchOptions.bot:
+		# Önce boss zafer bandı görünsün, sonuç ekranı ardından gelsin.
+		await get_tree().create_timer(RESULTS_AFTER_VICTORY_SECONDS).timeout
+		if not _in_game or hunt.phase != HuntRules.Phase.VICTORY:
+			return
 	var local := roster.local_avatar()
 	_menu.close()
 	_confirm.close()
