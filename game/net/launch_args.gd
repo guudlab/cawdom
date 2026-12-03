@@ -30,6 +30,8 @@ static func defaults() -> Dictionary:
 		"training": false,
 		"hunt_bot": false,
 		"hunt_once": false,
+		"duel": false,
+		"duel_seconds": 0.0,
 		"backend": "",
 		"login": false,
 		"guest_id": "",
@@ -78,6 +80,13 @@ static func parse(args: PackedStringArray) -> Dictionary:
 			"--hunt-once":
 				# Sunucu: ilk zaferden sonra av yeniden başlamaz (testler için).
 				options["hunt_once"] = true
+			"--duel":
+				# Sunucu (ya da tek başına): av yerine Dost Düellosu.
+				options["duel"] = true
+			"--duel-seconds":
+				# Test içindir: maç süresi (saniye) veri dosyası yerine bu olur.
+				if value.is_valid_float() and float(value) > 0.0:
+					options["duel_seconds"] = float(value)
 			"--backend":
 				options["backend"] = value.trim_suffix("/")
 			"--login":

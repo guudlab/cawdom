@@ -179,7 +179,8 @@ func _sync_companions(incoming_humans: int = 0) -> void:
 		else:
 			free += 1
 	var want := CompanionRules.desired_count(
-		Session.host_plays, LocalProfile.companion, humans, free + companions.size() - incoming_humans)
+		# Düelloda tek başına oynayan oyuncuya rakip bot gelir (ayar kapalı olsa da).
+		Session.host_plays, LocalProfile.companion or Session.duel, humans, free + companions.size() - incoming_humans)
 	while companions.size() > want:
 		var slot := slot_of(companions.pop_back())
 		_apply(slot, 0)
@@ -198,7 +199,7 @@ func _sync_companions(incoming_humans: int = 0) -> void:
 			if avatar.peer_id != id:
 				taken.append(avatar.hero)
 		_set_profile(slot, CompanionRules.pick_hero(taken, companions.size()),
-			CompanionRules.display_name(companions.size()))
+			CompanionRules.display_name(companions.size(), Session.duel))
 		companions.append(id)
 		print("[roster] yapay zekâ takım arkadaşı yuva %d -> %d" % [slot, id])
 

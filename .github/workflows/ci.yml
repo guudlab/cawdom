@@ -52,6 +52,12 @@ jobs:
       - name: Bağlantı kopup geri gelme (150 ms ping, %2 paket kaybı)
         run: python3 tools/hunt_check.py --godot "$GODOT" --reconnect-at 15 --delay 75 --loss 2
 
+      - name: Dost Düellosu doğrulaması (150 ms ping, %2 paket kaybı)
+        run: python3 tools/duel_check.py --godot "$GODOT" --delay 75 --loss 2
+
+      - name: Tek başına düello ve rakip bot
+        run: python3 tools/duel_check.py --godot "$GODOT" --solo
+
       - name: Logları sakla
         if: failure()
         uses: actions/upload-artifact@v4

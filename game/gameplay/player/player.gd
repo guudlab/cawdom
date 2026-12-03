@@ -80,6 +80,12 @@ var skill_guard: float = 0.0
 ## Güçten sonraki koruma: bu tick'e kadar hasar `skill_guard` kadar azalır.
 var guard_until_tick: int = -1
 
+## Düello: doğduktan sonra bu tick'e kadar hasar almaz. Yalnızca sunucu.
+var spawn_guard_until_tick: int = -1
+## Sunucu karakteri doğuş noktasına her taşıdığında artar (eşitlenir). Yerel
+## tahmin bu ışınlanmayı bilemez; ölçüm bunu tahmin hatası saymaz (NetMetrics).
+var spawn_serial: int = 0
+
 ## Yere düşen oyuncuyu kaldırma ilerlemesi (tick). Sunucu ReviveServer ile yürütür.
 var revive_progress: int = 0
 
@@ -127,6 +133,7 @@ func assign(new_peer_id: int) -> void:
 		set_profile(0, "")
 	# Konum geri sarılabilir durumdur; sıfırlama sunucuda, tick içinde yapılır.
 	_needs_respawn = true
+	spawn_serial += 1
 
 
 ## Görünümü (kahraman ve ad) ayarlar. Değerler ProfileRules ile temizlenmiş olmalıdır.
@@ -151,6 +158,11 @@ func skill() -> SkillStats:
 ## Arayüzde gösterilecek ad; oyuncu ad girmediyse kahramanının adı.
 func shown_name() -> String:
 	return display_name if display_name != "" else HeroCatalog.name_of(hero)
+
+
+## Çarpışma ve isabet yarıçapı (düşmanlarla aynı arayüz; bkz. Enemy.radius).
+func radius() -> float:
+	return Balance.PLAYER_RADIUS
 
 
 func is_local() -> bool:
@@ -182,6 +194,7 @@ func restore() -> void:
 	health = max_health()
 	revive_progress = 0
 	_needs_respawn = true
+	spawn_serial += 1
 
 
 ## Yalnızca sunucu çağırır: ayaktaki oyuncuyu iyileştirir.
@@ -362,17 +375,31 @@ func _manual_aim() -> Vector2:
 func _face_nearest(max_range: float) -> void:
 	var positions: Array[Vector3] = []
 	var radii: Array[float] = []
-	for node in get_tree().get_nodes_in_group(&"enemies"):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_targetable():
-			positions.append(enemy.position)
-			radii.append(enemy.radius())
+	for target in hostile_targets():
+		positions.append(target.position)
+		radii.append(target.call(&"radius"))
 	var index := CombatRules.nearest_in_range(position, max_range, positions, radii)
 	if index < 0:
 		return
 	var to_target := Vector3(positions[index].x - position.x, 0.0, positions[index].z - position.z)
 	if to_target.length_squared() > 0.0001:
 		facing = to_target.normalized()
+
+
+## Bu oyuncunun vurabileceği hayattaki hedefler: düşmanlar ve düelloda
+## rakip takımın oyuncuları. Sunucu (CombatServer) ve tahmin aynı listeyi kullanır.
+func hostile_targets() -> Array[Node3D]:
+	var result: Array[Node3D] = []
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy != null and enemy.is_targetable():
+			result.append(enemy)
+	if DuelDirector.is_fighting():
+		for node in get_tree().get_nodes_in_group(&"players"):
+			var other := node as Player
+			if other != null and other.is_targetable() and DuelDirector.are_rivals(self, other):
+				result.append(other)
+	return result
 
 
 func _after_tick_loop() -> void:

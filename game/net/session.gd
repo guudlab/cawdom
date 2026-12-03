@@ -27,6 +27,10 @@ const RECONNECT_HOLD_SECONDS: float = 60.0
 ## bu modu kullanmayacak.
 var host_plays: bool = false
 
+## Sunucu: bu odada av yerine Dost Düellosu oynanır. Oda açılmadan önce
+## ayarlanır (lobi ya da `--duel`); istemciler DuelDirector'dan öğrenir.
+var duel: bool = false
+
 ## İstemci: backend'den alınan giriş bileti. Bağlanınca sunucuya gönderilir.
 var ticket: String = ""
 
@@ -44,6 +48,7 @@ var _was_connected: bool = false
 
 
 func _ready() -> void:
+	duel = LaunchOptions.duel
 	guest_token = Crypto.new().generate_random_bytes(16).hex_encode()
 	multiplayer.connected_to_server.connect(_on_connected)
 	if LaunchOptions.test_reconnect_at > 0.0:

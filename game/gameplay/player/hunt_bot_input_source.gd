@@ -26,13 +26,11 @@ func _init(avatar: Player, tree: SceneTree) -> void:
 	_tree = tree
 
 
-func _nearest() -> Enemy:
-	var best: Enemy = null
+## En yakın hedef: düşman ya da düelloda rakip oyuncu (bkz. Player.hostile_targets).
+func _nearest() -> Node3D:
+	var best: Node3D = null
 	var best_distance := INF
-	for node in _tree.get_nodes_in_group(&"enemies"):
-		var enemy := node as Enemy
-		if enemy == null or not enemy.is_targetable():
-			continue
+	for enemy in _avatar.hostile_targets():
 		var d := _avatar.position.distance_squared_to(enemy.position)
 		if d < best_distance:
 			best_distance = d
@@ -81,10 +79,10 @@ func get_movement() -> Vector2:
 	var to_enemy := enemy.position - _avatar.position
 	var flat := Vector2(to_enemy.x, to_enemy.z)
 	var distance := flat.length()
-	if distance < RANGED_MIN_DISTANCE + enemy.radius():
+	if distance < RANGED_MIN_DISTANCE + _radius(enemy):
 		# Çok yakın: geri çekil.
 		return _walk_to(_avatar.position - to_enemy, 0.0)
-	if distance > weapon.attack_range * RANGED_PREFERRED_RATIO + enemy.radius():
+	if distance > weapon.attack_range * RANGED_PREFERRED_RATIO + _radius(enemy):
 		return _walk_to(enemy.position, 0.0)
 	# Menzilde: yerinde düşmana dön.
 	return flat.normalized() * TURN_STEP if distance > 0.01 else Vector2.ZERO
@@ -117,9 +115,9 @@ func get_attack() -> bool:
 		return false
 	var weapon := _avatar.weapon()
 	if weapon.shape == WeaponStats.Shape.ARC:
-		return enemy.position.distance_to(_avatar.position) <= ATTACK_DISTANCE + enemy.radius()
+		return enemy.position.distance_to(_avatar.position) <= ATTACK_DISTANCE + _radius(enemy)
 	var positions: Array[Vector3] = [enemy.position]
-	var radii: Array[float] = [enemy.radius()]
+	var radii: Array[float] = [_radius(enemy)]
 	return CombatRules.auto_aim(_avatar.position, _avatar.facing, weapon.attack_range,
 		weapon.aim_half_angle_deg, positions, radii) >= 0
 
@@ -144,16 +142,15 @@ func _wants_skill() -> bool:
 		if enemy == null:
 			return false
 		var positions: Array[Vector3] = [enemy.position]
-		var radii: Array[float] = [enemy.radius()]
+		var radii: Array[float] = [_radius(enemy)]
 		return CombatRules.auto_aim(_avatar.position, _avatar.facing, skill.attack_range,
 			Balance.RANGED_AIM_HALF_ANGLE_DEG, positions, radii) >= 0
 	var close := 0
-	for node in _tree.get_nodes_in_group(&"enemies"):
-		var enemy := node as Enemy
-		if enemy != null and enemy.is_targetable() \
-				and enemy.position.distance_to(_avatar.position) <= Balance.SKILL_RADIUS:
+	for enemy in _avatar.hostile_targets():
+		if enemy.position.distance_to(_avatar.position) <= Balance.SKILL_RADIUS:
 			close += 1
-	return close >= 2
+	# Düelloda tek rakip de yeter.
+	return close >= (1 if DuelDirector.is_on() else 2)
 
 
 ## Menzilli bot elle nişan alır: en yakın düşmanın tam üstüne (oyuncunun
@@ -174,3 +171,7 @@ func get_aim() -> Vector2:
 	if max_range <= 0.0:
 		return Vector2.ZERO
 	return (flat / max_range).limit_length(1.0)
+
+
+static func _radius(target: Node3D) -> float:
+	return float(target.call(&"radius"))

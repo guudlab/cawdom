@@ -39,5 +39,10 @@ static func next_id(used: Array[int]) -> int:
 	return id
 
 
-static func display_name(index: int) -> String:
-	return NAME if index == 0 else "%s %d" % [NAME, index + 1]
+## Düelloda yapay zekâ rakiptir ve öyle adlandırılır (bot olduğu açıkça yazılır).
+const RIVAL_NAME: String = "Rakip Bot"
+
+
+static func display_name(index: int, duel: bool = false) -> String:
+	var base := RIVAL_NAME if duel else NAME
+	return base if index == 0 else "%s %d" % [base, index + 1]

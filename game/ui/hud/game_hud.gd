@@ -10,6 +10,9 @@ extends Control
 ## Yalnızca gösterir: sunucudan eşitlenen durumu okur, hiçbir kuralı değiştirmez.
 
 signal menu_pressed()
+## Düello bitti: "Tekrar oyna" ya da "Lobiye dön".
+signal duel_again_pressed()
+signal duel_leave_pressed()
 
 const BOSS_WIDTH: float = 650.0
 ## Üst sıradaki kartların ve bildirimin ekranın üst kenarına uzaklığı.
@@ -39,6 +42,14 @@ var _boss_box: HBoxContainer
 var _boss_name: Label
 var _boss_bar: HudBar
 
+# Düello skor tahtası: kendi takımın, süre, rakip takım.
+var _duel_board: PanelContainer
+var _duel_mine: Label
+var _duel_clock: Label
+var _duel_rival: Label
+var _duel_actions: HBoxContainer
+var _duel_again: Button
+
 var _gold_pill: PanelContainer
 var _gold_label: Label
 var _banner: Label
@@ -59,6 +70,7 @@ func _init() -> void:
 	_build_top_center()
 	_build_top_right()
 	_build_banner()
+	_build_duel_actions()
 	apply_safe_area()
 
 
@@ -114,6 +126,24 @@ func _build_top_center() -> void:
 	_wave_trail = _wave_pill.trail
 	_wave_skull = _wave_pill.skull
 	_wave_left = _wave_pill.left_label
+
+	# Düello: SEN 2  ·  02:41  ·  1 RAKİP
+	_duel_board = Ui.panel(_plaque(Ui.GOLD, 30.0, 3.0, Vector4(26, 8, 26, 8)))
+	_duel_board.name = "DuelBoard"
+	_duel_board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_duel_board.visible = false
+	stack.add_child(_duel_board)
+	var duel_row := Ui.hbox(22)
+	_duel_board.add_child(duel_row)
+	_duel_mine = Ui.text("", 34, Ui.CYAN, true)
+	Ui.outline(_duel_mine, 8)
+	duel_row.add_child(_duel_mine)
+	_duel_clock = Ui.text("", 34, Ui.CREAM, true)
+	Ui.outline(_duel_clock, 8)
+	duel_row.add_child(_duel_clock)
+	_duel_rival = Ui.text("", 34, Ui.RED, true)
+	Ui.outline(_duel_rival, 8)
+	duel_row.add_child(_duel_rival)
 
 	# Boss can barı: portre, ad, sayı ve geniş çubuk.
 	_boss_box = Ui.hbox(15)
@@ -175,6 +205,30 @@ func _build_banner() -> void:
 	holder.add_child(_banner_sub)
 
 
+## Düello bitince bildirimin altında beliren iki düğme.
+func _build_duel_actions() -> void:
+	_duel_actions = Ui.hbox(18)
+	_duel_actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	_duel_actions.visible = false
+	_banner_box.add_child(_duel_actions)
+	_duel_again = Ui.button("Tekrar oyna", ButtonSkin.Role.PRIMARY, 26)
+	_duel_again.name = "DuelAgainButton"
+	_duel_again.custom_minimum_size = Vector2(250, Ui.TOUCH_MIN)
+	_duel_again.pressed.connect(func() -> void: duel_again_pressed.emit())
+	_duel_actions.add_child(_duel_again)
+	var leave := Ui.button("Lobiye dön", ButtonSkin.Role.NEUTRAL, 26)
+	leave.name = "DuelLeaveButton"
+	leave.custom_minimum_size = Vector2(230, Ui.TOUCH_MIN)
+	leave.pressed.connect(func() -> void: duel_leave_pressed.emit())
+	_duel_actions.add_child(leave)
+
+
+## Tekrar oyna düğmesinin yazısı (kaç kişi hazır, bu oyuncu bastı mı).
+func set_duel_ready(ready: int, total: int, sent: bool) -> void:
+	_duel_again.text = "Hazır  %d/%d" % [ready, total] if sent else "Tekrar oyna"
+	_duel_again.disabled = sent
+
+
 # --- Güncelleme ---
 
 ## Kenardaki öğeleri cihazın güvenli alanına göre yerleştirir (bkz. SafeArea).
@@ -205,7 +259,12 @@ func _process(_delta: float) -> void:
 	if not is_visible_in_tree() or roster == null:
 		return
 	_update_cards()
-	_update_hunt()
+	if DuelDirector.is_on():
+		_update_duel()
+	else:
+		_duel_board.visible = false
+		_duel_actions.visible = false
+		_update_hunt()
 	_keep_top_center_clear()
 
 
@@ -233,7 +292,8 @@ func _update_cards() -> void:
 		var card := entry["card"] as PanelContainer
 		card.visible = true
 		var downed := avatar.is_downed()
-		var color := Ui.MINT if downed else Ui.player_color(avatar.slot)
+		var rival := local != null and DuelDirector.are_rivals(local, avatar)
+		var color := Ui.MINT if downed else (Ui.RED if rival else Ui.player_color(avatar.slot))
 		if entry["hero"] != avatar.hero:
 			entry["hero"] = avatar.hero
 			(entry["portrait"] as UiPortrait).set_texture(Ui.portrait(HeroCatalog.id_of(avatar.hero)))
@@ -243,7 +303,8 @@ func _update_cards() -> void:
 		if entry["downed"] != downed:
 			entry["downed"] = downed
 			(entry["portrait"] as UiPortrait).set_gray(downed)
-		(entry["name"] as Label).text = avatar.shown_name() + ("  ·  yerde" if downed else "")
+		var tag := "  ·  yerde" if downed else ("  ·  rakip" if rival else "")
+		(entry["name"] as Label).text = avatar.shown_name() + tag
 		var bar := entry["bar"] as HudBar
 		bar.ratio = float(avatar.health) / float(avatar.max_health())
 	for i in range(index, _mate_cards.size()):
@@ -306,6 +367,55 @@ func _update_hunt() -> void:
 	_banner.add_theme_color_override("font_color", color)
 	_banner_sub.text = sub
 	_banner_sub.visible = sub != ""
+
+
+## Düello: skor tahtası ve ekran ortası bildirimi.
+func _update_duel() -> void:
+	var duel := DuelDirector.current
+	var local := roster.local_avatar()
+	_wave_pill.visible = false
+	_boss_box.visible = false
+	var my_team := DuelDirector.team_of(local) if local != null else 0
+	_duel_board.visible = duel.phase != DuelRules.Phase.WAITING
+	_duel_mine.text = "SEN  %d" % duel.score_of(my_team)
+	_duel_rival.text = "%d  RAKİP" % duel.score_of(1 - my_team)
+	_duel_clock.text = Ui.clock(duel.seconds_left * Balance.TICKRATE)
+	_duel_clock.add_theme_color_override("font_color",
+		Ui.RED if duel.phase == DuelRules.Phase.FIGHT and duel.seconds_left <= 10 else Ui.CREAM)
+
+	var title := ""
+	var sub := ""
+	var color := Ui.GOLD
+	var finished := duel.phase == DuelRules.Phase.FINISHED
+	if local == null:
+		title = "Bağlanılıyor..."
+		color = Ui.CREAM
+	elif duel.phase == DuelRules.Phase.WAITING:
+		title = "Rakip bekleniyor"
+		sub = "Aynı Wi-Fi'daki arkadaşın odana katılabilir"
+		color = Ui.CREAM
+	elif duel.phase == DuelRules.Phase.COUNTDOWN:
+		title = str(maxi(duel.countdown_left, 1))
+		sub = "Dost Düellosu  ·  rakibi en çok yere düşüren kazanır"
+	elif local.is_downed():
+		title = "Yere düştün!"
+		sub = "Birazdan kendi tarafında yeniden doğacaksın"
+		color = Ui.RED
+	elif finished:
+		if duel.winner == DuelRules.DRAW:
+			title = "Berabere"
+			color = Ui.CREAM
+		elif duel.winner == my_team:
+			title = "Kazandın!"
+		else:
+			title = "Kaybettin"
+			color = Ui.RED
+		sub = "Skor  %d - %d" % [duel.score_of(my_team), duel.score_of(1 - my_team)]
+	_banner.text = title
+	_banner.add_theme_color_override("font_color", color)
+	_banner_sub.text = sub
+	_banner_sub.visible = sub != ""
+	_duel_actions.visible = finished and local != null
 
 
 func _active_boss() -> BossEnemy:
