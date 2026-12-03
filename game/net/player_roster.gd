@@ -13,6 +13,8 @@ signal avatar_assigned(avatar: Player)
 signal avatar_released(peer_id: int)
 ## Bir oyuncunun kahramanı ya da adı değişti (yalnızca görünüm).
 signal profile_changed(avatar: Player)
+## Sunucu: kopan oyuncu geri geldi; yuvası `old_peer_id`den `new_peer_id`ye geçti.
+signal peer_rebound(old_peer_id: int, new_peer_id: int)
 
 @export var slot_root: Node
 @export var combat_server: CombatServer
@@ -26,6 +28,9 @@ var input_source_factory: Callable
 var slots: Array[Player] = []
 ## peer_id -> karakter (yalnızca atanmış yuvalar).
 var avatars: Dictionary[int, Player] = {}
+## Sunucu: bağlantısı kopan oyuncuların tutulan yuvaları.
+## user_id -> {"slot": int, "until_ms": int}. Süre dolunca yuva boşalır.
+var _held: Dictionary[String, Dictionary] = {}
 
 
 func _ready() -> void:
@@ -83,7 +88,10 @@ func _on_server_start() -> void:
 		_sync_companions()
 
 
-func _on_peer_admitted(peer_id: int, _user_id: String) -> void:
+func _on_peer_admitted(peer_id: int, user_id: String) -> void:
+	if _held.has(user_id):
+		_resume(peer_id, user_id)
+		return
 	# Arkadaş geldi: yoldaşlar yerini ona bırakır.
 	_sync_companions(1)
 	var slot := free_slot()
@@ -103,13 +111,54 @@ func _on_peer_admitted(peer_id: int, _user_id: String) -> void:
 	_client_assign.rpc(slot, peer_id)
 
 
-func _on_peer_removed(peer_id: int) -> void:
+func _on_peer_removed(peer_id: int, user_id: String) -> void:
 	var slot := slot_of(peer_id)
 	if slot < 0:
 		return
-	_apply(slot, 0)
-	_client_assign.rpc(slot, 0)
-	_sync_companions()
+	# Bağlantı koptu: yuva bir süre tutulur, oyuncu dönerse kaldığı yerden
+	# devam eder (can, konum, yerde olma durumu korunur). Karakter bu sürede
+	# durur; düşmanlar ona da saldırabilir, takım arkadaşları kaldırabilir.
+	_held[user_id] = {
+		"slot": slot,
+		"until_ms": Time.get_ticks_msec() + int(Session.RECONNECT_HOLD_SECONDS * 1000.0),
+	}
+	_set_held_input(slot)
+	_client_hold.rpc(slot)
+	print("[roster] yuva %d tutuluyor (%s, %d sn)" % [slot, user_id, int(Session.RECONNECT_HOLD_SECONDS)])
+
+
+func _process(_delta: float) -> void:
+	if _held.is_empty() or not multiplayer.is_server():
+		return
+	var now := Time.get_ticks_msec()
+	for user_id: String in _held.keys():
+		if now < int(_held[user_id]["until_ms"]):
+			continue
+		var slot: int = _held[user_id]["slot"]
+		_held.erase(user_id)
+		print("[roster] yuva %d bırakıldı: %s geri dönmedi" % [slot, user_id])
+		_apply(slot, 0)
+		_client_assign.rpc(slot, 0)
+		_sync_companions()
+
+
+## Kopan oyuncu geri geldi: tutulan yuvası yeni bağlantısına verilir, durumu
+## sıfırlanmaz.
+func _resume(peer_id: int, user_id: String) -> void:
+	var slot: int = _held[user_id]["slot"]
+	_held.erase(user_id)
+	for i in slots.size():
+		if slots[i].peer_id != 0:
+			_client_assign.rpc_id(peer_id, i, slots[i].peer_id if i != slot else peer_id)
+			_client_profile.rpc_id(peer_id, i, slots[i].hero, slots[i].display_name)
+	var old_peer := slots[slot].peer_id
+	_rebind(slot, peer_id)
+	peer_rebound.emit(old_peer, peer_id)
+	for other in multiplayer.get_peers():
+		if other != peer_id:
+			_client_rebind.rpc_id(other, slot, peer_id)
+	print("[roster] yeniden bağlandı: yuva %d -> peer %d (%s), can %d" % [
+		slot, peer_id, user_id, slots[slot].health])
 
 
 # --- Yapay zekâ takım arkadaşları (yalnızca sunucu) ---
@@ -175,6 +224,19 @@ func _set_profile(slot: int, hero: int, player_name: String) -> void:
 
 # --- İstemci ---
 
+## Sunucu: yuvanın sahibi koptu, karakter girdisiz bekliyor.
+@rpc("authority", "call_remote", "reliable")
+func _client_hold(slot: int) -> void:
+	if slot >= 0 and slot < slots.size():
+		_set_held_input(slot)
+
+
+## Sunucu: tutulan yuva geri dönen oyuncunun yeni bağlantısına geçti.
+@rpc("authority", "call_remote", "reliable")
+func _client_rebind(slot: int, peer_id: int) -> void:
+	if slot >= 0 and slot < slots.size():
+		_rebind(slot, peer_id)
+
 ## Sunucudan gelen görünüm bilgisi.
 @rpc("authority", "call_remote", "reliable")
 func _client_profile(slot: int, hero: int, player_name: String) -> void:
@@ -234,6 +296,30 @@ func _apply(slot: int, peer_id: int) -> void:
 		avatar_assigned.emit(avatar)
 
 
+## Kopan oyuncunun karakteri: girdisi sunucuya geçer ve sıfırdır.
+func _set_held_input(slot: int) -> void:
+	var input := slots[slot].input
+	input.set_multiplayer_authority(1)
+	input.source = null
+	input.movement = Vector2.ZERO
+	input.attack = false
+	input.dodge = false
+	input.skill = false
+	if _peer_is_usable():
+		slots[slot].rollback_synchronizer.process_authority()
+
+
+## Yuvayı durumunu sıfırlamadan yeni bir peer'a bağlar (yeniden bağlanma).
+func _rebind(slot: int, peer_id: int) -> void:
+	var avatar := slots[slot]
+	avatars.erase(avatar.peer_id)
+	avatar.peer_id = peer_id
+	avatars[peer_id] = avatar
+	avatar.input.set_multiplayer_authority(peer_id)
+	if _peer_is_usable():
+		avatar.rollback_synchronizer.process_authority()
+
+
 func _peer_is_usable() -> bool:
 	var peer := multiplayer.multiplayer_peer
 	return peer != null \
@@ -241,6 +327,7 @@ func _peer_is_usable() -> bool:
 
 
 func _release_all() -> void:
+	_held.clear()
 	for i in slots.size():
 		_apply(i, 0)
 

@@ -57,6 +57,7 @@ func _ready() -> void:
 				and _bosses.size() >= (wave_def[2] as int),
 			"Düşman havuzu tek oyunculu en büyük dalgaya yetmeli")
 	NetworkTime.on_tick.connect(_on_tick)
+	roster.peer_rebound.connect(_on_peer_rebound)
 	NetworkEvents.on_server_start.connect(_on_server_start)
 
 
@@ -105,6 +106,12 @@ func request_play_again() -> void:
 func _play_again() -> void:
 	if multiplayer.is_server():
 		_on_play_again_request(multiplayer.get_remote_sender_id())
+
+
+## Kopan oyuncu geri geldi: "Tekrar oyna" oyu yeni bağlantısına geçer.
+func _on_peer_rebound(old_peer_id: int, new_peer_id: int) -> void:
+	if _ready_peers.erase(old_peer_id):
+		_ready_peers[new_peer_id] = true
 
 
 func _on_play_again_request(peer_id: int) -> void:
@@ -241,6 +248,9 @@ func _update_ready(players: Array[Player]) -> void:
 		for peer_id in _ready_requests:
 			if present.has(peer_id):
 				_ready_peers[peer_id] = true
+				print("[hunt] tekrar oyna: peer %d hazır" % peer_id)
+			else:
+				print("[hunt] tekrar oyna isteği yok sayıldı: peer %d odada değil" % peer_id)
 	_ready_requests.clear()
 	for peer_id: int in _ready_peers.keys():
 		if not present.has(peer_id):

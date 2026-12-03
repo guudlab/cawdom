@@ -69,6 +69,8 @@ func _ready() -> void:
 	summary.summary_received.connect(_on_summary)
 	admission.rejected.connect(func(reason: String) -> void: _show_status("Sunucu reddetti: " + reason))
 	Session.failed.connect(_show_status)
+	Session.reconnecting.connect(func(attempt: int, attempts: int) -> void:
+		_show_status("Bağlantı koptu, yeniden bağlanılıyor (%d/%d)..." % [attempt, attempts]))
 	Backend.status_changed.connect(_show_status)
 	Backend.gold_changed.connect(_set_gold)
 	multiplayer.server_disconnected.connect(func() -> void:

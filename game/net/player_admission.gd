@@ -14,7 +14,7 @@ extends Node
 ## Sunucu: peer oyuncu olarak kabul edildi. user_id backend'deki oyuncu kimliğidir.
 signal peer_admitted(peer_id: int, user_id: String)
 ## Sunucu: kabul edilmiş bir peer ayrıldı.
-signal peer_removed(peer_id: int)
+signal peer_removed(peer_id: int, user_id: String)
 ## İstemci: sunucu bizi reddetti.
 signal rejected(reason: String)
 
@@ -22,7 +22,9 @@ const TICKET_TIMEOUT_SECONDS: float = 5.0
 
 const REASON_NO_TICKET: String = "Giriş bileti gönderilmedi"
 const REASON_REPLAYED: String = "Bu bilet daha önce kullanılmış"
-const REASON_DUPLICATE: String = "Bu hesap zaten odada"
+## Biletsiz odada istemcinin kimlik göndermesi için beklenen en uzun süre;
+## gelmezse peer kimliğiyle misafir olarak alınır.
+const GUEST_TIMEOUT_SECONDS: float = 2.0
 
 ## Bilet bekleyen peer -> son kabul zamanı (ms, Time.get_ticks_msec).
 var _pending: Dictionary[int, int] = {}
@@ -61,18 +63,18 @@ func _on_server_start() -> void:
 func _on_peer_join(peer_id: int) -> void:
 	if not multiplayer.is_server():
 		return
-	if not requires_ticket():
-		_admit(peer_id, "misafir-%d" % peer_id)
-		return
-	_pending[peer_id] = Time.get_ticks_msec() + int(TICKET_TIMEOUT_SECONDS * 1000.0)
+	var timeout := TICKET_TIMEOUT_SECONDS if requires_ticket() else GUEST_TIMEOUT_SECONDS
+	_pending[peer_id] = Time.get_ticks_msec() + int(timeout * 1000.0)
 
 
 func _on_peer_leave(peer_id: int) -> void:
 	if not multiplayer.is_server():
 		return
 	_pending.erase(peer_id)
-	if _users.erase(peer_id):
-		peer_removed.emit(peer_id)
+	if _users.has(peer_id):
+		var user_id: String = _users[peer_id]
+		_users.erase(peer_id)
+		peer_removed.emit(peer_id, user_id)
 
 
 func _process(_delta: float) -> void:
@@ -81,7 +83,11 @@ func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	for peer_id: int in _pending.keys():
 		if now >= _pending[peer_id]:
-			_reject(peer_id, REASON_NO_TICKET)
+			if requires_ticket():
+				_reject(peer_id, REASON_NO_TICKET)
+			else:
+				_pending.erase(peer_id)
+				_admit(peer_id, "misafir-%d" % peer_id)
 
 
 ## İstemcinin bilet göndermesi. Yalnızca sunucuda işlenir; istemciden gelen her
@@ -103,13 +109,42 @@ func _submit_ticket(ticket: String) -> void:
 	if _used_nonces.has(result["nonce"]):
 		_reject(peer_id, REASON_REPLAYED)
 		return
-	if _users.values().has(result["user_id"]):
-		_reject(peer_id, REASON_DUPLICATE)
-		return
+	_take_over(result["user_id"])
 
 	_used_nonces[result["nonce"]] = result["expires_at"]
 	_pending.erase(peer_id)
 	_admit(peer_id, result["user_id"])
+
+
+## Biletsiz odada istemcinin uygulama kimliği (Session.guest_token). Kopup geri
+## gelen oyuncu aynı kimlikle tanınır. Güvenilmez girdidir; yalnızca biletsiz
+## (geliştirme, yerel ağ) odalarda ve yalnızca yuva eşlemesi için kullanılır.
+@rpc("any_peer", "call_remote", "reliable")
+func _submit_guest(token: String) -> void:
+	if not multiplayer.is_server() or requires_ticket():
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	if not _pending.has(peer_id):
+		return
+	_pending.erase(peer_id)
+	var clean := token.left(32)
+	var valid := clean.length() >= 16 and clean.is_valid_hex_number()
+	var user_id := "misafir-" + clean if valid else "misafir-%d" % peer_id
+	_take_over(user_id)
+	_admit(peer_id, user_id)
+
+
+## Aynı oyuncu yeniden bağlandıysa eski bağlantı (sunucu kopukluğu henüz
+## fark etmemiş olabilir) bırakılır; yeni bağlantı onun yerini alır.
+func _take_over(user_id: String) -> void:
+	for old_peer: int in _users.keys():
+		if _users[old_peer] != user_id:
+			continue
+		print("[admission] %s yeniden bağlandı, eski bağlantı %d bırakılıyor" % [user_id, old_peer])
+		_users.erase(old_peer)
+		peer_removed.emit(old_peer, user_id)
+		if multiplayer.get_peers().has(old_peer):
+			multiplayer.multiplayer_peer.disconnect_peer(old_peer)
 
 
 func _admit(peer_id: int, user_id: String) -> void:
@@ -147,9 +182,12 @@ func _clear() -> void:
 func _on_client_start(_peer_id: int) -> void:
 	if Session.ticket != "":
 		_submit_ticket.rpc_id(1, Session.ticket)
+	else:
+		_submit_guest.rpc_id(1, Session.guest_token)
 
 
 @rpc("authority", "call_remote", "reliable")
 func _client_rejected(reason: String) -> void:
 	push_warning("[admission] sunucu reddetti: " + reason)
+	Session.allow_reconnect = false
 	rejected.emit(reason)

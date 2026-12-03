@@ -50,3 +50,28 @@ Yoldaş ağda gerçek bir oyuncu değildir: kimliği negatiftir (-1) ve girdisi 
 
 - Yoldaş'ın davranışı test botunun davranışıdır; daha "insan gibi" tepki gecikmesi ve hedef seçimi sonra ayarlanabilir.
 - Adanmış sunucu odalarında (eşleştirme) eksik oyuncu yerine Yoldaş koymak eşleştirme işiyle gelecek.
+
+# 3. parça: bağlantı koparsa ava geri dönme
+
+## Oyunda ne değişti
+
+- Bağlantın koparsa (Wi-Fi gitti, uygulama arka plana alındı ve bağlantı düştü) oyun kendiliğinden yeniden bağlanmayı dener: 3 saniye arayla 6 deneme. Lobide "Bağlantı koptu, yeniden bağlanılıyor (1/6)..." yazar.
+- Sunucu, kopan oyuncunun yerini 60 saniye tutar. Geri gelince aynı kahramanla, aynı yerde, aynı canla devam edersin. Bu sürede karakterin olduğu yerde bekler; düşmanlar ona da vurabilir, takım arkadaşları kaldırabilir.
+- 60 saniye içinde dönmezsen yer boşalır (tek başına odada yerine Yoldaş gelir).
+- Sonuç ekranında verdiğin "Tekrar oyna" oyu da yeni bağlantına taşınır.
+
+## Sunucu otoriterliği
+
+Sunucu oyuncuyu hesabından tanır: backend ile girildiyse bilet içindeki oyuncu kimliği (yeniden bağlanırken yeni bilet alınır; eski bilet ikinci kez kabul edilmez), biletsiz odada uygulamanın açılışta ürettiği rastgele kimlik. Aynı oyuncu gelince eski bağlantı bırakılır ve yuva yeni bağlantıya geçer; karakterin durumu (can, konum, yerde olma) sunucuda kalır, sıfırlanmaz.
+
+## Doğrulama
+
+- Birim testleri: 190/190.
+- `hunt_check.py --reconnect-at 15 --delay 75 --loss 2` (CI'ya eklendi): client1 15. saniyede kopar, sunucu yerini tutar, client1 kendiliğinden geri bağlanır, av zaferle biter, herkes aynı durumu görür.
+- `hunt_check.py --solo`, `hunt_check.py --delay 75 --loss 2`, `net_check.py --delay 75 --loss 2`: başarılı.
+
+## Doğrulanmayanlar
+
+- Biletli (backend) yeniden bağlanma yalnızca CI'daki backend testinde dolaylı denendi; kopma senaryosu orada yok.
+- Telefonda gerçek kopma (uçak modu, arka plan).
+- Oda sahibinin (tek başına ya da yerel ağ odası) kendisi koparsa oda kapanır; buna yeniden bağlanma yok.
