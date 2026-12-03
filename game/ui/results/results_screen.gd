@@ -36,10 +36,19 @@ const HUNT_NAME: String = "Dikenli Koru"
 const TOP_MARGIN: float = 24.0
 const BOTTOM_MARGIN: float = 30.0
 
+## Sonuç ekranındaki gösteri zamanlaması (saniye).
+const STAR_DELAY: float = 0.35
+const STAR_STEP: float = 0.22
+const TILE_DELAY: float = 0.15
+const TILE_STEP: float = 0.12
+const POP_SECONDS: float = 0.32
+
 var _margin: MarginContainer
 var _columns: HBoxContainer
 var _title: Label
 var _stars: Array[TextureRect] = []
+## Ödül kutuları (sırayla "pıt" diye açılırlar).
+var _tile_panels: Array[Control] = []
 var _lineup: HBoxContainer
 var _info: Label
 var _info_pill: PanelContainer
@@ -212,6 +221,7 @@ func _tile(parent: Control, icon_name: String, icon_color: Color, border: Color)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.custom_minimum_size = Vector2(0, 150)
 	parent.add_child(panel)
+	_tile_panels.append(panel)
 	var column := Ui.vbox(0)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(column)
@@ -272,6 +282,26 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 	set_ready_state(0, rows.size(), Balance.HUNT_RESTART_DELAY_TICKS / Balance.TICKRATE, false)
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
+	# Kazanılan yıldızlar birer birer çakılır.
+	for i in mini(int(summary["stars"]), _stars.size()):
+		_pop(_stars[i], STAR_DELAY + i * STAR_STEP, 1.8, &"ui_confirm")
+
+
+## Bir öğeyi büyükten (ya da küçükten) yerine oturtarak gösterir. "Efektleri
+## azalt" açıksa hareket yok.
+func _pop(item: Control, delay: float, from_scale: float, sound: StringName = &"") -> void:
+	if LocalProfile.reduce_effects or not is_inside_tree():
+		return
+	item.pivot_offset = item.size * 0.5
+	item.scale = Vector2.ONE * from_scale
+	item.modulate.a = 0.0
+	var tween := create_tween()
+	tween.tween_interval(delay)
+	if sound != &"":
+		tween.tween_callback(Sfx.play.bind(sound))
+	tween.set_parallel(true)
+	tween.tween_property(item, "modulate:a", 1.0, POP_SECONDS * 0.5)
+	tween.tween_property(item, "scale", Vector2.ONE, POP_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Ödül gelene kadar kutular bekleme durumunda.
@@ -289,6 +319,8 @@ func _clear_reward() -> void:
 ## Sunucunun bildirdiği ödül (bkz. RewardService._reward_for). `persisted`
 ## false ise ödül hesaba yazılmamıştır (tek başına deneme ya da yerel ağ odası).
 func set_reward(reward: Dictionary) -> void:
+	for i in _tile_panels.size():
+		_pop(_tile_panels[i], TILE_DELAY + i * TILE_STEP, 0.55)
 	var persisted: bool = reward.get("persisted", false)
 	_gold_value.text = "+%s" % Ui.number(int(reward.get("gold", 0)))
 	_gold_label.text = "Altın" if persisted else "Altın (hesaba yazılmadı)"

@@ -39,6 +39,9 @@ var _wave_skull: HudBadge
 var _wave_left: Label
 
 var _boss_box: HBoxContainer
+var _callout: BossCallout
+## Son gösterilen boss anı ("intro", "win"); aynı an iki kez gösterilmez.
+var _callout_key: String = ""
 var _boss_name: Label
 var _boss_bar: HudBar
 
@@ -71,6 +74,8 @@ func _init() -> void:
 	_build_top_right()
 	_build_banner()
 	_build_duel_actions()
+	_callout = BossCallout.new()
+	add_child(_callout)
 	apply_safe_area()
 
 
@@ -329,7 +334,9 @@ func _update_hunt() -> void:
 			_wave_left.text = "Boss geliyor" if hunt.is_boss_wave() else "Hazırlan"
 		_wave_trail.set_progress(hunt.wave_count(), hunt.wave, _boss_waves())
 	if boss != null:
-		_boss_name.text = boss.display_name()
+		var enraged := boss.is_enraged()
+		_boss_name.text = boss.display_name() + ("  ·  ÖFKELİ" if enraged else "")
+		_boss_name.add_theme_color_override("font_color", Color("ff8a5c") if enraged else Ui.CREAM)
 		_boss_bar.set_text("%s / %s" % [Ui.number(boss.health), Ui.number(boss.max_health())])
 		_boss_bar.ratio = float(boss.health) / float(maxi(boss.max_health(), 1))
 
@@ -363,10 +370,33 @@ func _update_hunt() -> void:
 		title = "Av başarısız"
 		sub = "Yeni av birazdan başlıyor"
 		color = Ui.RED
+	_update_callout()
+	if _callout.visible:
+		# Boss anı bandı gösterilirken ortadaki bildirim onunla yarışmasın.
+		title = ""
+		sub = ""
 	_banner.text = title
 	_banner.add_theme_color_override("font_color", color)
 	_banner_sub.text = sub
 	_banner_sub.visible = sub != ""
+
+
+## Boss dalgası başlarken giriş, boss yenilince zafer bandı.
+func _update_callout() -> void:
+	var key := ""
+	if LaunchOptions.training:
+		key = ""
+	elif hunt.phase == HuntRules.Phase.INTERMISSION and hunt.is_boss_wave():
+		key = "intro"
+	elif hunt.phase == HuntRules.Phase.VICTORY:
+		key = "win"
+	if key == _callout_key:
+		return
+	_callout_key = key
+	if key == "intro":
+		_callout.show_intro("Diken Kral", "Dikenli Koru'nun efendisi geliyor")
+	elif key == "win":
+		_callout.show_defeat("Diken Kral")
 
 
 ## Düello: skor tahtası ve ekran ortası bildirimi.

@@ -94,3 +94,27 @@ static func boss_burst() -> EnemyStats:
 	s.shape = Shape.CIRCLE
 	s.strike_range = Balance.BOSS_BURST_RADIUS
 	return s
+
+
+## Öfkeli (ikinci aşama) boss saldırısı: daha hızlı yürür, daha kısa hazırlanır
+## ve toparlanır, biraz daha sert vurur. Kaynak değişmez, kopya döner.
+static func enraged(source: EnemyStats) -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = source.max_health
+	s.radius = source.radius
+	s.speed = source.speed * Balance.BOSS_ENRAGE_SPEED
+	s.attack_range = source.attack_range
+	s.windup_ticks = maxi(1, roundi(source.windup_ticks * Balance.BOSS_ENRAGE_WINDUP))
+	s.recover_ticks = maxi(1, roundi(source.recover_ticks * Balance.BOSS_ENRAGE_RECOVER))
+	s.damage = roundi(source.damage * Balance.BOSS_ENRAGE_DAMAGE)
+	s.shape = source.shape
+	s.strike_range = source.strike_range
+	s.strike_half_angle_deg = source.strike_half_angle_deg
+	s.element_multipliers = source.element_multipliers.duplicate()
+	s.chill_factor = source.chill_factor
+	return s
+
+
+## Boss canı bu orana inince öfkelenir.
+static func is_enraged(health: int, max_health: int) -> bool:
+	return health > 0 and max_health > 0 and float(health) <= float(max_health) * Balance.BOSS_ENRAGE_BELOW

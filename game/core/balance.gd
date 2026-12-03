@@ -162,6 +162,13 @@ const BURN_TICKS: int = 90
 ## Üşüme: yürüme hızı bu oranla çarpılır, CHILL_TICKS boyunca. Boss daha az yavaşlar.
 const CHILL_SPEED_FACTOR: float = 0.55
 const CHILL_TICKS: int = 60
+## Boss öfkesi (ikinci aşama): canı bu oranın altına inince saldırıları hızlanır.
+## PLACEHOLDER: ilk tahmin, telefonda denenecek.
+const BOSS_ENRAGE_BELOW: float = 0.5
+const BOSS_ENRAGE_SPEED: float = 1.25
+const BOSS_ENRAGE_WINDUP: float = 0.75
+const BOSS_ENRAGE_RECOVER: float = 0.6
+const BOSS_ENRAGE_DAMAGE: float = 1.2
 const BOSS_CHILL_SPEED_FACTOR: float = 0.8
 
 # --- Faz 2: kahramanlara özel güçler (bkz. SkillStats) ---
