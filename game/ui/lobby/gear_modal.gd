@@ -8,7 +8,7 @@ extends UiModal
 ## Backend'e bağlı değilken (tek başına deneme, hosting yok) bunu açıkça söyler.
 
 ## Çantadaki eşya listesinin en fazla yüksekliği (sonrası kaydırılır).
-const LIST_HEIGHT: float = 200.0
+const LIST_HEIGHT: float = 140.0
 
 var _hero: int = 0
 var _progress: Dictionary = {}
@@ -18,6 +18,11 @@ var _list: VBoxContainer
 var _materials: Label
 var _status: Label
 var _busy: bool = false
+## Seçili eşyanın kimliği; altındaki işlem satırı bu eşya için.
+var _selected: String = ""
+var _detail: HBoxContainer
+var _craft_modal: UiModal
+var _craft_list: VBoxContainer
 
 
 func _init() -> void:
@@ -35,6 +40,8 @@ func _init() -> void:
 	_list = Ui.vbox(8)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
+	_detail = Ui.hbox(12)
+	content.add_child(_detail)
 	_materials = Ui.text("", Ui.TEXT_MIN, Ui.MUTED)
 	_materials.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(_materials)
@@ -47,6 +54,11 @@ func _ready() -> void:
 	Backend.progress_changed.connect(func(progress: Dictionary) -> void:
 		if visible:
 			show_progress(progress, _hero))
+	_craft_modal = UiModal.new("Eşya üret", 900.0)
+	_craft_modal.name = "CraftModal"
+	add_sibling.call_deferred(_craft_modal)
+	_craft_list = Ui.vbox(10)
+	_craft_modal.content.add_child(_craft_list)
 
 
 ## Pencereyi açar ve kaydı backend'den yeniler.
@@ -85,6 +97,8 @@ func show_progress(progress: Dictionary, hero: int) -> void:
 		_list.remove_child(child)
 		child.queue_free()
 	var shown := 0
+	if not _inventory_by_uid().has(_selected):
+		_selected = ""
 	for item: Dictionary in _sorted_inventory():
 		var slot := str(GearRules.template(str(item.get("template", ""))).get("slot", ""))
 		if not GearRules.fits(item, slot, hero_id):
@@ -100,7 +114,9 @@ func show_progress(progress: Dictionary, hero: int) -> void:
 	var materials := LootRules.materials_of(progress)
 	for id: String in LootRules.material_ids():
 		parts.append("%s %d" % [LootRules.material_name(id), int(materials.get(id, 0))])
-	_materials.text = "Malzemeler:  " + "   ·   ".join(parts)
+	_materials.text = "Malzemeler:  " + "   ·   ".join(parts) \
+			+ ("   ·   Altın %d" % Backend.gold if Backend.gold >= 0 else "")
+	_fill_detail()
 
 
 func _slot_card(slot: String, item: Dictionary) -> Control:
@@ -123,18 +139,121 @@ func _slot_card(slot: String, item: Dictionary) -> Control:
 
 func _item_row(item: Dictionary, slot: String, worn: bool) -> Control:
 	var row := Ui.hbox(14)
-	var name_label := Ui.text(GearRules.display_name(item), 24,
-			ResultsScreen.rarity_color(str(item.get("rarity", ""))))
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(name_label)
+	var uid := str(item.get("uid", ""))
+	# Ada dokununca eşya seçilir; yükseltme ve eritme seçili eşya için aşağıda.
+	var pick := Button.new()
+	pick.flat = true
+	pick.focus_mode = Control.FOCUS_NONE
+	pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	pick.text = ("▶ " if uid == _selected else "") + GearRules.display_name(item)
+	pick.add_theme_font_size_override("font_size", 24)
+	var color := ResultsScreen.rarity_color(str(item.get("rarity", "")))
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		pick.add_theme_color_override(state, color)
+	pick.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
+	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pick.pressed.connect(func() -> void:
+		_selected = uid
+		show_progress(_progress, _hero))
+	row.add_child(pick)
 	row.add_child(Ui.text("Sv %d   %s" % [int(item.get("level", 1)), bonus_text(item)], Ui.TEXT_MIN, Ui.MUTED))
 	var button := Ui.button("Çıkar" if worn else "Tak",
 			ButtonSkin.Role.QUIET if worn else ButtonSkin.Role.POSITIVE, 22)
 	button.custom_minimum_size = Vector2(150, Ui.TOUCH_MIN)
-	var uid := "" if worn else str(item.get("uid", ""))
-	button.pressed.connect(func() -> void: _equip(slot, uid))
+	var equip_uid := "" if worn else uid
+	button.pressed.connect(func() -> void: _equip(slot, equip_uid))
 	row.add_child(button)
 	return row
+
+
+## Seçili eşyanın yükseltme ve eritme düğmeleri ile üretim düğmesi.
+func _fill_detail() -> void:
+	for child in _detail.get_children():
+		_detail.remove_child(child)
+		child.queue_free()
+	var item: Dictionary = _inventory_by_uid().get(_selected, {})
+	var materials := LootRules.materials_of(_progress)
+	var info := Ui.text("Yükseltmek ya da eritmek için bir eşya seç." if item.is_empty() else "",
+			Ui.TEXT_MIN, Ui.MUTED)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detail.add_child(info)
+	if not item.is_empty():
+		var cost := EconomyRules.upgrade_cost(item)
+		info.text = "Yükselt: " + (EconomyRules.describe(cost) if not cost.is_empty() else "en yüksek seviyede") \
+				+ "\nErit: +" + EconomyRules.describe(EconomyRules.salvage_value(item))
+		var upgrade := Ui.button("Yükselt", ButtonSkin.Role.POSITIVE, 22)
+		upgrade.custom_minimum_size = Vector2(160, Ui.TOUCH_MIN)
+		upgrade.disabled = not EconomyRules.can_afford(cost, Backend.gold, materials)
+		upgrade.pressed.connect(func() -> void: _run("upgrade_item", {"uid": _selected}))
+		_detail.add_child(upgrade)
+		var salvage := Ui.button("Erit", ButtonSkin.Role.DANGER, 22)
+		salvage.custom_minimum_size = Vector2(130, Ui.TOUCH_MIN)
+		salvage.disabled = _is_equipped(_selected)
+		salvage.pressed.connect(func() -> void: _run("salvage_item", {"uid": _selected}))
+		_detail.add_child(salvage)
+	var craft := Ui.button("Üret", ButtonSkin.Role.NEUTRAL, 22)
+	craft.custom_minimum_size = Vector2(130, Ui.TOUCH_MIN)
+	craft.pressed.connect(_open_craft)
+	_detail.add_child(craft)
+
+
+func _is_equipped(uid: String) -> bool:
+	var all: Variant = _progress.get("equipped", {})
+	if all is Dictionary:
+		for slots: Variant in (all as Dictionary).values():
+			if slots is Dictionary and (slots as Dictionary).values().has(uid):
+				return true
+	return false
+
+
+## Üretim penceresi: bu kahramana uyan her şablon için üretilebilen nadirlikler.
+func _open_craft() -> void:
+	for child in _craft_list.get_children():
+		_craft_list.remove_child(child)
+		child.queue_free()
+	var hero_id := HeroCatalog.id_of(_hero)
+	var materials := LootRules.materials_of(_progress)
+	for tpl: Dictionary in GameData.table("items").get("templates", []):
+		var owner := str(tpl.get("hero", ""))
+		if owner != "" and owner != hero_id:
+			continue
+		var row := Ui.hbox(10)
+		var label := Ui.text("%s (%s)" % [tpl["name"], GearRules.SLOT_NAMES.get(tpl["slot"], "")], 22)
+		label.custom_minimum_size = Vector2(250, 0)
+		row.add_child(label)
+		for rarity_id in EconomyRules.craft_rarities():
+			var cost := EconomyRules.craft_cost(str(tpl["id"]), rarity_id)
+			var button := Ui.button(str(GearRules.rarity(rarity_id).get("name", rarity_id)),
+					ButtonSkin.Role.NEUTRAL, 20)
+			button.tooltip_text = EconomyRules.describe(cost)
+			button.custom_minimum_size = Vector2(190, Ui.TOUCH_MIN)
+			button.disabled = not EconomyRules.can_afford(cost, Backend.gold, materials)
+			var payload := {"template": str(tpl["id"]), "rarity": rarity_id}
+			button.pressed.connect(func() -> void:
+				_craft_modal.close()
+				_run("craft_item", payload))
+			row.add_child(button)
+		_craft_list.add_child(row)
+	var costs: Array[String] = []
+	for rarity_id in EconomyRules.craft_rarities():
+		costs.append("%s: %s" % [GearRules.rarity(rarity_id).get("name", ""),
+			EconomyRules.describe(EconomyRules.craft_cost("kilic_diken", rarity_id)).replace("Diken Lifi", "şablon malzemesi")])
+	var note := Ui.text("\n".join(costs), Ui.TEXT_MIN, Ui.MUTED)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_craft_list.add_child(note)
+	_craft_modal.open()
+
+
+func _run(rpc_name: String, payload: Dictionary) -> void:
+	if _busy:
+		return
+	_busy = true
+	_status.text = ""
+	var error := await Backend.economy(rpc_name, payload)
+	_busy = false
+	if error != "":
+		_status.text = "Yapılamadı: " + error
 
 
 ## Eşyanın bonusunu okunur yazar: "+%11 hasar" (Türkçede yüzde işareti önce).

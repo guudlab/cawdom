@@ -49,18 +49,35 @@ local PROGRESS_KEY = "profile"
 
 -- Oyun tarafındaki HeroCatalog ve data/materials.json ile aynı kimlikler.
 local HERO_IDS = { hero_knight = true, hero_archer = true, hero_mage = true }
-local MATERIAL_IDS = { diken_lifi = true, yosun_kabugu = true, bogurtlen_taci_parcasi = true }
--- game/data/items.json ile aynı şablonlar: yuva ve (silahsa) sahibi kahraman.
-local ITEM_TEMPLATES = {
-  kilic_diken = { slot = "weapon", hero = "hero_knight" },
-  yay_yosun = { slot = "weapon", hero = "hero_archer" },
-  asa_kor = { slot = "weapon", hero = "hero_mage" },
-  zirh_kabuk = { slot = "armor", hero = "" },
-  tilsim_tuy = { slot = "charm", hero = "" },
-}
-local RARITIES = { common = true, rare = true, epic = true, legendary = true }
+-- Oyun verisi (game/data/*.json) Nakama'ya "gamedata" klasörü olarak bağlanır
+-- (bkz. docker-compose.yml); oyun ve backend aynı dosyaları okur, sayılar
+-- iki yerde ayrı ayrı yazılmaz.
+local function read_data(name)
+  local ok, text = pcall(nk.file_read, "gamedata/" .. name .. ".json")
+  if not ok or text == nil then
+    error("oyun verisi okunamadı: gamedata/" .. name .. ".json (" .. tostring(text) .. ")")
+  end
+  return nk.json_decode(text)
+end
+
+local ITEMS_DATA = read_data("items")
+local ECONOMY = read_data("economy")
+
+local MATERIAL_IDS = {}
+for _, entry in ipairs(read_data("materials").materials) do
+  MATERIAL_IDS[entry.id] = true
+end
+-- Şablon: yuva, (silahsa) sahibi kahraman ve kullandığı malzeme.
+local ITEM_TEMPLATES = {}
+for _, entry in ipairs(ITEMS_DATA.templates) do
+  ITEM_TEMPLATES[entry.id] = { slot = entry.slot, hero = entry.hero, material = entry.material }
+end
+local RARITIES = {}
+for _, entry in ipairs(ITEMS_DATA.rarities) do
+  RARITIES[entry.id] = { max_level = entry.max_level }
+end
 local GEAR_SLOTS = { weapon = true, armor = true, charm = true }
-local MAX_INVENTORY = 60
+local MAX_INVENTORY = ITEMS_DATA.max_inventory or 60
 
 -- PLACEHOLDER: Tek avda verilebilecek üst sınırlar. Bozuk ya da ele geçirilmiş
 -- bir oyun sunucusunun ekonomiyi şişirmesini sınırlar.
@@ -353,3 +370,174 @@ local function equip_item(context, payload)
 end
 
 nk.register_rpc(equip_item, "equip_item")
+
+-- --- Ekonomi: eşya seviyesi yükseltme, eritme ve üretim (Faz 4A) ---
+-- Maliyetler game/data/economy.json'dan gelir; oyundaki karşılığı
+-- game/core/economy_rules.gd. Hepsi oyuncu oturumuyla çağrılır ama kaydı ve
+-- cüzdanı yalnızca bu kod değiştirir; maliyet ve sahiplik burada doğrulanır.
+
+local function wallet_gold(user_id)
+  local account = nk.account_get_id(user_id)
+  local wallet = account.wallet
+  if type(wallet) == "string" then
+    wallet = nk.json_decode(wallet)
+  end
+  return (wallet and wallet.gold) or 0
+end
+
+local function find_item(progress, uid)
+  for index, item in ipairs(progress.inventory) do
+    if item.uid == uid then
+      return item, index
+    end
+  end
+  return nil, nil
+end
+
+local function is_equipped(progress, uid)
+  for _, slots in pairs(progress.equipped) do
+    for _, equipped_uid in pairs(slots) do
+      if equipped_uid == uid then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+-- cost: { gold, materials = { id = adet } }. Yetersizse hata verir.
+local function require_cost(user_id, progress, cost)
+  if wallet_gold(user_id) < cost.gold then
+    error({ "altın yetersiz", 9 })
+  end
+  for id, count in pairs(cost.materials) do
+    if (progress.materials[id] or 0) < count then
+      error({ "malzeme yetersiz", 9 })
+    end
+  end
+end
+
+local function cost_of(entry, material)
+  local materials = {}
+  if (entry.material or 0) > 0 then
+    materials[material] = entry.material
+  end
+  if (entry.boss or 0) > 0 then
+    materials[ECONOMY.boss_material] = (materials[ECONOMY.boss_material] or 0) + entry.boss
+  end
+  return { gold = entry.gold or 0, materials = materials }
+end
+
+-- change(progress) kaydı değiştirir ve { gold = +/-n, result = tablo } döner.
+-- Kayıt ve cüzdan tek işlemde yazılır; arada kayıt değiştiyse yeniden denenir.
+local function apply_economy(user_id, reason, change)
+  for _ = 1, 3 do
+    local current = read_progress({ user_id })[user_id]
+    local progress = current.value
+    local outcome = change(progress)
+    local writes = { { collection = PROGRESS_COLLECTION, key = PROGRESS_KEY, user_id = user_id,
+                       value = progress, version = current.version or "*",
+                       permission_read = 1, permission_write = 0 } }
+    local wallets = {}
+    if outcome.gold ~= 0 then
+      wallets = { { user_id = user_id, changeset = { gold = outcome.gold },
+                    metadata = { source = reason } } }
+    end
+    local ok, err = pcall(nk.multi_update, {}, writes, {}, wallets, true)
+    if ok then
+      return nk.json_encode(outcome.result)
+    end
+    nk.logger_warn(string.format("%s yineleniyor: %s", reason, tostring(err)))
+  end
+  error({ "kayıt yazılamadı", 10 })
+end
+
+local function require_user(context)
+  if context.user_id == nil or context.user_id == "" then
+    error({ "oturum gerekli", 16 })
+  end
+  return context.user_id
+end
+
+-- upgrade_item: { "uid": "..." } -> { "item": {...} }
+local function upgrade_item(context, payload)
+  local user_id = require_user(context)
+  local request = decode(payload)
+  return apply_economy(user_id, "upgrade", function(progress)
+    local item = find_item(progress, request.uid)
+    if item == nil then
+      error({ "eşya bulunamadı", 5 })
+    end
+    local rarity = RARITIES[item.rarity]
+    local template = ITEM_TEMPLATES[item.template]
+    if rarity == nil or template == nil or item.level >= rarity.max_level then
+      error({ "eşya en yüksek seviyede", 9 })
+    end
+    local cost = cost_of(ECONOMY.upgrade[item.rarity][item.level], template.material)
+    require_cost(user_id, progress, cost)
+    for id, count in pairs(cost.materials) do
+      progress.materials[id] = progress.materials[id] - count
+    end
+    item.level = item.level + 1
+    return { gold = -cost.gold, result = { item = item } }
+  end)
+end
+
+nk.register_rpc(upgrade_item, "upgrade_item")
+
+-- salvage_item: { "uid": "..." } -> { "gold": n, "materials": {...} }
+-- Takılı eşya eritilemez.
+local function salvage_item(context, payload)
+  local user_id = require_user(context)
+  local request = decode(payload)
+  return apply_economy(user_id, "salvage", function(progress)
+    local item, index = find_item(progress, request.uid)
+    if item == nil then
+      error({ "eşya bulunamadı", 5 })
+    end
+    if is_equipped(progress, item.uid) then
+      error({ "takılı eşya eritilemez", 9 })
+    end
+    local entry = ECONOMY.salvage[item.rarity]
+    local template = ITEM_TEMPLATES[item.template]
+    if entry == nil or template == nil then
+      error({ "eşya eritilemez", 9 })
+    end
+    local gained = cost_of(entry, template.material)
+    gained.materials[template.material] = (gained.materials[template.material] or 0)
+        + (item.level - 1) * (ECONOMY.salvage_level_material or 0)
+    table.remove(progress.inventory, index)
+    for id, count in pairs(gained.materials) do
+      progress.materials[id] = (progress.materials[id] or 0) + count
+    end
+    return { gold = gained.gold, result = { gold = gained.gold, materials = gained.materials } }
+  end)
+end
+
+nk.register_rpc(salvage_item, "salvage_item")
+
+-- craft_item: { "template": "...", "rarity": "rare" } -> { "item": {...} }
+local function craft_item(context, payload)
+  local user_id = require_user(context)
+  local request = decode(payload)
+  local template = ITEM_TEMPLATES[request.template]
+  local entry = ECONOMY.craft[request.rarity]
+  if template == nil or entry == nil then
+    error({ "bu eşya üretilemez", 3 })
+  end
+  return apply_economy(user_id, "craft", function(progress)
+    if #progress.inventory >= MAX_INVENTORY then
+      error({ "çanta dolu", 9 })
+    end
+    local cost = cost_of(entry, template.material)
+    require_cost(user_id, progress, cost)
+    for id, count in pairs(cost.materials) do
+      progress.materials[id] = progress.materials[id] - count
+    end
+    local item = { uid = nk.uuid_v4(), template = request.template, rarity = request.rarity, level = 1 }
+    table.insert(progress.inventory, item)
+    return { gold = -cost.gold, result = { item = item } }
+  end)
+end
+
+nk.register_rpc(craft_item, "craft_item")

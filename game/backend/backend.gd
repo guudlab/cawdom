@@ -108,6 +108,19 @@ func equip(hero_id: String, slot: String, uid: String) -> String:
 	return ""
 
 
+## Ekonomi işlemi (upgrade_item, salvage_item, craft_item). Maliyeti ve
+## sahipliği backend doğrular. Başarıda "" döner ve kayıt ile altın yenilenir.
+func economy(rpc_name: String, payload: Dictionary) -> String:
+	if not await _ensure_logged_in():
+		return "Backend'e bağlanılamadı"
+	var result := await client.call_rpc(rpc_name, payload)
+	if not result["ok"]:
+		return str(result.get("error", "İşlem yapılamadı"))
+	refresh_gold()
+	await refresh_progress()
+	return ""
+
+
 ## Giriş yapılmamışsa (ya da oturum düşmüşse) misafir girişi yapar.
 func _ensure_logged_in() -> bool:
 	if client.is_logged_in():
