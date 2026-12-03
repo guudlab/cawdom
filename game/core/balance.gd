@@ -82,7 +82,11 @@ const HUNT_WAVE_DELAY_TICKS: int = 60
 ## Bir dalga temizlenince ayaktaki oyunculara verilen can. Yerdeki oyuncular da
 ## PLAYER_REVIVE_HEALTH ile kalkar.
 const HUNT_WAVE_CLEAR_HEAL: int = 30
-const HUNT_RESTART_DELAY_TICKS: int = 240
+## Av bitince (zafer ya da yenilgi) sonuç ekranı en fazla bu kadar bekler; herkes
+## "Tekrar oyna" derse daha önce başlar. Faz 3: önceden sabit 8 sn idi.
+const HUNT_RESTART_DELAY_TICKS: int = 1350
+## Sonuç ekranı en az bu kadar görünür (herkes hemen hazır dese bile).
+const HUNT_RESULTS_MIN_TICKS: int = 45
 
 # --- Faz 2: tüküren düşman (menzilli arketip) ---
 

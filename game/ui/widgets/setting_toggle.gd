@@ -17,7 +17,7 @@ const LABELS: Dictionary = {
 	MUSIC: "Müzik",
 	HAPTICS: "Titreşim",
 	REDUCE_EFFECTS: "Efektleri azalt",
-	STATS: "Ağ göstergeleri (ping, FPS)",
+	STATS: "Ağ ve FPS göstergeleri",
 }
 
 

@@ -88,6 +88,7 @@ func print_metrics() -> void:
 		role, id, HuntRules.Phase.keys()[hunt.phase], hunt.wave, active_enemies])
 	if multiplayer.is_server():
 		print("METRIC role=server peer=1 hits=%d" % combat_server.hits_resolved)
+		print("METRIC role=server peer=1 ready_count=%d" % hunt.ready_count)
 		print("METRIC role=server peer=1 player_hits=%d strikes_dodged=%d skill_hits=%d waves_cleared=%d victories=%d defeats=%d" % [
 			combat_server.player_hits, combat_server.strikes_dodged, combat_server.skill_hits,
 			hunt.waves_cleared, hunt.victories, hunt.defeats])

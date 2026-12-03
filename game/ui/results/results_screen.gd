@@ -55,7 +55,6 @@ var _tile_icons: Array[TextureRect] = []
 ## Başlıktaki ve satırlardaki sayı hücreleri; her biri [etiket, sütun sırası].
 var _number_cells: Array[Array] = []
 var _header_cells: Array[Label] = []
-var _restart_left: float = 0.0
 var _lineup_rows: Array[Dictionary] = []
 var _lineup_local: int = -1
 
@@ -270,8 +269,9 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 	visible = true
 	_fit_width()
 
-	_restart_left = float(Balance.HUNT_RESTART_DELAY_TICKS) / float(Balance.TICKRATE)
-	_update_countdown()
+	_again.title = "Tekrar oyna"
+	_again.disabled = false
+	set_ready_state(0, rows.size(), Balance.HUNT_RESTART_DELAY_TICKS / Balance.TICKRATE, false)
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
 
@@ -283,17 +283,20 @@ func set_reward(gold: int, persisted: bool) -> void:
 	_gold_label.text = "Altın" if persisted else "Altın (hesaba yazılmadı)"
 
 
-func _process(delta: float) -> void:
-	if not visible:
-		return
-	if _restart_left > 0.0:
-		_restart_left -= delta
-		_update_countdown()
-
-
-func _update_countdown() -> void:
-	var seconds := ceili(_restart_left)
-	_again.subtitle = "Yeni av %d sn sonra başlar" % seconds if seconds > 0 else "Yeni av başlıyor"
+## "Tekrar oyna" düğmesinin durumu. Yeni av herkes hazır olunca ya da
+## `seconds_left` dolunca başlar (karar sunucunundur, bkz. HuntRules.restart_due).
+func set_ready_state(ready: int, players: int, seconds_left: int, local_ready: bool) -> void:
+	if local_ready:
+		_again.title = "Hazırsın"
+		_again.disabled = true
+	var waiting := "Hazır %d/%d" % [ready, players] if players > 1 else ""
+	var timer := "%d sn" % seconds_left if seconds_left > 0 else "Başlıyor"
+	if local_ready and players > 1 and ready < players:
+		_again.subtitle = "%s  ·  takım bekleniyor  ·  %s" % [waiting, timer]
+	elif waiting != "":
+		_again.subtitle = "%s  ·  %s" % [waiting, timer]
+	else:
+		_again.subtitle = "Yeni av %s sonra başlar" % timer if seconds_left > 0 else "Yeni av başlıyor"
 
 
 func _row(row: Dictionary, is_mvp: bool, compact: bool) -> Control:

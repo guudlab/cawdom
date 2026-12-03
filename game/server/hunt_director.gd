@@ -16,6 +16,10 @@ signal hunt_won(hunt_id: String, players: Array[Player])
 # --- Eşitlenen durum ---
 var phase: int = HuntRules.Phase.WAITING
 var wave: int = 0
+## Sonuç ekranında "Tekrar oyna" diyen oyuncu sayısı.
+var ready_count: int = 0
+## Hazır olmayanlar beklenirken yeni avın en geç başlayacağı tick.
+var restart_deadline_tick: int = 0
 
 # --- Yalnızca sunucu ---
 var waves_cleared: int = 0
@@ -24,6 +28,12 @@ var defeats: int = 0
 
 var _phase_ticks: int = 0
 var _test_down_done: bool = false
+## Sunucu: "Tekrar oyna" diyen oyuncular (peer id). RPC tick dışında gelir,
+## bu yüzden önce `_ready_requests`e yazılır ve tick içinde işlenir.
+var _ready_peers: Dictionary = {}
+var _ready_requests: Array[int] = []
+## İstemci (yalnızca `--hunt-bot` testi): bu av sonunda hazır isteği gönderildi mi.
+var _bot_ready_sent: bool = false
 var _chasers: Array[ChaserEnemy] = []
 var _spitters: Array[SpitterEnemy] = []
 var _bosses: Array[BossEnemy] = []
@@ -83,12 +93,47 @@ static func spawn_point(index: int, count: int, distance: float = 8.0) -> Vector
 	return Vector3(sin(angle) * distance, 0.0, -cos(angle) * distance)
 
 
+## İstemci: sonuç ekranında "Tekrar oyna"ya basıldı. Sunucuya bildirir.
+func request_play_again() -> void:
+	if multiplayer.is_server():
+		_on_play_again_request(multiplayer.get_unique_id())
+	else:
+		_play_again.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _play_again() -> void:
+	if multiplayer.is_server():
+		_on_play_again_request(multiplayer.get_remote_sender_id())
+
+
+func _on_play_again_request(peer_id: int) -> void:
+	if not _ready_requests.has(peer_id):
+		_ready_requests.append(peer_id)
+
+
+## Test botu sonuç ekranında kendiliğinden "Tekrar oyna" der; böylece hazır
+## akışı av doğrulamasında (tools/hunt_check.py) uçtan uca denenir.
+func _bot_play_again() -> void:
+	if not LaunchOptions.hunt_bot:
+		return
+	var ended := phase == HuntRules.Phase.VICTORY or phase == HuntRules.Phase.DEFEAT
+	if ended and not _bot_ready_sent:
+		_bot_ready_sent = true
+		request_play_again()
+	elif not ended:
+		_bot_ready_sent = false
+
+
 func _on_server_start() -> void:
 	phase = HuntRules.Phase.WAITING
 	wave = 0
 	_phase_ticks = 0
 	waves_cleared = 0
 	_test_down_done = false
+	_ready_peers.clear()
+	_ready_requests.clear()
+	ready_count = 0
 	victories = 0
 	defeats = 0
 	for enemy in _ai_enemies():
@@ -100,7 +145,10 @@ func _on_server_start() -> void:
 
 
 func _on_tick(delta: float, tick: int) -> void:
-	if not multiplayer.is_server() or LaunchOptions.training:
+	if LaunchOptions.training:
+		return
+	if not multiplayer.is_server():
+		_bot_play_again()
 		return
 
 	var players: Array[Player] = []
@@ -126,9 +174,10 @@ func _on_tick(delta: float, tick: int) -> void:
 					other_radii.append(other.radius())
 			enemy.server_tick(delta, tick, targets, other_positions, other_radii)
 
+	_update_ready(players)
 	var result := HuntRules.step(
 		phase, wave, _phase_ticks, players.size(), alive.size(), alive_enemy_count(),
-		wave_count(), not LaunchOptions.hunt_once)
+		wave_count(), not LaunchOptions.hunt_once, ready_count)
 	var changed: bool = result["phase"] != phase or result["wave"] != wave
 	phase = result["phase"]
 	wave = result["wave"]
@@ -158,7 +207,11 @@ func _on_tick(delta: float, tick: int) -> void:
 		hunt_won.emit(hunt_id, players)
 	if result["defeat"]:
 		defeats += 1
+	if result["victory"] or result["defeat"]:
+		restart_deadline_tick = tick + Balance.HUNT_RESTART_DELAY_TICKS
 	if result["reset"]:
+		_ready_peers.clear()
+		ready_count = 0
 		for enemy in _ai_enemies():
 			enemy.despawn()
 		combat_server.clear()
@@ -170,6 +223,24 @@ func _on_tick(delta: float, tick: int) -> void:
 		print("[hunt] canlar=%s" % [players.map(func(p: Player) -> int: return p.health)])
 		print("[hunt] durum=%s dalga=%d/%d" % [
 			HuntRules.Phase.keys()[phase], wave + 1, wave_count()])
+
+
+## Hazır isteklerini işler. Yalnızca av bitmişken ve odadaki oyunculardan
+## gelen istekler sayılır; odadan çıkan oyuncu sayımdan düşer.
+func _update_ready(players: Array[Player]) -> void:
+	var ended := phase == HuntRules.Phase.VICTORY or phase == HuntRules.Phase.DEFEAT
+	var present: Dictionary = {}
+	for avatar in players:
+		present[avatar.peer_id] = true
+	if ended:
+		for peer_id in _ready_requests:
+			if present.has(peer_id):
+				_ready_peers[peer_id] = true
+	_ready_requests.clear()
+	for peer_id: int in _ready_peers.keys():
+		if not present.has(peer_id):
+			_ready_peers.erase(peer_id)
+	ready_count = _ready_peers.size()
 
 
 ## Dalgayı doğurur. Düşman sayısı ve boss'un canı odadaki oyuncu sayısına göre

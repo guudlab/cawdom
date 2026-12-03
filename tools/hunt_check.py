@@ -9,6 +9,7 @@ kontrol eder:
   - Düşmanlar oyunculara saldırdı (isabet ya da kaçınılan vuruş var).
   - İstemciler oyuncu canlarını, konumları ve av durumunu sunucuyla aynı görüyor.
   - Yerel tahmin düzeltmeleri sınırın altında.
+  - Botlar sonuç ekranında "Tekrar oyna" der; sunucu hepsini hazır sayar.
 
 Kullanım:
   python3 tools/hunt_check.py --godot /path/to/godot [--delay 75 --loss 2]
@@ -112,6 +113,8 @@ def run(args):
     check(player_hits + dodged > 0,
           f"düşmanlar saldırdı (isabet {player_hits}, kaçınılan vuruş {dodged})")
     check(int(pick(server, "hits").get("hits", 0)) > 0, "oyuncular düşmanlara hasar verdi")
+    ready = int(pick(server, "ready_count").get("ready_count", -1))
+    check(ready == len(heroes), f"sonuç ekranında herkes \"Tekrar oyna\" dedi ({ready}/{len(heroes)})")
     revives = int(pick(server, "revives").get("revives", 0))
     check(revives >= 1, f"yere düşürülen oyuncuyu takım arkadaşı kaldırdı ({revives} kaldırma)")
     if revives < 1:
