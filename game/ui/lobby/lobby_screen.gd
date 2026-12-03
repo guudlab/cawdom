@@ -16,6 +16,9 @@ signal host_only_requested()
 signal hero_selected(hero: int)
 signal profile_changed()
 
+const LOGO: Texture2D = preload("res://assets/brand/cawdom_logo_on_dark.png")
+const LOGO_HEIGHT := 92.0
+
 const MENU: Array[Dictionary] = [
 	{"id": "heroes", "label": "Kahramanlar", "icon": "heroes", "soon": ""},
 	{"id": "gear", "label": "Ekipman", "icon": "sword",
@@ -137,14 +140,15 @@ func _build_title() -> void:
 	add_child(column)
 	_title_box = column
 
-	var wide := FontVariation.new()
-	wide.base_font = Ui.FONT_DISPLAY
-	wide.spacing_glyph = 6
-	var title := Ui.text("CROWZI", 66, Ui.GOLD, true)
-	title.add_theme_font_override("font", wide)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Ui.drop_shadow(title, 6)
-	column.add_child(title)
+	# Logo: docs/brand içindeki asıl çizimden üretilen koyu zemin versiyonu.
+	var logo := TextureRect.new()
+	logo.texture = LOGO
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size = Vector2(LOGO_HEIGHT * LOGO.get_width() / LOGO.get_height(), LOGO_HEIGHT)
+	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(logo)
 
 	var spaced := FontVariation.new()
 	spaced.base_font = Ui.FONT_BODY_SOFT

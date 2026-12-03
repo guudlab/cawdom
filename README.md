@@ -1,8 +1,8 @@
-# Crowzi
+# Cawdom
 
 **Build Your Kingdom. Rule the Battle.**
 
-Crowzi, 2-4 kişilik çevrimiçi co-op odaklı özgün bir mobil aksiyon RPG'dir.
+Cawdom (çalışma adı: Crowzi), 2-4 kişilik çevrimiçi co-op odaklı özgün bir mobil aksiyon RPG'dir.
 Sunucu otoriter (server-authoritative) mimariyle geliştirilir: can, hasar,
 ödül ve ekonomi gibi kritik veriler istemciye bırakılmaz.
 
