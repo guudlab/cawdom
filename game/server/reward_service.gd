@@ -80,11 +80,17 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		if persist and user_id != "" and not known:
 			chests = LootRules.daily_boss_chests()
 		var loot := LootRules.roll(victory, boss_defeated, chests, _rng)
+		var item := GearRules.roll_item(_chest_kind(victory, loot), entry["hero"],
+				GearRules.since_epic(own), _rng)
 		entry["reward"] = _reward_for(loot, xp, entry["hero"], LootRules.hero_xp(own, entry["hero"]),
 				chests, known)
+		entry["reward"]["item"] = item
 		if user_id != "":
-			grants.append({"user_id": user_id, "gold": loot["gold"], "hero": entry["hero"],
-				"xp": xp, "materials": loot["materials"], "boss_chest": loot["boss_chest"]})
+			var grant := {"user_id": user_id, "gold": loot["gold"], "hero": entry["hero"],
+				"xp": xp, "materials": loot["materials"], "boss_chest": loot["boss_chest"]}
+			if not item.is_empty():
+				grant["item"] = {"template": item["template"], "rarity": item["rarity"], "level": 1}
+			grants.append(grant)
 
 	var persisted := false
 	if persist and not grants.is_empty():
@@ -100,9 +106,11 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 	for entry in entries:
 		var reward: Dictionary = entry["reward"]
 		reward["persisted"] = persisted and entry["user_id"] != ""
-		print("[reward] av=%s oyuncu=%d zafer=%s altın=%d xp=%d malzeme=%s sandık=%s kaydedildi=%s" % [
+		print("[reward] av=%s oyuncu=%d zafer=%s altın=%d xp=%d malzeme=%s sandık=%s eşya=%s kaydedildi=%s" % [
 			hunt_id, entry["peer_id"], victory, reward["gold"], reward["xp"],
-			JSON.stringify(reward["materials"]), reward["boss_chest"], reward["persisted"]])
+			JSON.stringify(reward["materials"]), reward["boss_chest"],
+			(reward["item"] as Dictionary).get("rarity", "-") + ":" + str((reward["item"] as Dictionary).get("template", "-")),
+			reward["persisted"]])
 		var peer_id: int = entry["peer_id"]
 		# Oda sahibi (tek başına deneme) kendi sürecindedir; RPC yerine doğrudan bildir.
 		if peer_id == multiplayer.get_unique_id():
@@ -110,6 +118,13 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		elif multiplayer.get_peers().has(peer_id):
 			_client_reward.rpc_id(peer_id, reward)
 	print("[reward] av=%s oyuncu=%d kayıt=%d kaydedildi=%s" % [hunt_id, entries.size(), grants.size(), persisted])
+
+
+## Düşüş tablosu türü: boss sandığı, azaltılmış sandık, bosssuz zafer ya da yenilgi ("").
+static func _chest_kind(victory: bool, loot: Dictionary) -> String:
+	if loot["boss_chest"]:
+		return "reduced_chest" if loot["reduced"] else "boss_chest"
+	return "victory" if victory else ""
 
 
 ## İstemciye gönderilen ödül özeti.

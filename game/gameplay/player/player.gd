@@ -50,6 +50,11 @@ var health: int = Balance.PLAYER_MAX_HEALTH
 ## Kahramanın seviyesi (1-30). Canı ve hasarı büyütür. Yalnızca sunucu
 ## ayarlar (ProgressService); istemci gösterir.
 var level: int = 1
+## Takılı ekipmanın bonusları (0.1 = %10). Yalnızca sunucu ayarlar
+## (ProgressService, GearRules.totals); istemci gösterir ve bekleme süresini tahmin eder.
+var gear_damage: float = 0.0
+var gear_health: float = 0.0
+var gear_cooldown: float = 0.0
 
 ## Yere düşen oyuncuyu kaldırma ilerlemesi (tick). Sunucu ReviveServer ile yürütür.
 var revive_progress: int = 0
@@ -82,6 +87,9 @@ func assign(new_peer_id: int) -> void:
 			and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 	if connected and multiplayer.is_server():
 		level = 1
+		gear_damage = 0.0
+		gear_health = 0.0
+		gear_cooldown = 0.0
 		health = max_health()
 		revive_progress = 0
 	visible = new_peer_id != 0
@@ -153,9 +161,29 @@ func heal(amount: int) -> void:
 	health = mini(max_health(), health + amount)
 
 
-## Seviyeye göre en yüksek can.
+## Seviye ve zırha göre en yüksek can.
 func max_health() -> int:
-	return ProgressionRules.scaled(Balance.PLAYER_MAX_HEALTH, level)
+	return int(round(ProgressionRules.scaled(Balance.PLAYER_MAX_HEALTH, level) * (1.0 + gear_health)))
+
+
+## Seviye ve silaha göre büyütülmüş hasar.
+func scaled_damage(base: int) -> int:
+	return int(round(ProgressionRules.scaled(base, level) * (1.0 + gear_damage)))
+
+
+## Tılsımla kısalmış özel güç bekleme süresi.
+func skill_cooldown_ticks() -> int:
+	return maxi(1, int(round(skill().cooldown_ticks * (1.0 - gear_cooldown))))
+
+
+## Ekipman bonuslarını ayarlar (bkz. GearRules.totals). Yalnızca sunucu çağırır.
+func set_gear(totals: Dictionary) -> void:
+	if not multiplayer.is_server():
+		return
+	gear_damage = float(totals.get("damage", 0.0))
+	gear_health = float(totals.get("health", 0.0))
+	gear_cooldown = float(totals.get("skill_cooldown", 0.0))
+	health = mini(health, max_health())
 
 
 ## Seviyeyi ayarlar. Yalnızca sunucu çağırır. Seviye düşerse can yeni sınıra
@@ -235,7 +263,7 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 			attack_action.erase_context()
 
 	var wants_skill := input.skill and not downed and not dodging and CombatRules.cooldown_ready(
-		last_skill_tick, tick, skill().cooldown_ticks
+		last_skill_tick, tick, skill_cooldown_ticks()
 	)
 	skill_action.set_active(wants_skill)
 	if wants_skill and skill().shape != SkillStats.Shape.NOVA:
@@ -283,7 +311,7 @@ func skill_cooldown_ratio() -> float:
 	var elapsed := NetworkTime.tick - last_skill_tick
 	if elapsed < 0:
 		return 0.0
-	return clampf(1.0 - float(elapsed) / float(skill().cooldown_ticks), 0.0, 1.0)
+	return clampf(1.0 - float(elapsed) / float(skill_cooldown_ticks()), 0.0, 1.0)
 
 
 ## Kaçınmanın yeniden kullanılabilmesine kalan oran (0: hazır, 1: yeni kullanıldı).

@@ -7,6 +7,8 @@ extends Node
 
 signal status_changed(text: String)
 signal gold_changed(gold: int)
+## Oyuncunun ilerleme kaydı (XP, malzeme, çanta, takılı ekipman) değişti.
+signal progress_changed(progress: Dictionary)
 
 const GUEST_ID_PATH: String = "user://guest_device_id.txt"
 
@@ -14,6 +16,9 @@ var client: NakamaClient
 var status: String = ""
 ## Cüzdandaki altın; bilinmiyorsa -1. Yalnızca gösterim içindir, doğrusu backend'dedir.
 var gold: int = -1
+## Son okunan ilerleme kaydı (bkz. crowzi.lua get_progress); bilinmiyorsa boş.
+## Yalnızca gösterim içindir; sunucu odaya girişte kendi kopyasını okur.
+var progress: Dictionary = {}
 
 
 func _ready() -> void:
@@ -76,6 +81,31 @@ func refresh_gold() -> void:
 		gold = (result["data"] as Dictionary)["gold"]
 		print("[backend] cüzdan: %d altın" % gold)
 		gold_changed.emit(gold)
+
+
+## İlerleme kaydını backend'den yeniden okur.
+func refresh_progress() -> bool:
+	if not await _ensure_logged_in():
+		return false
+	var result := await client.call_rpc("get_progress")
+	if not result["ok"]:
+		return false
+	var data: Variant = (result["data"] as Dictionary).get("progress", {})
+	progress = data if data is Dictionary else {}
+	progress_changed.emit(progress)
+	return true
+
+
+## Çantadaki eşyayı kahramanın yuvasına takar (`uid` boşsa yuvayı boşaltır).
+## Doğrulama backend'dedir; başarısızlıkta hata metni döner, başarıda "".
+func equip(hero_id: String, slot: String, uid: String) -> String:
+	if not await _ensure_logged_in():
+		return "Backend'e bağlanılamadı"
+	var result := await client.call_rpc("equip_item", {"hero": hero_id, "slot": slot, "uid": uid})
+	if not result["ok"]:
+		return str(result.get("error", "Takılamadı"))
+	await refresh_progress()
+	return ""
 
 
 ## Giriş yapılmamışsa (ya da oturum düşmüşse) misafir girişi yapar.

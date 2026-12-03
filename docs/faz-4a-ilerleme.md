@@ -49,3 +49,23 @@ ilerleme okunmaz ve herkes 1. seviyededir. Kalıcı ilerleme sunucu barındırma
 
 Test: `backend_check.py` oyuncuya önceden 300 XP yazar; sunucu odaya girişte
 seviye 3 ve 106 can uygulamalı.
+
+## Parça 3: Ekipman (yuvalar, nadirlik, düşüş, takma)
+
+Çalışan:
+- `game/data/items.json`: 5 şablon (Diken Kılıcı, Yosun Yayı, Kor Asası, Kabuk Zırh,
+  Tüy Tılsımı), 4 nadirlik (Sıradan/Nadir/Destansı/Efsanevi, ağırlık 60/30/9/1),
+  düşüş şansı (boss sandığı %100, azaltılmış sandık %50, bosssuz zafer %25), çanta sınırı 60.
+- `GearRules`: bonus = taban x nadirlik gücü x seviye; silah hasar, zırh can, tılsım
+  özel güç bekleme süresini (en fazla %40) azaltır. Silahlar kahramana özel.
+- Şanssızlık koruması: 10 boss sandığında Destansı çıkmadıysa 10. sandık en az Destansı.
+- Nakama: çanta (`inventory`), takılı eşyalar (`equipped`), sayaç (`pity`).
+  `equip_item` RPC'si eşyanın oyuncuya ait olduğunu ve yuvaya uyduğunu doğrular.
+- Oyun sunucusu takılı eşyaları odaya girişte okur (`ProgressService`); bonuslar
+  `Player.gear_*` ile eşitlenir. Hasar = taban x seviye x (1 + silah).
+- Lobide "Ekipman" penceresi: üç yuva, çanta, Tak/Çıkar, malzemeler.
+- Av sonu ekranında düşen eşya nadirlik rengiyle görünür.
+
+Henüz yok: perkler (yan etkiler), ekipman seviyesi yükseltme, üretim, eritme.
+Çanta dolarsa yeni eşya şimdilik atlanır (eritme gelince malzemeye dönecek).
+Telefonda backend olmadığı için Ekipman penceresi bunu söyleyen bir mesaj gösterir.

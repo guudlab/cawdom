@@ -77,7 +77,7 @@ func _process(delta: float) -> void:
 
 	if player.last_skill_tick != _last_skill_tick:
 		_last_skill_tick = player.last_skill_tick
-		if NetworkTime.tick - _last_skill_tick < player.skill().cooldown_ticks:
+		if NetworkTime.tick - _last_skill_tick < player.skill_cooldown_ticks():
 			if _on_skill():
 				return
 

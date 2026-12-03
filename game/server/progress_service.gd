@@ -4,6 +4,8 @@ extends Node
 ## her oyuncunun seviyesini avatarına uygular. Seviye canı ve hasarı artırır
 ## (bkz. ProgressionRules.stat_multiplier).
 ##
+## Takılı ekipmanın bonusları da (GearRules) burada uygulanır.
+##
 ## Oyuncu odaya kabul edilince ilerlemesi bir kez okunur ve önbellekte tutulur.
 ## Kahraman değişince seviye yeniden hesaplanır; av ödülü kaydedilince
 ## RewardService yeni XP'yi `note_xp` ile bildirir.
@@ -71,21 +73,37 @@ func level_of(user_id: String, hero: int) -> int:
 	return ProgressionRules.level_for_xp(LootRules.hero_xp(_progress[user_id], HeroCatalog.id_of(hero)))
 
 
-## Bütün yuvaların seviyesini ayarlar. Yalnızca sunucuda.
+## Oyuncunun kahramanına takılı ekipmanın toplam bonusu (bkz. GearRules.totals).
+func gear_of(user_id: String, hero: int) -> Dictionary:
+	if not _progress.has(user_id):
+		return {}
+	return GearRules.totals(GearRules.equipped_items(_progress[user_id], HeroCatalog.id_of(hero)))
+
+
+## Oyuncunun önbellekteki ilerleme kaydı (yoksa boş).
+func progress_of(user_id: String) -> Dictionary:
+	return _progress.get(user_id, {})
+
+
+## Bütün yuvaların seviyesini ve ekipman bonusunu ayarlar. Yalnızca sunucuda.
 func apply_levels() -> void:
 	if not multiplayer.is_server():
 		return
 	var top := 1
 	for avatar in roster.slots:
 		if avatar.peer_id != 0 and not CompanionRules.is_companion(avatar.peer_id):
-			var before := avatar.level
-			avatar.set_level(level_of(admission.user_id_of(avatar.peer_id), avatar.hero))
-			if avatar.level != before:
-				print("[progress] oyuncu=%d kahraman=%s seviye=%d can=%d" % [
-					avatar.peer_id, HeroCatalog.id_of(avatar.hero), avatar.level, avatar.max_health()])
+			var before := [avatar.level, avatar.max_health(), avatar.gear_damage]
+			var user_id := admission.user_id_of(avatar.peer_id)
+			avatar.set_level(level_of(user_id, avatar.hero))
+			avatar.set_gear(gear_of(user_id, avatar.hero))
+			if [avatar.level, avatar.max_health(), avatar.gear_damage] != before:
+				print("[progress] oyuncu=%d kahraman=%s seviye=%d can=%d silah=%.3f tılsım=%.3f" % [
+					avatar.peer_id, HeroCatalog.id_of(avatar.hero), avatar.level, avatar.max_health(),
+					avatar.gear_damage, avatar.gear_cooldown])
 			top = maxi(top, avatar.level)
 	for avatar in roster.slots:
 		if CompanionRules.is_companion(avatar.peer_id):
 			avatar.set_level(top)
 		elif avatar.peer_id == 0:
 			avatar.set_level(1)
+			avatar.set_gear({})
