@@ -50,6 +50,17 @@ local PROGRESS_KEY = "profile"
 -- Oyun tarafındaki HeroCatalog ve data/materials.json ile aynı kimlikler.
 local HERO_IDS = { hero_knight = true, hero_archer = true, hero_mage = true }
 local MATERIAL_IDS = { diken_lifi = true, yosun_kabugu = true, bogurtlen_taci_parcasi = true }
+-- game/data/items.json ile aynı şablonlar: yuva ve (silahsa) sahibi kahraman.
+local ITEM_TEMPLATES = {
+  kilic_diken = { slot = "weapon", hero = "hero_knight" },
+  yay_yosun = { slot = "weapon", hero = "hero_archer" },
+  asa_kor = { slot = "weapon", hero = "hero_mage" },
+  zirh_kabuk = { slot = "armor", hero = "" },
+  tilsim_tuy = { slot = "charm", hero = "" },
+}
+local RARITIES = { common = true, rare = true, epic = true, legendary = true }
+local GEAR_SLOTS = { weapon = true, armor = true, charm = true }
+local MAX_INVENTORY = 60
 
 -- PLACEHOLDER: Tek avda verilebilecek üst sınırlar. Bozuk ya da ele geçirilmiş
 -- bir oyun sunucusunun ekonomiyi şişirmesini sınırlar.
@@ -58,7 +69,8 @@ local MAX_XP_PER_HUNT = 2000
 local MAX_MATERIAL_PER_HUNT = 20
 
 local function empty_progress()
-  return { heroes = {}, materials = {}, daily = { day = "", boss_chests = 0 } }
+  return { heroes = {}, materials = {}, daily = { day = "", boss_chests = 0 },
+           inventory = {}, equipped = {}, pity = { since_epic = 0 } }
 end
 
 local function today_utc()
@@ -99,6 +111,9 @@ local function read_progress(user_ids)
       value.heroes = value.heroes or {}
       value.materials = value.materials or {}
       value.daily = value.daily or { day = "", boss_chests = 0 }
+      value.inventory = value.inventory or {}
+      value.equipped = value.equipped or {}
+      value.pity = value.pity or { since_epic = 0 }
       result[object.user_id] = { value = value, version = object.version }
     end
   end
@@ -175,6 +190,14 @@ local function validate_grant(grant)
   if grant.boss_chest ~= nil and type(grant.boss_chest) ~= "boolean" then
     error({ "geçersiz boss_chest", 3 })
   end
+  if grant.item ~= nil then
+    local item = grant.item
+    local template = type(item) == "table" and ITEM_TEMPLATES[item.template] or nil
+    if template == nil or not RARITIES[item.rarity] or item.level ~= 1
+        or (template.hero ~= "" and template.hero ~= grant.hero) then
+      error({ "geçersiz eşya", 3 })
+    end
+  end
 end
 
 local function lock_exists(hunt_id, user_id)
@@ -196,7 +219,25 @@ local function apply_grant(hunt_id, grant)
     for id, count in pairs(grant.materials or {}) do
       progress.materials[id] = (progress.materials[id] or 0) + count
     end
+    local item_added = nil
+    if grant.item ~= nil then
+      if #progress.inventory < MAX_INVENTORY then
+        item_added = { uid = nk.uuid_v4(), template = grant.item.template,
+                       rarity = grant.item.rarity, level = 1 }
+        table.insert(progress.inventory, item_added)
+      else
+        -- PLACEHOLDER: Çanta dolu. Eritme gelince fazla eşya malzemeye dönecek.
+        nk.logger_info(string.format("çanta dolu, eşya atlandı: user=%s", grant.user_id))
+      end
+    end
     if grant.boss_chest then
+      -- Şanssızlık koruması sayacı: Destansı ya da Efsanevi düşünce sıfırlanır.
+      local rarity = grant.item and grant.item.rarity or ""
+      if rarity == "epic" or rarity == "legendary" then
+        progress.pity.since_epic = 0
+      else
+        progress.pity.since_epic = (progress.pity.since_epic or 0) + 1
+      end
       local today = today_utc()
       if progress.daily.day ~= today then
         progress.daily = { day = today, boss_chests = 0 }
@@ -207,7 +248,8 @@ local function apply_grant(hunt_id, grant)
     local writes = {
       -- version "*": kayıt yalnızca daha önce yoksa yazılır (tek seferlik kilit).
       { collection = "hunt_rewards", key = hunt_id, user_id = grant.user_id,
-        value = { gold = grant.gold, xp = grant.xp or 0, materials = grant.materials or {} },
+        value = { gold = grant.gold, xp = grant.xp or 0, materials = grant.materials or {},
+                  item = item_added },
         version = "*", permission_read = 1, permission_write = 0 },
       { collection = PROGRESS_COLLECTION, key = PROGRESS_KEY, user_id = grant.user_id,
         value = progress, version = current.version or "*",
@@ -261,3 +303,53 @@ local function grant_hunt_reward(context, payload)
 end
 
 nk.register_rpc(grant_hunt_reward, "grant_hunt_reward")
+
+-- equip_item: Oyuncu kendi kahramanına çantasındaki bir eşyayı takar (uid boşsa
+-- yuvayı boşaltır). Kayıt yine yalnızca bu sunucu kodu tarafından yazılır; eşyanın
+-- oyuncuya ait olduğu ve yuvaya/kahramana uyduğu burada doğrulanır.
+-- İstek: { "hero": "hero_knight", "slot": "weapon", "uid": "..." }
+-- Yanıt: { "equipped": { slot: uid } }
+local function equip_item(context, payload)
+  if context.user_id == nil or context.user_id == "" then
+    error({ "oturum gerekli", 16 })
+  end
+  local request = decode(payload)
+  if not HERO_IDS[request.hero] or not GEAR_SLOTS[request.slot] or type(request.uid) ~= "string" then
+    error({ "geçersiz istek", 3 })
+  end
+  for _ = 1, 3 do
+    local current = read_progress({ context.user_id })[context.user_id]
+    local progress = current.value
+    if request.uid ~= "" then
+      local found = nil
+      for _, item in ipairs(progress.inventory) do
+        if item.uid == request.uid then
+          found = item
+        end
+      end
+      local template = found and ITEM_TEMPLATES[found.template] or nil
+      if template == nil or template.slot ~= request.slot
+          or (template.hero ~= "" and template.hero ~= request.hero) then
+        error({ "eşya bu yuvaya takılamaz", 3 })
+      end
+    end
+    local mine = progress.equipped[request.hero] or {}
+    if request.uid == "" then
+      mine[request.slot] = nil
+    else
+      mine[request.slot] = request.uid
+    end
+    progress.equipped[request.hero] = mine
+    local ok = pcall(nk.storage_write, { {
+      collection = PROGRESS_COLLECTION, key = PROGRESS_KEY, user_id = context.user_id,
+      value = progress, version = current.version or "*",
+      permission_read = 1, permission_write = 0,
+    } })
+    if ok then
+      return nk.json_encode({ equipped = mine })
+    end
+  end
+  error({ "kayıt yazılamadı", 10 })
+end
+
+nk.register_rpc(equip_item, "equip_item")

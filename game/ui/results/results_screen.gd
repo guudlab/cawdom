@@ -325,6 +325,26 @@ func set_reward(reward: Dictionary) -> void:
 	else:
 		(_chest_tile["value"] as Label).text = "—"
 		(_chest_tile["label"] as Label).text = "Boss sandığı yok"
+	# Düşen eşya sandık kutusunda adıyla gösterilir.
+	var item: Dictionary = reward.get("item", {})
+	if not item.is_empty():
+		(_chest_tile["label"] as Label).text = GearRules.display_name(item)
+		(_chest_tile["value"] as Label).add_theme_color_override("font_color",
+				rarity_color(str(item.get("rarity", ""))))
+	else:
+		(_chest_tile["value"] as Label).remove_theme_color_override("font_color")
+
+
+## Nadirliğin rengi (eşya adı ve kutusu için).
+static func rarity_color(rarity_id: String) -> Color:
+	match rarity_id:
+		"rare":
+			return Ui.CYAN
+		"epic":
+			return Color("c58cff")
+		"legendary":
+			return Ui.GOLD
+	return Ui.CREAM
 
 
 ## "Tekrar oyna" düğmesinin durumu. Yeni av herkes hazır olunca ya da

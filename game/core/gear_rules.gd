@@ -135,6 +135,12 @@ static func roll_item(chest: String, hero_id: String, since_epic: int,
 	return {"uid": "", "template": tpl["id"], "rarity": rarity_id, "level": 1}
 
 
+## Kayıttaki şanssızlık koruması sayacı.
+static func since_epic(progress: Dictionary) -> int:
+	var pity: Variant = progress.get("pity", {})
+	return int((pity as Dictionary).get("since_epic", 0)) if pity is Dictionary else 0
+
+
 static func is_epic_or_better(rarity_id: String) -> bool:
 	return rarity_id == "epic" or rarity_id == "legendary"
 

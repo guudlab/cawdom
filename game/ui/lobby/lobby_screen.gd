@@ -21,8 +21,7 @@ const LOGO_HEIGHT := 92.0
 
 const MENU: Array[Dictionary] = [
 	{"id": "heroes", "label": "Kahramanlar", "icon": "heroes", "soon": ""},
-	{"id": "gear", "label": "Ekipman", "icon": "sword",
-		"soon": "Silah ve zırh toplama, güçlendirme ve kuşanma bu ekranda olacak."},
+	{"id": "gear", "label": "Ekipman", "icon": "sword", "soon": ""},
 	{"id": "kingdom", "label": "Krallık", "icon": "castle",
 		"soon": "Avlardan kazandıklarınla karga krallığını burada kuracaksın."},
 	{"id": "quests", "label": "Görevler", "icon": "quest",
@@ -51,6 +50,7 @@ var _settings_modal: UiModal
 var _name_edit: LineEdit
 var _backend_edit: LineEdit
 var _soon_modal: UiModal
+var _gear_modal: GearModal
 var _soon_text: Label
 
 # Kenarlara göre konumlanan kaplar; güvenli alan değişince yeniden yerleşir.
@@ -202,7 +202,9 @@ func _build_menu() -> void:
 		button.add_theme_constant_override("icon_max_width", 36)
 		button.add_theme_constant_override("h_separation", 20)
 		column.add_child(button)
-		if soon == "":
+		if entry["id"] == "gear":
+			button.pressed.connect(func() -> void: _gear_modal.open_for(LocalProfile.hero))
+		elif soon == "":
 			button.pressed.connect(func() -> void: _open_heroes())
 		else:
 			var lock := Ui.icon_rect("lock", 24.0, Color(ButtonSkin.text_color(role), 0.8))
@@ -414,6 +416,9 @@ func _build_modals() -> void:
 		host_only_requested.emit()
 	)
 	dev_column.add_child(host)
+
+	_gear_modal = GearModal.new()
+	add_child(_gear_modal)
 
 	# Henüz olmayan bölümler.
 	_soon_modal = UiModal.new("Yakında", 600.0)

@@ -82,11 +82,15 @@ class Guest:
             account = json.loads(response.read())
         return int(json.loads(account.get("wallet") or "{}").get("gold", 0))
 
+    def rpc(self, name, body):
+        """Oyuncunun kendi oturumuyla RPC çağrısı."""
+        self.login()
+        return http_post(f"{self.backend}/v2/rpc/{name}?unwrap", body,
+                         {"Authorization": f"Bearer {self.token}"})
+
     def progress(self):
         """Oyuncunun kendi oturumuyla okuduğu ilerleme kaydı (get_progress RPC)."""
-        self.login()
-        status, data = http_post(f"{self.backend}/v2/rpc/get_progress?unwrap", {},
-                                 {"Authorization": f"Bearer {self.token}"})
+        status, data = self.rpc("get_progress", {})
         if status != 200:
             raise RuntimeError(f"get_progress başarısız: {status} {data}")
         return data["progress"]
@@ -102,9 +106,25 @@ def check_hunt_reward(args, run_id, failures):
     status, data = http_post(
         f"{args.backend}/v2/rpc/grant_hunt_reward?http_key={args.http_key}&unwrap",
         {"hunt_id": f"hunt-{run_id}-seed-000000000", "grants": [
-            {"user_id": guests[0].user_id, "gold": 0, "hero": "hero_knight", "xp": seed_xp}]}, {})
+            {"user_id": guests[0].user_id, "gold": 0, "hero": "hero_knight", "xp": seed_xp,
+             "item": {"template": "zirh_kabuk", "rarity": "epic", "level": 1}}]}, {})
     if status != 200 or data.get("granted") != 1:
         failures.append(f"av: başlangıç XP'si yazılamadı ({status} {data})")
+    # Oyuncu çantasındaki zırhı kendi oturumuyla Şövalye'ye takar.
+    armor = [i for i in guests[0].progress().get("inventory") or [] if i.get("template") == "zirh_kabuk"]
+    if len(armor) != 1:
+        failures.append(f"ekipman: başlangıç zırhı çantaya düşmedi: {armor}")
+    else:
+        status, data = guests[0].rpc("equip_item", {"hero": "hero_knight", "slot": "armor", "uid": armor[0]["uid"]})
+        if status != 200:
+            failures.append(f"ekipman: zırh takılamadı ({status} {data})")
+        # Zırh silah yuvasına, başkasının eşyası hiç takılamamalı.
+        status, _ = guests[0].rpc("equip_item", {"hero": "hero_knight", "slot": "weapon", "uid": armor[0]["uid"]})
+        if status == 200:
+            failures.append("ekipman: zırh silah yuvasına takılabildi")
+        status, _ = guests[1].rpc("equip_item", {"hero": "hero_knight", "slot": "armor", "uid": armor[0]["uid"]})
+        if status == 200:
+            failures.append("ekipman: başka oyuncunun eşyası takılabildi")
     before = [guest.gold() for guest in guests]
     progress_before = [guest.progress() for guest in guests]
 
@@ -135,12 +155,13 @@ def check_hunt_reward(args, run_id, failures):
     if "grants_persisted=2 grants_failed=0" not in server:
         failures.append("av: sunucu 2 ödül kaydı bildirmedi")
     lines = re.findall(rf"\[reward\] av={hunt_id} oyuncu=\d+ zafer=true altın=(\d+) xp=(\d+) "
-                       r"malzeme=(\{.*?\}) sandık=true kaydedildi=true", server)
+                       r"malzeme=(\{.*?\}) sandık=true eşya=(\w+:\w+) kaydedildi=true", server)
     if len(lines) != 2:
         failures.append(f"av: iki oyuncu için ödül satırı bekleniyordu, {len(lines)} bulundu")
         return
-    reported_gold = sorted(int(g) for g, _, _ in lines)
-    reported_materials = sorted(sum(json.loads(m).values()) for _, _, m in lines)
+    reported_gold = sorted(int(g) for g, _, _, _ in lines)
+    reported_materials = sorted(sum(json.loads(m).values()) for _, _, m, _ in lines)
+    reported_items = sorted(i for _, _, _, i in lines)
 
     after = [guest.gold() for guest in guests]
     gained = sorted(a - b for a, b in zip(after, before))
@@ -148,8 +169,8 @@ def check_hunt_reward(args, run_id, failures):
         failures.append(f"av: cüzdan artışı {gained}, sunucunun bildirdiği {reported_gold}")
 
     # Seviye: önceden XP verilen oyuncu odaya girince 3. seviyeye çıkmalı.
-    if not re.search(r"\[progress\] oyuncu=\d+ kahraman=hero_knight seviye=3 can=106", server):
-        failures.append("av: sunucu kayıtlı XP'den seviyeyi uygulamadı (seviye=3 can=106 bekleniyordu)")
+    if not re.search(r"\[progress\] oyuncu=\d+ kahraman=hero_knight seviye=3 can=130", server):
+        failures.append("av: sunucu kayıtlı XP ve zırhtan canı uygulamadı (seviye=3 can=130 bekleniyordu)")
 
     # İlerleme kaydı: XP, malzeme ve bugünkü boss sandığı sunucunun bildirdiğiyle aynı.
     def total_xp(p):
@@ -160,8 +181,14 @@ def check_hunt_reward(args, run_id, failures):
 
     progress = [guest.progress() for guest in guests]
     xp = sorted(total_xp(a) - total_xp(b) for a, b in zip(progress, progress_before))
-    if xp != sorted(int(x) for _, x, _ in lines):
-        failures.append(f"av: kahraman XP'si {xp}, sunucunun bildirdiği {[x for _, x, _ in lines]}")
+    if xp != sorted(int(x) for _, x, _, _ in lines):
+        failures.append(f"av: kahraman XP'si {xp}, sunucunun bildirdiği {[x for _, x, _, _ in lines]}")
+    # Boss sandığı her oyuncuya bir eşya düşürür; çantaya sunucunun bildirdiği eşya eklenmeli.
+    def items(p):
+        return [f"{i['rarity']}:{i['template']}" for i in (p.get("inventory") or [])]
+    new_items = sorted(x for a, b in zip(progress, progress_before) for x in items(a)[len(items(b)):])
+    if new_items != reported_items:
+        failures.append(f"av: çantaya eklenen {new_items}, sunucunun bildirdiği {reported_items}")
     materials = sorted(total_materials(a) - total_materials(b) for a, b in zip(progress, progress_before))
     if materials != reported_materials:
         failures.append(f"av: malzeme toplamı {materials}, sunucunun bildirdiği {reported_materials}")
