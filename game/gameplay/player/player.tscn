@@ -27,7 +27,7 @@ script = ExtResource("5_action")
 script = ExtResource("3_rollback")
 root = NodePath("..")
 state_properties = Array[String]([":position", ":facing", ":last_attack_tick", ":last_skill_tick", ":dodge_tick", ":dodge_dir"])
-input_properties = Array[String](["Input:movement", "Input:attack", "Input:dodge", "Input:skill"])
+input_properties = Array[String](["Input:movement", "Input:attack", "Input:dodge", "Input:skill", "Input:aim"])
 enable_input_broadcast = false
 
 [node name="TickInterpolator" type="Node" parent="." node_paths=PackedStringArray("root")]

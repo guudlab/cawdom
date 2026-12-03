@@ -303,7 +303,7 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 	)
 	attack_action.set_active(wants_attack)
 	if wants_attack:
-		_face_nearest(weapon().attack_range)
+		_face_aim_or_nearest(weapon().attack_range)
 
 	match attack_action.get_status():
 		RewindableAction.CONFIRMING, RewindableAction.ACTIVE:
@@ -321,7 +321,7 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 	)
 	skill_action.set_active(wants_skill)
 	if wants_skill and skill().shape != SkillStats.Shape.NOVA:
-		_face_nearest(skill().attack_range)
+		_face_aim_or_nearest(skill().attack_range)
 
 	match skill_action.get_status():
 		RewindableAction.CONFIRMING, RewindableAction.ACTIVE:
@@ -331,6 +331,21 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 				skill_used.emit(self)
 		RewindableAction.CANCELLING:
 			skill_action.erase_context()
+
+
+## Oyuncu düğmeyi kaydırarak elle nişan aldıysa o yöne, almadıysa en yakın
+## düşmana döner. Elle nişanda isabet yine sunucunun o yöndeki dar koni
+## yardımıyla hesaplanır (bkz. CombatRules.auto_aim).
+func _face_aim_or_nearest(max_range: float) -> void:
+	if input.aim.length_squared() > 0.01:
+		facing = Vector3(input.aim.x, 0.0, input.aim.y).normalized()
+	else:
+		_face_nearest(max_range)
+
+
+## Elle nişan alındı mı (yalnızca girdisi olan yerde, yani sunucu ve sahibi bilir).
+func has_manual_aim() -> bool:
+	return input.aim.length_squared() > 0.01
 
 
 ## Saldırı başlarken menzildeki en yakın düşmana döner; bakış yönü önemli

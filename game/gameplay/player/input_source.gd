@@ -19,5 +19,10 @@ func get_dodge() -> bool:
 
 
 ## Yetenek düğmesi basılı mı?
+## Elle nişan yönü (x, y = dünyada x, z). Sıfır: otomatik hedefleme.
+func get_aim() -> Vector2:
+	return Vector2.ZERO
+
+
 func get_skill() -> bool:
 	return false

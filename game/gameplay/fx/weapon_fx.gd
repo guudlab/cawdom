@@ -208,9 +208,12 @@ func show_skill() -> void:
 ## Oyuncunun saldırırken döndüğü hedef: menzildeki en yakın düşman (Player ile
 ## aynı kural); yoksa baktığı yöndeki koni. -1: hedef yok, bakış yönüne atılır.
 func _aim(origin: Vector3, max_range: float, half_angle_deg: float, targets: Array) -> int:
-	var nearest := CombatRules.nearest_in_range(origin, max_range, targets[0], targets[1])
-	if nearest >= 0:
-		return nearest
+	# Elle nişanda oyuncu o yöne bakar; yalnızca o yöndeki dar koni yardım eder
+	# (sunucuyla aynı kural). Uzak oyuncunun girdisi bilinmez, en yakını varsayılır.
+	if not (player.is_local() and player.has_manual_aim()):
+		var nearest := CombatRules.nearest_in_range(origin, max_range, targets[0], targets[1])
+		if nearest >= 0:
+			return nearest
 	return CombatRules.auto_aim(origin, player.facing, max_range, half_angle_deg, targets[0], targets[1])
 
 
