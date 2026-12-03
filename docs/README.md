@@ -9,3 +9,4 @@
 - [Faz 2 ilerleme (1. parça)](faz-2-ilerleme.md)
 - [Ses ve müzik (ElevenLabs)](ses.md)
 - Art direction ve Tripo asset şartnamesi (stil, palet, ölçek, bütçeler, rig, export, promptlar): https://claude.ai/artifact/479Lpbw1s2jKMDvUrQyxJL
+- Harita parçaları için Tripo üretim listesi ve ayarlar: [tripo-harita-parcalari.md](tripo-harita-parcalari.md)
