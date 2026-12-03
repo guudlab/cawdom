@@ -22,3 +22,17 @@ Lisans: https://creativecommons.org/publicdomain/zero/1.0/
 Değişiklikler: boy 1 birime ve pivot tabana alındı, doku 512 px'e küçültüldü,
 materyal matlaştırıldı. Kenney renkleri oyunun paletine çekildi (çadır lacivert,
 ahşap sıcak kahve, taş sıcak gri).
+
+## Arayüz görselleri (assets/ui)
+
+Hepsi CC0 1.0. Yalnızca CC0 ya da açıkça ticari kullanıma izin veren lisanslı görsel eklenir.
+
+| Dosyalar | Kaynak | Yazar | Lisans | İndirme |
+|---|---|---|---|---|
+| `items/sword.png`, `bow.png`, `armor_leather.png`, `necklace.png`, `crystal_green.png`, `mineral.png`, `crown.png`, `coin.png`, `chest.png`, `pouch.png`, `backpack.png` | Ultimate RPG Items Pack (Aug 2019), pakette hazır gelen `Icons/` render'ları (Sword, Bow_Wooden, Armor_Leather, Necklace1, Crystal3, Mineral, Crown, Coin, Chest_Closed, Pouch, Backpack). Kırpıldı, 192 px kareye küçültüldü. | Quaternius | CC0 1.0 | https://quaternius.com/packs/ultimaterpgitems.html (yazarın OpenGameArt kopyası: https://opengameart.org/content/low-poly-rpg-pack) |
+| `items/staff.png` | RPG Pack, `Staff.obj` modeli. Godot'ta renklendirilip (ahşap + kor taşı) render edildi. | Quaternius | CC0 1.0 | https://quaternius.com/packs/rpg.html (OpenGameArt: https://opengameart.org/content/lowpoly-rpg) |
+| `kenney/sound.png`, `music.png`, `haptics.png`, `effects.png`, `companion.png`, `stats.png`, `person.png`, `gear.png` | Game Icons, `PNG/White/2x` (audioOn, musicOn, phone, star, multiplayer, signal3, singleplayer, gear) | Kenney (kenney.nl) | CC0 1.0 | https://kenney.nl/assets/game-icons |
+
+Aynı kaynaklarda işimize yarayabilecek, henüz eklenmemiş CC0 paketler: Kenney UI Pack
+Adventure (parşömen/ahşap panel ve kurdeleler), Kenney Fantasy UI Borders, Quaternius
+Medieval Weapons Pack (kılıç, yay, kalkan modelleri).
