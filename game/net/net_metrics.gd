@@ -30,6 +30,7 @@ var _loop_tick: int = -1
 var _has_last: bool = false
 var _was_downed: bool = false
 var _spawn_serial: int = -1
+var _duel_phase: int = -1
 var _down_change_tick: int = -100000
 
 const DOWN_SETTLE_TICKS: int = 15
@@ -76,6 +77,13 @@ func _after_tick_loop() -> void:
 		if _spawn_serial >= 0:
 			_down_change_tick = tick
 		_spawn_serial = avatar.spawn_serial
+	# Yeni düello maçı başlarken herkes kendi tarafına ışınlanır. Sonradan katılan
+	# istemci spawn_serial'i ışınlamadan önce görebilir, bu yüzden aşama
+	# değişimi de beklenen sıçrama sayılır.
+	var duel_phase := DuelDirector.current.phase if DuelDirector.is_on() else -1
+	if duel_phase != _duel_phase:
+		_duel_phase = duel_phase
+		_down_change_tick = tick
 	# Yerdeki karakter yürümez; konumunu yalnızca sunucu değiştirir (düelloda
 	# yeniden doğma ışınlaması, can bilgisinden önce gelebilir).
 	var settling := tick - _down_change_tick <= DOWN_SETTLE_TICKS or avatar.is_downed()
