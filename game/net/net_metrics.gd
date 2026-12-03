@@ -21,11 +21,17 @@ var _was_downed: bool = false
 var _down_change_tick: int = -100000
 
 const DOWN_SETTLE_TICKS: int = 15
+const JOIN_SETTLE_TICKS: int = 30
 
 
 func _ready() -> void:
 	NetworkTime.after_tick_loop.connect(_after_tick_loop)
 	roster.avatar_released.connect(func(_id: int) -> void: _has_last = false)
+	# Yeniden bağlanınca karakter sunucudaki yerine bir kez atlar (istemci o
+	# ana kadar nerede olduğunu bilmez); bu da tahmin hatası sayılmaz.
+	roster.avatar_assigned.connect(func(avatar: Player) -> void:
+		if avatar.peer_id == multiplayer.get_unique_id():
+			_down_change_tick = NetworkTime.tick + JOIN_SETTLE_TICKS - DOWN_SETTLE_TICKS)
 	if LaunchOptions.metrics_at > 0.0:
 		get_tree().create_timer(LaunchOptions.metrics_at).timeout.connect(print_metrics)
 

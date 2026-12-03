@@ -37,6 +37,7 @@ static func defaults() -> Dictionary:
 		"player_name": "",
 		"metrics_at": 0.0,
 		"test_down": false,
+		"test_reconnect_at": 0.0,
 		"safe_area": Vector4.ZERO,
 		"quit_after": 0.0,
 	}
@@ -92,6 +93,10 @@ static func parse(args: PackedStringArray) -> Dictionary:
 			"--name":
 				# Test içindir: kayıtlı ad yerine bu adla oyna.
 				options["player_name"] = value
+			"--test-reconnect-at":
+				# Test içindir: istemci bu saniyede bağlantısını koparır ve yeniden bağlanır.
+				if value.is_valid_float() and float(value) > 0.0:
+					options["test_reconnect_at"] = float(value)
 			"--test-down":
 				# Test içindir: sunucu bir dalga arasında ilk oyuncuyu yere düşürür.
 				options["test_down"] = true

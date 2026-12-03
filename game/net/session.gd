@@ -8,9 +8,16 @@ extends Node
 signal started(mode: String)
 signal failed(reason: String)
 signal stopped()
+## İstemci: bağlantı beklenmedik şekilde koptu, yeniden bağlanma deneniyor.
+signal reconnecting(attempt: int, attempts: int)
 
 ## Bir odadaki en fazla oyuncu sayısı (co-op: 2-4).
 const MAX_PLAYERS: int = 4
+## Bağlantı koparsa yeniden bağlanma denemesi sayısı ve aralığı. Sunucu
+## oyuncunun yerini RECONNECT_HOLD_SECONDS boyunca tutar (bkz. PlayerRoster).
+const RECONNECT_ATTEMPTS: int = 6
+const RECONNECT_INTERVAL_SECONDS: float = 3.0
+const RECONNECT_HOLD_SECONDS: float = 60.0
 
 ## Bu süreç sunucuyken aynı zamanda oyuncu mu? (Tek başına deneme ve yerel ağda
 ## oda kurma.) Dedicated server'da her zaman false'tur.
@@ -23,8 +30,24 @@ var host_plays: bool = false
 ## İstemci: backend'den alınan giriş bileti. Bağlanınca sunucuya gönderilir.
 var ticket: String = ""
 
+## İstemci: bu uygulama açıkken sabit kalan rastgele kimlik. Biletsiz (yerel ağ)
+## odalarda sunucu, kopup geri gelen oyuncuyu bununla tanır. Kaydedilmez.
+var guest_token: String = ""
+## Yeniden bağlanma kapalıysa false (ör. sunucu bizi reddetti).
+var allow_reconnect: bool = true
+
+var _last_host: String = ""
+var _last_port: int = 0
+var _via_backend: bool = false
+var _reconnect_left: int = 0
+var _was_connected: bool = false
+
 
 func _ready() -> void:
+	guest_token = Crypto.new().generate_random_bytes(16).hex_encode()
+	multiplayer.connected_to_server.connect(_on_connected)
+	if LaunchOptions.test_reconnect_at > 0.0:
+		get_tree().create_timer(LaunchOptions.test_reconnect_at).timeout.connect(_test_drop)
 	match LaunchOptions.mode:
 		LaunchArgs.MODE_SERVER:
 			start_server(LaunchOptions.port)
@@ -61,6 +84,12 @@ func start_server(port: int) -> Error:
 
 func start_client(host: String, port: int, match_ticket: String = "") -> Error:
 	ticket = match_ticket
+	_last_host = host
+	_last_port = port
+	_via_backend = match_ticket != ""
+	_was_connected = false
+	if _reconnect_left == 0:
+		allow_reconnect = true
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(host, port)
 	if err != OK:
@@ -78,6 +107,12 @@ func start_client(host: String, port: int, match_ticket: String = "") -> Error:
 
 
 func stop() -> void:
+	_reconnect_left = 0
+	_was_connected = false
+	_stop_peer()
+
+
+func _stop_peer() -> void:
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -101,7 +136,22 @@ func is_active() -> bool:
 	return peer != null and not (peer is OfflineMultiplayerPeer)
 
 
+func is_reconnecting() -> bool:
+	return _reconnect_left > 0
+
+
+func _on_connected() -> void:
+	_was_connected = true
+	if _reconnect_left > 0:
+		print("[session] yeniden bağlandı")
+	_reconnect_left = 0
+
+
 func _on_connection_failed() -> void:
+	if _reconnect_left > 0:
+		_stop_peer()
+		_schedule_reconnect()
+		return
 	_fail("Sunucuya bağlanılamadı")
 	stop()
 
@@ -109,7 +159,46 @@ func _on_connection_failed() -> void:
 func _on_server_disconnected() -> void:
 	# Ölü ENet peer'ı bırakılırsa her kare hata üretir; çevrimdışı duruma dön.
 	print("[session] sunucu bağlantıyı kapattı")
+	var retry := _was_connected and allow_reconnect and _last_host != ""
 	stop()
+	if retry:
+		_reconnect_left = RECONNECT_ATTEMPTS
+		# Kısa bekleme: kadro ve netfox eski bağlantıyı bırakabilsin.
+		get_tree().create_timer(0.5).timeout.connect(_try_reconnect)
+
+
+## Kopan bağlantıyı yeniden kurmayı dener. Backend'le girildiyse yeni bilet
+## alınır (aynı bilet ikinci kez kabul edilmez); sunucu oyuncuyu hesabından tanır.
+func _try_reconnect() -> void:
+	if _reconnect_left <= 0:
+		return
+	var attempt := RECONNECT_ATTEMPTS - _reconnect_left + 1
+	print("[session] yeniden bağlanma denemesi %d/%d" % [attempt, RECONNECT_ATTEMPTS])
+	reconnecting.emit(attempt, RECONNECT_ATTEMPTS)
+	var ok := false
+	if _via_backend:
+		ok = await Backend.play_as_guest()
+	else:
+		ok = start_client(_last_host, _last_port) == OK
+	if not ok:
+		_schedule_reconnect()
+
+
+func _schedule_reconnect() -> void:
+	_reconnect_left -= 1
+	if _reconnect_left <= 0:
+		_reconnect_left = 0
+		_fail("Bağlantı koptu ve geri gelmedi")
+		return
+	get_tree().create_timer(RECONNECT_INTERVAL_SECONDS).timeout.connect(_try_reconnect)
+
+
+## Yalnızca test (`--test-reconnect-at`): bağlantı kopmuş gibi davranır.
+func _test_drop() -> void:
+	if multiplayer.multiplayer_peer == null or multiplayer.is_server() or not _was_connected:
+		return
+	print("[session] test: bağlantı koparılıyor")
+	_on_server_disconnected()
 
 
 func _fail(reason: String) -> void:

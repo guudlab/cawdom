@@ -10,6 +10,8 @@ kontrol eder:
   - İstemciler oyuncu canlarını, konumları ve av durumunu sunucuyla aynı görüyor.
   - Yerel tahmin düzeltmeleri sınırın altında.
   - Botlar sonuç ekranında "Tekrar oyna" der; sunucu hepsini hazır sayar.
+  - `--reconnect-at=N` ile client1 N. saniyede kopar; sunucu yuvasını tutar ve
+    client1 kendiliğinden geri bağlanıp kaldığı yerden devam eder.
 
 `--solo` ile tek bir cihaz oda kurup oynar: yanına yapay zekâ takım arkadaşı
 gelmeli, düşmanlara vurmalı ve av zaferle bitmeli.
@@ -117,9 +119,10 @@ def run(args):
     heroes = [int(h) for h in args.heroes.split(",")]
     clients = [f"client{i + 1}" for i in range(len(heroes))]
     for index, hero in enumerate(heroes, start=1):
+        extra = [f"--test-reconnect-at={args.reconnect_at}"] if args.reconnect_at > 0 and index == 1 else []
         start(f"client{index}", godot + ["--", "--connect=127.0.0.1", f"--port={client_port}",
                                           f"--hero={hero}",
-                                          "--hunt-bot", f"--metrics-at={at}", f"--quit-after={at + 2}"])
+                                          "--hunt-bot", f"--metrics-at={at}", f"--quit-after={at + 2}"] + extra)
 
     failed = False
     for name, proc, _ in procs:
@@ -173,6 +176,16 @@ def run(args):
             if line.startswith("[hunt]"):
                 print("       " + line)
 
+    if args.reconnect_at > 0:
+        server_log = (logs / "hunt-server.log").read_text(errors="replace")
+        client_log = (logs / "hunt-client1.log").read_text(errors="replace")
+        check("tutuluyor" in server_log and "yeniden bağlandı: yuva" in server_log,
+              "sunucu kopan oyuncunun yuvasını tuttu ve geri verdi")
+        check("[session] yeniden bağlandı" in client_log, "client1 koptu ve kendiliğinden yeniden bağlandı")
+        for line in server_log.splitlines():
+            if "[roster] yuva" in line and "tutuluyor" in line or "yeniden bağlandı: yuva" in line:
+                print("       " + line)
+
     server_health = {r["player"]: int(r["health"]) for r in server if "player" in r}
     server_avatars = {r["avatar"]: (float(r["x"]), float(r["z"])) for r in server if "avatar" in r}
     check(len(server_health) == len(heroes), f"sunucuda {len(heroes)} oyuncu var ({len(server_health)})")
@@ -224,6 +237,8 @@ def main():
     parser.add_argument("--max-correction", type=float, default=1.0)
     parser.add_argument("--logs", default=str(ROOT / "tmp-test-logs"))
     parser.add_argument("--solo", action="store_true")
+    # client1 bu saniyede bağlantısını koparır ve yeniden bağlanır (0: kapalı).
+    parser.add_argument("--reconnect-at", type=float, default=0.0)
     args = parser.parse_args()
     return run_solo(args) if args.solo else run(args)
 
