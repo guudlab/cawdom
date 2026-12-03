@@ -169,6 +169,8 @@ def run(args):
         check(same, f"{name}: düello durumu sunucuyla aynı ({mine.get('duel_phase')} "
                     f"{mine.get('score_0')}-{mine.get('score_1')})")
         health = {r["player"]: int(r["health"]) for r in rows if "player" in r}
+        if not health:
+            print(f"bilgi {name}: ölçüm anında kadro boş; bağlantı kopmuş olabilir (log: {logs}/duel-{name}.log)")
         check(health == server_health, f"{name}: oyuncu canları sunucuyla aynı ({health})")
         avatars = {r["avatar"]: (float(r["x"]), float(r["z"])) for r in rows if "avatar" in r}
         worst = 0.0
