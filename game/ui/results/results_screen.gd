@@ -194,13 +194,13 @@ func _build_right(columns: HBoxContainer) -> void:
 
 	var buttons := Ui.hbox(20)
 	column.add_child(buttons)
-	var lobby := Ui.dark_button("Lobiye dön", 32, 30.0)
+	var lobby := Ui.button("Lobiye dön", ButtonSkin.Role.NEUTRAL, 32)
 	lobby.name = "LobbyButton"
 	lobby.custom_minimum_size = Vector2(250, 92)
 	lobby.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	lobby.pressed.connect(func() -> void: lobby_pressed.emit())
 	buttons.add_child(lobby)
-	_again = ShinyButton.new("Tekrar oyna", "", 36, 30.0)
+	_again = ShinyButton.new("Tekrar oyna", "", 36)
 	_again.name = "AgainButton"
 	_again.custom_minimum_size = Vector2(0, 101)
 	_again.size_flags_horizontal = Control.SIZE_EXPAND_FILL

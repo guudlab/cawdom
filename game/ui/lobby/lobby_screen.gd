@@ -178,13 +178,8 @@ func _build_top_right() -> void:
 	_gold_label = Ui.text("", 26)
 	gold_row.add_child(_gold_label)
 
-	var settings := Ui.dark_button("", 20, 41.0)
+	var settings := Ui.icon_button("settings")
 	settings.name = "SettingsButton"
-	settings.icon = Ui.icon("settings")
-	settings.expand_icon = true
-	settings.custom_minimum_size = Vector2(82, 82)
-	settings.add_theme_color_override("icon_normal_color", Ui.CREAM)
-	settings.add_theme_color_override("icon_hover_color", Ui.CREAM)
 	settings.pressed.connect(func() -> void: _settings_modal.open())
 	row.add_child(settings)
 
@@ -195,7 +190,10 @@ func _build_menu() -> void:
 	add_child(column)
 	_menu_box = column
 	for entry in MENU:
-		var button := Ui.dark_button(entry["label"], 28)
+		var soon: String = entry["soon"]
+		# Henüz olmayan bölümler gri durur ve kilit simgesi taşır.
+		var role := ButtonSkin.Role.NEUTRAL if soon == "" else ButtonSkin.Role.QUIET
+		var button := Ui.button(entry["label"], role, 28)
 		button.name = (entry["id"] as String).capitalize()
 		button.icon = Ui.icon(entry["icon"])
 		button.expand_icon = true
@@ -204,17 +202,16 @@ func _build_menu() -> void:
 		button.add_theme_constant_override("icon_max_width", 36)
 		button.add_theme_constant_override("h_separation", 20)
 		column.add_child(button)
-		var soon: String = entry["soon"]
 		if soon == "":
 			button.pressed.connect(func() -> void: _open_heroes())
 		else:
-			# Henüz olmayan bölümler kilit simgesiyle işaretlenir.
-			var lock := Ui.icon_rect("lock", 24.0, Color(Ui.CREAM, 0.45))
+			var lock := Ui.icon_rect("lock", 24.0, Color(ButtonSkin.text_color(role), 0.8))
 			lock.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-			lock.offset_left = -42.0
-			lock.offset_right = -18.0
-			lock.offset_top = -12.0
-			lock.offset_bottom = 12.0
+			lock.offset_left = -46.0
+			lock.offset_right = -22.0
+			# Gövdenin ortası, alt kenar kadar yukarıdadır.
+			lock.offset_top = -12.0 - ButtonSkin.DROP * 0.5
+			lock.offset_bottom = 12.0 - ButtonSkin.DROP * 0.5
 			button.add_child(lock)
 			var label: String = entry["label"]
 			button.pressed.connect(func() -> void: _open_soon(label, soon))
@@ -286,7 +283,7 @@ func _build_hunt_column() -> void:
 	_play_button.pressed.connect(func() -> void: play_requested.emit())
 	column.add_child(_play_button)
 
-	var join := Ui.dark_button("  Arkadaşının odasına katıl", 22)
+	var join := Ui.button("  Arkadaşının odasına katıl", ButtonSkin.Role.NEUTRAL, 22)
 	join.name = "JoinButton"
 	join.icon = Ui.icon("party")
 	join.expand_icon = true
@@ -333,7 +330,7 @@ func _build_modals() -> void:
 		var role := Ui.text(HeroCatalog.role_of(hero), 20, Ui.MUTED, false, true)
 		role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(role)
-		var pick := Ui.dark_button("Seç", 24, 20.0, &"ui_toggle")
+		var pick := Ui.button("Seç", ButtonSkin.Role.POSITIVE, 24, &"ui_toggle")
 		pick.name = "Pick%d" % hero
 		pick.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 		pick.pressed.connect(func() -> void: _select_hero(hero))
@@ -359,7 +356,7 @@ func _build_modals() -> void:
 	_join_address.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER_DECIMAL
 	_join_address.text = LocalProfile.join_address
 	_join_modal.content.add_child(_join_address)
-	var connect_button := Ui.dark_button("Bağlan", 26, 22.0)
+	var connect_button := Ui.button("Bağlan", ButtonSkin.Role.PRIMARY, 26)
 	connect_button.name = "Connect"
 	connect_button.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	connect_button.pressed.connect(_submit_join)
@@ -399,7 +396,7 @@ func _build_modals() -> void:
 	_backend_edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
 	_backend_edit.text = LocalProfile.backend_address if LocalProfile.backend_address != "" else LaunchOptions.backend
 	dev_column.add_child(_backend_edit)
-	var guest := Ui.dark_button("Misafir girişiyle oyna", 22, 20.0)
+	var guest := Ui.button("Misafir girişiyle oyna", ButtonSkin.Role.NEUTRAL, 22)
 	guest.name = "Guest"
 	guest.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	guest.pressed.connect(func() -> void:
@@ -407,7 +404,7 @@ func _build_modals() -> void:
 		guest_requested.emit(_backend_edit.text)
 	)
 	dev_column.add_child(guest)
-	var host := Ui.dark_button("Yalnızca sunucu aç", 22, 20.0)
+	var host := Ui.button("Yalnızca sunucu aç", ButtonSkin.Role.NEUTRAL, 22)
 	host.name = "HostOnly"
 	host.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	host.pressed.connect(func() -> void:

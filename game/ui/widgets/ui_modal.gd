@@ -66,16 +66,9 @@ func _init(title: String, width: float = 620.0) -> void:
 	_title = Ui.text(title, 36, Ui.GOLD, true)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)
-	var close_button := Ui.dark_button("", 20, 26.0)
-	close_button.icon = Ui.icon("close")
-	close_button.expand_icon = true
+	var close_button := Ui.icon_button("close", ButtonSkin.Role.DANGER, Ui.TOUCH_MIN, 30.0)
 	close_button.name = "Close"
-	close_button.custom_minimum_size = Vector2(Ui.TOUCH_MIN, Ui.TOUCH_MIN)
 	close_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	# Simge düğmenin ortasında, okunaklı bir boyda dursun diye iç boşluk ayarlanır.
-	for state: String in ["normal", "hover", "pressed"]:
-		close_button.add_theme_stylebox_override(state, Ui.padded(Ui.dark_box(30.0), 26, 26, 26, 26))
-	close_button.add_theme_color_override("icon_normal_color", Ui.CREAM)
 	close_button.pressed.connect(close)
 	header.add_child(close_button)
 
