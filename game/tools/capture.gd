@@ -13,6 +13,8 @@ extends SceneTree
 ##   --do=<sn>:press:<yol>  O saniyede, yolu verilen düğmeye basılmış gibi yap.
 ##   --do=<sn>:call:<yol>:<metot>   O saniyede düğümün metodunu çağır.
 ##   <yol> tam düğüm yolu ya da yalnızca düğümün adı olabilir (ör. PlayButton).
+## Çentikli bir telefonu taklit etmek için oyunun `--safe-area=sol,üst,sağ,alt`
+## argümanı da verilebilir (tuval pikseli; iPhone'da yatayda yaklaşık 108,0,108,38).
 ## Son görüntüden yarım saniye sonra kapanır.
 
 var _shots: Array[float] = []

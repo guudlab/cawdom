@@ -37,6 +37,7 @@ static func defaults() -> Dictionary:
 		"player_name": "",
 		"metrics_at": 0.0,
 		"test_down": false,
+		"safe_area": Vector4.ZERO,
 		"quit_after": 0.0,
 	}
 
@@ -94,6 +95,10 @@ static func parse(args: PackedStringArray) -> Dictionary:
 			"--test-down":
 				# Test içindir: sunucu bir dalga arasında ilk oyuncuyu yere düşürür.
 				options["test_down"] = true
+			"--safe-area":
+				# Test içindir: cihazın güvenli alanı yerine bu kenar boşlukları
+				# kullanılır (sol,üst,sağ,alt; tasarım tuvali pikseli).
+				options["safe_area"] = _parse_margins(value)
 			"--metrics-at":
 				if value.is_valid_float():
 					options["metrics_at"] = maxf(0.0, float(value))
@@ -101,3 +106,17 @@ static func parse(args: PackedStringArray) -> Dictionary:
 				if value.is_valid_float():
 					options["quit_after"] = maxf(0.0, float(value))
 	return options
+
+
+## "sol,üst,sağ,alt" biçimindeki dört sayıyı okur; hatalıysa sıfır döner.
+static func _parse_margins(value: String) -> Vector4:
+	var parts := value.split(",")
+	if parts.size() != 4:
+		return Vector4.ZERO
+	var margins := Vector4.ZERO
+	for i in 4:
+		var part := parts[i].strip_edges()
+		if not part.is_valid_float() or float(part) < 0.0:
+			return Vector4.ZERO
+		margins[i] = float(part)
+	return margins

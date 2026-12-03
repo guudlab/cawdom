@@ -73,3 +73,14 @@ func test_hero_and_name_are_unset_by_default() -> void:
 func test_invalid_hero_is_ignored() -> void:
 	var options := LaunchArgs.parse(PackedStringArray(["--hero=abc"]))
 	assert_eq(options["hero"], -1)
+
+
+func test_safe_area_override() -> void:
+	var options := LaunchArgs.parse(PackedStringArray(["--safe-area=108,0,108,38"]))
+	assert_eq(options["safe_area"], Vector4(108.0, 0.0, 108.0, 38.0))
+
+
+func test_invalid_safe_area_is_ignored() -> void:
+	for value: String in ["--safe-area=108,0,108", "--safe-area=a,b,c,d", "--safe-area=10,-4,10,0", "--safe-area"]:
+		var options := LaunchArgs.parse(PackedStringArray([value]))
+		assert_eq(options["safe_area"], Vector4.ZERO, value)

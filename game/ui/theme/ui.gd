@@ -24,8 +24,14 @@ const RED: Color = Color("FF4A3D")
 ## Oyuncu yuvalarının renkleri (0: altın, 1: mavi, 2: pembe, 3: yeşil).
 const PLAYER_COLORS: Array[Color] = [GOLD, CYAN, PINK, MINT]
 
-## Ekran kenarı boşluğu (çentik ve yuvarlak köşeler için).
+## Ekran kenarı boşluğunun en küçük değeri. Çentikli telefonlarda gerçek boşluk
+## cihazın güvenli alanından hesaplanır (bkz. SafeArea).
 const EDGE: float = 66.0
+## Dokunulan her kontrolün en küçük kenarı. iPhone'da tuvalin 1 pikseli yaklaşık
+## 0,55 pt eder; 82 piksel, Apple'ın önerdiği 44 pt'lik dokunma hedefine denk gelir.
+const TOUCH_MIN: float = 82.0
+## En küçük yazı boyu (iPhone'da yaklaşık 11 pt). Daha küçüğü telefonda okunmaz.
+const TEXT_MIN: int = 20
 
 const FONT_DISPLAY: FontFile = preload("res://assets/fonts/Baloo2-ExtraBold.ttf")
 const FONT_DISPLAY_SOFT: FontFile = preload("res://assets/fonts/Baloo2-Bold.ttf")
@@ -192,7 +198,7 @@ static func line_edit(placeholder: String) -> LineEdit:
 	var focus := padded(box(Color(NIGHT, 0.9), GOLD, 18), 18, 10, 18, 10)
 	edit.add_theme_stylebox_override("normal", normal)
 	edit.add_theme_stylebox_override("focus", focus)
-	edit.custom_minimum_size = Vector2(0, 62)
+	edit.custom_minimum_size = Vector2(0, TOUCH_MIN)
 	return edit
 
 

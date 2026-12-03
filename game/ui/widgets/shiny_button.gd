@@ -87,7 +87,7 @@ func _init(text: String = "", sub: String = "", title_size: int = 46, radius: fl
 	_title = Ui.text(text, title_size, Ui.NIGHT, true)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_content.add_child(_title)
-	_subtitle = Ui.text(sub, 19, Ui.NIGHT)
+	_subtitle = Ui.text(sub, Ui.TEXT_MIN, Ui.NIGHT)
 	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_content.add_child(_subtitle)
 	title = text

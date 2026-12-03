@@ -15,19 +15,43 @@ signal again_pressed()
 
 ## Sayı sütunlarının genişliği (hasar, kaldırma, alınan): geniş ve dar ekranda.
 const COLUMNS_WIDE: Array[float] = [104.0, 150.0, 150.0]
-const COLUMNS_NARROW: Array[float] = [92.0, 128.0, 104.0]
-const ROLE_MIN_SCREEN_WIDTH: float = 1400.0
+const COLUMNS_NARROW: Array[float] = [92.0, 136.0, 100.0]
+## Sol (kahramanlar) ve sağ (tablo) sütun arasındaki boşluk; yer yetmezse
+## en küçük değerine kadar daralır.
+const COLUMN_GAP: float = 40.0
+const COLUMN_GAP_MIN: float = 16.0
+## Yer hiç yetmezse uzun oyuncu adları en çok bu genişliğe kadar kısaltılır.
+const NAME_MIN_WIDTH: float = 72.0
+## Bu kadar oyuncuda tablo ekrana dikeyde sığsın diye satırlar ve ödül kutuları
+## sıkışır.
+const COMPACT_ROWS: int = 4
+const LEFT_MIN_WIDTH: float = 400.0
+## Takım dizilimindeki resimlerin boyu: öndeki (bu cihazın oyuncusu) ve diğerleri.
+const LINEUP_FRONT: float = 250.0
+const LINEUP_SIDE: float = 222.0
+## Resimler bu kadar üst üste biner.
+const LINEUP_OVERLAP: float = 64.0
+## Yer daraldığında dizilim en çok bu orana kadar küçülür.
+const LINEUP_MIN_SHRINK: float = 0.55
 const HUNT_NAME: String = "Dikenli Koru"
+const TOP_MARGIN: float = 24.0
+const BOTTOM_MARGIN: float = 30.0
 
+var _margin: MarginContainer
+var _columns: HBoxContainer
 var _title: Label
 var _stars: Array[TextureRect] = []
 var _lineup: HBoxContainer
 var _info: Label
+var _info_pill: PanelContainer
+var _right: VBoxContainer
 var _rows: VBoxContainer
 var _gold_value: Label
 var _gold_label: Label
 var _again: ShinyButton
 var _role_labels: Array[Label] = []
+var _name_labels: Array[Label] = []
+var _tile_icons: Array[TextureRect] = []
 ## Başlıktaki ve satırlardaki sayı hücreleri; her biri [etiket, sütun sırası].
 var _number_cells: Array[Array] = []
 var _header_cells: Array[Label] = []
@@ -41,19 +65,25 @@ func _init() -> void:
 	visible = false
 	_build_background()
 
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_theme_constant_override("margin_left", int(Ui.EDGE))
-	margin.add_theme_constant_override("margin_right", int(Ui.EDGE))
-	margin.add_theme_constant_override("margin_top", 24)
-	margin.add_theme_constant_override("margin_bottom", 30)
-	add_child(margin)
-	var columns := Ui.hbox(40)
-	margin.add_child(columns)
-	_build_left(columns)
-	_build_right(columns)
+	_margin = MarginContainer.new()
+	_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_margin)
+	_columns = Ui.hbox(roundi(COLUMN_GAP))
+	_margin.add_child(_columns)
+	_build_left(_columns)
+	_build_right(_columns)
+	apply_safe_area()
 	resized.connect(_fit_width)
+
+
+## Kenar boşluklarını cihazın güvenli alanına göre ayarlar (bkz. SafeArea).
+func apply_safe_area() -> void:
+	_margin.add_theme_constant_override("margin_left", roundi(SafeArea.left))
+	_margin.add_theme_constant_override("margin_right", roundi(SafeArea.right))
+	_margin.add_theme_constant_override("margin_top", roundi(SafeArea.top_margin(TOP_MARGIN)))
+	_margin.add_theme_constant_override("margin_bottom", roundi(SafeArea.bottom_margin(BOTTOM_MARGIN)))
+	_fit_width()
 
 
 # --- Kurulum ---
@@ -82,7 +112,7 @@ func _build_background() -> void:
 
 func _build_left(columns: HBoxContainer) -> void:
 	var column := Ui.vbox(8)
-	column.custom_minimum_size = Vector2(400, 0)
+	column.custom_minimum_size = Vector2(LEFT_MIN_WIDTH, 0)
 	columns.add_child(column)
 
 	_title = Ui.text("", 60, Ui.GOLD, true)
@@ -102,22 +132,23 @@ func _build_left(columns: HBoxContainer) -> void:
 		stars.add_child(star)
 		_stars.append(star)
 
-	_lineup = Ui.hbox(-64)
+	_lineup = Ui.hbox(-roundi(LINEUP_OVERLAP))
 	_lineup.alignment = BoxContainer.ALIGNMENT_CENTER
 	_lineup.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 	column.add_child(_lineup)
 
-	var pill := Ui.panel(Ui.padded(Ui.dark_box(26.0, 0.7), 26, 8, 26, 8))
-	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(pill)
+	_info_pill = Ui.panel(Ui.padded(Ui.dark_box(26.0, 0.7), 26, 8, 26, 8))
+	_info_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(_info_pill)
 	_info = Ui.text("", 20)
-	pill.add_child(_info)
+	_info_pill.add_child(_info)
 
 
 func _build_right(columns: HBoxContainer) -> void:
 	var column := Ui.vbox(12)
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(column)
+	_right = column
 
 	var spaced := FontVariation.new()
 	spaced.base_font = Ui.FONT_BODY
@@ -128,7 +159,7 @@ func _build_right(columns: HBoxContainer) -> void:
 	indent.custom_minimum_size = Vector2(102, 0)
 	header.add_child(indent)
 	for title: String in ["OYUNCU", "HASAR", "KALDIRMA", "ALINAN"]:
-		var label := Ui.text(title, 18, Ui.MUTED)
+		var label := Ui.text(title, Ui.TEXT_MIN, Ui.MUTED)
 		label.add_theme_font_override("font", spaced)
 		if title == "OYUNCU":
 			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -189,10 +220,11 @@ func _tile(parent: Control, icon_name: String, icon_color: Color, border: Color)
 	var picture := Ui.icon_rect(icon_name, 52.0, icon_color)
 	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(picture)
+	_tile_icons.append(picture)
 	var value := Ui.text("", 32, Ui.CREAM, true)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(value)
-	var label := Ui.text("", 19, Ui.MUTED, false, true)
+	var label := Ui.text("", Ui.TEXT_MIN, Ui.MUTED, false, true)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(label)
@@ -220,18 +252,26 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 	var mvp := HuntScore.mvp_index(damages)
 
 	for child in _rows.get_children():
+		# Hemen çıkarılır: eski satırlar yeni yerleşimin ölçümüne karışmasın.
+		_rows.remove_child(child)
 		child.queue_free()
 	_role_labels.clear()
+	_name_labels.clear()
 	_number_cells.clear()
+	var compact := rows.size() >= COMPACT_ROWS
+	_right.add_theme_constant_override("separation", 8 if compact else 12)
+	_rows.add_theme_constant_override("separation", 6 if compact else 10)
+	for picture in _tile_icons:
+		picture.custom_minimum_size = Vector2.ONE * (38.0 if compact else 52.0)
 	for i in rows.size():
-		_rows.add_child(_row(rows[i], i == mvp))
+		_rows.add_child(_row(rows[i], i == mvp, compact))
 	_lineup_rows = rows
 	_lineup_local = local_slot
+	visible = true
 	_fit_width()
 
 	_restart_left = float(Balance.HUNT_RESTART_DELAY_TICKS) / float(Balance.TICKRATE)
 	_update_countdown()
-	visible = true
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
 
@@ -256,27 +296,29 @@ func _update_countdown() -> void:
 	_again.subtitle = "Yeni av %d sn sonra başlar" % seconds if seconds > 0 else "Yeni av başlıyor"
 
 
-func _row(row: Dictionary, is_mvp: bool) -> Control:
+func _row(row: Dictionary, is_mvp: bool, compact: bool) -> Control:
 	var slot := int(row.get("slot", 0))
 	var hero := ProfileRules.clean_hero(int(row.get("hero", 0)))
 	var color := Ui.player_color(slot)
 	var panel := Ui.panel(Ui.padded(Ui.box(Color(Ui.NIGHT, 0.82), Color(color, 0.9), 24.0), 18, 7, 24, 7))
 	var line := Ui.hbox(14)
 	panel.add_child(line)
-	var portrait := UiPortrait.new(58.0, Color.TRANSPARENT)
+	var portrait := UiPortrait.new(48.0 if compact else 58.0, Color.TRANSPARENT)
 	portrait.set_texture(Ui.portrait(HeroCatalog.id_of(hero)))
 	line.add_child(portrait)
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(4, 0)
 	line.add_child(spacer)
-	line.add_child(Ui.text(str(row.get("name", "")), 27))
+	var name_label := Ui.text(str(row.get("name", "")), 27)
+	line.add_child(name_label)
+	_name_labels.append(name_label)
 	var role := Ui.text(HeroCatalog.name_of(hero), 20, Ui.MUTED, false, true)
 	line.add_child(role)
 	_role_labels.append(role)
 	if is_mvp:
 		var badge := Ui.panel(Ui.padded(Ui.box(Ui.GOLD, Ui.GOLD, 16.0, 0.0), 14, 0, 14, 0))
 		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		badge.add_child(Ui.text("MVP", 19, Ui.NIGHT, true))
+		badge.add_child(Ui.text("MVP", Ui.TEXT_MIN, Ui.NIGHT, true))
 		line.add_child(badge)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -291,13 +333,16 @@ func _row(row: Dictionary, is_mvp: bool) -> Control:
 
 
 ## Takımın kahramanları yan yana; bu cihazın oyuncusu ortada ve öndedir.
-## Dar ekranda ve kalabalık takımda resimler küçülür ki sol sütun genişlemesin.
-func _fill_lineup(rows: Array[Dictionary], local_slot: int, roomy: bool) -> void:
+## Resimler `room` genişliğine sığacak kadar küçülür ki sol sütun tabloyu
+## ekranın dışına itmesin.
+func _fill_lineup(rows: Array[Dictionary], local_slot: int, room: float) -> void:
 	for child in _lineup.get_children():
 		_lineup.remove_child(child)
 		child.queue_free()
-	var shrink := (1.0 if roomy else 0.76) * minf(1.0, 3.2 / float(maxi(rows.size(), 1)))
-	_lineup.add_theme_constant_override("separation", roundi(-64.0 * shrink))
+	var others := float(maxi(rows.size() - 1, 0))
+	var full_width := LINEUP_FRONT + others * (LINEUP_SIDE - LINEUP_OVERLAP)
+	var shrink := clampf(room / full_width, LINEUP_MIN_SHRINK, 1.0)
+	_lineup.add_theme_constant_override("separation", -roundi(LINEUP_OVERLAP * shrink))
 	var ordered: Array[Dictionary] = []
 	var local: Dictionary = {}
 	for row in rows:
@@ -314,22 +359,64 @@ func _fill_lineup(rows: Array[Dictionary], local_slot: int, roomy: bool) -> void
 		picture.texture = Ui.portrait(HeroCatalog.id_of(hero) + "_full")
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		picture.custom_minimum_size = Vector2.ONE * (250.0 if front else 222.0) * shrink
+		picture.custom_minimum_size = Vector2.ONE * floorf((LINEUP_FRONT if front else LINEUP_SIDE) * shrink)
 		picture.size_flags_vertical = Control.SIZE_SHRINK_END
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		picture.z_index = 1 if front else 0
 		_lineup.add_child(picture)
 
 
-## Dar ekranda sütunlar daralır ve sınıf adı gizlenir ki uzun adlar sayıların
-## üstüne taşmasın.
+## İki sütunu, kenar boşlukları düşüldükten sonra kalan genişliğe sığdırır.
+## Tablo en zengin halinden (geniş sütunlar, sınıf adları) en yalın haline doğru
+## denenir; kahraman dizilimine yer bırakan ilk hal kalır, dizilim de artan yere
+## göre küçülür. O da yetmezse önce sütun arası boşluk daralır, sonra uzun adlar
+## kısaltılır. Böylece uzun adlar ya da çentik yüzünden daralan ekran tabloyu
+## güvenli alanın dışına taşırmaz.
 func _fit_width() -> void:
-	var roomy := size.x >= ROLE_MIN_SCREEN_WIDTH
-	var widths := COLUMNS_WIDE if roomy else COLUMNS_NARROW
+	if not is_inside_tree():
+		return
+	_limit_names(INF)
+	var room := size.x - SafeArea.left - SafeArea.right - COLUMN_GAP
+	var left_min := maxf(LEFT_MIN_WIDTH, maxf(
+		_title.get_combined_minimum_size().x, _info_pill.get_combined_minimum_size().x))
+	var layouts: Array[Array] = [[COLUMNS_WIDE, true], [COLUMNS_WIDE, false], [COLUMNS_NARROW, false]]
+	var lineup_room := left_min
+	for layout in layouts:
+		_set_table(layout[0], layout[1])
+		lineup_room = room - _right.get_combined_minimum_size().x
+		if lineup_room >= left_min:
+			break
+	var over := maxf(0.0, left_min - lineup_room)
+	var gap := COLUMN_GAP - minf(over, COLUMN_GAP - COLUMN_GAP_MIN)
+	_columns.add_theme_constant_override("separation", roundi(gap))
+	if over > COLUMN_GAP - gap:
+		_limit_names(room + COLUMN_GAP - gap - left_min)
+	_fill_lineup(_lineup_rows, _lineup_local, maxf(lineup_room, left_min))
+
+
+## Tablonun satırlarını `width` genişliğe sığdırır: sığmayan satırdaki oyuncu
+## adı taştığı kadar kısalır ve sonu "…" olur. INF verilirse adlar tam yazılır.
+func _limit_names(width: float) -> void:
+	for i in _name_labels.size():
+		var label := _name_labels[i]
+		label.clip_text = false
+		label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		label.custom_minimum_size.x = 0.0
+		var row := _rows.get_child(i) as Control
+		var over := row.get_combined_minimum_size().x - width
+		if over > 0.0:
+			var full := label.get_combined_minimum_size().x
+			label.clip_text = true
+			# Kısa adlarda da "…" görünsün diye zorlanır.
+			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS_FORCE
+			label.custom_minimum_size.x = maxf(NAME_MIN_WIDTH, full - over)
+
+
+## Tablonun sayı sütunlarının genişliğini ve sınıf adlarının görünürlüğünü ayarlar.
+func _set_table(widths: Array, roles: bool) -> void:
 	for label in _role_labels:
 		if is_instance_valid(label):
-			label.visible = roomy
-	_fill_lineup(_lineup_rows, _lineup_local, roomy)
+			label.visible = roles
 	for i in _header_cells.size():
 		_header_cells[i].custom_minimum_size.x = widths[i]
 	for cell in _number_cells:

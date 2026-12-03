@@ -64,8 +64,22 @@ func _ready() -> void:
 	resized.connect(queue_redraw)
 
 
+## Düğmeler ve joystick, çentik ya da yuvarlak köşe yüzünden güvenli alan
+## daraldıysa o kadar içeri kayar (bkz. SafeArea).
 func attack_center() -> Vector2:
-	return size - ATTACK_MARGIN
+	return size - ATTACK_MARGIN - Vector2(SafeArea.extra().y, _bottom_lift())
+
+
+## Joystick'in dokunulmadığı zamanki yeri.
+func stick_rest() -> Vector2:
+	return Vector2(ATTACK_MARGIN.x + SafeArea.extra().x, size.y - ATTACK_MARGIN.y - _bottom_lift())
+
+
+## Alt güvenli alan (ana ekran çizgisi) düğmelerin altındaki boşluktan büyükse
+## aradaki fark kadar yukarı kaldırır.
+func _bottom_lift() -> float:
+	var clearance := ATTACK_MARGIN.y - ATTACK_RADIUS - BUTTON_DROP
+	return maxf(0.0, SafeArea.bottom_margin(0.0) - clearance)
 
 
 func dodge_center() -> Vector2:
@@ -160,7 +174,7 @@ func _draw() -> void:
 		_draw_stick(_stick_center, JoystickMath.knob_position(_stick_center, _stick_position, JOYSTICK_RADIUS))
 	else:
 		# Dinlenme konumu: oyuncuya joystick'in nerede olduğunu gösterir.
-		var rest := Vector2(ATTACK_MARGIN.x, size.y - ATTACK_MARGIN.y)
+		var rest := stick_rest()
 		_draw_stick(rest, rest)
 	_draw_attack()
 	_draw_small(dodge_center(), DODGE_RADIUS, _icon_dodge, Ui.CREAM, dodge_pressed, dodge_cooldown, 0)
