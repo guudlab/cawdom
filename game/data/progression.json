@@ -1,0 +1,14 @@
+{
+	"_not": "PLACEHOLDER: İlk tahmin sayılar. Cihaz testinden sonra ayarlanacak. Bkz. core/progression_rules.gd",
+	"max_level": 30,
+	"xp_first_level": 100,
+	"xp_growth": 1.15,
+	"stat_bonus_per_level": 0.03,
+	"levels_per_skill_point": 2,
+	"hunt_xp": {
+		"per_wave": 15,
+		"victory": 70,
+		"boss": 120,
+		"defeat_min": 40
+	}
+}
