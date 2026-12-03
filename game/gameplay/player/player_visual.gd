@@ -9,8 +9,10 @@ extends Node3D
 ## Tripo modelleri yaklaşık 1 birim gelir; kahraman 1,6 m olmalı ve -Z'ye bakmalı.
 const MODEL_TRANSFORM: Transform3D = Transform3D(
 	Basis(Vector3(-1.634, 0, 0), Vector3(0, 1.634, 0), Vector3(0, 0, -1.634)), Vector3.ZERO)
-const SLASH_SECONDS: float = 0.16
-const SKILL_SECONDS: float = 0.32
+const SLASH_SECONDS: float = 0.18
+const SKILL_SECONDS: float = 0.36
+## Yerel oyuncu dönen darbe yapınca kamera bu kadar sarsılır.
+const SPIN_SHAKE: float = 0.3
 const RING_INNER: float = 0.6
 const RING_OUTER: float = 0.76
 
@@ -26,6 +28,7 @@ var _slash: MeshInstance3D
 var _slash_left: float = 0.0
 var _skill: MeshInstance3D
 var _skill_left: float = 0.0
+var _swirl: Node3D
 var _weapon_fx: WeaponFx
 
 
@@ -42,8 +45,11 @@ func _ready() -> void:
 	_revive_ring.visible = false
 	add_child(_revive_ring)
 
-	# Yakın saldırı: öndeki yayı süpüren altın hilal.
-	_slash = GroundFx.node(GroundFx.ring(0.7, Balance.MELEE_RANGE, Color(Ui.GOLD_LIGHT, 0.8), -32.0, 32.0, 5), 0.75)
+	# Yakın saldırı: öndeki yayı süpüren altın hilal; içinde parlak beyaz bir
+	# çekirdek kılıcın izini keskinleştirir.
+	_slash = GroundFx.node(GroundFx.ring(0.7, Balance.MELEE_RANGE, Color(Ui.GOLD_LIGHT, 0.8), -36.0, 36.0, 5), 0.75)
+	_slash.add_child(GroundFx.node(GroundFx.ring(
+		Balance.MELEE_RANGE - 0.42, Balance.MELEE_RANGE - 0.12, Color(1.0, 1.0, 0.95, 0.95), -26.0, 30.0, 6), 0.02))
 	_slash.visible = false
 	add_child(_slash)
 
@@ -53,6 +59,15 @@ func _ready() -> void:
 	_skill.add_child(GroundFx.node(GroundFx.disc(Balance.SKILL_RADIUS, Color(Ui.GOLD, 0.22), 4), -0.02))
 	_skill.visible = false
 	add_child(_skill)
+	# Dönen darbenin girdabı: oyuncunun çevresinde hızla dönen üç beyaz-altın yay.
+	_swirl = Node3D.new()
+	for i in 3:
+		var from := 120.0 * i
+		_swirl.add_child(GroundFx.node(GroundFx.ring(
+			Balance.SKILL_RADIUS * 0.45, Balance.SKILL_RADIUS * 0.72, Color(1.0, 0.97, 0.85, 0.9),
+			from, from + 70.0, 6), 0.7))
+	_swirl.visible = false
+	_skill.add_child(_swirl)
 
 	# Menzilli silahların efekti (ok izi, ateş patlaması); kılıç hilali kullanır.
 	_weapon_fx = WeaponFx.new()
@@ -84,8 +99,11 @@ func _process(delta: float) -> void:
 	if _slash.visible:
 		_slash_left -= delta
 		var t := 1.0 - clampf(_slash_left / SLASH_SECONDS, 0.0, 1.0)
-		_slash.rotation.y = deg_to_rad(lerpf(-48.0, 48.0, t))
+		# Hızlı başlayıp yavaşlayan süpürme.
+		var sweep := 1.0 - (1.0 - t) * (1.0 - t)
+		_slash.rotation.y = deg_to_rad(lerpf(-55.0, 55.0, sweep))
 		_set_alpha(_slash, 0.85 * (1.0 - t * t))
+		_set_alpha(_slash.get_child(0) as MeshInstance3D, 0.95 * (1.0 - t))
 
 	_skill.visible = _skill_left > 0.0
 	if _skill.visible:
@@ -95,6 +113,13 @@ func _process(delta: float) -> void:
 		_skill.scale = Vector3(grow, 1.0, grow)
 		_set_alpha(_skill, 0.95 * (1.0 - t))
 		_set_alpha(_skill.get_child(0) as MeshInstance3D, 0.22 * (1.0 - t))
+		# Girdap halkadan bağımsız ölçeklenir ve iki tur döner.
+		_swirl.visible = true
+		var inverse := 1.0 / grow
+		_swirl.scale = Vector3(inverse * lerpf(0.7, 1.15, t), 1.0, inverse * lerpf(0.7, 1.15, t))
+		_swirl.rotation.y = -TAU * 2.0 * t
+		for arc in _swirl.get_children():
+			_set_alpha(arc as MeshInstance3D, 0.9 * (1.0 - t * t))
 
 
 func _on_attack_shown() -> void:
@@ -107,6 +132,10 @@ func _on_attack_shown() -> void:
 func _on_skill_shown() -> void:
 	if player.skill().shape == SkillStats.Shape.NOVA:
 		_skill_left = SKILL_SECONDS
+		if FxBursts.current != null:
+			FxBursts.current.burst(FxBursts.Kind.DUST, player.global_position + Vector3(0.0, 0.1, 0.0), 1.6)
+		if player.is_local():
+			CameraShake.add(SPIN_SHAKE)
 	else:
 		_weapon_fx.show_skill()
 
