@@ -1,0 +1,121 @@
+class_name CombatFeedback
+extends Node
+## Av sırasındaki olayları sese ve titreşime çevirir: savurma, isabet, hasar
+## alma, yere düşme, kaldırılma, dalga başlangıcı, boss uyarısı, av sonu.
+##
+## Olayları CombatWatch'tan ve eşitlenen av durumundan (HuntDirector) alır.
+## Yalnızca geri bildirimdir: hiçbir oyun durumunu değiştirmez.
+
+## Başka oyuncuların sesleri bu kadar kısık çalar; ekranda kendi yaptığın öne çıksın.
+const OTHERS_DB: float = -8.0
+## Düşman bu kadar tick içinde ve bu oyuncunun menzilinde hasar aldıysa vuruşu
+## yerel oyuncunun yaptığı varsayılır ve telefon titrer. İstemci kimin vurduğunu
+## bilmez; bu yaklaşık bir eşleştirmedir.
+const OWN_HIT_TICKS: int = 10
+const OWN_HIT_MARGIN: float = 1.2
+
+var roster: PlayerRoster
+var hunt: HuntDirector
+
+## Son görülen av evresi; -1 ise henüz bilinmiyor (ilk eşitlemede ses çalmaz).
+var _phase: int = -1
+
+
+func listen(watch: CombatWatch) -> void:
+	watch.enemy_damaged.connect(_on_enemy_damaged)
+	watch.enemy_died.connect(func(_enemy: Enemy) -> void: Sfx.play(&"enemy_die"))
+	watch.player_damaged.connect(_on_player_damaged)
+	watch.player_downed.connect(_on_player_downed)
+	watch.player_revived.connect(_on_player_revived)
+	watch.player_attacked.connect(func(player: Player) -> void: Sfx.play(&"swing", _gain(player)))
+	watch.player_used_skill.connect(_on_player_used_skill)
+	watch.player_dodged.connect(_on_player_dodged)
+
+
+## Odaya girerken ve çıkarken çağrılır: önceki odanın evresi yeni odada
+## "değişiklik" sayılmasın.
+func reset() -> void:
+	_phase = -1
+
+
+func _process(_delta: float) -> void:
+	if hunt == null or not Session.is_active():
+		return
+	var phase := hunt.phase
+	if phase == _phase:
+		return
+	var known := _phase >= 0
+	_phase = phase
+	if not known or LaunchOptions.training:
+		return
+	match phase:
+		HuntRules.Phase.INTERMISSION:
+			if hunt.is_boss_wave():
+				Sfx.play(&"boss_warning")
+				Haptics.bump()
+		HuntRules.Phase.FIGHT:
+			Sfx.play(&"wave_start")
+		HuntRules.Phase.VICTORY:
+			Sfx.play(&"victory")
+			Haptics.thud()
+		HuntRules.Phase.DEFEAT:
+			Sfx.play(&"defeat")
+			Haptics.thud()
+
+
+func _on_enemy_damaged(enemy: Enemy, amount: int) -> void:
+	Sfx.play(&"hit_strong" if amount >= Balance.SKILL_DAMAGE else &"hit")
+	if _is_own_hit(enemy):
+		Haptics.bump()
+
+
+func _on_player_damaged(player: Player, _amount: int) -> void:
+	Sfx.play(&"hurt", _gain(player))
+	if player.is_local() and not player.is_downed():
+		Haptics.bump()
+
+
+func _on_player_downed(player: Player) -> void:
+	Sfx.play(&"down", _gain(player))
+	if player.is_local():
+		Haptics.thud()
+
+
+func _on_player_revived(player: Player) -> void:
+	Sfx.play(&"revive", _gain(player))
+	if player.is_local():
+		Haptics.bump()
+
+
+func _on_player_used_skill(player: Player) -> void:
+	Sfx.play(&"skill", _gain(player))
+	if player.is_local():
+		Haptics.bump()
+
+
+func _on_player_dodged(player: Player) -> void:
+	Sfx.play(&"dodge", _gain(player))
+	if player.is_local():
+		Haptics.tap()
+
+
+func _gain(player: Player) -> float:
+	return 0.0 if player.is_local() else OTHERS_DB
+
+
+func _is_own_hit(enemy: Enemy) -> bool:
+	if roster == null:
+		return false
+	var local := roster.local_avatar()
+	if local == null:
+		return false
+	var tick := NetworkTime.tick
+	var reach := 0.0
+	if tick - local.last_skill_tick <= OWN_HIT_TICKS:
+		reach = Balance.SKILL_RADIUS
+	elif tick - local.last_attack_tick <= OWN_HIT_TICKS:
+		reach = Balance.MELEE_RANGE
+	else:
+		return false
+	return local.global_position.distance_to(enemy.global_position) \
+			<= reach + enemy.radius() + OWN_HIT_MARGIN

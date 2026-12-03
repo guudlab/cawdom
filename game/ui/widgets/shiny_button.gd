@@ -95,6 +95,8 @@ func _init(text: String = "", sub: String = "", title_size: int = 46, radius: fl
 	resized.connect(_layout)
 	button_down.connect(_layout)
 	button_up.connect(_layout)
+	# Zaten gölgesine doğru çöktüğü için ölçeği az oynar.
+	PressFeel.attach(self, &"ui_confirm", 0.97)
 	_layout()
 
 

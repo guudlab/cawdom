@@ -12,6 +12,8 @@ const STATUS_SECONDS: float = 7.0
 ## pencere boyutu değişmez ama çentik öbür kenara geçer; bunu yakalar.
 const SAFE_AREA_CHECK_SECONDS: float = 0.5
 const STATS_BOTTOM: float = 6.0
+## Lobi ile av arasında geçerken ekranın karanlıktan açılma süresi.
+const SCREEN_FADE_SECONDS: float = 0.32
 ## Geri alınamayan eylemlerin (ayrılma) yazı rengi.
 const DANGER: Color = Color("ff9a8c")
 
@@ -34,12 +36,15 @@ var _lobby: LobbyScreen
 var _results: ResultsScreen
 var _menu: UiModal
 var _menu_info: Label
-var _menu_stats: Button
 var _confirm: UiModal
 var _confirm_info: Label
 var _server_panel: PanelContainer
 var _server_info: Label
 var _stats: Label
+var _fade: ColorRect
+var _fade_tween: Tween
+var _watch: CombatWatch
+var _feedback: CombatFeedback
 
 var _in_game: bool = false
 var _status_left: float = 0.0
@@ -82,6 +87,17 @@ func _build() -> void:
 	_overlay = WorldOverlay.new()
 	_overlay.roster = roster
 	add_child(_overlay)
+	# Dövüş olayları tek yerden izlenir; hasar sayıları, ses ve titreşim dinler.
+	_watch = CombatWatch.new()
+	_watch.name = "CombatWatch"
+	add_child(_watch)
+	_overlay.listen(_watch)
+	_feedback = CombatFeedback.new()
+	_feedback.name = "CombatFeedback"
+	_feedback.roster = roster
+	_feedback.hunt = hunt
+	add_child(_feedback)
+	_feedback.listen(_watch)
 	# Sahnede hazır duran dokunmatik kontroller bu ikisinin üstünde kalır.
 	move_child(_vignette, 0)
 	move_child(_overlay, 1)
@@ -123,6 +139,14 @@ func _build() -> void:
 	Ui.outline(_stats, 5)
 	add_child(_stats)
 
+	# Ekran geçişlerinde her şeyin üstünde kısa süre görünen karartma.
+	_fade = ColorRect.new()
+	_fade.color = Ui.NIGHT
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.visible = false
+	add_child(_fade)
+
 
 ## Ekran kenarlarını hafifçe karartan katman; boss dövüşünde mora döner.
 func _make_vignette() -> TextureRect:
@@ -155,15 +179,11 @@ func _build_menu() -> void:
 	_menu_info = Ui.text("", 21, Ui.CREAM, false, true)
 	_menu_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_menu.content.add_child(_menu_info)
-	_menu_stats = Ui.dark_button("", 22, 20.0)
-	_menu_stats.name = "StatsToggle"
-	_menu_stats.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
-	_menu_stats.pressed.connect(func() -> void:
-		LocalProfile.show_stats = not LocalProfile.show_stats
-		LocalProfile.save()
-		_refresh_menu()
-	)
-	_menu.content.add_child(_menu_stats)
+	var toggles := Ui.hbox(14)
+	_menu.content.add_child(toggles)
+	toggles.add_child(SettingToggle.create(SettingToggle.SOUND))
+	toggles.add_child(SettingToggle.create(SettingToggle.HAPTICS))
+	_menu.content.add_child(SettingToggle.create(SettingToggle.STATS))
 	var row := Ui.hbox(14)
 	_menu.content.add_child(row)
 	var leave := Ui.dark_button("Avdan ayrıl", 26, 22.0)
@@ -234,6 +254,7 @@ func _process(delta: float) -> void:
 	if active != _in_game:
 		_in_game = active
 		_apply_screen()
+		_fade_in_screen()
 
 	if _status_left > 0.0:
 		_status_left -= delta
@@ -277,6 +298,9 @@ func _process(delta: float) -> void:
 
 
 func _apply_screen() -> void:
+	_watch.reset()
+	_watch.set_process(_in_game)
+	_feedback.reset()
 	_lobby.visible = not _in_game
 	lobby_stage.set_active(not _in_game)
 	arena_light.visible = _in_game
@@ -297,6 +321,21 @@ func _apply_screen() -> void:
 		_lobby.set_busy(false)
 		_lobby.refresh_profile()
 	_vignette.visible = _in_game
+
+
+## Lobi ile av arasındaki geçişi yumuşatır: ekran bir an kararır ve açılır.
+func _fade_in_screen() -> void:
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	if LocalProfile.reduce_effects:
+		_fade.visible = false
+		return
+	_fade.visible = true
+	_fade.modulate.a = 1.0
+	_fade_tween = create_tween()
+	_fade_tween.tween_property(_fade, "modulate:a", 0.0, SCREEN_FADE_SECONDS) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_fade_tween.tween_callback(func() -> void: _fade.visible = false)
 
 
 func _boss_fight() -> bool:
@@ -387,7 +426,6 @@ func _refresh_menu() -> void:
 				+ "deyip şu adresi yazarak katılabilir: %s\nSen ayrılırsan oda kapanır." % _address_text()
 	else:
 		_menu_info.text = "Oyun arkada devam eder. Ayrılırsan lobiye dönersin; takımın ava devam eder."
-	_menu_stats.text = "Ağ göstergeleri (ping, FPS): %s" % ("Açık" if LocalProfile.show_stats else "Kapalı")
 
 
 func _on_summary(data: Dictionary) -> void:
@@ -400,12 +438,14 @@ func _on_summary(data: Dictionary) -> void:
 	_results.show_summary(data, local.slot if local != null else -1)
 	if data["victory"] and not _reward.is_empty():
 		_results.set_reward(_reward[0], _reward[1])
+		Sfx.play(&"coin")
 
 
 func _on_reward(gold: int, persisted: bool) -> void:
 	_reward = [gold, persisted]
 	if _results.visible:
 		_results.set_reward(gold, persisted)
+		Sfx.play(&"coin")
 	if persisted:
 		Backend.refresh_gold()
 

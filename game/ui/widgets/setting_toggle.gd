@@ -1,0 +1,72 @@
+class_name SettingToggle
+extends RefCounted
+## Açık/kapalı ayar düğmesi: "Ses: Açık" gibi yazar; dokununca değeri çevirir,
+## cihaza kaydeder ve yazısını günceller. Aynı ayar lobide ve oyun içi menüde
+## durabildiği için düğme her göründüğünde güncel değeri yeniden okur.
+##
+## Ayarlar LocalProfile'da durur.
+
+const SOUND: StringName = &"sound"
+const HAPTICS: StringName = &"haptics"
+const REDUCE_EFFECTS: StringName = &"reduce_effects"
+const STATS: StringName = &"show_stats"
+
+const LABELS: Dictionary = {
+	SOUND: "Ses",
+	HAPTICS: "Titreşim",
+	REDUCE_EFFECTS: "Efektleri azalt",
+	STATS: "Ağ göstergeleri (ping, FPS)",
+}
+
+
+static func create(setting: StringName) -> Button:
+	var button := Ui.dark_button("", 22, 20.0, &"ui_toggle")
+	button.name = "Toggle" + String(setting).to_pascal_case()
+	button.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.clip_text = true
+	button.pressed.connect(_flip.bind(button, setting))
+	button.visibility_changed.connect(_refresh.bind(button, setting))
+	_refresh(button, setting)
+	return button
+
+
+static func value(setting: StringName) -> bool:
+	match setting:
+		SOUND:
+			return LocalProfile.sound
+		HAPTICS:
+			return LocalProfile.haptics
+		REDUCE_EFFECTS:
+			return LocalProfile.reduce_effects
+		STATS:
+			return LocalProfile.show_stats
+	return false
+
+
+static func text(setting: StringName) -> String:
+	return "%s: %s" % [LABELS.get(setting, String(setting)), "Açık" if value(setting) else "Kapalı"]
+
+
+static func _flip(button: Button, setting: StringName) -> void:
+	var on := not value(setting)
+	match setting:
+		SOUND:
+			LocalProfile.sound = on
+		HAPTICS:
+			LocalProfile.haptics = on
+		REDUCE_EFFECTS:
+			LocalProfile.reduce_effects = on
+		STATS:
+			LocalProfile.show_stats = on
+	LocalProfile.save()
+	_refresh(button, setting)
+	# Açılan ayar kendini hemen duyurur: ses açılınca tık, titreşim açılınca titreme.
+	if on and setting == SOUND:
+		Sfx.play(&"ui_toggle")
+	if on and setting == HAPTICS:
+		Haptics.tap()
+
+
+static func _refresh(button: Button, setting: StringName) -> void:
+	button.text = text(setting)

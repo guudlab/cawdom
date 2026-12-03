@@ -13,8 +13,6 @@ const MAX_NUMBERS: int = 24
 var roster: PlayerRoster
 
 var _numbers: Array[Dictionary] = []
-## Karakter (instance id) -> son görülen can; hasar sayısı üretmek için.
-var _last_health: Dictionary[int, int] = {}
 var _back: StyleBoxFlat = StyleBoxFlat.new()
 var _fill: StyleBoxFlat = StyleBoxFlat.new()
 var _plate: StyleBoxFlat = Ui.box(Color(Ui.NIGHT, 0.84), Ui.MINT, 20.0, 3.0)
@@ -34,37 +32,28 @@ func _process(delta: float) -> void:
 	for number in _numbers:
 		number["age"] = (number["age"] as float) + delta
 	_numbers = _numbers.filter(func(n: Dictionary) -> bool: return (n["age"] as float) < NUMBER_SECONDS)
-	_watch_health()
 	queue_redraw()
 
 
-## Can azalmalarını yakalayıp uçuşan sayı üretir.
-func _watch_health() -> void:
-	for node in get_tree().get_nodes_in_group(&"enemies"):
-		var enemy := node as Enemy
-		if enemy == null:
-			continue
-		var id := enemy.get_instance_id()
-		var health := enemy.health if enemy.active else -1
-		var before: int = _last_health.get(id, -1)
-		if before > 0 and health >= 0 and health < before:
-			var amount := before - health
-			# Yetenek vuruşu (büyük hasar) altın ve iri yazılır.
-			var strong := amount >= Balance.SKILL_DAMAGE
-			_add_number(enemy.global_position + Vector3(0.0, enemy.radius() * 2.4, 0.0),
-				str(amount), Ui.GOLD if strong else Ui.CREAM, 62 if strong else 46)
-		_last_health[id] = health
-	for node in get_tree().get_nodes_in_group(&"players"):
-		var avatar := node as Player
-		if avatar == null:
-			continue
-		var id := avatar.get_instance_id()
-		var health := avatar.health if avatar.peer_id != 0 else -1
-		var before: int = _last_health.get(id, -1)
-		if before > 0 and health >= 0 and health < before:
-			_add_number(avatar.global_position + Vector3(0.0, 2.0, 0.0),
-				"-%d" % (before - health), Ui.RED, 42)
-		_last_health[id] = health
+## Can azalmalarını uçuşan sayıya çevirmek için olayları dinler.
+func listen(watch: CombatWatch) -> void:
+	watch.enemy_damaged.connect(_on_enemy_damaged)
+	watch.player_damaged.connect(_on_player_damaged)
+
+
+func _on_enemy_damaged(enemy: Enemy, amount: int) -> void:
+	if not is_visible_in_tree():
+		return
+	# Yetenek vuruşu (büyük hasar) altın ve iri yazılır.
+	var strong := amount >= Balance.SKILL_DAMAGE
+	_add_number(enemy.global_position + Vector3(0.0, enemy.radius() * 2.4, 0.0),
+		str(amount), Ui.GOLD if strong else Ui.CREAM, 62 if strong else 46)
+
+
+func _on_player_damaged(player: Player, amount: int) -> void:
+	if not is_visible_in_tree():
+		return
+	_add_number(player.global_position + Vector3(0.0, 2.0, 0.0), "-%d" % amount, Ui.RED, 42)
 
 
 func _add_number(at: Vector3, content: String, color: Color, font_size: int) -> void:
