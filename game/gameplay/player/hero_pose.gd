@@ -22,12 +22,14 @@ const POSES: Dictionary = {
 		"mixamorig_LeftForeArm": Vector3(-0.95, 0.12, 0.2),
 		"mixamorig_Spine1": Vector3(0.0, 1.0, -0.05),
 	},
+	# Yaylım: yay göğe doğru kaldırılır, gövde geriye yaslanır (normal atıştan
+	# belirgin şekilde farklı olsun diye).
 	Kind.BOW_VOLLEY: {
-		"mixamorig_RightArm": Vector3(-0.15, 0.55, 1.0),
-		"mixamorig_RightForeArm": Vector3(-0.05, 0.55, 1.0),
-		"mixamorig_LeftArm": Vector3(0.9, 0.35, 0.3),
-		"mixamorig_LeftForeArm": Vector3(-0.95, 0.4, 0.2),
-		"mixamorig_Spine1": Vector3(0.0, 1.0, -0.15),
+		"mixamorig_RightArm": Vector3(-0.2, 1.1, 0.6),
+		"mixamorig_RightForeArm": Vector3(-0.1, 1.2, 0.5),
+		"mixamorig_LeftArm": Vector3(0.7, 0.75, 0.2),
+		"mixamorig_LeftForeArm": Vector3(-0.8, 0.9, 0.1),
+		"mixamorig_Spine1": Vector3(0.0, 1.0, -0.45),
 	},
 	Kind.CAST: {
 		"mixamorig_RightArm": Vector3(-0.25, 0.15, 1.0),
@@ -51,7 +53,7 @@ const ORDER: Array[String] = [
 ]
 const IN_SECONDS: float = 0.07
 const DURATION: Dictionary = {
-	Kind.BOW_SHOT: 0.34, Kind.BOW_VOLLEY: 0.5, Kind.CAST: 0.36, Kind.METEOR: 0.6,
+	Kind.BOW_SHOT: 0.34, Kind.BOW_VOLLEY: 0.6, Kind.CAST: 0.36, Kind.METEOR: 0.6,
 }
 
 var _kind: int = Kind.NONE

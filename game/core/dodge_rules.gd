@@ -5,7 +5,8 @@ extends RefCounted
 
 ## Yeni bir kaçınma başlatılabilir mi?
 static func can_start(last_dodge_tick: int, tick: int) -> bool:
-	return tick - last_dodge_tick >= Balance.DODGE_COOLDOWN_TICKS
+	# Saat geri gittiyse (yeni oda) hazır sayılır; bkz. CombatRules.cooldown_ready.
+	return tick < last_dodge_tick or tick - last_dodge_tick >= Balance.DODGE_COOLDOWN_TICKS
 
 
 ## Bu tick'te karakter kaçınma hareketinin içinde mi?

@@ -163,6 +163,7 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		facing = DEFAULT_FACING
 		dodge_tick = -100000
 		last_skill_tick = -100000
+		last_attack_tick = -100000
 
 	# Yerdeki karakter hareket edemez ve saldıramaz. Can sunucudan geldiği için
 	# istemci bu geçişi en fazla bir gecikme kadar geç görür.
@@ -186,8 +187,8 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		)
 		# Saldırıdan hemen sonra karakter hedefine dönük kalır; sonra yürüdüğü
 		# yöne döner.
-		if tick - last_attack_tick >= Balance.ATTACK_FACE_HOLD_TICKS \
-				and tick - last_skill_tick >= Balance.ATTACK_FACE_HOLD_TICKS:
+		if CombatRules.cooldown_ready(last_attack_tick, tick, Balance.ATTACK_FACE_HOLD_TICKS) \
+				and CombatRules.cooldown_ready(last_skill_tick, tick, Balance.ATTACK_FACE_HOLD_TICKS):
 			facing = MovementRules.facing(facing, movement)
 
 	if rollback_synchronizer.is_predicting():
@@ -258,10 +259,14 @@ func _after_tick_loop() -> void:
 ## Yeteneğin yeniden kullanılabilmesine kalan oran (0: hazır, 1: yeni kullanıldı).
 func skill_cooldown_ratio() -> float:
 	var elapsed := NetworkTime.tick - last_skill_tick
+	if elapsed < 0:
+		return 0.0
 	return clampf(1.0 - float(elapsed) / float(skill().cooldown_ticks), 0.0, 1.0)
 
 
 ## Kaçınmanın yeniden kullanılabilmesine kalan oran (0: hazır, 1: yeni kullanıldı).
 func dodge_cooldown_ratio() -> float:
 	var elapsed := NetworkTime.tick - dodge_tick
+	if elapsed < 0:
+		return 0.0
 	return clampf(1.0 - float(elapsed) / float(Balance.DODGE_COOLDOWN_TICKS), 0.0, 1.0)
