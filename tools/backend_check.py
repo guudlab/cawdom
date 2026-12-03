@@ -229,9 +229,6 @@ def check_hunt_reward(args, run_id, failures):
     if status == 200:
         failures.append("av: oyuncu ilerleme kaydını kendisi yazabildi")
 
-    # Ekonomi cüzdanı değiştirir; yukarıdaki cüzdan karşılaştırmalarından sonra çalışır.
-    check_economy(guests[0], failures)
-
     # Oyuncu kendi oturumuyla ödül yazamamalı.
     guests[0].login()
     status, data = http_post(
@@ -248,6 +245,9 @@ def check_hunt_reward(args, run_id, failures):
         failures.append("av: yanlış sunucu anahtarıyla ödül isteği kabul edildi")
     if [guest.gold() for guest in guests] != after:
         failures.append("av: reddedilmesi gereken istek cüzdanı değiştirdi")
+
+    # Ekonomi cüzdanı değiştirir; cüzdan karşılaştırmalarından sonra çalışır.
+    check_economy(guests[0], failures)
 
 
 def check_economy(guest, failures):
