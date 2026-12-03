@@ -10,6 +10,12 @@ extends Node3D
 signal melee_swing(player: Player)
 ## Sunucuda, yetenek ilk kez kesinleştiğinde bir kez yayılır.
 signal skill_used(player: Player)
+## Her süreçte, saldırı ya da yetenek ekranda gösterilecekken yayılır (yalnızca
+## görsel; kare başına en fazla bir kez).
+signal attack_shown()
+signal skill_shown()
+## Kahraman ya da ad değişti (yalnızca görünüm).
+signal profile_changed()
 
 ## Bu yuvayı kontrol eden oyuncunun ağ kimliği; 0 ise yuva boştur.
 ## PlayerRoster tarafından atanır.
@@ -17,6 +23,14 @@ var peer_id: int = 0
 
 ## Yuvanın doğuş noktası. PlayerRoster tarafından atanır.
 var spawn_point: Vector3 = Vector3.ZERO
+
+## Yuvanın sırası (0-3); oyuncunun rengini belirler. PlayerRoster atar.
+var slot: int = 0
+
+## Görünüm: seçilen kahraman (HeroCatalog sırası) ve oyuncunun adı. Kuralları
+## etkilemez. Sunucu doğrular ve PlayerRoster ile herkese bildirir.
+var hero: int = 0
+var display_name: String = ""
 
 const DEFAULT_FACING: Vector3 = Vector3(0.0, 0.0, -1.0)
 
@@ -41,14 +55,8 @@ var total_damage_taken: int = 0
 @onready var input: PlayerInput = $Input
 @onready var attack_action: RewindableAction = $AttackAction
 @onready var skill_action: RewindableAction = $SkillAction
-@onready var skill_ring: Node3D = $SkillRing
 @onready var rollback_synchronizer: RollbackSynchronizer = $RollbackSynchronizer
-@onready var visual: Node3D = $Visual
-@onready var slash: Node3D = $Visual/Slash
-@onready var status_label: Label3D = $Status
 
-var _slash_time_left: float = 0.0
-var _ring_time_left: float = 0.0
 var _needs_respawn: bool = false
 
 
@@ -57,10 +65,8 @@ func _ready() -> void:
 	# tick'ten itibaren yeniden simüle edilir.
 	attack_action.mutate(self)
 	skill_action.mutate(self)
-	skill_ring.visible = false
 	add_to_group(&"players")
 	NetworkTime.after_tick_loop.connect(_after_tick_loop)
-	slash.visible = false
 
 
 ## Yuvayı bir oyuncuya atar (0: boşalt). Boş yuva görünmez.
@@ -73,8 +79,24 @@ func assign(new_peer_id: int) -> void:
 		health = Balance.PLAYER_MAX_HEALTH
 		revive_progress = 0
 	visible = new_peer_id != 0
+	if new_peer_id == 0:
+		set_profile(0, "")
 	# Konum geri sarılabilir durumdur; sıfırlama sunucuda, tick içinde yapılır.
 	_needs_respawn = true
+
+
+## Görünümü (kahraman ve ad) ayarlar. Değerler ProfileRules ile temizlenmiş olmalıdır.
+func set_profile(new_hero: int, new_name: String) -> void:
+	if new_hero == hero and new_name == display_name:
+		return
+	hero = new_hero
+	display_name = new_name
+	profile_changed.emit()
+
+
+## Arayüzde gösterilecek ad; oyuncu ad girmediyse kahramanının adı.
+func shown_name() -> String:
+	return display_name if display_name != "" else HeroCatalog.name_of(hero)
 
 
 func is_local() -> bool:
@@ -190,29 +212,18 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 func _after_tick_loop() -> void:
 	# Görsel efekt tick döngüsünün sonunda, kare başına en fazla bir kez oynar.
 	if attack_action.has_confirmed():
-		_slash_time_left = 0.15
+		attack_shown.emit()
 	if skill_action.has_confirmed():
-		_ring_time_left = 0.25
-
-
-func _process(delta: float) -> void:
-	visual.rotation.y = atan2(-facing.x, -facing.z)
-	if _slash_time_left > 0.0:
-		_slash_time_left -= delta
-	slash.visible = _slash_time_left > 0.0
-	if _ring_time_left > 0.0:
-		_ring_time_left -= delta
-	skill_ring.visible = _ring_time_left > 0.0
-	status_label.visible = is_downed() and peer_id != 0
-	if status_label.visible:
-		if revive_progress > 0:
-			status_label.text = "Kaldırılıyor %d%%" % roundi(
-				100.0 * float(revive_progress) / float(Balance.PLAYER_REVIVE_TICKS))
-		else:
-			status_label.text = "Yerde! Yanına gel"
+		skill_shown.emit()
 
 
 ## Yeteneğin yeniden kullanılabilmesine kalan oran (0: hazır, 1: yeni kullanıldı).
 func skill_cooldown_ratio() -> float:
 	var elapsed := NetworkTime.tick - last_skill_tick
 	return clampf(1.0 - float(elapsed) / float(Balance.SKILL_COOLDOWN_TICKS), 0.0, 1.0)
+
+
+## Kaçınmanın yeniden kullanılabilmesine kalan oran (0: hazır, 1: yeni kullanıldı).
+func dodge_cooldown_ratio() -> float:
+	var elapsed := NetworkTime.tick - dodge_tick
+	return clampf(1.0 - float(elapsed) / float(Balance.DODGE_COOLDOWN_TICKS), 0.0, 1.0)

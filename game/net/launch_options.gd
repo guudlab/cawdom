@@ -17,6 +17,9 @@ var backend: String = ""
 ## Açılışta misafir girişi yapıp biletle bağlan.
 var login: bool = false
 var guest_id: String = ""
+## Yalnızca test: kayıtlı tercih yerine kullanılacak kahraman (-1: yok) ve ad.
+var hero: int = -1
+var player_name: String = ""
 ## Yalnızca sunucu: bilet imza anahtarı. Ortam değişkeninden okunur, hiçbir
 ## zaman istemci build'ine ya da komut satırına yazılmaz.
 var ticket_secret: String = ""
@@ -40,6 +43,8 @@ func _enter_tree() -> void:
 	backend = options["backend"]
 	login = options["login"]
 	guest_id = options["guest_id"]
+	hero = options["hero"]
+	player_name = options["player_name"]
 	ticket_secret = OS.get_environment("CROWZI_TICKET_SECRET")
 	server_backend_url = OS.get_environment("CROWZI_BACKEND_URL").trim_suffix("/")
 	server_backend_key = OS.get_environment("CROWZI_BACKEND_HTTP_KEY")

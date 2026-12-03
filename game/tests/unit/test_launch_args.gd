@@ -56,3 +56,20 @@ func test_backend_is_off_by_default() -> void:
 	var options := LaunchArgs.defaults()
 	assert_eq(options["backend"], "")
 	assert_false(options["login"])
+
+
+func test_hero_and_name_overrides() -> void:
+	var options := LaunchArgs.parse(PackedStringArray(["--hero=2", "--name=Ece"]))
+	assert_eq(options["hero"], 2)
+	assert_eq(options["player_name"], "Ece")
+
+
+func test_hero_and_name_are_unset_by_default() -> void:
+	var options := LaunchArgs.defaults()
+	assert_eq(options["hero"], -1)
+	assert_eq(options["player_name"], "")
+
+
+func test_invalid_hero_is_ignored() -> void:
+	var options := LaunchArgs.parse(PackedStringArray(["--hero=abc"]))
+	assert_eq(options["hero"], -1)

@@ -5,6 +5,9 @@ extends Node
 ## kalkar. İlerleme (`Player.revive_progress`) istemcilere eşitlenir ve yalnızca
 ## gösterim içindir; istemci kimseyi kaldıramaz.
 
+## Sunucu: `helper_peer`, yerdeki `target_peer` oyuncusunu kaldırdı.
+signal revived(helper_peer: int, target_peer: int)
+
 @export var roster: PlayerRoster
 
 ## Doğrulama testleri için: tamamlanan kaldırma sayısı.
@@ -24,14 +27,16 @@ func _on_tick(_delta: float, _tick: int) -> void:
 		avatars.append(avatar)
 	for avatar in avatars:
 		var downed := avatar.is_downed()
-		var helper_near := false
+		var helper: Player = null
 		if downed:
 			for other in avatars:
 				if other != avatar and other.is_targetable() \
 						and ReviveRules.in_range(avatar.position, other.position):
-					helper_near = true
+					helper = other
 					break
-		avatar.revive_progress = ReviveRules.step(avatar.revive_progress, downed, helper_near)
+		avatar.revive_progress = ReviveRules.step(avatar.revive_progress, downed, helper != null)
 		if downed and ReviveRules.is_complete(avatar.revive_progress):
 			avatar.revive()
 			revives += 1
+			# Birden çok kişi yanındaysa kaldırma ilk bulunana yazılır.
+			revived.emit(helper.peer_id if helper != null else 0, avatar.peer_id)

@@ -1,0 +1,369 @@
+class_name GameUi
+extends CanvasLayer
+## Arayüzün kökü: lobi, oyun içi HUD, av sonucu ve oyun içi menü arasındaki
+## geçişi yönetir; oturumu (Session) lobiden gelen isteklerle başlatır.
+##
+## Ekranların kendisi ayrı sınıflardadır (LobbyScreen, GameHud, WorldOverlay,
+## ResultsScreen). Bu sınıf yalnızca hangisinin görüneceğine karar verir ve
+## onlara veri taşır; oyun kuralı içermez.
+
+const STATUS_SECONDS: float = 7.0
+
+@export var metrics: NetMetrics
+@export var admission: PlayerAdmission
+@export var roster: PlayerRoster
+@export var hunt: HuntDirector
+@export var rewards: RewardService
+@export var summary: HuntSummary
+@export var lobby_stage: LobbyStage
+@export var arena_camera: Camera3D
+@export var arena_light: DirectionalLight3D
+
+@onready var touch_controls: TouchControls = $TouchControls
+
+var _vignette: TextureRect
+var _overlay: WorldOverlay
+var _hud: GameHud
+var _lobby: LobbyScreen
+var _results: ResultsScreen
+var _menu: UiModal
+var _menu_info: Label
+var _menu_stats: Button
+var _server_panel: PanelContainer
+var _server_info: Label
+var _stats: Label
+
+var _in_game: bool = false
+var _status_left: float = 0.0
+## Sonuç ekranı açıkken av durumunun bittiği (zafer/yenilgi) görüldü mü?
+## Özet, eşitlenen durumdan bir an önce gelebilir; ekran erken kapanmasın.
+var _results_saw_end: bool = false
+## Bu avın ödülü: [altın, hesaba yazıldı mı]. Ödül bildirimi özetten önce de
+## sonra da gelebilir; sonuç ekranı hangisi geç gelirse onunla tamamlanır.
+var _reward: Array = []
+
+
+func _ready() -> void:
+	LocalProfile.load_once(LaunchOptions.hero, LaunchOptions.player_name)
+	_build()
+
+	rewards.reward_received.connect(_on_reward)
+	summary.summary_received.connect(_on_summary)
+	admission.rejected.connect(func(reason: String) -> void: _show_status("Sunucu reddetti: " + reason))
+	Session.failed.connect(_show_status)
+	Backend.status_changed.connect(_show_status)
+	Backend.gold_changed.connect(_set_gold)
+	multiplayer.server_disconnected.connect(func() -> void:
+		# Sunucu az önce bir neden bildirdiyse (ör. bilet reddi) onu ezme.
+		if _status_left <= 0.0:
+			_show_status("Oda kapandı ya da bağlantı koptu"))
+	_set_gold(Backend.gold)
+
+	_in_game = Session.is_active()
+	_apply_screen()
+
+
+# --- Kurulum ---
+
+func _build() -> void:
+	_vignette = _make_vignette()
+	add_child(_vignette)
+	_overlay = WorldOverlay.new()
+	_overlay.roster = roster
+	add_child(_overlay)
+	# Sahnede hazır duran dokunmatik kontroller bu ikisinin üstünde kalır.
+	move_child(_vignette, 0)
+	move_child(_overlay, 1)
+
+	_hud = GameHud.new()
+	_hud.name = "Hud"
+	_hud.roster = roster
+	_hud.hunt = hunt
+	_hud.menu_pressed.connect(_open_menu)
+	add_child(_hud)
+
+	_build_server_panel()
+
+	_lobby = LobbyScreen.new()
+	_lobby.name = "Lobby"
+	_lobby.stage = lobby_stage
+	_lobby.play_requested.connect(_on_play)
+	_lobby.join_requested.connect(_on_join)
+	_lobby.guest_requested.connect(_on_guest)
+	_lobby.host_only_requested.connect(_on_host_only)
+	add_child(_lobby)
+	lobby_stage.set_selected(LocalProfile.hero, false)
+
+	_results = ResultsScreen.new()
+	_results.name = "Results"
+	_results.lobby_pressed.connect(_leave)
+	_results.again_pressed.connect(func() -> void: _results.visible = false)
+	add_child(_results)
+
+	_build_menu()
+
+	_stats = Ui.text("", 16, Ui.MUTED)
+	_stats.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_stats.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_stats.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_stats.offset_bottom = -6.0
+	_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Ui.outline(_stats, 5)
+	add_child(_stats)
+
+
+## Ekran kenarlarını hafifçe karartan katman; boss dövüşünde mora döner.
+func _make_vignette() -> TextureRect:
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(1, 1, 1, 0.0))
+	gradient.set_color(1, Color(1, 1, 1, 0.62))
+	gradient.add_point(0.55, Color(1, 1, 1, 0.0))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.08, 1.08)
+	texture.width = 128
+	texture.height = 128
+	var rect := TextureRect.new()
+	rect.texture = texture
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_SCALE
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.modulate = Ui.NIGHT
+	return rect
+
+
+## Oyun içi menü. Oyun arkada sürer (çok oyunculu olduğu için duraklatılamaz).
+func _build_menu() -> void:
+	_menu = UiModal.new("Menü", 640.0)
+	_menu.name = "Menu"
+	add_child(_menu)
+	_menu_info = Ui.text("", 21, Ui.CREAM, false, true)
+	_menu_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_menu.content.add_child(_menu_info)
+	_menu_stats = Ui.dark_button("", 22, 20.0)
+	_menu_stats.name = "StatsToggle"
+	_menu_stats.custom_minimum_size = Vector2(0, 60)
+	_menu_stats.pressed.connect(func() -> void:
+		LocalProfile.show_stats = not LocalProfile.show_stats
+		LocalProfile.save()
+		_refresh_menu()
+	)
+	_menu.content.add_child(_menu_stats)
+	var row := Ui.hbox(14)
+	_menu.content.add_child(row)
+	var leave := Ui.dark_button("Avdan ayrıl", 26, 22.0)
+	leave.name = "Leave"
+	leave.custom_minimum_size = Vector2(0, 70)
+	leave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	leave.add_theme_color_override("font_color", Color("ff9a8c"))
+	leave.pressed.connect(_leave)
+	row.add_child(leave)
+	var resume := Ui.dark_button("Devam et", 26, 22.0)
+	resume.name = "Resume"
+	resume.custom_minimum_size = Vector2(0, 70)
+	resume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	resume.pressed.connect(_menu.close)
+	row.add_child(resume)
+
+
+## Yalnızca sunucu olarak açılan pencere (bu cihazın karakteri yok).
+func _build_server_panel() -> void:
+	_server_panel = Ui.panel(Ui.padded(Ui.dark_box(30.0, 0.92), 34, 24, 34, 28))
+	_server_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_server_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_server_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_server_panel.visible = false
+	add_child(_server_panel)
+	var column := Ui.vbox(14)
+	_server_panel.add_child(column)
+	column.add_child(Ui.text("Sunucu çalışıyor", 38, Ui.GOLD, true))
+	_server_info = Ui.text("", 22, Ui.CREAM, false, true)
+	column.add_child(_server_info)
+	var close := Ui.dark_button("Sunucuyu kapat", 26, 22.0)
+	close.name = "CloseServer"
+	close.custom_minimum_size = Vector2(380, 68)
+	close.pressed.connect(_leave)
+	column.add_child(close)
+
+
+# --- Ekran geçişleri ---
+
+func _process(delta: float) -> void:
+	var active := Session.is_active()
+	if active != _in_game:
+		_in_game = active
+		_apply_screen()
+
+	if _status_left > 0.0:
+		_status_left -= delta
+		if _status_left <= 0.0:
+			_lobby.set_status("")
+
+	if not _in_game:
+		return
+	var local := roster.local_avatar()
+	var server_only := multiplayer.is_server() and not Session.host_plays
+	var ended := hunt.phase == HuntRules.Phase.VICTORY or hunt.phase == HuntRules.Phase.DEFEAT
+
+	if _results.visible:
+		if ended:
+			_results_saw_end = true
+		elif _results_saw_end:
+			# Yeni av başladı.
+			_results.visible = false
+	if not ended and hunt.phase != HuntRules.Phase.FIGHT:
+		_reward.clear()
+
+	_hud.visible = not server_only and not _results.visible
+	_overlay.visible = not _results.visible
+	_server_panel.visible = server_only
+	touch_controls.visible = LaunchOptions.wants_touch_controls() and local != null \
+			and not _menu.visible and not _results.visible
+	_vignette.modulate = _vignette.modulate.lerp(
+		Color("3a0f2e") if _boss_fight() else Ui.NIGHT, clampf(delta * 3.0, 0.0, 1.0))
+
+	if server_only:
+		_server_info.text = "Adres: %s\nBağlı oyuncu: %d / %d" % [
+			_address_text(), multiplayer.get_peers().size(), Session.MAX_PLAYERS]
+	_stats.visible = LocalProfile.show_stats
+	if _stats.visible:
+		_stats.text = _stats_text()
+
+
+func _apply_screen() -> void:
+	_lobby.visible = not _in_game
+	lobby_stage.set_active(not _in_game)
+	arena_light.visible = _in_game
+	if _in_game:
+		arena_camera.make_current()
+		_lobby.set_status("")
+		_status_left = 0.0
+	else:
+		_menu.close()
+		_reward.clear()
+		_results.visible = false
+		_hud.visible = false
+		_overlay.visible = false
+		_server_panel.visible = false
+		_stats.visible = false
+		touch_controls.visible = false
+		_lobby.set_busy(false)
+		_lobby.refresh_profile()
+	_vignette.visible = _in_game
+
+
+func _boss_fight() -> bool:
+	return hunt.phase == HuntRules.Phase.FIGHT and hunt.is_boss_wave()
+
+
+# --- Lobi istekleri ---
+
+## Bu cihaz oda kurar ve oynar. Aynı Wi-Fi'daki arkadaşlar adresle katılabilir.
+func _on_play() -> void:
+	Session.start_host_and_play(LaunchOptions.port)
+
+
+func _on_join(address: String) -> void:
+	var host := address.strip_edges()
+	if host == "":
+		_show_status("Önce arkadaşının adresini yaz")
+		return
+	LocalProfile.join_address = host
+	LocalProfile.save()
+	Session.start_client(host, LaunchOptions.port)
+
+
+## Backend'e misafir olarak girer, bilet alır ve oyun sunucusuna bağlanır.
+func _on_guest(backend_address: String) -> void:
+	var url := backend_address.strip_edges()
+	if url == "":
+		_show_status("Önce backend adresini yaz")
+		return
+	LocalProfile.backend_address = url
+	LocalProfile.save()
+	Backend.set_url(url)
+	_lobby.set_busy(true)
+	await Backend.play_as_guest()
+	_lobby.set_busy(false)
+
+
+## Yalnızca sunucu: bu pencerenin karakteri olmaz (masaüstünde deneme için).
+func _on_host_only() -> void:
+	Session.start_server(LaunchOptions.port)
+
+
+func _leave() -> void:
+	Session.stop()
+
+
+# --- Oyun içi ---
+
+func _open_menu() -> void:
+	_refresh_menu()
+	_menu.open()
+
+
+func _refresh_menu() -> void:
+	if multiplayer.is_server():
+		_menu_info.text = "Odan açık. Aynı Wi-Fi'daki arkadaşların lobide \"Arkadaşının odasına katıl\" " \
+				+ "deyip şu adresi yazarak katılabilir: %s\nSen ayrılırsan oda kapanır." % _address_text()
+	else:
+		_menu_info.text = "Oyun arkada devam eder. Ayrılırsan lobiye dönersin; takımın ava devam eder."
+	_menu_stats.text = "Ağ göstergeleri (ping, FPS): %s" % ("Açık" if LocalProfile.show_stats else "Kapalı")
+
+
+func _on_summary(data: Dictionary) -> void:
+	if not _in_game:
+		return
+	var local := roster.local_avatar()
+	_menu.close()
+	_results_saw_end = false
+	_results.show_summary(data, local.slot if local != null else -1)
+	if data["victory"] and not _reward.is_empty():
+		_results.set_reward(_reward[0], _reward[1])
+
+
+func _on_reward(gold: int, persisted: bool) -> void:
+	_reward = [gold, persisted]
+	if _results.visible:
+		_results.set_reward(gold, persisted)
+	if persisted:
+		Backend.refresh_gold()
+
+
+func _set_gold(gold: int) -> void:
+	_hud.set_gold(gold)
+	_lobby.set_gold(gold)
+
+
+func _show_status(message: String) -> void:
+	_lobby.set_status(message)
+	_status_left = STATUS_SECONDS if message != "" else 0.0
+
+
+func _address_text() -> String:
+	var addresses := Session.local_addresses()
+	var text := ", ".join(addresses) if not addresses.is_empty() else "bulunamadı (Wi-Fi'a bağlı mısın?)"
+	if LaunchOptions.port != LaunchArgs.DEFAULT_PORT:
+		text += "  (port %d)" % LaunchOptions.port
+	return text
+
+
+func _stats_text() -> String:
+	if multiplayer.is_server():
+		return "%s  tick %d  bağlı oyuncu %d  %d FPS" % [
+			"ODA SAHİBİ" if Session.host_plays else "SUNUCU",
+			NetworkTime.tick,
+			multiplayer.get_peers().size(),
+			Engine.get_frames_per_second(),
+		]
+	return "tick %d  ping %.0f ms  düzeltme %d (en büyük %.2f m)  %d FPS" % [
+		NetworkTime.tick,
+		metrics.rtt_ms(),
+		metrics.correction_count,
+		metrics.max_correction,
+		Engine.get_frames_per_second(),
+	]

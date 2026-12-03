@@ -3,6 +3,11 @@ extends Node
 ## Hasarın tek sahibi. Yalnızca sunucuda iş yapar; istemcide bu düğüm vardır
 ## ama hiçbir sonuç üretmez.
 
+## Sunucu: bir oyuncu bir düşmandan `amount` can götürdü (av özeti için).
+signal enemy_damaged(attacker_peer: int, amount: int)
+## Sunucu: bir oyuncu `amount` can kaybetti; bu vuruşla yere düştüyse `downed`.
+signal player_damaged(peer_id: int, amount: int, downed: bool)
+
 ## Doğrulama testleri için: oyuncuların düşmanlara isabet sayısı ve düşmanların
 ## oyunculara isabet sayısı.
 var hits_resolved: int = 0
@@ -53,6 +58,7 @@ func resolve_melee(attacker: Player) -> void:
 			_pending_hits.append({
 				"target": enemy,
 				"amount": CombatRules.damage(Balance.MELEE_BASE_DAMAGE, 0, 0),
+				"by": attacker.peer_id,
 			})
 
 
@@ -68,6 +74,7 @@ func resolve_skill(attacker: Player) -> void:
 			_pending_hits.append({
 				"target": enemy,
 				"amount": CombatRules.damage(Balance.SKILL_DAMAGE, 0, 0),
+				"by": attacker.peer_id,
 			})
 			skill_hits += 1
 
@@ -148,11 +155,15 @@ func _apply_pending_hits() -> void:
 		if target is Enemy:
 			var enemy := target as Enemy
 			if enemy.is_targetable():
+				var before := enemy.health
 				enemy.take_damage(hit["amount"])
 				hits_resolved += 1
+				enemy_damaged.emit(int(hit.get("by", 0)), before - enemy.health)
 		elif target is Player:
 			var player := target as Player
 			if player.is_targetable():
+				var before := player.health
 				player.take_damage(hit["amount"])
 				player_hits += 1
+				player_damaged.emit(player.peer_id, before - player.health, player.is_downed())
 	_pending_hits.clear()

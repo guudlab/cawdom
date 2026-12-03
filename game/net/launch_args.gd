@@ -33,6 +33,8 @@ static func defaults() -> Dictionary:
 		"backend": "",
 		"login": false,
 		"guest_id": "",
+		"hero": -1,
+		"player_name": "",
 		"metrics_at": 0.0,
 		"test_down": false,
 		"quit_after": 0.0,
@@ -82,6 +84,13 @@ static func parse(args: PackedStringArray) -> Dictionary:
 				# Test içindir: aynı makinede birden çok misafir hesabı açabilmek için.
 				if value.length() >= 16:
 					options["guest_id"] = value
+			"--hero":
+				# Test içindir: kayıtlı seçim yerine bu kahramanla oyna (0, 1, 2...).
+				if value.is_valid_int() and int(value) >= 0:
+					options["hero"] = int(value)
+			"--name":
+				# Test içindir: kayıtlı ad yerine bu adla oyna.
+				options["player_name"] = value
 			"--test-down":
 				# Test içindir: sunucu bir dalga arasında ilk oyuncuyu yere düşürür.
 				options["test_down"] = true

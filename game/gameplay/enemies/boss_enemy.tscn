@@ -13,18 +13,10 @@ script = ExtResource("1_script")
 [node name="Body" parent="Visual" instance=ExtResource("4_model")]
 transform = Transform3D(-3.4, 0, 0, 0, 3.4, 0, 0, 0, -3.4, 0, 0, 0)
 
-[node name="Label" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, 0)
-billboard = 1
-no_depth_test = true
-text = "450"
-font_size = 48
-outline_size = 10
-
 [node name="StateSynchronizer" type="Node" parent="." node_paths=PackedStringArray("root")]
 script = ExtResource("2_state")
 root = NodePath("..")
-properties = Array[String]([":position", ":facing", ":health", ":active", ":state", ":aim_point", ":attack_index"])
+properties = Array[String]([":position", ":facing", ":health", ":active", ":state", ":aim_point", ":attack_index", ":scaled_max_health"])
 
 [node name="TickInterpolator" type="Node" parent="." node_paths=PackedStringArray("root")]
 script = ExtResource("3_interp")

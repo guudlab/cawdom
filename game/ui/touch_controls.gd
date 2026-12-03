@@ -3,9 +3,9 @@ extends Control
 ## Dokunmatik kontroller: ekranın sol yarısında dokunulan yerde beliren
 ## joystick, sağ altta saldırı düğmesi. Çoklu dokunmayı destekler.
 ##
-## Saldırının solunda kaçınma, üstünde yetenek düğmesi bulunur.
-##
-## PLACEHOLDER: Görsel tasarım geçicidir (düz daireler, simge yok).
+## Saldırının solunda kaçınma, üstünde yetenek düğmesi bulunur. Kaçınma ve
+## yetenek bekleme süresindeyken düğmenin üstü kararır; yetenekte kalan saniye
+## de yazılır.
 
 const JOYSTICK_RADIUS: float = 110.0
 const KNOB_RADIUS: float = 46.0
@@ -21,15 +21,13 @@ const SKILL_RADIUS: float = 60.0
 ## Yetenek düğmesinin saldırı düğmesine göre konumu.
 const SKILL_OFFSET: Vector2 = Vector2(-60.0, -170.0)
 
-const COLOR_SKILL: Color = Color(0.8, 0.5, 0.95, 0.55)
-const COLOR_SKILL_DOWN: Color = Color(0.8, 0.5, 0.95, 0.9)
-const COLOR_COOLDOWN: Color = Color(0, 0, 0, 0.55)
-const COLOR_DODGE: Color = Color(0.45, 0.75, 0.95, 0.5)
-const COLOR_DODGE_DOWN: Color = Color(0.45, 0.75, 0.95, 0.9)
-const COLOR_BASE: Color = Color(1, 1, 1, 0.14)
-const COLOR_KNOB: Color = Color(1, 1, 1, 0.5)
-const COLOR_ATTACK: Color = Color(0.95, 0.68, 0.2, 0.55)
-const COLOR_ATTACK_DOWN: Color = Color(0.95, 0.68, 0.2, 0.9)
+## Basılan düğme bu kadar piksel aşağı çöker (altındaki gölgeye doğru).
+const PRESS_SINK: float = 6.0
+const BUTTON_DROP: float = 8.0
+
+var _icon_attack: Texture2D = Ui.icon("sword")
+var _icon_dodge: Texture2D = Ui.icon("dash")
+var _icon_skill: Texture2D = Ui.icon("spin")
 
 ## Joystick vektörü (x: sağ, y: ekranın altı), uzunluk 0-1.
 var movement: Vector2 = Vector2.ZERO
@@ -44,6 +42,13 @@ var skill_cooldown: float = 0.0:
 	set(value):
 		if not is_equal_approx(value, skill_cooldown):
 			skill_cooldown = value
+			queue_redraw()
+
+## Kaçınmanın bekleme oranı (0: hazır, 1: yeni kullanıldı).
+var dodge_cooldown: float = 0.0:
+	set(value):
+		if not is_equal_approx(value, dodge_cooldown):
+			dodge_cooldown = value
 			queue_redraw()
 
 var _stick_touch: int = -1
@@ -152,23 +157,77 @@ func _notification(what: int) -> void:
 
 func _draw() -> void:
 	if _stick_touch >= 0:
-		draw_circle(_stick_center, JOYSTICK_RADIUS, COLOR_BASE)
-		var knob := JoystickMath.knob_position(_stick_center, _stick_position, JOYSTICK_RADIUS)
-		draw_circle(knob, KNOB_RADIUS, COLOR_KNOB)
+		_draw_stick(_stick_center, JoystickMath.knob_position(_stick_center, _stick_position, JOYSTICK_RADIUS))
 	else:
 		# Dinlenme konumu: oyuncuya joystick'in nerede olduğunu gösterir.
 		var rest := Vector2(ATTACK_MARGIN.x, size.y - ATTACK_MARGIN.y)
-		draw_circle(rest, JOYSTICK_RADIUS, COLOR_BASE)
-		draw_circle(rest, KNOB_RADIUS, COLOR_BASE)
-	draw_circle(attack_center(), ATTACK_RADIUS, COLOR_ATTACK_DOWN if attack_pressed else COLOR_ATTACK)
-	draw_circle(dodge_center(), DODGE_RADIUS, COLOR_DODGE_DOWN if dodge_pressed else COLOR_DODGE)
-	draw_circle(skill_center(), SKILL_RADIUS, COLOR_SKILL_DOWN if skill_pressed else COLOR_SKILL)
-	if skill_cooldown > 0.0:
-		# Bekleme süresi: düğmenin üstünde saat yönünde açılan koyu dilim.
-		var points := PackedVector2Array([skill_center()])
-		var steps := 24
+		_draw_stick(rest, rest)
+	_draw_attack()
+	_draw_small(dodge_center(), DODGE_RADIUS, _icon_dodge, Ui.CREAM, dodge_pressed, dodge_cooldown, 0)
+	var seconds_left := ceili(skill_cooldown * float(Balance.SKILL_COOLDOWN_TICKS) / float(Balance.TICKRATE))
+	_draw_small(skill_center(), SKILL_RADIUS, _icon_skill, Ui.GOLD, skill_pressed, skill_cooldown, seconds_left)
+
+
+func _draw_stick(center: Vector2, knob: Vector2) -> void:
+	draw_circle(center, JOYSTICK_RADIUS, Color(Ui.NIGHT, 0.3))
+	draw_arc(center, JOYSTICK_RADIUS, 0.0, TAU, 64, Color(Ui.CREAM, 0.5), 3.5, true)
+	draw_circle(knob + Vector2(0.0, 5.0), KNOB_RADIUS, Color(Ui.NIGHT, 0.45))
+	draw_circle(knob, KNOB_RADIUS, Color(Ui.CREAM, 0.85))
+	draw_arc(knob, KNOB_RADIUS, 0.0, TAU, 48, Ui.NIGHT, 3.5, true)
+
+
+func _draw_attack() -> void:
+	var sink := PRESS_SINK if attack_pressed else 0.0
+	var center := attack_center() + Vector2(0.0, sink)
+	draw_circle(attack_center() + Vector2(0.0, BUTTON_DROP), ATTACK_RADIUS, Ui.NIGHT)
+	draw_circle(center, ATTACK_RADIUS, Ui.NIGHT)
+	draw_circle(center, ATTACK_RADIUS - 5.0, Ui.GOLD_DARK)
+	draw_circle(center - Vector2(0.0, 3.0), ATTACK_RADIUS - 8.0, Ui.GOLD)
+	draw_circle(center - Vector2(0.0, 14.0), ATTACK_RADIUS - 26.0, Color(Ui.GOLD_LIGHT, 0.75))
+	_draw_icon(_icon_attack, center, 78.0, Ui.NIGHT)
+
+
+## Kaçınma ve yetenek düğmesi. `cooldown` 0 ise hazırdır ve çerçevesi parlar.
+func _draw_small(
+	at: Vector2,
+	radius: float,
+	icon: Texture2D,
+	accent: Color,
+	pressed: bool,
+	cooldown: float,
+	seconds_left: int
+) -> void:
+	var center := at + Vector2(0.0, PRESS_SINK if pressed else 0.0)
+	var ready := cooldown <= 0.0
+	draw_circle(at + Vector2(0.0, BUTTON_DROP), radius, Ui.NIGHT)
+	if ready:
+		draw_arc(center, radius + 5.0, 0.0, TAU, 48, Color(accent, 0.28), 8.0, true)
+	draw_circle(center, radius, Color(Ui.NAVY, 0.95))
+	if not ready:
+		# Bekleme süresi: saat yönünde açılan koyu dilim (dolan kısım açık kalır).
+		var points := PackedVector2Array([center])
+		var steps := 32
 		for i in steps + 1:
-			var angle := -PI / 2.0 + TAU * skill_cooldown * float(i) / float(steps)
-			points.append(skill_center() + Vector2(cos(angle), sin(angle)) * SKILL_RADIUS)
+			var angle := -PI / 2.0 + TAU * cooldown * float(i) / float(steps)
+			points.append(center + Vector2(cos(angle), sin(angle)) * radius)
 		if points.size() >= 3:
-			draw_colored_polygon(points, COLOR_COOLDOWN)
+			draw_colored_polygon(points, Color(Ui.NIGHT, 0.82))
+	draw_arc(center, radius - 2.0, 0.0, TAU, 48, accent if ready else Color(Ui.CREAM, 0.4), 4.5, true)
+	if not ready and seconds_left > 0:
+		_draw_text(str(seconds_left), center, 42, Ui.CREAM)
+	else:
+		_draw_icon(icon, center, 52.0, Ui.CREAM if ready else Color(Ui.CREAM, 0.5))
+
+
+func _draw_icon(icon: Texture2D, center: Vector2, icon_size: float, color: Color) -> void:
+	if icon == null:
+		return
+	draw_texture_rect(icon, Rect2(center - Vector2.ONE * icon_size * 0.5, Vector2.ONE * icon_size), false, color)
+
+
+func _draw_text(content: String, center: Vector2, font_size: int, color: Color) -> void:
+	var font := Ui.FONT_DISPLAY
+	var width := 200.0
+	var baseline := center.y + (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5
+	draw_string(font, Vector2(center.x - width * 0.5, baseline), content,
+		HORIZONTAL_ALIGNMENT_CENTER, width, font_size, color)

@@ -1,0 +1,117 @@
+class_name PlayerVisual
+extends Node3D
+## Oyuncunun görünen tarafı: kahraman modeli ve animasyonu, ayağının altındaki
+## renkli halka, saldırı ve yetenek efektleri.
+##
+## Yalnızca görseldir: oyuncunun durumunu okur, hiçbir şeyi değiştirmez. Ekransız
+## süreçte (sunucu, test botu) hiçbir şey kurmaz.
+
+## Tripo modelleri yaklaşık 1 birim gelir; kahraman 1,6 m olmalı ve -Z'ye bakmalı.
+const MODEL_TRANSFORM: Transform3D = Transform3D(
+	Basis(Vector3(-1.634, 0, 0), Vector3(0, 1.634, 0), Vector3(0, 0, -1.634)), Vector3.ZERO)
+const SLASH_SECONDS: float = 0.16
+const SKILL_SECONDS: float = 0.32
+const RING_INNER: float = 0.6
+const RING_OUTER: float = 0.76
+
+@onready var player: Player = get_parent() as Player
+
+var _model: Node3D
+var _animator: HeroAnimator
+var _shown_hero: int = -1
+var _ring: MeshInstance3D
+var _ring_color: Color = Color.TRANSPARENT
+var _revive_ring: MeshInstance3D
+var _slash: MeshInstance3D
+var _slash_left: float = 0.0
+var _skill: MeshInstance3D
+var _skill_left: float = 0.0
+
+
+func _ready() -> void:
+	if DisplayServer.get_name() == "headless":
+		set_process(false)
+		return
+	_ring = GroundFx.node(GroundFx.ring(RING_INNER, RING_OUTER, Color.WHITE), 0.03)
+	add_child(_ring)
+
+	# Yere düşen oyuncunun çevresinde, kaldırmak için durulacak alanı gösterir.
+	_revive_ring = GroundFx.node(GroundFx.ring(
+		Balance.PLAYER_REVIVE_RANGE - 0.1, Balance.PLAYER_REVIVE_RANGE, Color(Ui.MINT, 0.85)), 0.05)
+	_revive_ring.visible = false
+	add_child(_revive_ring)
+
+	# Yakın saldırı: öndeki yayı süpüren altın hilal.
+	_slash = GroundFx.node(GroundFx.ring(0.7, Balance.MELEE_RANGE, Color(Ui.GOLD_LIGHT, 0.8), -32.0, 32.0, 5), 0.75)
+	_slash.visible = false
+	add_child(_slash)
+
+	# Yetenek (dönen darbe): dışa doğru büyüyen halka.
+	_skill = GroundFx.node(GroundFx.ring(
+		Balance.SKILL_RADIUS - 0.22, Balance.SKILL_RADIUS, Color(Ui.GOLD, 0.95), 0.0, 360.0, 5), 0.08)
+	_skill.add_child(GroundFx.node(GroundFx.disc(Balance.SKILL_RADIUS, Color(Ui.GOLD, 0.22), 4), -0.02))
+	_skill.visible = false
+	add_child(_skill)
+
+	player.attack_shown.connect(func() -> void: _slash_left = SLASH_SECONDS)
+	player.skill_shown.connect(func() -> void: _skill_left = SKILL_SECONDS)
+
+
+func _process(delta: float) -> void:
+	if player.peer_id == 0:
+		return
+	rotation.y = atan2(-player.facing.x, -player.facing.z)
+	if player.hero != _shown_hero:
+		_show_hero(player.hero)
+
+	var downed := player.is_downed()
+	var color := Color(Ui.player_color(player.slot), 0.45 if downed else 0.95)
+	if color != _ring_color:
+		_ring_color = color
+		(_ring.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = color
+	_revive_ring.visible = downed
+	if downed:
+		# Dikkat çeksin diye hafifçe nabız gibi atar.
+		var pulse := 1.0 + 0.04 * sin(float(Time.get_ticks_msec()) * 0.006)
+		_revive_ring.scale = Vector3(pulse, 1.0, pulse)
+
+	_slash.visible = _slash_left > 0.0
+	if _slash.visible:
+		_slash_left -= delta
+		var t := 1.0 - clampf(_slash_left / SLASH_SECONDS, 0.0, 1.0)
+		_slash.rotation.y = deg_to_rad(lerpf(-48.0, 48.0, t))
+		_set_alpha(_slash, 0.85 * (1.0 - t * t))
+
+	_skill.visible = _skill_left > 0.0
+	if _skill.visible:
+		_skill_left -= delta
+		var t := 1.0 - clampf(_skill_left / SKILL_SECONDS, 0.0, 1.0)
+		var grow := lerpf(0.35, 1.0, sqrt(t))
+		_skill.scale = Vector3(grow, 1.0, grow)
+		_set_alpha(_skill, 0.95 * (1.0 - t))
+		_set_alpha(_skill.get_child(0) as MeshInstance3D, 0.22 * (1.0 - t))
+
+
+func _show_hero(hero: int) -> void:
+	_shown_hero = hero
+	if _animator != null:
+		_animator.queue_free()
+		_animator = null
+	if _model != null:
+		_model.queue_free()
+		_model = null
+	var scene := load(HeroCatalog.model_path(hero)) as PackedScene
+	if scene == null:
+		return
+	_model = scene.instantiate() as Node3D
+	_model.transform = MODEL_TRANSFORM
+	add_child(_model)
+	_animator = HeroAnimator.new()
+	_animator.player = player
+	_animator.model = _model
+	add_child(_animator)
+
+
+func _set_alpha(node: MeshInstance3D, alpha: float) -> void:
+	var mat := node.mesh.surface_get_material(0) as StandardMaterial3D
+	mat.albedo_color.a = alpha
