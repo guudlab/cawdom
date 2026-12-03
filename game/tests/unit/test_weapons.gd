@@ -120,3 +120,14 @@ func test_status_flags() -> void:
 	assert_eq(StatusRules.flags(10, 10, 5), Element.FLAG_BURNING | Element.FLAG_CHILLED)
 	assert_eq(StatusRules.flags(10, 0, 5), Element.FLAG_BURNING)
 	assert_eq(StatusRules.flags(0, 0, 5), 0)
+
+
+func test_nearest_in_range_ignores_facing() -> void:
+	var targets: Array[Vector3] = [Vector3(0, 0, -3), Vector3(5, 0, 0), Vector3(0, 0, 1.5)]
+	var radii: Array[float] = [0.5, 0.5, 0.5]
+	# En yakın düşman arkada (z+) olsa da seçilir.
+	assert_eq(CombatRules.nearest_in_range(Vector3.ZERO, 4.0, targets, radii), 2)
+	# Menzil dışındakiler seçilmez.
+	assert_eq(CombatRules.nearest_in_range(Vector3.ZERO, 0.8, targets, radii), -1)
+	# Yarıçap menzile eklenir.
+	assert_eq(CombatRules.nearest_in_range(Vector3.ZERO, 1.0, [Vector3(0, 0, 1.4)] as Array[Vector3], [0.5] as Array[float]), 0)

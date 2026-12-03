@@ -83,6 +83,8 @@ const HUNT_WAVE_DELAY_TICKS: int = 60
 ## PLAYER_REVIVE_HEALTH ile kalkar.
 const HUNT_WAVE_CLEAR_HEAL: int = 30
 const HUNT_RESTART_DELAY_TICKS: int = 240
+## Saldırıdan sonra karakter bu kadar tick hedefine dönük kalır (yürürken de).
+const ATTACK_FACE_HOLD_TICKS: int = 8
 
 # --- Faz 2: tüküren düşman (menzilli arketip) ---
 

@@ -49,6 +49,22 @@ static func damage(base_damage: int, attack_power: int, defense: int, element_mu
 	return maxi(1, roundi(raw))
 
 
+## Bakış yönünden bağımsız hedef seçimi: `max_range` (+ hedefin yarıçapı)
+## içindeki en yakın hedefin dizini; yoksa -1. Oyuncu arkası dönükken de
+## saldırınca bu hedefe döner (bkz. Player._face_nearest).
+static func nearest_in_range(
+	origin: Vector3, max_range: float, targets: Array[Vector3], radii: Array[float]
+) -> int:
+	var best := -1
+	var best_distance := INF
+	for i in targets.size():
+		var distance := Vector2(targets[i].x - origin.x, targets[i].z - origin.z).length()
+		if distance <= max_range + radii[i] and distance < best_distance:
+			best = i
+			best_distance = distance
+	return best
+
+
 ## Otomatik nişan: baktığın yönden en çok `half_angle_deg` sapan ve `max_range`
 ## içinde kalan en yakın hedefin dizini; yoksa -1. Hedeflerin yarıçapı menzile eklenir.
 static func auto_aim(
