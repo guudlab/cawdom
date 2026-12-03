@@ -80,9 +80,12 @@ func _on_server_start() -> void:
 		var slot := free_slot()
 		if slot >= 0:
 			_apply(slot, 1)
+		_sync_companions()
 
 
 func _on_peer_admitted(peer_id: int, _user_id: String) -> void:
+	# Arkadaş geldi: yoldaşlar yerini ona bırakır.
+	_sync_companions(1)
 	var slot := free_slot()
 	if slot < 0:
 		# ENet zaten MAX_PLAYERS ile sınırlar; bu ikinci bir güvenliktir.
@@ -106,6 +109,49 @@ func _on_peer_removed(peer_id: int) -> void:
 		return
 	_apply(slot, 0)
 	_client_assign.rpc(slot, 0)
+	_sync_companions()
+
+
+# --- Yapay zekâ takım arkadaşları (yalnızca sunucu) ---
+
+## Yoldaş sayısını CompanionRules'a göre ayarlar: fazlasını çıkarır, eksikse
+## boş yuvalara ekler. `incoming_humans`: birazdan yuva alacak gerçek oyuncular.
+func _sync_companions(incoming_humans: int = 0) -> void:
+	if not multiplayer.is_server():
+		return
+	var humans := incoming_humans
+	var companions: Array[int] = []
+	var free := 0
+	for avatar in slots:
+		if avatar.peer_id > 0:
+			humans += 1
+		elif CompanionRules.is_companion(avatar.peer_id):
+			companions.append(avatar.peer_id)
+		else:
+			free += 1
+	var want := CompanionRules.desired_count(
+		Session.host_plays, LocalProfile.companion, humans, free + companions.size() - incoming_humans)
+	while companions.size() > want:
+		var slot := slot_of(companions.pop_back())
+		_apply(slot, 0)
+		_client_assign.rpc(slot, 0)
+	while companions.size() < want:
+		var slot := free_slot()
+		if slot < 0:
+			return
+		var used: Array[int] = []
+		used.assign(avatars.keys())
+		var id := CompanionRules.next_id(used)
+		_apply(slot, id)
+		_client_assign.rpc(slot, id)
+		var taken: Array[int] = []
+		for avatar: Player in avatars.values():
+			if avatar.peer_id != id:
+				taken.append(avatar.hero)
+		_set_profile(slot, CompanionRules.pick_hero(taken, companions.size()),
+			CompanionRules.display_name(companions.size()))
+		companions.append(id)
+		print("[roster] yapay zekâ takım arkadaşı yuva %d -> %d" % [slot, id])
 
 
 ## İstemcinin görünüm isteği (kahraman ve ad). Yalnızca sunucuda işlenir;
@@ -158,13 +204,16 @@ func _apply(slot: int, peer_id: int) -> void:
 	avatar.assign(peer_id)
 	var input := avatar.input
 	# Boş yuvanın girdisi sunucuya aittir ve her zaman sıfırdır.
-	input.set_multiplayer_authority(peer_id if peer_id != 0 else 1)
+	# Yoldaşların girdisi de sunucuda üretilir.
+	input.set_multiplayer_authority(peer_id if peer_id > 0 else 1)
 	input.source = null
 	input.movement = Vector2.ZERO
 	input.attack = false
 	input.dodge = false
 	input.skill = false
-	if peer_id != 0 and _peer_is_usable() and peer_id == multiplayer.get_unique_id():
+	if CompanionRules.is_companion(peer_id) and multiplayer.is_server():
+		input.source = CompanionInputSource.new(avatar, get_tree())
+	elif peer_id != 0 and _peer_is_usable() and peer_id == multiplayer.get_unique_id():
 		input.source = _make_input_source(avatar)
 		# Bu cihazın oyuncusu: seçtiği kahramanı ve adını sunucuya bildirir.
 		LocalProfile.load_once(LaunchOptions.hero, LaunchOptions.player_name)

@@ -4,7 +4,9 @@ extends RefCounted
 ##
 ## WAITING (oyuncu yok) -> INTERMISSION (dalga hazırlanıyor) -> FIGHT ->
 ## sonraki dalga için INTERMISSION ... -> VICTORY. Tüm oyuncular yere düşerse
-## DEFEAT. VICTORY ve DEFEAT bir süre sonra avı baştan başlatır.
+## DEFEAT. VICTORY ve DEFEAT, odadaki herkes "Tekrar oyna" deyince (en az
+## HUNT_RESULTS_MIN_TICKS sonra) ya da HUNT_RESTART_DELAY_TICKS dolunca avı
+## baştan başlatır.
 
 enum Phase { WAITING, INTERMISSION, FIGHT, VICTORY, DEFEAT }
 
@@ -22,7 +24,8 @@ static func step(
 	players_alive: int,
 	enemies_alive: int,
 	wave_count: int,
-	restart_after_victory: bool
+	restart_after_victory: bool,
+	players_ready: int = 0
 ) -> Dictionary:
 	var result := {
 		"phase": phase, "wave": wave, "phase_ticks": phase_ticks + 1,
@@ -56,14 +59,23 @@ static func step(
 				else:
 					_enter(result, Phase.INTERMISSION, wave + 1)
 		Phase.VICTORY:
-			if restart_after_victory and phase_ticks + 1 >= Balance.HUNT_RESTART_DELAY_TICKS:
+			if restart_after_victory and restart_due(phase_ticks + 1, players_present, players_ready):
 				_enter(result, Phase.INTERMISSION, 0)
 				result["reset"] = true
 		Phase.DEFEAT:
-			if phase_ticks + 1 >= Balance.HUNT_RESTART_DELAY_TICKS:
+			if restart_due(phase_ticks + 1, players_present, players_ready):
 				_enter(result, Phase.INTERMISSION, 0)
 				result["reset"] = true
 	return result
+
+
+## Sonuç ekranından yeni ava geçme zamanı geldi mi: herkes hazırsa en kısa
+## gösterim süresinden sonra, değilse en uzun bekleme dolunca.
+static func restart_due(ticks_in_phase: int, players_present: int, players_ready: int) -> bool:
+	if ticks_in_phase >= Balance.HUNT_RESTART_DELAY_TICKS:
+		return true
+	return players_present > 0 and players_ready >= players_present \
+			and ticks_in_phase >= Balance.HUNT_RESULTS_MIN_TICKS
 
 
 ## Oyuncu sayısına göre bir dalgadaki düşman sayısı. Tek oyuncuda `base` kadar;

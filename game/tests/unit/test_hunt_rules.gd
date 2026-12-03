@@ -69,6 +69,26 @@ func test_defeat_and_victory_restart_after_delay() -> void:
 		assert_true(r["reset"])
 
 
+func test_restart_waits_for_everyone_ready() -> void:
+	var min_t := Balance.HUNT_RESULTS_MIN_TICKS
+	for phase: int in [P.DEFEAT, P.VICTORY]:
+		# 3 oyuncudan 2'si hazır: beklemeye devam.
+		assert_eq(HuntRules.step(phase, 2, min_t + 10, 3, 0, 0, WAVES, true, 2)["phase"], phase)
+		# Herkes hazır ama en kısa gösterim dolmadı.
+		assert_eq(HuntRules.step(phase, 2, min_t - 5, 3, 0, 0, WAVES, true, 3)["phase"], phase)
+		# Herkes hazır ve süre doldu: yeni av.
+		var r := HuntRules.step(phase, 2, min_t, 3, 0, 0, WAVES, true, 3)
+		assert_eq(r["phase"], P.INTERMISSION)
+		assert_true(r["reset"])
+
+
+func test_restart_due() -> void:
+	assert_false(HuntRules.restart_due(Balance.HUNT_RESULTS_MIN_TICKS, 2, 1))
+	assert_true(HuntRules.restart_due(Balance.HUNT_RESULTS_MIN_TICKS, 2, 2))
+	assert_true(HuntRules.restart_due(Balance.HUNT_RESTART_DELAY_TICKS, 2, 0))
+	assert_false(HuntRules.restart_due(Balance.HUNT_RESTART_DELAY_TICKS - 1, 0, 0))
+
+
 func test_victory_can_be_final() -> void:
 	var r := _step(P.VICTORY, 2, Balance.HUNT_RESTART_DELAY_TICKS * 3, 1, 1, 0, false)
 	assert_eq(r["phase"], P.VICTORY)
