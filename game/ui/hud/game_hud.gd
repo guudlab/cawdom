@@ -259,7 +259,7 @@ func _update_hunt() -> void:
 	_boss_box.visible = boss != null and fighting
 	_wave_pill.visible = hunting and not _boss_box.visible and not LaunchOptions.training
 	if _wave_pill.visible:
-		_wave_title.text = "DALGA %d / %d" % [hunt.wave + 1, hunt.wave_count()]
+		_wave_title.text = "Dalga %d/%d" % [hunt.wave + 1, hunt.wave_count()]
 		var left := _enemies_left()
 		_wave_skull.visible = fighting
 		if fighting:

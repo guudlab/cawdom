@@ -129,12 +129,12 @@ func _build() -> void:
 
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color("2b2452")
+	environment.background_color = Color("8fd3ff")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.55, 0.58, 0.95)
-	environment.ambient_light_energy = 0.5
+	environment.ambient_light_color = Color(0.86, 0.92, 1.0)
+	environment.ambient_light_energy = 0.6
 	environment.adjustment_enabled = true
-	environment.adjustment_saturation = 1.1
+	environment.adjustment_saturation = 1.18
 	camera = Camera3D.new()
 	camera.fov = 30.0
 	# Uzaktaki arena bu kameraya girmesin.
@@ -148,11 +148,12 @@ func _build() -> void:
 
 
 ## Gökyüzü: uzakta duran, yukarıdan aşağı renk geçişli büyük bir perde.
+## "Oyuncak Kutusu" görünümü: öğle vakti, parlak mavi gökyüzü.
 func _build_backdrop() -> void:
 	var gradient := Gradient.new()
-	gradient.set_color(0, Color("171c3d"))
-	gradient.set_color(1, Color("7c5a9c"))
-	gradient.add_point(0.55, Color("4a3879"))
+	gradient.set_color(0, Color("2f8fe8"))
+	gradient.set_color(1, Color("c8ecff"))
+	gradient.add_point(0.55, Color("6cbcff"))
 	var texture := GradientTexture2D.new()
 	texture.gradient = gradient
 	texture.fill_from = Vector2(0.5, 0.0)
@@ -172,7 +173,7 @@ func _build_backdrop() -> void:
 	add_child(sky)
 
 	var grass := StandardMaterial3D.new()
-	grass.albedo_color = Color(0.13, 0.27, 0.24)
+	grass.albedo_color = Color(0.3, 0.6, 0.24)
 	grass.roughness = 1.0
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(560.0, 200.0)
@@ -229,10 +230,10 @@ func _build_heroes() -> void:
 
 
 func _build_lights() -> void:
-	# Ay ışığı: soğuk, gölge düşürür.
+	# Güneş: öğle ışığı, gölge düşürür.
 	var moon := DirectionalLight3D.new()
-	moon.light_color = Color(0.66, 0.74, 1.0)
-	moon.light_energy = 0.55
+	moon.light_color = Color(1.0, 0.97, 0.9)
+	moon.light_energy = 0.75
 	moon.shadow_enabled = true
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	moon.directional_shadow_max_distance = 40.0

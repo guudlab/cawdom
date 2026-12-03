@@ -1,7 +1,7 @@
 class_name MedalCard
 extends Control
-## Oyuncunun HUD kartı ("Madalyon"): büyük yuvarlak portre madalyonu, onun
-## arkasından uzanan mavi şeker plaka, plakada ad ve can çubuğu. Madalyonun
+## Oyuncunun HUD kartı: büyük yuvarlak portre madalyonu, onun arkasından uzanan
+## koyu mürekkep çipi (Oyuncak Kutusu stili), çipte ad ve can çubuğu. Madalyonun
 ## halkası oyuncunun rengini taşır; altında küçük kalp rozeti (can azken
 ## nabız atar).
 
@@ -66,18 +66,13 @@ func _center() -> Vector2:
 
 func _draw() -> void:
 	var edge := ButtonSkin.EDGE
-	# Plaka: düğmelerle aynı mavi şeker yüz.
+	# Plaka: kalın mürekkep çizgili koyu hap çip, altında sert gölge.
 	var plate := Rect2(PLATE_LEFT, PLATE_TOP, PLATE_WIDTH, PLATE_HEIGHT)
-	_box(Rect2(plate.position + Vector2(0, 5), plate.size), Color(edge, 0.35), 24.0)
-	_box(plate, edge, 24.0)
-	var inner := plate.grow(-OUTLINE)
-	_box(inner, ButtonSkin.color(ButtonSkin.Role.NEUTRAL, "lip"), 24.0 - OUTLINE)
-	var face := Rect2(inner.position, inner.size - Vector2(0, DROP))
-	var top := ButtonSkin.color(ButtonSkin.Role.NEUTRAL, "top")
-	var bottom := ButtonSkin.color(ButtonSkin.Role.NEUTRAL, "bottom")
-	_box(face, bottom, 24.0 - OUTLINE)
-	_box(Rect2(face.position, Vector2(face.size.x, face.size.y * 0.55)), top.lerp(bottom, 0.35), 24.0 - OUTLINE)
-	_box(Rect2(face.position + Vector2(56, 4), Vector2(face.size.x - 70, face.size.y * 0.32)), Color(1, 1, 1, 0.2), 10.0)
+	var round_r := PLATE_HEIGHT * 0.5
+	_box(Rect2(plate.position + Vector2(0, 5), plate.size), Color(edge, 0.45), round_r)
+	_box(plate, edge, round_r)
+	_box(plate.grow(-OUTLINE), Color(Ui.NIGHT, 0.9), round_r - OUTLINE)
+	_box(Rect2(plate.position + Vector2(60, OUTLINE + 3), Vector2(plate.size.x - 84, 8)), Color(1, 1, 1, 0.08), 4.0)
 
 	# Madalyon: koyu dış çizgi, oyuncu renginde halka, halkada parlama.
 	var center := _center()

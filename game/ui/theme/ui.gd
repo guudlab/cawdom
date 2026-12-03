@@ -6,8 +6,12 @@ extends RefCounted
 ##
 ## Ölçüler 1280x720 tasarım tuvaline göredir (proje `canvas_items` ile ölçekler).
 
-# --- Palet (art direction belgesindeki renkler) ---
-const NIGHT: Color = Color("121729")
+# --- Palet ---
+# Tasarım yönü B "Oyuncak Kutusu" (Kaan'ın 2026-12-03 seçimi): koyu mürekkep
+# moru panellerin ve kalın dış çizgilerin rengidir; düğmeler şeker renkli kalır.
+const NIGHT: Color = Color("231a3a")
+## Kalın dış çizgilerin ve çiplerin kenar rengi (ButtonSkin.EDGE ile aynı).
+const INK: Color = Color("2b1d44")
 const NAVY: Color = Color("29335C")
 const CREAM: Color = Color("F6E9D0")
 const MUTED: Color = Color("C9CFE6")
@@ -75,9 +79,24 @@ static func box(
 	return style
 
 
-## Koyu, yarı saydam panel (mockup'taki standart kutu).
+## Koyu, yarı saydam "çip" panel: kalın mürekkep çizgisi ve altında sert gölge
+## (Oyuncak Kutusu stilinin standart kutusu).
 static func dark_box(radius: float = 26.0, alpha: float = 0.84) -> StyleBoxFlat:
-	return box(Color(NIGHT, alpha), Color(CREAM, 0.22), radius)
+	var style := box(Color(NIGHT, alpha), INK, radius, 4.0)
+	style.shadow_color = Color(INK, 0.45)
+	style.shadow_size = 1
+	style.shadow_offset = Vector2(0.0, 5.0)
+	return style
+
+
+## Açık krem kart: kalın mürekkep çizgisi, altında koyu kalınlık (ör. lobideki
+## av kartı). İçindeki yazılar INK rengindedir.
+static func cream_card(radius: float = 26.0) -> StyleBoxFlat:
+	var style := box(Color("fff8e8"), INK, radius, 5.0)
+	style.shadow_color = INK
+	style.shadow_size = 1
+	style.shadow_offset = Vector2(0.0, 7.0)
+	return style
 
 
 static func padded(style: StyleBoxFlat, left: float, top: float, right: float, bottom: float) -> StyleBoxFlat:
@@ -123,7 +142,7 @@ static func font(display: bool, soft: bool = false) -> FontFile:
 
 
 ## Sahnenin üstünde okunaklı kalsın diye koyu dış çizgi ekler.
-static func outline(label: Control, size: int = 6, color: Color = NIGHT) -> void:
+static func outline(label: Control, size: int = 6, color: Color = INK) -> void:
 	label.add_theme_constant_override("outline_size", size)
 	label.add_theme_color_override("font_outline_color", color)
 
