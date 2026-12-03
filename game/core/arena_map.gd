@@ -6,7 +6,11 @@ extends RefCounted
 ## Görsel sahne (MapScenery) de aynı listeden kurulur; böylece gördüğün kaya ile
 ## çarptığın kaya hep aynı yerdedir.
 ##
-## PLACEHOLDER: Tek ve sabit harita. Harita tanımları veri dosyalarına taşınacak.
+## İki yerleşim var: av haritası (OBSTACLES) ve düello için simetrik yerleşim
+## (DUEL_OBSTACLES). Hangisinin geçerli olduğu oda moduna göre her süreçte
+## ayarlanır (`use_duel`); sunucu ve istemci aynı listeyi kullanır.
+##
+## PLACEHOLDER: Harita tanımları veri dosyalarına taşınacak.
 
 ## Yeni türler sona eklenir; mevcut sayısal değerler değişmesin.
 enum Kind { ROCK, TREE, HUT, CHEST, PINE, THORN_TREE, STUMP, LOG, TENT, PILLAR, PILLAR_BROKEN, BARREL, CRATE }
@@ -35,13 +39,62 @@ const OBSTACLES: Array[Dictionary] = [
 	{"kind": Kind.PILLAR_BROKEN, "x": -3.2, "z": -12.9, "radius": 0.45, "turn": 200.0},
 ]
 
+## Düello yerleşimi: merkeze göre nokta simetrik ((x, z) -> (-x, -z)), iki
+## takım da aynı siperleri görür. Takımlar z = +6 ve z = -6'da doğar.
+const DUEL_OBSTACLES: Array[Dictionary] = [
+	# Orta kaya: doğrudan nişanı keser.
+	{"kind": Kind.ROCK, "x": 0.0, "z": 0.0, "radius": 1.1, "turn": 0.0},
+	# Yan şeritlerdeki kayalar.
+	{"kind": Kind.ROCK, "x": -5.5, "z": 1.2, "radius": 0.9, "turn": 60.0},
+	{"kind": Kind.ROCK, "x": 5.5, "z": -1.2, "radius": 0.9, "turn": 240.0},
+	# Üslerin önündeki siperler.
+	{"kind": Kind.CRATE, "x": -3.2, "z": 3.4, "radius": 0.45, "turn": 10.0},
+	{"kind": Kind.CRATE, "x": 3.2, "z": -3.4, "radius": 0.45, "turn": 190.0},
+	{"kind": Kind.BARREL, "x": 3.4, "z": 3.2, "radius": 0.4, "turn": 0.0},
+	{"kind": Kind.BARREL, "x": -3.4, "z": -3.2, "radius": 0.4, "turn": 180.0},
+	# Kanatlar.
+	{"kind": Kind.LOG, "x": -8.5, "z": 4.5, "radius": 0.75, "turn": 30.0},
+	{"kind": Kind.LOG, "x": 8.5, "z": -4.5, "radius": 0.75, "turn": 210.0},
+	{"kind": Kind.STUMP, "x": 8.5, "z": 4.0, "radius": 0.6, "turn": 40.0},
+	{"kind": Kind.STUMP, "x": -8.5, "z": -4.0, "radius": 0.6, "turn": 220.0},
+	# Kenardaki sütunlar ve köşe ağaçları.
+	{"kind": Kind.PILLAR, "x": -11.0, "z": 0.0, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": 11.0, "z": 0.0, "radius": 0.45, "turn": 180.0},
+	{"kind": Kind.PINE, "x": -11.5, "z": -11.5, "radius": 0.6, "turn": 30.0},
+	{"kind": Kind.PINE, "x": 11.5, "z": 11.5, "radius": 0.6, "turn": 210.0},
+	{"kind": Kind.TREE, "x": 11.5, "z": -11.5, "radius": 0.6, "turn": 120.0},
+	{"kind": Kind.TREE, "x": -11.5, "z": 11.5, "radius": 0.6, "turn": 300.0},
+]
+
+## Bu süreçte geçerli engeller (av ya da düello).
+static var current: Array[Dictionary] = OBSTACLES
+## `current` her değiştiğinde artar; görsel sahne buna bakıp yeniden kurulur.
+static var revision: int = 0
+
+
+## Düello yerleşimine geçer (false: av haritası). Değiştiyse true döner.
+static func use_duel(on: bool) -> bool:
+	var wanted := DUEL_OBSTACLES if on else OBSTACLES
+	if current == wanted:
+		return false
+	current = wanted
+	revision += 1
+	return true
+
+
+static func is_duel() -> bool:
+	return current == DUEL_OBSTACLES
+
+
 ## Engelin çevresinden dolanmaya bu mesafeden başlanır (metre).
 const STEER_LOOKAHEAD: float = 1.6
 
 
 ## `radius` yarıçaplı bir karakteri engellerin dışına ve arena sınırının içine
 ## iter. Aynı girdi her zaman aynı sonucu verir.
-static func resolve(position: Vector3, radius: float, obstacles: Array[Dictionary] = OBSTACLES) -> Vector3:
+static func resolve(position: Vector3, radius: float, obstacles: Array[Dictionary] = []) -> Vector3:
+	if obstacles.is_empty():
+		obstacles = current
 	var p := Vector3(position.x, 0.0, position.z)
 	for obstacle in obstacles:
 		var cx: float = obstacle["x"]
@@ -66,7 +119,9 @@ static func resolve(position: Vector3, radius: float, obstacles: Array[Dictionar
 
 
 ## Verilen nokta bir engelin içinde mi (ya da `radius` kadar yakınında mı)?
-static func is_blocked(position: Vector3, radius: float, obstacles: Array[Dictionary] = OBSTACLES) -> bool:
+static func is_blocked(position: Vector3, radius: float, obstacles: Array[Dictionary] = []) -> bool:
+	if obstacles.is_empty():
+		obstacles = current
 	for obstacle in obstacles:
 		var reach: float = (obstacle["radius"] as float) + radius
 		var dx: float = position.x - (obstacle["x"] as float)
@@ -83,8 +138,10 @@ static func steer(
 	position: Vector3,
 	direction: Vector3,
 	radius: float,
-	obstacles: Array[Dictionary] = OBSTACLES
+	obstacles: Array[Dictionary] = []
 ) -> Vector3:
+	if obstacles.is_empty():
+		obstacles = current
 	var flat := Vector3(direction.x, 0.0, direction.z)
 	if flat.length_squared() < 0.0001:
 		return Vector3.ZERO

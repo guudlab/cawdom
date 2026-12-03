@@ -62,3 +62,28 @@ func test_obstacles_are_inside_arena() -> void:
 	for obstacle in ArenaMap.OBSTACLES:
 		assert_lt(absf(obstacle["x"]) + (obstacle["radius"] as float), Balance.ARENA_HALF_EXTENT + 0.01)
 		assert_lt(absf(obstacle["z"]) + (obstacle["radius"] as float), Balance.ARENA_HALF_EXTENT + 0.01)
+
+
+func test_duel_layout_is_point_symmetric() -> void:
+	for obstacle in ArenaMap.DUEL_OBSTACLES:
+		var x: float = obstacle["x"]
+		var z: float = obstacle["z"]
+		var twin := ArenaMap.DUEL_OBSTACLES.filter(func(o: Dictionary) -> bool:
+			return is_equal_approx(o["x"], -x) and is_equal_approx(o["z"], -z) \
+				and is_equal_approx(o["radius"], obstacle["radius"]))
+		assert_eq(twin.size(), 1, "(%s, %s) için karşı tarafta aynı siper olmalı" % [x, z])
+
+
+func test_duel_spawns_are_clear_and_switch_restores_hunt_map() -> void:
+	ArenaMap.use_duel(true)
+	assert_true(ArenaMap.is_duel())
+	for team in 2:
+		for index in 2:
+			var point := DuelRules.spawn_point(team, index)
+			assert_false(ArenaMap.is_blocked(point, Balance.PLAYER_RADIUS + 0.5), "doğuş noktası açık")
+	var revision := ArenaMap.revision
+	assert_false(ArenaMap.use_duel(true), "aynı yerleşim yeniden kurulmaz")
+	assert_true(ArenaMap.use_duel(false))
+	assert_gt(ArenaMap.revision, revision)
+	assert_false(ArenaMap.is_duel())
+	assert_eq(ArenaMap.current, ArenaMap.OBSTACLES)
