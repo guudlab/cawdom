@@ -6,9 +6,8 @@ extends Control
 ## Tüm sayılar sunucudan gelir (bkz. HuntSummary ve RewardService); bu ekran
 ## yalnızca gösterir.
 ##
-## PLACEHOLDER: Deneyim, krallık taşı ve sandık ödülleri henüz yok; kutuları
-## "Yakında" yazar. Yeni av sunucuda kendiliğinden başladığı için "Tekrar oyna"
-## yalnızca bu ekranı kapatır.
+## Ödül kutuları: altın, deneyim (seviye), malzeme ve günlük boss sandığı.
+## PLACEHOLDER: Malzeme kutusu şimdilik kale simgesini kullanıyor.
 
 signal lobby_pressed()
 signal again_pressed()
@@ -48,6 +47,10 @@ var _right: VBoxContainer
 var _rows: VBoxContainer
 var _gold_value: Label
 var _gold_label: Label
+## Deneyim, malzeme ve boss sandığı kutuları (bkz. `_tile`).
+var _xp_tile: Dictionary
+var _material_tile: Dictionary
+var _chest_tile: Dictionary
 var _again: ShinyButton
 var _role_labels: Array[Label] = []
 var _name_labels: Array[Label] = []
@@ -178,14 +181,10 @@ func _build_right(columns: HBoxContainer) -> void:
 	var gold := _tile(tiles, "coin", Color.WHITE, Color(Ui.CREAM, 0.22))
 	_gold_value = gold["value"]
 	_gold_label = gold["label"]
-	for entry: Array in [["arrow_up", Ui.CYAN, "Deneyim"], ["castle", Ui.MINT, "Krallık taşı"],
-			["lock", Ui.MUTED, "Boss sandığı"]]:
-		var tile := _tile(tiles, entry[0], entry[1], Color(Ui.CREAM, 0.12))
-		(tile["value"] as Label).text = "Yakında"
-		(tile["value"] as Label).add_theme_font_size_override("font_size", 24)
-		(tile["value"] as Label).add_theme_color_override("font_color", Ui.MUTED)
-		(tile["label"] as Label).text = entry[2]
-		(tile["panel"] as Control).modulate = Color(1, 1, 1, 0.7)
+	_xp_tile = _tile(tiles, "arrow_up", Ui.CYAN, Color(Ui.CREAM, 0.12))
+	_material_tile = _tile(tiles, "castle", Ui.MINT, Color(Ui.CREAM, 0.12))
+	_chest_tile = _tile(tiles, "lock", Ui.GOLD, Color(Ui.CREAM, 0.12))
+	_clear_reward()
 
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -242,8 +241,7 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 		_stars[i].texture = Ui.icon("star" if i < (summary["stars"] as int) else "star_empty")
 	_info.text = "%s  ·  Bölüm 1    •    Süre %s" % [HUNT_NAME, Ui.clock(summary["ticks"])]
 
-	_gold_value.text = "..." if victory else "—"
-	_gold_label.text = "Altın" if victory else "Ödül yok"
+	_clear_reward()
 
 	var damages: Array[int] = []
 	for row in rows:
@@ -276,11 +274,57 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
 
 
-## Sunucunun bildirdiği ödül. `persisted` false ise altın hesaba yazılmamıştır
-## (tek başına deneme ya da yerel ağ odası).
-func set_reward(gold: int, persisted: bool) -> void:
-	_gold_value.text = "+%s" % Ui.number(gold)
+## Ödül gelene kadar kutular bekleme durumunda.
+func _clear_reward() -> void:
+	_gold_value.text = "..."
+	_gold_label.text = "Altın"
+	(_xp_tile["value"] as Label).text = "..."
+	(_xp_tile["label"] as Label).text = "Deneyim"
+	(_material_tile["value"] as Label).text = "..."
+	(_material_tile["label"] as Label).text = "Malzeme"
+	(_chest_tile["value"] as Label).text = "—"
+	(_chest_tile["label"] as Label).text = "Boss sandığı"
+
+
+## Sunucunun bildirdiği ödül (bkz. RewardService._reward_for). `persisted`
+## false ise ödül hesaba yazılmamıştır (tek başına deneme ya da yerel ağ odası).
+func set_reward(reward: Dictionary) -> void:
+	var persisted: bool = reward.get("persisted", false)
+	_gold_value.text = "+%s" % Ui.number(int(reward.get("gold", 0)))
 	_gold_label.text = "Altın" if persisted else "Altın (hesaba yazılmadı)"
+
+	(_xp_tile["value"] as Label).text = "+%s" % Ui.number(int(reward.get("xp", 0)))
+	var xp_label := "Deneyim"
+	if reward.get("level_known", false):
+		var level := int(reward.get("level", 1))
+		if level > int(reward.get("level_before", level)):
+			xp_label = "Seviye %d oldu!" % level
+		else:
+			xp_label = "Seviye %d" % level
+	(_xp_tile["label"] as Label).text = xp_label
+
+	# Ayrıntılı döküm envanter ekranında; burada toplam ve boss parçası yeter.
+	var materials: Dictionary = reward.get("materials", {})
+	var total := 0
+	for id: String in materials:
+		total += int(materials[id])
+	(_material_tile["value"] as Label).text = "+%d" % total
+	(_material_tile["label"] as Label).text = "Taç parçası dahil" \
+			if materials.has("bogurtlen_taci_parcasi") else "Malzeme"
+
+	if reward.get("boss_chest", false) and not reward.get("level_known", false):
+		# Günlük sayaç okunamadı (hesapsız deneme): yalnızca açıldığını göster.
+		(_chest_tile["value"] as Label).text = "Açıldı"
+		(_chest_tile["label"] as Label).text = "Boss sandığı"
+	elif reward.get("boss_chest", false):
+		(_chest_tile["value"] as Label).text = "%d/%d" % [
+			mini(int(reward.get("boss_chests_today", 0)), int(reward.get("boss_chests_limit", 3))),
+			int(reward.get("boss_chests_limit", 3))]
+		(_chest_tile["label"] as Label).text = "Azaltılmış sandık" if reward.get("reduced", false) \
+				else "Bugünkü boss sandığı"
+	else:
+		(_chest_tile["value"] as Label).text = "—"
+		(_chest_tile["label"] as Label).text = "Boss sandığı yok"
 
 
 ## "Tekrar oyna" düğmesinin durumu. Yeni av herkes hazır olunca ya da

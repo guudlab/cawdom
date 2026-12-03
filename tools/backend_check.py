@@ -43,12 +43,9 @@ def read(name):
     return (LOGS / f"backend-{name}.log").read_text(errors="replace")
 
 
-HUNT_REWARD_GOLD = 50
-
-
-def http_post(url, body, headers):
+def http_post(url, body, headers, method="POST"):
     data = body if isinstance(body, bytes) else json.dumps(body).encode()
-    request = urllib.request.Request(url, data=data, method="POST",
+    request = urllib.request.Request(url, data=data, method=method,
                                      headers={"Content-Type": "application/json", **headers})
     try:
         with urllib.request.urlopen(request, timeout=10) as response:
@@ -85,6 +82,15 @@ class Guest:
             account = json.loads(response.read())
         return int(json.loads(account.get("wallet") or "{}").get("gold", 0))
 
+    def progress(self):
+        """Oyuncunun kendi oturumuyla okuduğu ilerleme kaydı (get_progress RPC)."""
+        self.login()
+        status, data = http_post(f"{self.backend}/v2/rpc/get_progress?unwrap", {},
+                                 {"Authorization": f"Bearer {self.token}"})
+        if status != 200:
+            raise RuntimeError(f"get_progress başarısız: {status} {data}")
+        return data["progress"]
+
 
 def check_hunt_reward(args, run_id, failures):
     """4. ve 5. adımlar: av ödülü backend'e bir kez ve yalnızca sunucu tarafından yazılır."""
@@ -111,21 +117,40 @@ def check_hunt_reward(args, run_id, failures):
             failures.append("av: bir süreç zamanında kapanmadı")
 
     server = read("hunt-server")
-    won = re.search(r"\[reward\] av=(hunt-[0-9a-f]+) oyuncu=2 altın=(\d+) kaydedildi=true", server)
+    won = re.search(r"\[reward\] av=(hunt-[0-9a-f]+) oyuncu=2 kayıt=2 kaydedildi=true", server)
     if not won:
         failures.append("av: sunucu ödülü backend'e kaydetmedi (zafer yok ya da istek başarısız)")
         return
     hunt_id = won.group(1)
     if "grants_persisted=2 grants_failed=0" not in server:
         failures.append("av: sunucu 2 ödül kaydı bildirmedi")
+    lines = re.findall(rf"\[reward\] av={hunt_id} oyuncu=\d+ zafer=true altın=(\d+) xp=(\d+) "
+                       r"malzeme=(\{.*?\}) sandık=true kaydedildi=true", server)
+    if len(lines) != 2:
+        failures.append(f"av: iki oyuncu için ödül satırı bekleniyordu, {len(lines)} bulundu")
+        return
+    reported_gold = sorted(int(g) for g, _, _ in lines)
+    reported_materials = sorted(sum(json.loads(m).values()) for _, _, m in lines)
 
     after = [guest.gold() for guest in guests]
-    gained = [a - b for a, b in zip(after, before)]
-    if gained != [HUNT_REWARD_GOLD, HUNT_REWARD_GOLD]:
-        failures.append(f"av: cüzdanlar {HUNT_REWARD_GOLD} altın artmalıydı, artış {gained}")
+    gained = sorted(a - b for a, b in zip(after, before))
+    if gained != reported_gold:
+        failures.append(f"av: cüzdan artışı {gained}, sunucunun bildirdiği {reported_gold}")
 
-    # Aynı av için isteği yinele: cüzdan değişmemeli.
-    grants = [{"user_id": guest.user_id, "gold": HUNT_REWARD_GOLD} for guest in guests]
+    # İlerleme kaydı: XP, malzeme ve bugünkü boss sandığı sunucunun bildirdiğiyle aynı.
+    progress = [guest.progress() for guest in guests]
+    xp = sorted(sum(h.get("xp", 0) for h in (p.get("heroes") or {}).values()) for p in progress)
+    if xp != sorted(int(x) for _, x, _ in lines):
+        failures.append(f"av: kahraman XP'si {xp}, sunucunun bildirdiği {[x for _, x, _ in lines]}")
+    materials = sorted(sum((p.get("materials") or {}).values()) for p in progress)
+    if materials != reported_materials:
+        failures.append(f"av: malzeme toplamı {materials}, sunucunun bildirdiği {reported_materials}")
+    if any((p.get("daily") or {}).get("boss_chests") != 1 for p in progress):
+        failures.append(f"av: bugünkü boss sandığı sayısı 1 olmalıydı: {[p.get('daily') for p in progress]}")
+
+    # Aynı av için isteği yinele: cüzdan ve ilerleme değişmemeli.
+    grants = [{"user_id": guest.user_id, "gold": 10, "hero": "hero_knight", "xp": 10,
+               "materials": {"diken_lifi": 1}, "boss_chest": True} for guest in guests]
     status, data = http_post(
         f"{args.backend}/v2/rpc/grant_hunt_reward?http_key={args.http_key}&unwrap",
         {"hunt_id": hunt_id, "grants": grants}, {})
@@ -133,6 +158,27 @@ def check_hunt_reward(args, run_id, failures):
         failures.append(f"av: yinelenen ödül isteği atlanmalıydı ({status} {data})")
     if [guest.gold() for guest in guests] != after:
         failures.append("av: yinelenen istek cüzdanı değiştirdi")
+    if [guest.progress() for guest in guests] != progress:
+        failures.append("av: yinelenen istek ilerlemeyi değiştirdi")
+
+    # Bilinmeyen malzeme ve sınır dışı XP reddedilmeli.
+    for bad in ({"materials": {"sahte_tas": 1}}, {"xp": 999999}, {"hero": "hero_yok"}):
+        grant = dict(grants[0], **bad)
+        status, data = http_post(
+            f"{args.backend}/v2/rpc/grant_hunt_reward?http_key={args.http_key}&unwrap",
+            {"hunt_id": f"hunt-{run_id}-invalid-0000000", "grants": [grant]}, {})
+        if status == 200:
+            failures.append(f"av: geçersiz ödül kabul edildi: {bad}")
+
+    # Oyuncu ilerleme kaydını kendisi yazamamalı.
+    guests[0].login()
+    status, data = http_post(
+        f"{args.backend}/v2/storage", {"objects": [{
+            "collection": "progress", "key": "profile",
+            "value": json.dumps({"heroes": {"hero_knight": {"xp": 999999}}})}]},
+        {"Authorization": f"Bearer {guests[0].token}"}, method="PUT")
+    if status == 200:
+        failures.append("av: oyuncu ilerleme kaydını kendisi yazabildi")
 
     # Oyuncu kendi oturumuyla ödül yazamamalı.
     guests[0].login()

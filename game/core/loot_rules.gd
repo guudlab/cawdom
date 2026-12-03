@@ -81,7 +81,7 @@ static func empty_progress() -> Dictionary:
 ## Kayıttaki bugünkü boss sandığı sayısı. Gün değiştiyse 0.
 ## `today` UTC tarih ("2026-12-03"); Nakama da aynı biçimle sayar.
 static func boss_chests_today(progress: Dictionary, today: String) -> int:
-	var daily: Dictionary = progress.get("daily", {})
+	var daily := _dict(progress, "daily")
 	if str(daily.get("day", "")) != today:
 		return 0
 	return int(daily.get("boss_chests", 0))
@@ -89,9 +89,18 @@ static func boss_chests_today(progress: Dictionary, today: String) -> int:
 
 ## Kayıttaki kahraman XP'si.
 static func hero_xp(progress: Dictionary, hero_id: String) -> int:
-	var heroes: Dictionary = progress.get("heroes", {})
-	var hero: Dictionary = heroes.get(hero_id, {})
-	return int(hero.get("xp", 0))
+	return int(_dict(_dict(progress, "heroes"), hero_id).get("xp", 0))
+
+
+## Kayıttaki malzeme adetleri {id: adet}.
+static func materials_of(progress: Dictionary) -> Dictionary:
+	return _dict(progress, "materials")
+
+
+## Nakama boş nesneyi `[]` olarak gönderebilir; sözlük değilse boş say.
+static func _dict(source: Dictionary, key: String) -> Dictionary:
+	var value: Variant = source.get(key, {})
+	return value if value is Dictionary else {}
 
 
 static func today_utc() -> String:
