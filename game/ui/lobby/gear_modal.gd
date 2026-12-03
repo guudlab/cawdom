@@ -81,9 +81,6 @@ func open_for(hero: int) -> void:
 	if not await Backend.refresh_progress():
 		_status.text = "Ekipman hesabına kayıtlı. Şu an backend'e bağlı değilsin; " \
 				+ "sunucu barındırma (hosting) gelince burada görünecek."
-	elif Backend.test_mode():
-		# PLACEHOLDER (TEST MODU): sunucu yokken kayıt bu cihazda (bkz. TestSave).
-		_status.text = "Test modu: ilerleme yalnızca bu cihazda saklanıyor."
 	else:
 		_status.text = ""
 
@@ -95,6 +92,9 @@ func show_progress(progress: Dictionary, hero: int) -> void:
 	var hero_id := HeroCatalog.id_of(hero)
 	var level := ProgressionRules.level_for_xp(LootRules.hero_xp(progress, hero_id))
 	_header.text = "%s  ·  Seviye %d" % [HeroCatalog.name_of(hero), level]
+	if Backend.test_mode():
+		# PLACEHOLDER (TEST MODU): kayıt bu cihazda (bkz. TestSave), hileye açık.
+		_header.text += "  ·  Test modu (kayıt bu cihazda)"
 
 	var equipped := _equipped_uids(hero_id)
 	for child in _slots_row.get_children():
@@ -171,6 +171,11 @@ func _slot_card(slot: String, item: Dictionary) -> Control:
 		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(name_label)
 		column.add_child(Ui.text(bonus_text(item), Ui.TEXT_MIN, Ui.CREAM))
+		var perks := perk_names(item)
+		if perks != "":
+			var perk_label := Ui.text("✦ " + perks, Ui.TEXT_MIN, Ui.GOLD)
+			perk_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			column.add_child(perk_label)
 	return panel
 
 
@@ -202,7 +207,8 @@ func _item_row(item: Dictionary, slot: String, worn: bool) -> Control:
 		_selected = uid
 		show_progress(_progress, _hero))
 	row.add_child(pick)
-	var stats := Ui.text("Sv %d   %s" % [int(item.get("level", 1)), bonus_text(item)], Ui.TEXT_MIN, Ui.MUTED)
+	var marks := " ✦".repeat(GearRules.item_perks(item).size())
+	var stats := Ui.text("Sv %d   %s%s" % [int(item.get("level", 1)), bonus_text(item), marks], Ui.TEXT_MIN, Ui.MUTED)
 	stats.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(stats)
 	var button := Ui.button("Çıkar" if worn else "Tak",
@@ -230,6 +236,9 @@ func _fill_detail() -> void:
 		var cost := EconomyRules.upgrade_cost(item)
 		info.text = "Yükselt: " + (EconomyRules.describe(cost) if not cost.is_empty() else "en yüksek seviyede") \
 				+ "\nErit: +" + EconomyRules.describe(EconomyRules.salvage_value(item))
+		for id in GearRules.item_perks(item):
+			var perk := GearRules.perk(id)
+			info.text += "\n✦ %s: %s" % [perk.get("name", id), perk.get("desc", "")]
 		var upgrade := Ui.button("Yükselt", ButtonSkin.Role.POSITIVE, 22)
 		upgrade.custom_minimum_size = Vector2(160, Ui.TOUCH_MIN)
 		upgrade.disabled = not EconomyRules.can_afford(cost, Backend.gold, materials)
@@ -304,6 +313,14 @@ func _run(rpc_name: String, payload: Dictionary) -> void:
 	_busy = false
 	if error != "":
 		_status.text = "Yapılamadı: " + error
+
+
+## Eşyanın yan etkilerinin (perk) adları: "Kor Vuruş · Dev Avcısı". Yoksa "".
+static func perk_names(item: Dictionary) -> String:
+	var names: PackedStringArray = []
+	for id in GearRules.item_perks(item):
+		names.append(str(GearRules.perk(id).get("name", id)))
+	return " · ".join(names)
 
 
 ## Eşyanın bonusunu okunur yazar: "+%11 hasar" (Türkçede yüzde işareti önce).

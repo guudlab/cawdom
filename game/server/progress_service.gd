@@ -82,7 +82,10 @@ func level_of(user_id: String, hero: int) -> int:
 func gear_of(user_id: String, hero: int) -> Dictionary:
 	if not _progress.has(user_id):
 		return {}
-	return GearRules.totals(GearRules.equipped_items(_progress[user_id], HeroCatalog.id_of(hero)))
+	var items := GearRules.equipped_items(_progress[user_id], HeroCatalog.id_of(hero))
+	var totals := GearRules.totals(items)
+	totals["perks"] = GearRules.perks_of(items)
+	return totals
 
 
 ## Oyuncunun önbellekteki ilerleme kaydı (yoksa boş).
@@ -106,14 +109,14 @@ func apply_levels() -> void:
 	var top := 1
 	for avatar in roster.slots:
 		if avatar.peer_id != 0 and not CompanionRules.is_companion(avatar.peer_id):
-			var before := [avatar.level, avatar.max_health(), avatar.gear_damage]
+			var before := [avatar.level, avatar.max_health(), avatar.gear_damage, avatar.perks.duplicate()]
 			var user_id := _key_of(avatar.peer_id)
 			avatar.set_level(level_of(user_id, avatar.hero))
 			avatar.set_gear(gear_of(user_id, avatar.hero))
-			if [avatar.level, avatar.max_health(), avatar.gear_damage] != before:
-				print("[progress] oyuncu=%d kahraman=%s seviye=%d can=%d silah=%.3f tılsım=%.3f" % [
+			if [avatar.level, avatar.max_health(), avatar.gear_damage, avatar.perks] != before:
+				print("[progress] oyuncu=%d kahraman=%s seviye=%d can=%d silah=%.3f tılsım=%.3f perk=%s" % [
 					avatar.peer_id, HeroCatalog.id_of(avatar.hero), avatar.level, avatar.max_health(),
-					avatar.gear_damage, avatar.gear_cooldown])
+					avatar.gear_damage, avatar.gear_cooldown, ",".join(avatar.perks)])
 			top = maxi(top, avatar.level)
 	for avatar in roster.slots:
 		if CompanionRules.is_companion(avatar.peer_id):

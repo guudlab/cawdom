@@ -86,3 +86,29 @@ func test_rarity_weights_roughly_hold() -> void:
 
 func test_display_name() -> void:
 	assert_eq(GearRules.display_name(_item("kilic_diken", "rare")), "Nadir Diken Kılıcı")
+
+
+func test_perk_count_follows_rarity() -> void:
+	var rng := _rng(3)
+	assert_eq(GearRules.roll_perks("weapon", "common", rng).size(), 0)
+	assert_eq(GearRules.roll_perks("weapon", "rare", rng).size(), 1)
+	var two := GearRules.roll_perks("armor", "legendary", rng)
+	assert_eq(two.size(), 2)
+	assert_ne(two[0], two[1])
+	for id in two:
+		assert_eq(GearRules.perk(id)["slot"], "armor")
+
+
+func test_dropped_item_carries_perks() -> void:
+	for s in 50:
+		var item := GearRules.roll_item("boss_chest", "hero_mage", 0, _rng(s))
+		var expected := int(GearRules.rarity(item["rarity"])["perks"])
+		assert_eq((item["perks"] as Array).size(), expected)
+
+
+func test_bad_perks_are_ignored() -> void:
+	var item := {"template": "kilic_diken", "rarity": "legendary", "level": 1,
+		"perks": ["kor_vurus", "kacis_kalkani", "kor_vurus", "yok"]}
+	assert_eq(GearRules.item_perks(item), ["kor_vurus"] as Array[String])
+	var gear: Array[Dictionary] = [item, {"template": "tilsim_tuy", "rarity": "rare", "level": 1, "perks": ["hizli_el"]}]
+	assert_eq(GearRules.perks_of(gear), ["kor_vurus", "hizli_el"] as Array[String])

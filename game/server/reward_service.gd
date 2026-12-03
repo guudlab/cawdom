@@ -98,7 +98,8 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 			var grant := {"user_id": user_id, "gold": loot["gold"], "hero": entry["hero"],
 				"xp": xp, "materials": loot["materials"], "boss_chest": loot["boss_chest"]}
 			if not item.is_empty():
-				grant["item"] = {"template": item["template"], "rarity": item["rarity"], "level": 1}
+				grant["item"] = {"template": item["template"], "rarity": item["rarity"], "level": 1,
+					"perks": item.get("perks", [])}
 			grants.append(grant)
 
 	var persisted := false
