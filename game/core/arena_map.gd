@@ -9,7 +9,7 @@ extends RefCounted
 ## PLACEHOLDER: Tek ve sabit harita. Harita tanımları veri dosyalarına taşınacak.
 
 ## Yeni türler sona eklenir; mevcut sayısal değerler değişmesin.
-enum Kind { ROCK, TREE, HUT, CHEST, PINE, THORN_TREE, STUMP, LOG }
+enum Kind { ROCK, TREE, HUT, CHEST, PINE, THORN_TREE, STUMP, LOG, TENT, PILLAR, PILLAR_BROKEN, BARREL, CRATE }
 
 ## Engeller: tür, merkez (x, z), çarpışma yarıçapı (metre), görselin dönüşü (derece).
 const OBSTACLES: Array[Dictionary] = [
@@ -25,6 +25,14 @@ const OBSTACLES: Array[Dictionary] = [
 	{"kind": Kind.THORN_TREE, "x": 9.5, "z": -10.0, "radius": 0.5, "turn": 250.0},
 	{"kind": Kind.STUMP, "x": -3.0, "z": 10.5, "radius": 0.6, "turn": 40.0},
 	{"kind": Kind.LOG, "x": 11.5, "z": -2.5, "radius": 0.75, "turn": 15.0},
+	# Kaşif kampı (sol alt köşe).
+	{"kind": Kind.TENT, "x": -11.6, "z": 10.6, "radius": 1.1, "turn": 55.0},
+	{"kind": Kind.BARREL, "x": -8.6, "z": 12.2, "radius": 0.4, "turn": 20.0},
+	{"kind": Kind.CRATE, "x": -7.4, "z": 12.4, "radius": 0.45, "turn": 10.0},
+	# Eski taş sütunlar (üst kenar).
+	{"kind": Kind.PILLAR, "x": 4.0, "z": -12.8, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": 6.4, "z": -12.6, "radius": 0.45, "turn": 30.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": -3.2, "z": -12.9, "radius": 0.45, "turn": 200.0},
 ]
 
 ## Engelin çevresinden dolanmaya bu mesafeden başlanır (metre).
