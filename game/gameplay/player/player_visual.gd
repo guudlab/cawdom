@@ -89,11 +89,12 @@ func _process(delta: float) -> void:
 		_show_hero(player.hero)
 
 	var downed := player.is_downed()
-	var color := Color(Ui.player_color(player.slot), 0.45 if downed else 0.95)
+	var color := Color(_ring_base(), 0.45 if downed else 0.95)
 	if color != _ring_color:
 		_ring_color = color
 		(_ring.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = color
-	_revive_ring.visible = downed
+	# Düelloda kaldırma yoktur; alan gösterilmez.
+	_revive_ring.visible = downed and not DuelDirector.is_on()
 	if downed:
 		# Dikkat çeksin diye hafifçe nabız gibi atar.
 		var pulse := 1.0 + 0.04 * sin(float(Time.get_ticks_msec()) * 0.006)
@@ -125,6 +126,15 @@ func _process(delta: float) -> void:
 		_swirl.rotation.y = -TAU * 2.0 * t
 		for arc in _swirl.get_children():
 			_set_alpha(arc as MeshInstance3D, 0.9 * (1.0 - t * t))
+
+
+## Halkanın rengi: yuvanın rengi; düelloda rakip takım kırmızıdır.
+func _ring_base() -> Color:
+	if DuelDirector.is_on() and not player.is_local():
+		var local := DuelDirector.local_player(get_tree())
+		if local != null and DuelDirector.are_rivals(local, player):
+			return Ui.RED
+	return Ui.player_color(player.slot)
 
 
 func _on_attack_shown() -> void:

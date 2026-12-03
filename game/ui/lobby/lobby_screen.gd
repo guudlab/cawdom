@@ -10,6 +10,8 @@ extends Control
 ## birlikte gelecek; o zamana kadar ekranda uydurma sayı gösterilmez.
 
 signal play_requested()
+## Dost Düellosu odası kur (tek başına bota karşı, ya da Wi-Fi'da arkadaşla).
+signal duel_requested()
 signal join_requested(address: String)
 signal guest_requested(backend_address: String)
 signal host_only_requested()
@@ -324,6 +326,15 @@ func _build_hunt_column() -> void:
 	_play_button.custom_minimum_size = Vector2(362, 122)
 	_play_button.pressed.connect(func() -> void: play_requested.emit())
 	column.add_child(_play_button)
+
+	var duel := Ui.button("  Dost Düellosu  ·  1v1", ButtonSkin.Role.POSITIVE, 22)
+	duel.name = "DuelButton"
+	duel.icon = Ui.icon("sword")
+	duel.expand_icon = true
+	duel.add_theme_constant_override("icon_max_width", 30)
+	duel.custom_minimum_size = Vector2(362, Ui.TOUCH_MIN)
+	duel.pressed.connect(func() -> void: duel_requested.emit())
+	column.add_child(duel)
 
 	var join := Ui.button("  Arkadaşının odasına katıl", ButtonSkin.Role.NEUTRAL, 22)
 	join.name = "JoinButton"

@@ -25,8 +25,27 @@ static func _ticks(key: String, fallback: float) -> int:
 	return roundi(float(_cfg().get(key, fallback)) * float(Balance.TICKRATE))
 
 
+## Yalnızca test: maç süresi (saniye; 0 ise veri dosyasındaki). Bkz. `--duel-seconds`.
+static var match_seconds_override: float = 0.0
+
+
 static func match_ticks() -> int:
+	if match_seconds_override > 0.0:
+		return roundi(match_seconds_override * float(Balance.TICKRATE))
 	return _ticks("match_seconds", 180.0)
+
+
+## Oyuncudan oyuncuya hasarın çarpanı (kahramanların hasarı düşmanlara göre ayarlı).
+static func damage_scale() -> float:
+	return clampf(float(_cfg().get("damage_scale", 0.6)), 0.05, 2.0)
+
+
+## Takımın doğuş noktası: takım 0 güneyde, takım 1 kuzeyde, yüz yüze.
+## `index` takımdaki sıra (2v2'de 0 ya da 1).
+static func spawn_point(team: int, index: int) -> Vector3:
+	var x := -1.5 + 3.0 * float(index % 2)
+	var z := 6.0 if team == 0 else -6.0
+	return Vector3(x, 0.0, z)
 
 
 static func countdown_ticks() -> int:
@@ -123,8 +142,11 @@ static func restart_due(ticks_in_phase: int, players_present: int, players_ready
 			and ticks_in_phase >= results_min_ticks()
 
 
-## Kalan maç süresi (saniye, yukarı yuvarlanmış). FIGHT dışında tam süre.
+## Kalan maç süresi (saniye, yukarı yuvarlanmış). Maç bitince 0, başlamadan
+## önce tam süre.
 static func seconds_left(phase: int, phase_ticks: int) -> int:
+	if phase == Phase.FINISHED:
+		return 0
 	if phase != Phase.FIGHT:
 		return ceili(float(match_ticks()) / float(Balance.TICKRATE))
 	return maxi(0, ceili(float(match_ticks() - phase_ticks) / float(Balance.TICKRATE)))

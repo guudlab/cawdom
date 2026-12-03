@@ -24,7 +24,8 @@ const PERK_SHIELD_TICKS: int = 90
 
 
 func _on_tick(_delta: float, tick: int) -> void:
-	if not multiplayer.is_server():
+	# Düelloda kaldırma yoktur; yere düşen kendi tarafında yeniden doğar.
+	if not multiplayer.is_server() or DuelDirector.is_on():
 		return
 	var avatars: Array[Player] = []
 	for avatar: Player in roster.avatars.values():

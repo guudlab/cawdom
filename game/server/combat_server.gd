@@ -27,6 +27,10 @@ var chills_applied: int = 0
 var perk_triggers: int = 0
 ## Yetenek dalı etkilerinin (can çalma, koruma) devreye girdiği sayı.
 var skill_branch_triggers: int = 0
+## Düello: oyuncudan oyuncuya isabet sayısı ve kaçınma ya da doğuş korumasıyla
+## boşa gidenler.
+var pvp_hits: int = 0
+var pvp_blocked: int = 0
 
 ## Kor Vuruş: kaçıncı isabetli saldırı yakar.
 const PERK_EMBER_EVERY: int = 3
@@ -62,13 +66,14 @@ func resolve_attack(attacker: Player) -> void:
 	if not multiplayer.is_server():
 		return
 	var weapon := WeaponStats.for_hero(attacker.hero)
-	var enemies := _living_enemies()
+	# Hedefler: düşmanlar ve düelloda rakip oyuncular (bkz. Player.hostile_targets).
+	var enemies := attacker.hostile_targets()
 	var positions: Array[Vector3] = []
 	var radii: Array[float] = []
 	for enemy in enemies:
 		positions.append(enemy.position)
-		radii.append(enemy.radius())
-	var hit: Array[Enemy] = []
+		radii.append(enemy.call(&"radius"))
+	var hit: Array[Node3D] = []
 	match weapon.shape:
 		WeaponStats.Shape.ARC:
 			for i in enemies.size():
@@ -101,8 +106,8 @@ func resolve_attack(attacker: Player) -> void:
 		if attacker.perk_hit_count % PERK_EMBER_EVERY == 0:
 			element = Element.Kind.FIRE
 			perk_triggers += 1
-	for enemy in hit:
-		_queue_enemy_hit(enemy, _perk_damage(attacker, enemy, attacker.scaled_damage(weapon.damage)),
+	for target in hit:
+		_queue_hit(target, _perk_damage(attacker, target, attacker.scaled_damage(weapon.damage)),
 				element, attacker.peer_id)
 		weapon_hits[weapon.id] = int(weapon_hits.get(weapon.id, 0)) + 1
 
@@ -129,11 +134,26 @@ func _living_enemies() -> Array[Enemy]:
 
 
 ## Dev Avcısı: bosslara fazla hasar.
-func _perk_damage(attacker: Player, enemy: Enemy, amount: int) -> int:
+func _perk_damage(attacker: Player, enemy: Node3D, amount: int) -> int:
 	if enemy is BossEnemy and attacker.has_perk("dev_avcisi"):
 		perk_triggers += 1
 		return int(round(amount * PERK_GIANT_FACTOR))
 	return amount
+
+
+## İsabeti sıraya koyar: düşmana ya da (düelloda) rakip oyuncuya.
+func _queue_hit(target: Node3D, base_damage: int, element: int, by_peer: int) -> void:
+	if target is Enemy:
+		_queue_enemy_hit(target as Enemy, base_damage, element, by_peer)
+	elif target is Player:
+		# Oyuncudan oyuncuya: kahraman hasarı düşmanlara göre ayarlıdır, düelloda
+		# ölçeklenir. Element etkisi (yanma, üşüme) oyunculara işlemez.
+		_pending_hits.append({
+			"target": target,
+			"amount": maxi(1, int(round(base_damage * DuelRules.damage_scale()))),
+			"by": by_peer,
+			"pvp": true,
+		})
 
 
 ## Düşmana isabet: hasar elementin çarpanıyla hesaplanır; element etkisi
@@ -155,12 +175,13 @@ func resolve_skill(attacker: Player) -> void:
 	if not multiplayer.is_server():
 		return
 	var skill := SkillStats.for_hero(attacker.hero)
-	var enemies := _living_enemies()
+	# Hedefler: düşmanlar ve düelloda rakip oyuncular (bkz. Player.hostile_targets).
+	var enemies := attacker.hostile_targets()
 	var positions: Array[Vector3] = []
 	var radii: Array[float] = []
 	for enemy in enemies:
 		positions.append(enemy.position)
-		radii.append(enemy.radius())
+		radii.append(enemy.call(&"radius"))
 	# Hasar alan her düşman bir kez sayılır; yelpazede birden çok ok aynı
 	# düşmana değebilir ve her ok ayrı hasar verir.
 	var hits: Array[int] = []
@@ -197,7 +218,7 @@ func resolve_skill(attacker: Player) -> void:
 	var dealt := 0
 	for i in hits:
 		var amount := _perk_damage(attacker, enemies[i], attacker.scaled_damage(base))
-		_queue_enemy_hit(enemies[i], amount, skill.element, attacker.peer_id)
+		_queue_hit(enemies[i], amount, skill.element, attacker.peer_id)
 		dealt += amount
 		skill_hits += 1
 	if attacker.skill_leech > 0.0 and dealt > 0:
@@ -301,6 +322,16 @@ func _resolve_due_strikes(tick: int) -> void:
 	_pending_strikes = remaining
 
 
+## Düello vuruşu oyuncuya işler mi: dövüş sürerken, kaçınmıyorken ve doğuş
+## koruması bitmişken.
+func _pvp_lands(player: Player, tick: int) -> bool:
+	if not DuelDirector.is_fighting():
+		return false
+	if tick <= player.spawn_guard_until_tick:
+		return false
+	return not DodgeRules.is_invulnerable(player.dodge_tick, tick)
+
+
 func _apply_pending_hits(tick: int) -> void:
 	if _pending_hits.is_empty():
 		return
@@ -322,9 +353,14 @@ func _apply_pending_hits(tick: int) -> void:
 				enemy_damaged.emit(int(hit.get("by", 0)), before - enemy.health)
 		elif target is Player:
 			var player := target as Player
+			if hit.get("pvp", false) and not _pvp_lands(player, tick):
+				pvp_blocked += 1
+				continue
 			if player.is_targetable():
 				var before := player.health
 				var amount: int = hit["amount"]
+				if hit.get("pvp", false):
+					pvp_hits += 1
 				# Kanat Kalkanı: kaldırmadan sonra hasar yarıya iner.
 				if tick <= player.shield_until_tick:
 					amount = ceili(amount * 0.5)

@@ -9,6 +9,10 @@ var touch: bool = false
 var training: bool = false
 var hunt_bot: bool = false
 var hunt_once: bool = false
+## Sunucu: av yerine Dost Düellosu (bkz. DuelDirector). Lobiden de seçilebilir.
+var duel: bool = false
+## Yalnızca test: düello maç süresi (saniye; 0: veri dosyasındaki).
+var duel_seconds: float = 0.0
 var metrics_at: float = 0.0
 ## Yalnızca test: sunucu bir dalga arasında ilk oyuncuyu yere düşürür (kaldırma testi).
 var test_down: bool = false
@@ -45,6 +49,8 @@ func _enter_tree() -> void:
 	training = options["training"]
 	hunt_bot = options["hunt_bot"]
 	hunt_once = options["hunt_once"]
+	duel = options["duel"]
+	duel_seconds = options["duel_seconds"]
 	backend = options["backend"]
 	login = options["login"]
 	guest_id = options["guest_id"]

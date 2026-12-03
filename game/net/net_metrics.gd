@@ -29,6 +29,7 @@ var _last_tick: int = -1
 var _loop_tick: int = -1
 var _has_last: bool = false
 var _was_downed: bool = false
+var _spawn_serial: int = -1
 var _down_change_tick: int = -100000
 
 const DOWN_SETTLE_TICKS: int = 15
@@ -69,7 +70,15 @@ func _after_tick_loop() -> void:
 	if avatar.is_downed() != _was_downed:
 		_was_downed = avatar.is_downed()
 		_down_change_tick = tick
-	var settling := tick - _down_change_tick <= DOWN_SETTLE_TICKS
+	# Sunucu karakteri doğuş noktasına taşıdı (düelloda yeniden doğma, yeni maç):
+	# beklenen bir sıçramadır.
+	if avatar.spawn_serial != _spawn_serial:
+		if _spawn_serial >= 0:
+			_down_change_tick = tick
+		_spawn_serial = avatar.spawn_serial
+	# Yerdeki karakter yürümez; konumunu yalnızca sunucu değiştirir (düelloda
+	# yeniden doğma ışınlaması, can bilgisinden önce gelebilir).
+	var settling := tick - _down_change_tick <= DOWN_SETTLE_TICKS or avatar.is_downed()
 	if _has_last and tick > _last_tick and not settling:
 		# Bir karede karakter en fazla (hız x geçen süre) kadar ilerleyebilir.
 		# Fazlası, sunucunun tahmini düzelttiği (reconciliation) anlamına gelir.
@@ -120,6 +129,14 @@ func print_metrics() -> void:
 			active_enemies += 1
 	print("METRIC role=%s peer=%d hunt_phase=%s wave=%d active_enemies=%d" % [
 		role, id, HuntRules.Phase.keys()[hunt.phase], hunt.wave, active_enemies])
+	var duel := DuelDirector.current
+	if duel != null and duel.enabled:
+		print("METRIC role=%s peer=%d duel_phase=%s score_0=%d score_1=%d winner=%d" % [
+			role, id, DuelRules.Phase.keys()[duel.phase], duel.score_0, duel.score_1, duel.winner])
+		if multiplayer.is_server():
+			print("METRIC role=server peer=1 knockdowns=%d respawns=%d matches=%d pvp_hits=%d pvp_blocked=%d duel_ready=%d" % [
+				duel.knockdowns, duel.respawns, duel.matches_finished, combat_server.pvp_hits,
+				combat_server.pvp_blocked, duel.ready_count])
 	if multiplayer.is_server():
 		print("METRIC role=server peer=1 hits=%d" % combat_server.hits_resolved)
 		print("METRIC role=server peer=1 ready_count=%d companion_hits=%d" % [

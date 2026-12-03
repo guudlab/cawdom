@@ -69,3 +69,17 @@ func test_seconds_left_counts_down() -> void:
 	assert_eq(DuelRules.seconds_left(P.COUNTDOWN, 0), 180)
 	assert_eq(DuelRules.seconds_left(P.FIGHT, Balance.TICKRATE * 60), 120)
 	assert_eq(DuelRules.seconds_left(P.FIGHT, DuelRules.match_ticks() + 5), 0)
+	assert_eq(DuelRules.seconds_left(P.FINISHED, 3), 0)
+
+
+func test_spawn_points_are_clear_and_face_each_other() -> void:
+	for team in 2:
+		for index in 2:
+			var point := DuelRules.spawn_point(team, index)
+			assert_eq(ArenaMap.resolve(point, Balance.PLAYER_RADIUS), point, "engel içinde doğulmaz")
+	assert_gt(DuelRules.spawn_point(0, 0).z, 0.0)
+	assert_lt(DuelRules.spawn_point(1, 0).z, 0.0)
+
+
+func test_damage_scale_is_bounded() -> void:
+	assert_between(DuelRules.damage_scale(), 0.05, 2.0)

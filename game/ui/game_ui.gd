@@ -57,6 +57,8 @@ var _again_sent: bool = false
 ## Bu avın ödülü (bkz. RewardService._reward_for). Ödül bildirimi özetten önce de
 ## sonra da gelebilir; sonuç ekranı hangisi geç gelirse onunla tamamlanır.
 var _reward: Dictionary = {}
+## Bu düello sonunda "Tekrar oyna"ya basıldı mı?
+var _duel_again_sent: bool = false
 
 
 func _ready() -> void:
@@ -116,6 +118,8 @@ func _build() -> void:
 	_hud.roster = roster
 	_hud.hunt = hunt
 	_hud.menu_pressed.connect(_open_menu)
+	_hud.duel_again_pressed.connect(_on_duel_again)
+	_hud.duel_leave_pressed.connect(func() -> void: _request_leave(false))
 	add_child(_hud)
 
 	_build_server_panel()
@@ -124,6 +128,7 @@ func _build() -> void:
 	_lobby.name = "Lobby"
 	_lobby.stage = lobby_stage
 	_lobby.play_requested.connect(_on_play)
+	_lobby.duel_requested.connect(_on_duel)
 	_lobby.join_requested.connect(_on_join)
 	_lobby.guest_requested.connect(_on_guest)
 	_lobby.host_only_requested.connect(_on_host_only)
@@ -298,6 +303,12 @@ func _process(delta: float) -> void:
 	if not ended and hunt.phase != HuntRules.Phase.FIGHT:
 		_reward.clear()
 
+	var duel := DuelDirector.current
+	if duel != null and duel.enabled:
+		if duel.phase == DuelRules.Phase.FINISHED:
+			_hud.set_duel_ready(duel.ready_count, roster.avatars.size(), _duel_again_sent)
+		else:
+			_duel_again_sent = false
 	_hud.visible = not server_only and not _results.visible
 	_overlay.visible = not _results.visible
 	_server_panel.visible = server_only
@@ -377,7 +388,22 @@ func _refresh_safe_area() -> void:
 
 ## Bu cihaz oda kurar ve oynar. Aynı Wi-Fi'daki arkadaşlar adresle katılabilir.
 func _on_play() -> void:
+	Session.duel = false
 	Session.start_host_and_play(LaunchOptions.port)
+
+
+## Dost Düellosu odası kurar: tek başınaysan rakip bot gelir, aynı Wi-Fi'daki
+## arkadaşın adresle katılırsa bot çıkar ve ona karşı oynarsın.
+func _on_duel() -> void:
+	Session.duel = true
+	Session.start_host_and_play(LaunchOptions.port)
+
+
+func _on_duel_again() -> void:
+	if _duel_again_sent or DuelDirector.current == null:
+		return
+	_duel_again_sent = true
+	DuelDirector.current.request_play_again()
 
 
 func _on_join(address: String) -> void:

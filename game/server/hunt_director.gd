@@ -150,11 +150,13 @@ func _on_server_start() -> void:
 	for dummy in _dummies:
 		dummy.active = LaunchOptions.training
 		dummy.health = dummy.max_health()
-	print("[hunt] %s" % ("eğitim modu: kuklalar etkin, av kapalı" if LaunchOptions.training else "av modu"))
+	if not Session.duel:
+		print("[hunt] %s" % ("eğitim modu: kuklalar etkin, av kapalı" if LaunchOptions.training else "av modu"))
 
 
 func _on_tick(delta: float, tick: int) -> void:
-	if LaunchOptions.training:
+	# Eğitim ve düello modunda av çalışmaz.
+	if LaunchOptions.training or DuelDirector.is_on():
 		return
 	if not multiplayer.is_server() or Session.host_plays:
 		_bot_play_again()
