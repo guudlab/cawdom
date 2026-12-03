@@ -114,6 +114,21 @@ static func card_box(radius: float = 18.0) -> StyleBoxFlat:
 	return style_box
 
 
+## Nadirlik yazı rengi. Koyu zeminde sonuç ekranının renkleri; açık zeminde
+## aynı tonların okunabilen koyuları.
+static func rarity_ink(rarity_id: String) -> Color:
+	if not is_light():
+		return ResultsScreen.rarity_color(rarity_id)
+	match rarity_id:
+		"rare":
+			return Color("1d6fa3")
+		"epic":
+			return Color("7a3cba")
+		"legendary":
+			return Color("a8640a")
+	return color("ink")
+
+
 ## Ui renklerini bu stilin mürekkebine çevirir (koyu zemine göre seçilmiş
 ## renkler açık zeminde okunmaz). Saydamlık korunur.
 static func ink_for(original: Color) -> Color:

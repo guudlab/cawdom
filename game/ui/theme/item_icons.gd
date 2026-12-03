@@ -51,3 +51,51 @@ static func _load(icon_name: String) -> Texture2D:
 	if not ResourceLoader.exists(path):
 		return null
 	return load(path) as Texture2D
+
+
+## Nadirliğe göre ikon kutusunun zemini ve çerçevesi (kart oyunlarındaki gibi
+## nadirlik bir bakışta okunur). Bilinmeyen nadirlik sıradan sayılır.
+const TILE_COLORS: Dictionary = {
+	"common": [Color("dcc9a4"), Color("a88d66")],
+	"rare": [Color("a8d9f0"), Color("3f8fbf")],
+	"epic": [Color("d7bdf3"), Color("8a54c4")],
+	"legendary": [Color("f7d77a"), Color("c88a12")],
+}
+
+
+## Nadirlik renginde kutu içinde eşya ikonu. `faded`: boş yuva için soluk ikon.
+static func tile(texture: Texture2D, rarity_id: String, side: float, faded: bool = false) -> PanelContainer:
+	var colors: Array = TILE_COLORS.get(rarity_id, TILE_COLORS["common"])
+	var fill: Color = colors[0]
+	var border: Color = colors[1]
+	if faded:
+		fill = Color(WindowSkin.color("card"), 0.6)
+		border = WindowSkin.color("card_line")
+	var box := Ui.box(fill, border, side * 0.22, 3.0)
+	box.shadow_color = Color(border.darkened(0.4), 0.55)
+	box.shadow_size = 1
+	box.shadow_offset = Vector2(0, 3)
+	var holder := Ui.panel(Ui.padded(box, 6, 6, 6, 6))
+	holder.custom_minimum_size = Vector2(side, side)
+	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var picture := TextureRect.new()
+	picture.texture = texture
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if faded:
+		picture.modulate = Color(1, 1, 1, 0.35)
+	holder.add_child(picture)
+	return holder
+
+
+## Küçük ikon (malzeme, altın satırları için).
+static func small(texture: Texture2D, side: float) -> TextureRect:
+	var picture := TextureRect.new()
+	picture.texture = texture
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.custom_minimum_size = Vector2(side, side)
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return picture
