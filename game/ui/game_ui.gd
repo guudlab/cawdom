@@ -44,6 +44,7 @@ var _fade: ColorRect
 var _fade_tween: Tween
 var _watch: CombatWatch
 var _feedback: CombatFeedback
+var _fx: FxDirector
 
 var _in_game: bool = false
 var _status_left: float = 0.0
@@ -99,6 +100,11 @@ func _build() -> void:
 	_feedback.hunt = hunt
 	add_child(_feedback)
 	_feedback.listen(_watch)
+	# Vuruş kıvılcımları, durum efektleri ve kamera sarsıntısı 3B dünyadadır.
+	_fx = FxDirector.new()
+	_fx.name = "CombatFx"
+	arena_camera.get_parent().add_child.call_deferred(_fx)
+	_fx.listen(_watch)
 	# Sahnede hazır duran dokunmatik kontroller bu ikisinin üstünde kalır.
 	move_child(_vignette, 0)
 	move_child(_overlay, 1)
@@ -308,6 +314,7 @@ func _apply_screen() -> void:
 	_fps.reset()
 	_watch.set_process(_in_game)
 	_feedback.reset()
+	_fx.reset()
 	_lobby.visible = not _in_game
 	lobby_stage.set_active(not _in_game)
 	arena_light.visible = _in_game

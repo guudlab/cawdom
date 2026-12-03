@@ -23,6 +23,8 @@ func _process(delta: float) -> void:
 	var target := avatar.position if avatar != null else Vector3.ZERO
 	_focus = _focus.lerp(target, clampf(CAMERA_FOLLOW_SPEED * delta, 0.0, 1.0))
 	camera.look_at_from_position(_focus + CAMERA_OFFSET, _focus, Vector3.UP)
+	# Efektlerin istediği hafif sarsıntı (yalnızca görüntü; takip noktası kaymaz).
+	camera.position += CameraShake.offset(delta)
 	touch_controls.skill_cooldown = avatar.skill_cooldown_ratio() if avatar != null else 0.0
 	touch_controls.dodge_cooldown = avatar.dodge_cooldown_ratio() if avatar != null else 0.0
 
