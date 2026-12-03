@@ -25,6 +25,8 @@ var companion_hits: int = 0
 var chills_applied: int = 0
 ## Ekipman yan etkilerinin (perk) devreye girdiği sayı (doğrulama testleri için).
 var perk_triggers: int = 0
+## Yetenek dalı etkilerinin (can çalma, koruma) devreye girdiği sayı.
+var skill_branch_triggers: int = 0
 
 ## Kor Vuruş: kaçıncı isabetli saldırı yakar.
 const PERK_EMBER_EVERY: int = 3
@@ -152,7 +154,8 @@ func resolve_skill(attacker: Player) -> void:
 	match skill.shape:
 		SkillStats.Shape.NOVA:
 			for i in enemies.size():
-				if CombatRules.in_circle(attacker.position, skill.radius, positions[i], radii[i]):
+				if CombatRules.in_circle(attacker.position, skill.radius * attacker.skill_area_scale(),
+						positions[i], radii[i]):
 					hits.append(i)
 		SkillStats.Shape.FAN:
 			var aim := CombatRules.auto_aim(attacker.position, attacker.facing,
@@ -171,12 +174,21 @@ func resolve_skill(attacker: Player) -> void:
 			var point := CombatRules.blast_point(attacker.position, attacker.facing, aim,
 				positions, skill.fallback_distance)
 			for i in enemies.size():
-				if CombatRules.in_circle(point, skill.radius, positions[i], radii[i]):
+				if CombatRules.in_circle(point, skill.radius * attacker.skill_area_scale(), positions[i], radii[i]):
 					hits.append(i)
+	# Yetenek dalları: güç (hasar), can çalma ve güçten sonra koruma.
+	var base := int(round(skill.damage * (1.0 + attacker.skill_power)))
+	var dealt := 0
 	for i in hits:
-		_queue_enemy_hit(enemies[i], _perk_damage(attacker, enemies[i], attacker.scaled_damage(skill.damage)),
-				skill.element, attacker.peer_id)
+		var amount := _perk_damage(attacker, enemies[i], attacker.scaled_damage(base))
+		_queue_enemy_hit(enemies[i], amount, skill.element, attacker.peer_id)
+		dealt += amount
 		skill_hits += 1
+	if attacker.skill_leech > 0.0 and dealt > 0:
+		attacker.heal(int(round(dealt * attacker.skill_leech)))
+		skill_branch_triggers += 1
+	if attacker.skill_guard > 0.0:
+		attacker.guard_until_tick = NetworkTime.tick + SkillRules.guard_ticks()
 
 
 ## Düşmanın vuruşu. Vuruş alanı o anki konum, yön ve nişan noktasıyla
@@ -301,6 +313,10 @@ func _apply_pending_hits(tick: int) -> void:
 				if tick <= player.shield_until_tick:
 					amount = ceili(amount * 0.5)
 					perk_triggers += 1
+				# Yetenek dalı koruması: güçten sonra hasar azalır.
+				if tick <= player.guard_until_tick and player.skill_guard > 0.0:
+					amount = maxi(1, int(round(amount * (1.0 - player.skill_guard))))
+					skill_branch_triggers += 1
 				player.take_damage(amount)
 				player_hits += 1
 				player_damaged.emit(player.peer_id, before - player.health, player.is_downed())

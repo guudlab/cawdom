@@ -60,3 +60,9 @@ class _Fixed:
 
 	func get_attack() -> bool:
 		return _a
+
+
+func test_aim_needs_drag_past_dead_distance() -> void:
+	assert_eq(JoystickMath.aim(Vector2(100, 100), Vector2(110, 100), 34.0), Vector2.ZERO)
+	assert_eq(JoystickMath.aim(Vector2(100, 100), Vector2(100, 200), 34.0), Vector2(0, 1))
+	assert_almost_eq(JoystickMath.aim(Vector2.ZERO, Vector2(50, 50), 34.0).length(), 1.0, 0.0001)

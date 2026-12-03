@@ -92,7 +92,9 @@ func grant(reward: Dictionary) -> Dictionary:
 	var hero := str(reward.get("hero", ""))
 	if int(reward.get("xp", 0)) > 0 and hero != "":
 		var heroes: Dictionary = data["heroes"]
-		heroes[hero] = {"xp": LootRules.hero_xp(data, hero) + int(reward["xp"])}
+		var entry: Dictionary = heroes.get(hero, {}) if heroes.get(hero) is Dictionary else {}
+		entry["xp"] = LootRules.hero_xp(data, hero) + int(reward["xp"])
+		heroes[hero] = entry
 	var gained: Dictionary = reward.get("materials", {})
 	for id: String in gained:
 		_add_material(id, int(gained[id]))
@@ -134,6 +136,26 @@ func equip(hero_id: String, slot: String, uid: String) -> String:
 			return "Eşya bu yuvaya takılamaz"
 		mine[slot] = uid
 	equipped[hero_id] = mine
+	save_file()
+	return ""
+
+
+## Yetenek dalı puanlarını kaydeder (geri alma ücretsizdir). Bkz. SkillRules.
+func set_skills(hero_id: String, skills: Dictionary) -> String:
+	if SkillRules.branches(hero_id).is_empty():
+		return "Geçersiz kahraman"
+	var level := ProgressionRules.level_for_xp(LootRules.hero_xp(data, hero_id))
+	var clean := {}
+	for id: Variant in skills:
+		if int(skills[id]) > 0:
+			clean[str(id)] = int(skills[id])
+	if not SkillRules.is_valid(clean, hero_id, level):
+		return "Geçersiz yetenek dağılımı"
+	var heroes: Dictionary = data["heroes"]
+	var entry: Dictionary = heroes.get(hero_id, {}) if heroes.get(hero_id) is Dictionary else {}
+	entry["xp"] = LootRules.hero_xp(data, hero_id)
+	entry["skills"] = clean
+	heroes[hero_id] = entry
 	save_file()
 	return ""
 

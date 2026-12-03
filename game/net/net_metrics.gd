@@ -13,6 +13,10 @@ extends Node
 ## Sunucunun yerel tahmini düzelttiği kare sayısı ve en büyük düzeltme (metre).
 var correction_count: int = 0
 var max_correction: float = 0.0
+## Bundan büyük düzeltmeler ayrıntısıyla yazdırılır (metre).
+const BIG_CORRECTION: float = 0.3
+## netfox saat eşitlemesinin saati sıfırladığı (panic) sayı.
+var panic_count: int = 0
 ## İstemci sürecinin durakladığı (kare gelmediği) sayı. Süreç bir süre
 ## çalışamazsa (yoğun işlemci, model yükleme, arka plan) netfox saati ileri
 ## atlatır ve geride kalan tahmin sunucu durumuna oturur; bu bir tahmin
@@ -35,6 +39,9 @@ const STALL_TICKS: int = 15
 
 func _ready() -> void:
 	NetworkTime.after_tick_loop.connect(_after_tick_loop)
+	NetworkTimeSynchronizer.on_panic.connect(func(offset: float) -> void:
+		panic_count += 1
+		print("[metrics] saat sıfırlandı: fark %.0f ms" % (offset * 1000.0)))
 	roster.avatar_released.connect(func(_id: int) -> void: _has_last = false)
 	# Yeniden bağlanınca karakter sunucudaki yerine bir kez atlar (istemci o
 	# ana kadar nerede olduğunu bilmez); bu da tahmin hatası sayılmaz.
@@ -76,6 +83,13 @@ func _after_tick_loop() -> void:
 		if excess > 0.01:
 			correction_count += 1
 			max_correction = maxf(max_correction, excess)
+			if excess > BIG_CORRECTION:
+				# Teşhis: doğrulama aracı başarısız olunca bu satırları gösterir.
+				print("[metrics] büyük düzeltme %.3f m tick=%d önceki=%d (%.2f,%.2f)->(%.2f,%.2f) düştü=%s kaçınma=%d can=%d düşman=%d saat_farkı=%.0fms rtt=%.0fms panik=%d" % [
+					excess, tick, _last_tick, _last_position.x, _last_position.z, avatar.position.x,
+					avatar.position.z, avatar.is_downed(), avatar.dodge_tick, avatar.health,
+					get_tree().get_nodes_in_group("enemies").size(),
+					NetworkTimeSynchronizer.remote_offset * 1000.0, rtt_ms(), panic_count])
 	_last_position = avatar.position
 	_last_tick = tick
 	_has_last = true

@@ -22,4 +22,8 @@ func get_dodge() -> bool:
 
 
 func get_skill() -> bool:
-	return is_instance_valid(_controls) and _controls.skill_pressed
+	return is_instance_valid(_controls) and _controls.take_skill()
+
+
+func get_aim() -> Vector2:
+	return _controls.current_aim() if is_instance_valid(_controls) else Vector2.ZERO

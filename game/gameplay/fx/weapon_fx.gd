@@ -39,6 +39,8 @@ var _bolt_to: Vector3 = Vector3.ZERO
 var _bolt_left: float = 0.0
 var _bolt_total: float = 0.0
 var _meteor: Node3D
+## Bu meteorun alan çarpanı (yetenek dalı; bkz. Player.skill_area_scale).
+var _meteor_area: float = 1.0
 var _meteor_rock: Node3D
 var _meteor_trail: CPUParticles3D
 var _meteor_marker: MeshInstance3D
@@ -197,6 +199,8 @@ func show_skill() -> void:
 			_meteor_point = CombatRules.blast_point(origin, player.facing, aim, targets[0],
 				skill.fallback_distance)
 			_meteor_left = METEOR_SECONDS + METEOR_FALL_SECONDS
+			# Yetenek dalı (Alev Çemberi) patlama alanını büyütür.
+			_meteor_area = player.skill_area_scale()
 			_meteor_landed = false
 			_meteor_trail.emitting = true
 
@@ -204,9 +208,12 @@ func show_skill() -> void:
 ## Oyuncunun saldırırken döndüğü hedef: menzildeki en yakın düşman (Player ile
 ## aynı kural); yoksa baktığı yöndeki koni. -1: hedef yok, bakış yönüne atılır.
 func _aim(origin: Vector3, max_range: float, half_angle_deg: float, targets: Array) -> int:
-	var nearest := CombatRules.nearest_in_range(origin, max_range, targets[0], targets[1])
-	if nearest >= 0:
-		return nearest
+	# Elle nişanda oyuncu o yöne bakar; yalnızca o yöndeki dar koni yardım eder
+	# (sunucuyla aynı kural). Uzak oyuncunun girdisi bilinmez, en yakını varsayılır.
+	if not (player.is_local() and player.has_manual_aim()):
+		var nearest := CombatRules.nearest_in_range(origin, max_range, targets[0], targets[1])
+		if nearest >= 0:
+			return nearest
 	return CombatRules.auto_aim(origin, player.facing, max_range, half_angle_deg, targets[0], targets[1])
 
 
@@ -326,12 +333,12 @@ func _update_meteor(delta: float) -> void:
 		var sky := _meteor_point + Vector3(-2.5, METEOR_START_HEIGHT, -3.0)
 		_meteor_rock.global_position = sky.lerp(_meteor_point + Vector3(0.0, 0.3, 0.0), fall * fall)
 		_meteor_marker.global_position = _meteor_point
-		var shrink := lerpf(1.0, 0.85, fall)
+		var shrink := lerpf(1.0, 0.85, fall) * _meteor_area
 		_meteor_marker.scale = Vector3(shrink, 1.0, shrink)
 	elif not _meteor_landed and _meteor_left > 0.0:
 		_land_meteor()
 	_meteor.global_position = _meteor_point
-	_fade_blast(_meteor, minf(_meteor_left, METEOR_SECONDS), METEOR_SECONDS)
+	_fade_blast(_meteor, minf(_meteor_left, METEOR_SECONDS), METEOR_SECONDS, _meteor_area)
 	if _meteor_left > 0.0:
 		_meteor_left -= delta
 
@@ -345,6 +352,7 @@ func _land_meteor() -> void:
 	_burst(FxBursts.Kind.DEBRIS, at + Vector3(0.0, 0.3, 0.0), 1.0)
 	_burst(FxBursts.Kind.DUST, at + Vector3(0.0, 0.1, 0.0), 2.2)
 	_scorch.global_position = at + Vector3(0.0, 0.045, 0.0)
+	_scorch.scale = Vector3(_meteor_area, 1.0, _meteor_area)
 	_scorch_left = SCORCH_SECONDS
 	if player.is_local():
 		CameraShake.add(METEOR_SHAKE)
@@ -355,12 +363,12 @@ func _burst(kind: FxBursts.Kind, at: Vector3, size: float) -> void:
 		FxBursts.current.burst(kind, at, size)
 
 
-func _fade_blast(root: Node3D, left: float, total: float) -> void:
+func _fade_blast(root: Node3D, left: float, total: float, size: float = 1.0) -> void:
 	root.visible = left > 0.0 and left <= total
 	if not root.visible:
 		return
 	var t := 1.0 - clampf(left / total, 0.0, 1.0)
-	var grow := lerpf(0.4, 1.0, sqrt(t))
+	var grow := lerpf(0.4, 1.0, sqrt(t)) * size
 	root.scale = Vector3(grow, 1.0, grow)
 	for i in root.get_child_count():
 		var part := root.get_child(i) as MeshInstance3D

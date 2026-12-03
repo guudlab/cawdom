@@ -128,7 +128,7 @@ func equip(hero_id: String, slot: String, uid: String) -> String:
 	return ""
 
 
-## Ekonomi işlemi (upgrade_item, salvage_item, craft_item). Maliyeti ve
+## Ekonomi ve kayıt işlemi (upgrade_item, salvage_item, craft_item, set_skills). Maliyeti ve
 ## sahipliği backend doğrular. Başarıda "" döner ve kayıt ile altın yenilenir.
 func economy(rpc_name: String, payload: Dictionary) -> String:
 	if test_mode():
@@ -155,6 +155,9 @@ func _test_economy(rpc_name: String, payload: Dictionary) -> String:
 			return save.salvage(str(payload.get("uid", "")))
 		"craft_item":
 			return save.craft(str(payload.get("template", "")), str(payload.get("rarity", "")))
+		"set_skills":
+			var skills: Variant = payload.get("skills", {})
+			return save.set_skills(str(payload.get("hero", "")), skills if skills is Dictionary else {})
 	return "Bilinmeyen işlem"
 
 

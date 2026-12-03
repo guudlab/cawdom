@@ -1,0 +1,31 @@
+{
+	"_note": "Yetenek dalları (Faz 4A). Her kahramanın özel gücünün üç dalı var. Her 2 seviyede 1 puan (progression.json), bir dala en çok max_points. Puanlar ücretsiz geri alınır. Etkiler: area (alan), power (hasar), leech (can çalma), guard (güçten sonra hasar azaltma), haste (bekleme kısalması). Sayılar ilk tahmin.",
+	"max_points": 5,
+	"guard_ticks": 60,
+	"heroes": {
+		"hero_knight": [
+			{"id": "genislik", "name": "Genişlik", "effect": "area", "per_point": 0.08,
+				"desc": "Dönen darbenin alanı her puanda %8 büyür."},
+			{"id": "kan", "name": "Kan", "effect": "leech", "per_point": 0.06,
+				"desc": "Dönen darbe, verdiği hasarın her puanda %6'sı kadar can çalar."},
+			{"id": "koruma", "name": "Koruma", "effect": "guard", "per_point": 0.08,
+				"desc": "Gücü kullandıktan sonra 2 sn boyunca her puanda %8 daha az hasar alırsın."}
+		],
+		"hero_archer": [
+			{"id": "keskinlik", "name": "Keskinlik", "effect": "power", "per_point": 0.08,
+				"desc": "Buz yelpazesi okları her puanda %8 daha çok vurur."},
+			{"id": "cabukluk", "name": "Çabukluk", "effect": "haste", "per_point": 0.05,
+				"desc": "Buz yelpazesinin bekleme süresi her puanda %5 kısalır."},
+			{"id": "ayaz_kalkani", "name": "Ayaz Kalkanı", "effect": "guard", "per_point": 0.08,
+				"desc": "Gücü kullandıktan sonra 2 sn boyunca her puanda %8 daha az hasar alırsın."}
+		],
+		"hero_mage": [
+			{"id": "alev_cemberi", "name": "Alev Çemberi", "effect": "area", "per_point": 0.08,
+				"desc": "Meteorun patlama alanı her puanda %8 büyür."},
+			{"id": "kor_gucu", "name": "Kor Gücü", "effect": "power", "per_point": 0.08,
+				"desc": "Meteor her puanda %8 daha çok vurur."},
+			{"id": "akis", "name": "Akış", "effect": "haste", "per_point": 0.05,
+				"desc": "Meteorun bekleme süresi her puanda %5 kısalır."}
+		]
+	}
+}

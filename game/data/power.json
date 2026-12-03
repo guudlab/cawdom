@@ -1,0 +1,8 @@
+{
+	"_not": "Güç Puanı (power score) ağırlıkları. PLACEHOLDER: ilk tahmin. Arena eşleştirmesi ve lig tavanı (Faz 4C) bu sayıyı kullanacak. Bkz. core/power_rules.gd",
+	"per_level": 10,
+	"item_base": 10,
+	"item_per_level": 2,
+	"per_perk": 15,
+	"per_skill_point": 5
+}
