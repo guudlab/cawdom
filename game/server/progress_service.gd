@@ -11,6 +11,8 @@ extends Node
 ## RewardService yeni XP'yi `note_xp` ile bildirir.
 ##
 ## Backend yoksa (tek başına deneme, yerel ağ odası) herkes 1. seviyededir.
+## PLACEHOLDER (TEST MODU): o durumda odayı açan bu cihazdaki oyuncu, cihazdaki
+## test kaydını (TestSave) kullanır.
 ## Yapay zekâ takım arkadaşı odadaki en yüksek oyuncu seviyesini alır; tek
 ## başına oynayan oyuncu yanında zayıf bir yoldaş taşımasın.
 
@@ -22,6 +24,9 @@ var progress_loaded: int = 0
 
 ## user_id -> ilerleme kaydı (bkz. LootRules.empty_progress).
 var _progress: Dictionary = {}
+
+## Test kaydının önbellekteki anahtarı (gerçek user_id'lerle çakışmaz).
+const TEST_KEY: String = "@test-kaydi"
 
 
 func _ready() -> void:
@@ -85,6 +90,15 @@ func progress_of(user_id: String) -> Dictionary:
 	return _progress.get(user_id, {})
 
 
+## Oyuncunun önbellek anahtarı: user_id ya da (test modunda oda sahibi) TEST_KEY.
+func _key_of(peer_id: int) -> String:
+	if TestSave.applies_to(peer_id, multiplayer.get_unique_id()):
+		# Lobide değişen ekipman hemen işlesin diye her seferinde yeniden okunur.
+		_progress[TEST_KEY] = TestSave.shared().progress()
+		return TEST_KEY
+	return admission.user_id_of(peer_id)
+
+
 ## Bütün yuvaların seviyesini ve ekipman bonusunu ayarlar. Yalnızca sunucuda.
 func apply_levels() -> void:
 	if not multiplayer.is_server():
@@ -93,7 +107,7 @@ func apply_levels() -> void:
 	for avatar in roster.slots:
 		if avatar.peer_id != 0 and not CompanionRules.is_companion(avatar.peer_id):
 			var before := [avatar.level, avatar.max_health(), avatar.gear_damage]
-			var user_id := admission.user_id_of(avatar.peer_id)
+			var user_id := _key_of(avatar.peer_id)
 			avatar.set_level(level_of(user_id, avatar.hero))
 			avatar.set_gear(gear_of(user_id, avatar.hero))
 			if [avatar.level, avatar.max_health(), avatar.gear_damage] != before:

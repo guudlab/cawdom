@@ -292,6 +292,9 @@ func set_reward(reward: Dictionary) -> void:
 	var persisted: bool = reward.get("persisted", false)
 	_gold_value.text = "+%s" % Ui.number(int(reward.get("gold", 0)))
 	_gold_label.text = "Altın" if persisted else "Altın (hesaba yazılmadı)"
+	if reward.get("test_save", false):
+		# PLACEHOLDER (TEST MODU): ödül yalnızca bu cihazdaki test kaydına yazıldı.
+		_gold_label.text = "Altın (test kaydı)"
 
 	(_xp_tile["value"] as Label).text = "+%s" % Ui.number(int(reward.get("xp", 0)))
 	var xp_label := "Deneyim"

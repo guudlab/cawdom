@@ -85,3 +85,17 @@ Telefonda backend olmadığı için Ekipman penceresi bunu söyleyen bir mesaj g
 
 Yayına alırken: Nakama sunucusuna `game/data` klasörü de `modules/gamedata` olarak
 kopyalanmalı (yoksa modül açılışta hata verir).
+
+## Geçici test kaydı (PLACEHOLDER, TEST MODU)
+
+Sunucu barındırma (VPS) gelene kadar telefonda ilerleme kaybolmasın diye
+eklendi. Backend adresi yokken (tek başına deneme ya da yerel ağ odasının
+sahibi) XP, seviye, altın, malzeme ve eşyalar `user://test_save.json`
+dosyasında saklanır (`game/backend/test_save.gd`). Kurallar Nakama ile aynıdır
+ama dosya cihazdadır, yani **hileye açıktır** ve yalnızca test içindir.
+
+- Backend'e bağlanınca hiç kullanılmaz; gerçek kayıt her zaman Nakama'dır.
+- Yalnızca odayı açan bu cihazdaki oyuncuya yazar.
+- Başsız (headless) süreçlerde kapalıdır; yerelde denemek için `CROWZI_TEST_SAVE=1`.
+- Sonuç ekranında altın "Altın (test kaydı)", Ekipman penceresinde "Test modu" yazar.
+- Kaldırmak için: `test_save.gd`, testi ve `TestSave` geçen satırlar silinir.

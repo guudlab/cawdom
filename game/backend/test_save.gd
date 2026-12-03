@@ -1,0 +1,237 @@
+class_name TestSave
+extends RefCounted
+## PLACEHOLDER (TEST MODU): Backend (Nakama) yokken ilerlemeyi cihazda saklar.
+##
+## Sunucu barındırma (hosting) gelene kadar telefonda XP, seviye, altın,
+## malzeme ve eşyaların kalıcı olması için vardır. Kayıt `user://test_save.json`
+## dosyasındadır ve oyuncu tarafından değiştirilebilir; bu yüzden HİLEYE AÇIKTIR
+## ve yalnızca test içindir. Gerçek kayıt her zaman Nakama'dır.
+##
+## Ne zaman çalışır: istemcide backend adresi yoksa (tek başına deneme ya da
+## yerel ağ odasının sahibi). Yalnızca odayı açan bu cihazdaki oyuncu için
+## geçerlidir; ağdan bağlanan başkalarına yazmaz. Backend'e bağlanınca hiç
+## kullanılmaz. Başsız (headless) süreçlerde, yani testlerde ve sunucuda kapalıdır.
+##
+## Kaldırmak için: bu dosyayı ve `TestSave` geçen satırları silmek yeterli
+## (backend.gd, progress_service.gd, reward_service.gd, results_screen.gd).
+##
+## İşlemler crowzi.lua ile aynı kuralları izler (bkz. grant_hunt_reward,
+## equip_item, upgrade_item, salvage_item, craft_item).
+
+const PATH: String = "user://test_save.json"
+
+## Testler için: -1 otomatik, 0 kapalı, 1 açık.
+static var force: int = -1
+
+static var _shared: TestSave
+
+## Kaydın dosyası (testlerde değiştirilir).
+var path: String = PATH
+## LootRules.empty_progress biçiminde kayıt + "gold" (altın).
+var data: Dictionary = {}
+
+
+static func enabled() -> bool:
+	if force >= 0:
+		return force == 1
+	# Yerel doğrulama için başsız süreçte de açılabilir: CROWZI_TEST_SAVE=1
+	if OS.get_environment("CROWZI_TEST_SAVE") == "1":
+		return true
+	if DisplayServer.get_name() == "headless" or LaunchOptions.server_backend_url != "":
+		return false
+	var backend: Node = Engine.get_main_loop().root.get_node_or_null("/root/Backend")
+	return backend == null or str(backend.client.base_url) == ""
+
+
+## Bu süreçteki tek kayıt (ilk çağrıda dosyadan okunur).
+static func shared() -> TestSave:
+	if _shared == null:
+		_shared = TestSave.new()
+		_shared.load_file()
+	return _shared
+
+
+## Kaydın bu oyuncuya uygulanıp uygulanmayacağı: test modu açık ve oyuncu bu
+## cihazda odayı açan kişi.
+static func applies_to(peer_id: int, local_peer_id: int) -> bool:
+	return enabled() and peer_id != 0 and peer_id == local_peer_id
+
+
+func load_file() -> void:
+	data = {}
+	if FileAccess.file_exists(path):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if parsed is Dictionary:
+			data = parsed
+	_normalize()
+
+
+func save_file() -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_warning("[test-kayıt] yazılamadı: %s" % path)
+		return
+	file.store_string(JSON.stringify(data))
+
+
+func gold() -> int:
+	return int(data.get("gold", 0))
+
+
+## Kaydın kopyası (Nakama get_progress yanıtıyla aynı biçim, altın hariç).
+func progress() -> Dictionary:
+	var copy := data.duplicate(true)
+	copy.erase("gold")
+	return copy
+
+
+## Av ödülünü yazar. `grant`: RewardService'teki biçim
+## {gold, hero, xp, materials, boss_chest, item?}. Eklenen eşyayı döner.
+func grant(reward: Dictionary) -> Dictionary:
+	data["gold"] = gold() + int(reward.get("gold", 0))
+	var hero := str(reward.get("hero", ""))
+	if int(reward.get("xp", 0)) > 0 and hero != "":
+		var heroes: Dictionary = data["heroes"]
+		heroes[hero] = {"xp": LootRules.hero_xp(data, hero) + int(reward["xp"])}
+	var gained: Dictionary = reward.get("materials", {})
+	for id: String in gained:
+		_add_material(id, int(gained[id]))
+	var added := {}
+	var item: Dictionary = reward.get("item", {})
+	if not item.is_empty():
+		var candidate := item.duplicate(true)
+		candidate["uid"] = _new_uid()
+		candidate["level"] = 1
+		if GearRules.is_valid_item(candidate) \
+				and (data["inventory"] as Array).size() < GearRules.max_inventory():
+			added = candidate
+			(data["inventory"] as Array).append(added)
+	if reward.get("boss_chest", false):
+		var pity: Dictionary = data["pity"]
+		if GearRules.is_epic_or_better(str(item.get("rarity", ""))):
+			pity["since_epic"] = 0
+		else:
+			pity["since_epic"] = int(pity.get("since_epic", 0)) + 1
+		var today := LootRules.today_utc()
+		var daily: Dictionary = data["daily"]
+		if str(daily.get("day", "")) != today:
+			daily["day"] = today
+			daily["boss_chests"] = 0
+		daily["boss_chests"] = int(daily.get("boss_chests", 0)) + 1
+	save_file()
+	return added
+
+
+## Eşyayı takar (`uid` boşsa yuvayı boşaltır). Başarıda "", aksi halde hata metni.
+func equip(hero_id: String, slot: String, uid: String) -> String:
+	var equipped: Dictionary = data["equipped"]
+	var mine: Dictionary = equipped.get(hero_id, {})
+	if uid == "":
+		mine.erase(slot)
+	else:
+		var item := _find(uid)
+		if item.is_empty() or not GearRules.fits(item, slot, hero_id):
+			return "Eşya bu yuvaya takılamaz"
+		mine[slot] = uid
+	equipped[hero_id] = mine
+	save_file()
+	return ""
+
+
+func upgrade(uid: String) -> String:
+	var item := _find(uid)
+	if item.is_empty():
+		return "Eşya bulunamadı"
+	var cost := EconomyRules.upgrade_cost(item)
+	if cost.is_empty():
+		return "Eşya en yüksek seviyede"
+	var error := _pay(cost)
+	if error != "":
+		return error
+	item["level"] = int(item.get("level", 1)) + 1
+	save_file()
+	return ""
+
+
+func salvage(uid: String) -> String:
+	var item := _find(uid)
+	if item.is_empty():
+		return "Eşya bulunamadı"
+	if _is_equipped(uid):
+		return "Takılı eşya eritilemez"
+	var value := EconomyRules.salvage_value(item)
+	if value.is_empty():
+		return "Eşya eritilemez"
+	(data["inventory"] as Array).erase(item)
+	data["gold"] = gold() + int(value["gold"])
+	var materials: Dictionary = value["materials"]
+	for id: String in materials:
+		_add_material(id, int(materials[id]))
+	save_file()
+	return ""
+
+
+func craft(template_id: String, rarity_id: String) -> String:
+	var cost := EconomyRules.craft_cost(template_id, rarity_id)
+	if cost.is_empty():
+		return "Bu eşya üretilemez"
+	if (data["inventory"] as Array).size() >= GearRules.max_inventory():
+		return "Çanta dolu"
+	var error := _pay(cost)
+	if error != "":
+		return error
+	(data["inventory"] as Array).append(
+			{"uid": _new_uid(), "template": template_id, "rarity": rarity_id, "level": 1})
+	save_file()
+	return ""
+
+
+func _pay(cost: Dictionary) -> String:
+	var materials: Dictionary = data["materials"]
+	if gold() < int(cost.get("gold", 0)):
+		return "Altın yetersiz"
+	if not EconomyRules.can_afford(cost, gold(), materials):
+		return "Malzeme yetersiz"
+	data["gold"] = gold() - int(cost["gold"])
+	var needed: Dictionary = cost.get("materials", {})
+	for id: String in needed:
+		materials[id] = int(materials.get(id, 0)) - int(needed[id])
+	return ""
+
+
+func _find(uid: String) -> Dictionary:
+	for item: Variant in data["inventory"]:
+		if item is Dictionary and str((item as Dictionary).get("uid", "")) == uid:
+			return item
+	return {}
+
+
+func _is_equipped(uid: String) -> bool:
+	for slots: Variant in (data["equipped"] as Dictionary).values():
+		if slots is Dictionary and (slots as Dictionary).values().has(uid):
+			return true
+	return false
+
+
+func _add_material(id: String, count: int) -> void:
+	var materials: Dictionary = data["materials"]
+	materials[id] = int(materials.get(id, 0)) + count
+
+
+func _new_uid() -> String:
+	return Crypto.new().generate_random_bytes(8).hex_encode()
+
+
+## Eksik ya da bozuk alanları boş değerle doldurur.
+func _normalize() -> void:
+	var base := LootRules.empty_progress()
+	base["inventory"] = []
+	base["equipped"] = {}
+	base["pity"] = {"since_epic": 0}
+	base["gold"] = 0
+	for key: String in base:
+		var value: Variant = data.get(key)
+		if key == "gold" and (value is int or value is float):
+			data[key] = int(value)
+		elif typeof(value) != typeof(base[key]):
+			data[key] = base[key]

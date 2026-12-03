@@ -49,7 +49,8 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		if player.peer_id == 0 or CompanionRules.is_companion(player.peer_id):
 			continue
 		entries.append({"peer_id": player.peer_id, "user_id": admission.user_id_of(player.peer_id),
-			"hero": HeroCatalog.id_of(player.hero)})
+			"hero": HeroCatalog.id_of(player.hero),
+			"test": TestSave.applies_to(player.peer_id, multiplayer.get_unique_id())})
 	if entries.is_empty():
 		return
 
@@ -75,6 +76,9 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		var user_id: String = entry["user_id"]
 		var known: bool = progress.has(user_id)
 		var own: Dictionary = progress.get(user_id, {}) if known else {}
+		if entry["test"]:
+			known = true
+			own = TestSave.shared().progress()
 		var chests := LootRules.boss_chests_today(own, today)
 		# İlerleme okunamadıysa sınırı aşmamak için sandık azaltılmış sayılır.
 		if persist and user_id != "" and not known:
@@ -85,7 +89,12 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		entry["reward"] = _reward_for(loot, xp, entry["hero"], LootRules.hero_xp(own, entry["hero"]),
 				chests, known)
 		entry["reward"]["item"] = item
-		if user_id != "":
+		if entry["test"]:
+			# PLACEHOLDER (TEST MODU): backend yok; ödül cihazdaki test kaydına yazılır.
+			TestSave.shared().grant({"gold": loot["gold"], "hero": entry["hero"], "xp": xp,
+				"materials": loot["materials"], "boss_chest": loot["boss_chest"], "item": item})
+			entry["reward"]["test_save"] = true
+		elif user_id != "":
 			var grant := {"user_id": user_id, "gold": loot["gold"], "hero": entry["hero"],
 				"xp": xp, "materials": loot["materials"], "boss_chest": loot["boss_chest"]}
 			if not item.is_empty():
@@ -105,7 +114,7 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 
 	for entry in entries:
 		var reward: Dictionary = entry["reward"]
-		reward["persisted"] = persisted and entry["user_id"] != ""
+		reward["persisted"] = (persisted and entry["user_id"] != "") or reward.get("test_save", false)
 		print("[reward] av=%s oyuncu=%d zafer=%s altın=%d xp=%d malzeme=%s sandık=%s eşya=%s kaydedildi=%s" % [
 			hunt_id, entry["peer_id"], victory, reward["gold"], reward["xp"],
 			JSON.stringify(reward["materials"]), reward["boss_chest"],
@@ -118,6 +127,8 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		elif multiplayer.get_peers().has(peer_id):
 			_client_reward.rpc_id(peer_id, reward)
 	print("[reward] av=%s oyuncu=%d kayıt=%d kaydedildi=%s" % [hunt_id, entries.size(), grants.size(), persisted])
+	if progress_service != null:
+		progress_service.apply_levels()
 
 
 ## Düşüş tablosu türü: boss sandığı, azaltılmış sandık, bosssuz zafer ya da yenilgi ("").

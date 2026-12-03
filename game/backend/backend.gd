@@ -27,6 +27,14 @@ func _ready() -> void:
 	add_child(client)
 	if LaunchOptions.login:
 		play_as_guest.call_deferred()
+	elif TestSave.enabled():
+		refresh_gold.call_deferred()
+
+
+## PLACEHOLDER (TEST MODU): backend yokken ilerleme cihazdaki test kaydındadır
+## (bkz. TestSave). Hileye açıktır; sunucu barındırma gelince kaldırılacak.
+func test_mode() -> bool:
+	return TestSave.enabled()
 
 
 func set_url(url: String) -> void:
@@ -70,6 +78,10 @@ func play_as_guest() -> bool:
 
 ## Cüzdandaki altını backend'den yeniden okur.
 func refresh_gold() -> void:
+	if test_mode():
+		gold = TestSave.shared().gold()
+		gold_changed.emit(gold)
+		return
 	if not await _ensure_logged_in():
 		return
 	var result := await client.fetch_gold()
@@ -85,6 +97,10 @@ func refresh_gold() -> void:
 
 ## İlerleme kaydını backend'den yeniden okur.
 func refresh_progress() -> bool:
+	if test_mode():
+		progress = TestSave.shared().progress()
+		progress_changed.emit(progress)
+		return true
 	if not await _ensure_logged_in():
 		return false
 	var result := await client.call_rpc("get_progress")
@@ -99,6 +115,10 @@ func refresh_progress() -> bool:
 ## Çantadaki eşyayı kahramanın yuvasına takar (`uid` boşsa yuvayı boşaltır).
 ## Doğrulama backend'dedir; başarısızlıkta hata metni döner, başarıda "".
 func equip(hero_id: String, slot: String, uid: String) -> String:
+	if test_mode():
+		var error := TestSave.shared().equip(hero_id, slot, uid)
+		await refresh_progress()
+		return error
 	if not await _ensure_logged_in():
 		return "Backend'e bağlanılamadı"
 	var result := await client.call_rpc("equip_item", {"hero": hero_id, "slot": slot, "uid": uid})
@@ -111,6 +131,11 @@ func equip(hero_id: String, slot: String, uid: String) -> String:
 ## Ekonomi işlemi (upgrade_item, salvage_item, craft_item). Maliyeti ve
 ## sahipliği backend doğrular. Başarıda "" döner ve kayıt ile altın yenilenir.
 func economy(rpc_name: String, payload: Dictionary) -> String:
+	if test_mode():
+		var error := _test_economy(rpc_name, payload)
+		refresh_gold()
+		await refresh_progress()
+		return error
 	if not await _ensure_logged_in():
 		return "Backend'e bağlanılamadı"
 	var result := await client.call_rpc(rpc_name, payload)
@@ -119,6 +144,18 @@ func economy(rpc_name: String, payload: Dictionary) -> String:
 	refresh_gold()
 	await refresh_progress()
 	return ""
+
+
+func _test_economy(rpc_name: String, payload: Dictionary) -> String:
+	var save := TestSave.shared()
+	match rpc_name:
+		"upgrade_item":
+			return save.upgrade(str(payload.get("uid", "")))
+		"salvage_item":
+			return save.salvage(str(payload.get("uid", "")))
+		"craft_item":
+			return save.craft(str(payload.get("template", "")), str(payload.get("rarity", "")))
+	return "Bilinmeyen işlem"
 
 
 ## Giriş yapılmamışsa (ya da oturum düşmüşse) misafir girişi yapar.
