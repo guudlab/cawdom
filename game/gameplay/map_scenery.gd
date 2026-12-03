@@ -16,6 +16,12 @@ const MODELS: Dictionary = {
 	ArenaMap.Kind.THORN_TREE: preload("res://assets/environment/env_tree_thorn_a.glb"),
 	ArenaMap.Kind.STUMP: preload("res://assets/environment/env_stump_a.glb"),
 	ArenaMap.Kind.LOG: preload("res://assets/environment/env_log_fallen_a.glb"),
+	# Ücretsiz (CC0) paketlerden; kaynaklar game/assets/LICENSES-CC0.md'de.
+	ArenaMap.Kind.TENT: preload("res://assets/environment/env_tent_a.glb"),
+	ArenaMap.Kind.PILLAR: preload("res://assets/environment/env_ruin_pillar_a.glb"),
+	ArenaMap.Kind.PILLAR_BROKEN: preload("res://assets/environment/env_ruin_pillar_b.glb"),
+	ArenaMap.Kind.BARREL: preload("res://assets/props/prop_barrel.glb"),
+	ArenaMap.Kind.CRATE: preload("res://assets/props/prop_crate_a.glb"),
 }
 const FENCE: PackedScene = preload("res://assets/environment/env_fence_wood_a.glb")
 const FENCE_BROKEN: PackedScene = preload("res://assets/environment/env_fence_broken_a.glb")
@@ -39,6 +45,11 @@ const HEIGHT: Dictionary = {
 	ArenaMap.Kind.THORN_TREE: 3.5,
 	ArenaMap.Kind.STUMP: 0.75,
 	ArenaMap.Kind.LOG: 1.0,
+	ArenaMap.Kind.TENT: 1.8,
+	ArenaMap.Kind.PILLAR: 2.6,
+	ArenaMap.Kind.PILLAR_BROKEN: 2.0,
+	ArenaMap.Kind.BARREL: 0.9,
+	ArenaMap.Kind.CRATE: 0.8,
 }
 ## Yürünebilir süsler: model, adet, boy aralığı (metre). Konumlar sabit bir
 ## formülden gelir; engellerin üstüne düşenler atlanır.
@@ -54,6 +65,13 @@ const BROKEN_FENCE: Array[Vector3] = [
 	Vector3(-12.2, -6.8, 10.0), Vector3(-6.4, -12.6, 95.0), Vector3(-8.8, -7.6, 50.0),
 ]
 const BROKEN_FENCE_HEIGHT: float = 1.0
+## Kampın yürünebilir parçaları (CC0): model, x, z, dönüş (derece), boy (metre).
+const CAMP_PROPS: Array[Dictionary] = [
+	{"model": preload("res://assets/props/prop_campfire_stones.glb"), "x": -9.2, "z": 9.4, "turn": 0.0, "size": 0.16},
+	{"model": preload("res://assets/props/prop_campfire_logs.glb"), "x": -9.2, "z": 9.4, "turn": 25.0, "size": 0.18},
+	{"model": preload("res://assets/environment/env_log_stack_a.glb"), "x": -12.8, "z": 7.6, "turn": 80.0, "size": 0.7},
+	{"model": preload("res://assets/props/prop_signpost_a.glb"), "x": -5.2, "z": 5.0, "turn": 35.0, "size": 1.4},
+]
 ## Meşe yaprağı ve kaya yosunu gün ışığında fazla parlıyor; zeminle uyumlu
 ## olsun diye kısılır.
 const TINT: Dictionary = {
@@ -65,6 +83,14 @@ const FENCE_SCALE: float = 1.7
 ## Çit, karakterlerin yürüyebildiği sınırın bu kadar dışındadır (metre).
 const FENCE_MARGIN: float = 0.7
 const OUTER_TREE_COUNT: int = 24
+## Ağaç tacının yatay yarıçapı, boyun oranı olarak (model ölçümünden).
+const CANOPY_RADIUS: Dictionary = {
+	ArenaMap.Kind.TREE: 0.55,
+	ArenaMap.Kind.PINE: 0.45,
+	ArenaMap.Kind.THORN_TREE: 0.5,
+}
+## Taç ile çit arasında bırakılan boşluk (metre).
+const OUTER_TREE_GAP: float = 0.3
 ## Dış halkadaki ağaçlar bu sırayla döner (meşe ağırlıklı, arada çam ve diken).
 const OUTER_TREE_KINDS: Array[int] = [
 	ArenaMap.Kind.TREE, ArenaMap.Kind.PINE, ArenaMap.Kind.TREE, ArenaMap.Kind.PINE, ArenaMap.Kind.THORN_TREE,
@@ -163,20 +189,23 @@ func _build_outer_trees() -> void:
 	var by_kind: Dictionary = {}
 	for kind: int in OUTER_TREE_KINDS:
 		by_kind[kind] = []
-	var edge := Balance.ARENA_HALF_EXTENT + 3.0
+	var fence := Balance.ARENA_HALF_EXTENT + FENCE_MARGIN
 	for i in OUTER_TREE_COUNT:
 		var t := float(i) / float(OUTER_TREE_COUNT)
 		var angle := t * TAU
-		# Kare çevre üzerinde, hafifçe içeri dışarı oynayan bir halka.
+		var kind: int = OUTER_TREE_KINDS[i % OUTER_TREE_KINDS.size()]
+		var size: float = (HEIGHT[kind] as float) * (1.0 + 0.2 * sin(float(i) * 1.7))
+		# Kare çevre üzerinde bir halka. Ağacın tacı çite değmesin diye gövde,
+		# çitten en az taç yarıçapı + pay kadar dışarıda durur; sonra biraz
+		# daha dışarı oynar (hep dışarı, asla içeri).
+		var clearance: float = (CANOPY_RADIUS[kind] as float) * size + OUTER_TREE_GAP
+		var push := clearance + 1.2 * (0.5 + 0.5 * sin(float(i) * 2.4))
 		var direction := Vector3(cos(angle), 0.0, sin(angle))
 		var stretch := 1.0 / maxf(absf(direction.x), absf(direction.z))
-		var wobble := 1.0 + 0.12 * sin(float(i) * 2.4)
-		var at := direction * edge * stretch * wobble
+		var at := direction * stretch * (fence + push)
 		# Kameranın önünü (ekranın altı, +Z) kapatmasınlar.
 		if at.z > Balance.ARENA_HALF_EXTENT:
 			continue
-		var kind: int = OUTER_TREE_KINDS[i % OUTER_TREE_KINDS.size()]
-		var size: float = (HEIGHT[kind] as float) * (1.0 + 0.2 * sin(float(i) * 1.7))
 		(by_kind[kind] as Array).append(Transform3D(
 			Basis(Vector3.UP, float(i) * 1.3).scaled(Vector3.ONE * size), at))
 	for kind: int in by_kind:
@@ -207,6 +236,8 @@ func _build_decor() -> void:
 		_add_multimesh(entry["model"], transforms, entry.get("tint", Color.WHITE))
 	for piece in BROKEN_FENCE:
 		_place(FENCE_BROKEN, Vector3(piece.x, 0.0, piece.y), piece.z, BROKEN_FENCE_HEIGHT)
+	for prop in CAMP_PROPS:
+		_place(prop["model"], Vector3(prop["x"], 0.0, prop["z"]), prop["turn"], prop["size"])
 
 
 ## 0 ile 1 arasında, girdiye göre hep aynı çıkan sayı.
