@@ -8,27 +8,67 @@ extends Node3D
 ## geçici görsellerdir; son haritalarla birlikte değişecek.
 
 const MODELS: Dictionary = {
-	ArenaMap.Kind.ROCK: preload("res://assets/environment/env_rock_mossy_a.glb"),
-	ArenaMap.Kind.TREE: preload("res://assets/environment/env_tree_round_a.glb"),
+	ArenaMap.Kind.ROCK: preload("res://assets/environment/env_rock_big_a.glb"),
+	ArenaMap.Kind.TREE: preload("res://assets/environment/env_tree_oak_a.glb"),
 	ArenaMap.Kind.HUT: preload("res://assets/environment/env_hut_crow_a.glb"),
 	ArenaMap.Kind.CHEST: preload("res://assets/props/prop_chest_small.glb"),
+	ArenaMap.Kind.PINE: preload("res://assets/environment/env_tree_pine_a.glb"),
+	ArenaMap.Kind.THORN_TREE: preload("res://assets/environment/env_tree_thorn_a.glb"),
+	ArenaMap.Kind.STUMP: preload("res://assets/environment/env_stump_a.glb"),
+	ArenaMap.Kind.LOG: preload("res://assets/environment/env_log_fallen_a.glb"),
 }
 const FENCE: PackedScene = preload("res://assets/environment/env_fence_wood_a.glb")
+const FENCE_BROKEN: PackedScene = preload("res://assets/environment/env_fence_broken_a.glb")
+const BUSH: PackedScene = preload("res://assets/environment/env_bush_round_a.glb")
+const ROCK_SMALL: PackedScene = preload("res://assets/environment/env_rock_small_a.glb")
+const GRASS: PackedScene = preload("res://assets/environment/env_grass_tuft_a.glb")
+const FLOWERS: PackedScene = preload("res://assets/environment/env_flowers_a.glb")
+const MUSHROOMS: PackedScene = preload("res://assets/environment/env_mushroom_a.glb")
 
-## Modeller yaklaşık 1 birim gelir. Kaya, kulübe ve sandık çarpışma yarıçapına
-## göre; ağaç (yarıçap yalnızca gövdedir) sabit boyda ölçeklenir.
+## Modeller yaklaşık 1 birim gelir (orman parçaları tam 1 birim boyunda, pivot
+## tabanda). Kaya, kulübe ve sandık çarpışma yarıçapına göre; diğerleri
+## sabit boyda (metre) ölçeklenir.
 const SCALE_PER_RADIUS: Dictionary = {
-	ArenaMap.Kind.ROCK: 2.2,
+	ArenaMap.Kind.ROCK: 1.5,
 	ArenaMap.Kind.HUT: 1.9,
 	ArenaMap.Kind.CHEST: 2.0,
 }
-const TREE_SCALE: float = 4.0
-## Ağaç dokusu gün ışığında fazla parlıyor; zeminle uyumlu olsun diye kısılır.
-const TREE_TINT: Color = Color(0.72, 0.78, 0.66)
+const HEIGHT: Dictionary = {
+	ArenaMap.Kind.TREE: 3.6,
+	ArenaMap.Kind.PINE: 4.5,
+	ArenaMap.Kind.THORN_TREE: 3.5,
+	ArenaMap.Kind.STUMP: 0.75,
+	ArenaMap.Kind.LOG: 1.0,
+}
+## Yürünebilir süsler: model, adet, boy aralığı (metre). Konumlar sabit bir
+## formülden gelir; engellerin üstüne düşenler atlanır.
+const DECOR: Array[Dictionary] = [
+	{"model": GRASS, "count": 22, "min": 0.35, "max": 0.5},
+	{"model": FLOWERS, "count": 10, "min": 0.3, "max": 0.4},
+	{"model": MUSHROOMS, "count": 6, "min": 0.4, "max": 0.6},
+	{"model": ROCK_SMALL, "count": 8, "min": 0.3, "max": 0.45},
+	{"model": BUSH, "count": 8, "min": 0.8, "max": 1.1, "tint": Color(0.82, 0.86, 0.78)},
+]
+## Kulübenin önündeki kırık çit parçaları: x, z, dönüş (derece).
+const BROKEN_FENCE: Array[Vector3] = [
+	Vector3(-12.2, -6.8, 10.0), Vector3(-6.4, -12.6, 95.0), Vector3(-8.8, -7.6, 50.0),
+]
+const BROKEN_FENCE_HEIGHT: float = 1.0
+## Meşe yaprağı ve kaya yosunu gün ışığında fazla parlıyor; zeminle uyumlu
+## olsun diye kısılır.
+const TINT: Dictionary = {
+	ArenaMap.Kind.TREE: Color(0.78, 0.82, 0.72),
+	ArenaMap.Kind.PINE: Color(0.84, 0.88, 0.8),
+	ArenaMap.Kind.ROCK: Color(0.78, 0.8, 0.74),
+}
 const FENCE_SCALE: float = 1.7
 ## Çit, karakterlerin yürüyebildiği sınırın bu kadar dışındadır (metre).
 const FENCE_MARGIN: float = 0.7
-const OUTER_TREE_COUNT: int = 26
+const OUTER_TREE_COUNT: int = 24
+## Dış halkadaki ağaçlar bu sırayla döner (meşe ağırlıklı, arada çam ve diken).
+const OUTER_TREE_KINDS: Array[int] = [
+	ArenaMap.Kind.TREE, ArenaMap.Kind.PINE, ArenaMap.Kind.TREE, ArenaMap.Kind.PINE, ArenaMap.Kind.THORN_TREE,
+]
 const GROUND_SHADER: Shader = preload("res://assets/environment/ground/ground.gdshader")
 const GROUND_GRASS: Texture2D = preload("res://assets/environment/ground/ground_grass.png")
 const GROUND_PATH: Texture2D = preload("res://assets/environment/ground/ground_path.png")
@@ -43,12 +83,13 @@ func _ready() -> void:
 	_build_ground()
 	for obstacle in ArenaMap.OBSTACLES:
 		var kind: int = obstacle["kind"]
-		var size := TREE_SCALE
+		var size: float = HEIGHT.get(kind, 1.0)
 		if SCALE_PER_RADIUS.has(kind):
 			size = (obstacle["radius"] as float) * (SCALE_PER_RADIUS[kind] as float)
 		_place(MODELS[kind], Vector3(obstacle["x"], 0.0, obstacle["z"]), obstacle["turn"], size,
-			TREE_TINT if kind == ArenaMap.Kind.TREE else Color.WHITE)
+			TINT.get(kind, Color.WHITE))
 	_build_fence()
+	_build_decor()
 	_build_outer_trees()
 
 
@@ -119,7 +160,9 @@ func _build_fence() -> void:
 ## Çitin dışına orman hissi veren ağaçlar. Konumlar sabit bir formülden gelir
 ## (rastgele değil); her cihazda aynı görünür.
 func _build_outer_trees() -> void:
-	var transforms: Array[Transform3D] = []
+	var by_kind: Dictionary = {}
+	for kind: int in OUTER_TREE_KINDS:
+		by_kind[kind] = []
 	var edge := Balance.ARENA_HALF_EXTENT + 3.0
 	for i in OUTER_TREE_COUNT:
 		var t := float(i) / float(OUTER_TREE_COUNT)
@@ -132,10 +175,44 @@ func _build_outer_trees() -> void:
 		# Kameranın önünü (ekranın altı, +Z) kapatmasınlar.
 		if at.z > Balance.ARENA_HALF_EXTENT:
 			continue
-		var size := TREE_SCALE * (1.0 + 0.25 * sin(float(i) * 1.7))
-		transforms.append(Transform3D(
+		var kind: int = OUTER_TREE_KINDS[i % OUTER_TREE_KINDS.size()]
+		var size: float = (HEIGHT[kind] as float) * (1.0 + 0.2 * sin(float(i) * 1.7))
+		(by_kind[kind] as Array).append(Transform3D(
 			Basis(Vector3.UP, float(i) * 1.3).scaled(Vector3.ONE * size), at))
-	_add_multimesh(MODELS[ArenaMap.Kind.TREE], transforms, TREE_TINT)
+	for kind: int in by_kind:
+		var transforms: Array[Transform3D] = []
+		transforms.assign(by_kind[kind])
+		if not transforms.is_empty():
+			_add_multimesh(MODELS[kind], transforms, TINT.get(kind, Color.WHITE))
+
+
+## Çim, çiçek, mantar, küçük taş ve çalılar. Her tür tek MultiMesh ile çizilir.
+## Konumlar sabit bir formülden gelir (her cihazda aynı); engelin üstüne düşen
+## ya da oyuncuların doğduğu ortaya çok yakın olan atlanır.
+func _build_decor() -> void:
+	var limit := Balance.ARENA_HALF_EXTENT - 0.6
+	var seed := 0
+	for entry in DECOR:
+		var transforms: Array[Transform3D] = []
+		var tries := 0
+		while transforms.size() < (entry["count"] as int) and tries < 200:
+			tries += 1
+			seed += 1
+			var at := Vector3(_hash(seed * 3 + 1) * 2.0 - 1.0, 0.0, _hash(seed * 3 + 2) * 2.0 - 1.0) * limit
+			if at.length() < 3.5 or ArenaMap.is_blocked(at, 0.6):
+				continue
+			var t := _hash(seed * 3 + 3)
+			var size: float = lerpf(entry["min"], entry["max"], t)
+			transforms.append(Transform3D(Basis(Vector3.UP, t * TAU).scaled(Vector3.ONE * size), at))
+		_add_multimesh(entry["model"], transforms, entry.get("tint", Color.WHITE))
+	for piece in BROKEN_FENCE:
+		_place(FENCE_BROKEN, Vector3(piece.x, 0.0, piece.y), piece.z, BROKEN_FENCE_HEIGHT)
+
+
+## 0 ile 1 arasında, girdiye göre hep aynı çıkan sayı.
+static func _hash(n: int) -> float:
+	var x := sin(float(n) * 12.9898) * 43758.5453
+	return x - floorf(x)
 
 
 func _add_multimesh(model: PackedScene, transforms: Array[Transform3D], tint: Color = Color.WHITE) -> void:
