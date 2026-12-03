@@ -103,20 +103,40 @@ const GROUND_MASK: Texture2D = preload("res://assets/environment/ground/ground_m
 const GROUND_SIZE: float = 96.0
 
 
+var _obstacles: Node3D
+var _obstacles_revision: int = -1
+
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	_build_ground()
-	for obstacle in ArenaMap.OBSTACLES:
+	_build_obstacles()
+	_build_fence()
+	_build_decor()
+	_build_outer_trees()
+
+
+## Geçerli yerleşimin engelleri (av ya da düello). Yerleşim değişince eski
+## engeller kaldırılıp yenileri kurulur.
+func _build_obstacles() -> void:
+	if _obstacles != null:
+		_obstacles.queue_free()
+	_obstacles = Node3D.new()
+	_obstacles.name = "Obstacles"
+	add_child(_obstacles)
+	_obstacles_revision = ArenaMap.revision
+	for obstacle in ArenaMap.current:
 		var kind: int = obstacle["kind"]
 		var size: float = HEIGHT.get(kind, 1.0)
 		if SCALE_PER_RADIUS.has(kind):
 			size = (obstacle["radius"] as float) * (SCALE_PER_RADIUS[kind] as float)
 		_place(MODELS[kind], Vector3(obstacle["x"], 0.0, obstacle["z"]), obstacle["turn"], size,
-			TINT.get(kind, Color.WHITE))
-	_build_fence()
-	_build_decor()
-	_build_outer_trees()
+			TINT.get(kind, Color.WHITE), _obstacles)
+
+
+func _process(_delta: float) -> void:
+	if _obstacles != null and _obstacles_revision != ArenaMap.revision:
+		_build_obstacles()
 
 
 ## Çim, yol ve arena dışı gölgeyi tek bir düzlemde çizer (bkz. ground.gdshader).
@@ -136,13 +156,14 @@ func _build_ground() -> void:
 	add_child(ground)
 
 
-func _place(model: PackedScene, at: Vector3, turn_deg: float, size: float, tint: Color = Color.WHITE) -> void:
+func _place(model: PackedScene, at: Vector3, turn_deg: float, size: float, tint: Color = Color.WHITE,
+		parent: Node = null) -> void:
 	var node := model.instantiate() as Node3D
 	node.transform = Transform3D(
 		Basis(Vector3.UP, deg_to_rad(turn_deg)).scaled(Vector3.ONE * size), at)
 	if tint != Color.WHITE:
 		_tint_meshes(node, tint)
-	add_child(node)
+	(parent if parent != null else self).add_child(node)
 
 
 ## Modelin dokusunu koruyarak rengini `tint` ile çarpar.

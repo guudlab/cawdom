@@ -34,9 +34,19 @@ Kaan, mimari öneri #3'ü (aynı sunucuda Av ve Düello modu) 3 Aralık 2026'da 
 - Skor tahtası 2v2'de "BİZ n · süre · n RAKİP" yazar.
 - Test: `tools/duel_check.py --size 2` (4 bot istemci, gecikmeli) ve `--solo --size 2`. CI'da.
 
+## Parça 3: düello haritası
+
+- `ArenaMap.DUEL_OBSTACLES`: düello için merkeze göre nokta simetrik yerleşim (orta kaya, yan
+  kayalar, üslerin önünde sandık ve fıçı siperleri, kanatlarda kütük ve gövde, kenarda sütunlar).
+  İki takım aynı siperleri görür. Av haritasının kulübe ve kampı düelloda engel değildir.
+- Hangi yerleşimin geçerli olduğu oda moduna bağlı (`ArenaMap.use_duel`): sunucuda oda açılırken,
+  istemcide `DuelDirector.enabled` eşitlenince ayarlanır; oda kapanınca av haritasına dönülür.
+  Sunucu ve istemci tahmini aynı listeyi kullanır. `MapScenery` yerleşim değişince engelleri
+  yeniden kurar.
+- Henüz zemin ve dekor av haritasıyla aynı (yol, çim); düelloya özel zemin yok.
+
 ## Henüz yok (bilerek)
 
-- Küçük simetrik düello haritası: şimdilik av haritası kullanılıyor.
 - Oyuncudan oyuncuya vuruşta gecikme telafisi (lag compensation).
 - Lig tavanlı güç (Faz 4C'de, sıralı arenayla); dost düellosunda güç olduğu gibi geçer.
 - İnternet üzerinden oda kodu: hosting ister (yerel ağ kodu hazır).

@@ -18,8 +18,12 @@ static var current: DuelDirector
 @export var combat_server: CombatServer
 
 # --- Eşitlenen durum ---
-## Bu oda düello modunda mı?
-var enabled: bool = false
+## Bu oda düello modunda mı? Değişince harita düello yerleşimine geçer
+## (ArenaMap.use_duel); istemcide eşitleme bunu tetikler.
+var enabled: bool = false:
+	set(value):
+		enabled = value
+		ArenaMap.use_duel(value)
 ## Takım başına oyuncu (1: 1v1, 2: 2v2).
 var team_size: int = 1
 var phase: int = DuelRules.Phase.WAITING
@@ -87,6 +91,9 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	NetworkTime.on_tick.connect(_on_tick)
 	NetworkEvents.on_server_start.connect(_on_server_start)
+	# Oda kapanınca av haritasına dönülür.
+	NetworkEvents.on_server_stop.connect(func() -> void: enabled = false)
+	NetworkEvents.on_client_stop.connect(func() -> void: enabled = false)
 	roster.peer_rebound.connect(func(old_peer: int, new_peer: int) -> void:
 		if _ready_peers.erase(old_peer):
 			_ready_peers[new_peer] = true)
