@@ -47,7 +47,6 @@ var _join_address: LineEdit
 var _settings_modal: UiModal
 var _name_edit: LineEdit
 var _backend_edit: LineEdit
-var _stats_toggle: Button
 var _soon_modal: UiModal
 var _soon_text: Label
 
@@ -108,6 +107,7 @@ func _build_profile() -> void:
 	for state: String in ["normal", "hover", "pressed"]:
 		button.add_theme_stylebox_override(state, normal)
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	PressFeel.attach(button)
 	button.pressed.connect(func() -> void: _settings_modal.open())
 	add_child(button)
 
@@ -226,6 +226,7 @@ func _build_hero_tags() -> void:
 		button.custom_minimum_size = Vector2(230, 84)
 		for state: String in ["normal", "hover", "pressed", "focus"]:
 			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		PressFeel.attach(button, &"ui_toggle")
 		button.pressed.connect(func() -> void: _select_hero(hero))
 		add_child(button)
 		var column := Ui.vbox(1)
@@ -305,6 +306,7 @@ func _build_status() -> void:
 func _build_modals() -> void:
 	# Kahraman seçimi.
 	_heroes_modal = UiModal.new("Kahramanlar", 900.0)
+	_heroes_modal.name = "HeroesModal"
 	add_child(_heroes_modal)
 	var cards := Ui.hbox(16)
 	_heroes_modal.content.add_child(cards)
@@ -327,7 +329,7 @@ func _build_modals() -> void:
 		var role := Ui.text(HeroCatalog.role_of(hero), 20, Ui.MUTED, false, true)
 		role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(role)
-		var pick := Ui.dark_button("Seç", 24, 20.0)
+		var pick := Ui.dark_button("Seç", 24, 20.0, &"ui_toggle")
 		pick.name = "Pick%d" % hero
 		pick.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 		pick.pressed.connect(func() -> void: _select_hero(hero))
@@ -341,6 +343,7 @@ func _build_modals() -> void:
 
 	# Odaya katılma.
 	_join_modal = UiModal.new("Arkadaşının odasına katıl", 660.0)
+	_join_modal.name = "JoinModal"
 	add_child(_join_modal)
 	var join_note := Ui.text(
 		"Arkadaşın \"Ava çık\" ile oda kurduğunda, menüsünde görünen adresi buraya yaz. İkiniz de aynı Wi-Fi ağında olmalısınız.",
@@ -360,57 +363,58 @@ func _build_modals() -> void:
 	_join_address.text_submitted.connect(func(_text: String) -> void: _submit_join())
 	_join_modal.content.add_child(connect_button)
 
-	# Ayarlar.
-	_settings_modal = UiModal.new("Ayarlar", 700.0)
+	# Ayarlar: solda oyuncunun kendi ayarları, sağda geliştirme araçları.
+	_settings_modal = UiModal.new("Ayarlar", 940.0)
+	_settings_modal.name = "SettingsModal"
 	add_child(_settings_modal)
-	_settings_modal.content.add_child(Ui.text("Oyuncu adın", 21, Ui.GOLD))
+	var settings_columns := Ui.hbox(24)
+	_settings_modal.content.add_child(settings_columns)
+	var player_column := Ui.vbox(14)
+	player_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	player_column.size_flags_stretch_ratio = 1.0
+	settings_columns.add_child(player_column)
+	var dev_column := Ui.vbox(14)
+	dev_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dev_column.size_flags_stretch_ratio = 1.0
+	settings_columns.add_child(dev_column)
+
+	player_column.add_child(Ui.text("Oyuncu adın", 21, Ui.GOLD))
 	_name_edit = Ui.line_edit("Adını yaz (en fazla %d harf)" % ProfileRules.NAME_MAX_LENGTH)
 	_name_edit.name = "Name"
 	_name_edit.max_length = ProfileRules.NAME_MAX_LENGTH
 	_name_edit.text = LocalProfile.player_name
 	_name_edit.text_changed.connect(func(_text: String) -> void: _save_name())
-	_settings_modal.content.add_child(_name_edit)
+	player_column.add_child(_name_edit)
+	for setting: StringName in [SettingToggle.SOUND, SettingToggle.HAPTICS, SettingToggle.REDUCE_EFFECTS]:
+		player_column.add_child(SettingToggle.create(setting))
 
-	_stats_toggle = Ui.dark_button("", 22, 20.0)
-	_stats_toggle.name = "StatsToggle"
-	_stats_toggle.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
-	_stats_toggle.pressed.connect(func() -> void:
-		LocalProfile.show_stats = not LocalProfile.show_stats
-		LocalProfile.save()
-		_refresh_stats_toggle()
-	)
-	_settings_modal.content.add_child(_stats_toggle)
-	_refresh_stats_toggle()
-
-	_settings_modal.content.add_child(Ui.text("Geliştirici", 21, Ui.GOLD))
+	dev_column.add_child(Ui.text("Geliştirici", 21, Ui.GOLD))
+	dev_column.add_child(SettingToggle.create(SettingToggle.STATS))
 	_backend_edit = Ui.line_edit("Backend adresi (ör. 192.168.1.20:7350)")
 	_backend_edit.name = "Backend"
 	_backend_edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
 	_backend_edit.text = LocalProfile.backend_address if LocalProfile.backend_address != "" else LaunchOptions.backend
-	_settings_modal.content.add_child(_backend_edit)
-	var dev_row := Ui.hbox(12)
-	_settings_modal.content.add_child(dev_row)
+	dev_column.add_child(_backend_edit)
 	var guest := Ui.dark_button("Misafir girişiyle oyna", 22, 20.0)
 	guest.name = "Guest"
 	guest.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
-	guest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	guest.pressed.connect(func() -> void:
 		_settings_modal.close()
 		guest_requested.emit(_backend_edit.text)
 	)
-	dev_row.add_child(guest)
+	dev_column.add_child(guest)
 	var host := Ui.dark_button("Yalnızca sunucu aç", 22, 20.0)
 	host.name = "HostOnly"
 	host.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
-	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	host.pressed.connect(func() -> void:
 		_settings_modal.close()
 		host_only_requested.emit()
 	)
-	dev_row.add_child(host)
+	dev_column.add_child(host)
 
 	# Henüz olmayan bölümler.
 	_soon_modal = UiModal.new("Yakında", 600.0)
+	_soon_modal.name = "SoonModal"
 	add_child(_soon_modal)
 	_soon_text = Ui.text("", 22, Ui.CREAM, false, true)
 	_soon_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -517,6 +521,3 @@ func _open_soon(title: String, description: String) -> void:
 	_soon_text.text = description
 	_soon_modal.open()
 
-
-func _refresh_stats_toggle() -> void:
-	_stats_toggle.text = "Ağ göstergeleri (ping, FPS): %s" % ("Açık" if LocalProfile.show_stats else "Kapalı")

@@ -29,6 +29,7 @@ InterpolationServer="*res://addons/netfox/servers/interpolation-server.gd"
 LaunchOptions="*res://net/launch_options.gd"
 Session="*res://net/session.gd"
 Backend="*res://backend/backend.gd"
+Sfx="*res://audio/sfx.gd"
 
 [display]
 

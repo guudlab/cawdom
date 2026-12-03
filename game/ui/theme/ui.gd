@@ -161,8 +161,14 @@ static func icon_rect(icon_name: String, size: float, color: Color = Color.WHITE
 	return node
 
 
-## Koyu, çerçeveli düğme (menü düğmeleri, ikincil eylemler).
-static func dark_button(label: String, size: int = 28, radius: float = 26.0) -> Button:
+## Koyu, çerçeveli düğme (menü düğmeleri, ikincil eylemler). Dokununca yaylanır
+## ve `sound` sesini çalar (bkz. PressFeel).
+static func dark_button(
+	label: String,
+	size: int = 28,
+	radius: float = 26.0,
+	sound: StringName = &"ui_tap"
+) -> Button:
 	var button := Button.new()
 	button.text = label
 	button.focus_mode = Control.FOCUS_NONE
@@ -184,6 +190,7 @@ static func dark_button(label: String, size: int = 28, radius: float = 26.0) -> 
 	button.add_theme_stylebox_override("pressed", pressed)
 	button.add_theme_stylebox_override("disabled", disabled)
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	PressFeel.attach(button, sound)
 	return button
 
 
