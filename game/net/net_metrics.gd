@@ -13,6 +13,8 @@ extends Node
 ## Sunucunun yerel tahmini düzelttiği kare sayısı ve en büyük düzeltme (metre).
 var correction_count: int = 0
 var max_correction: float = 0.0
+## Bundan büyük düzeltmeler ayrıntısıyla yazdırılır (metre).
+const BIG_CORRECTION: float = 0.3
 ## İstemci sürecinin durakladığı (kare gelmediği) sayı. Süreç bir süre
 ## çalışamazsa (yoğun işlemci, model yükleme, arka plan) netfox saati ileri
 ## atlatır ve geride kalan tahmin sunucu durumuna oturur; bu bir tahmin
@@ -76,6 +78,12 @@ func _after_tick_loop() -> void:
 		if excess > 0.01:
 			correction_count += 1
 			max_correction = maxf(max_correction, excess)
+			if excess > BIG_CORRECTION:
+				# Teşhis: doğrulama aracı başarısız olunca bu satırları gösterir.
+				print("[metrics] büyük düzeltme %.3f m tick=%d önceki=%d (%.2f,%.2f)->(%.2f,%.2f) düştü=%s kaçınma=%d can=%d düşman=%d" % [
+					excess, tick, _last_tick, _last_position.x, _last_position.z, avatar.position.x,
+					avatar.position.z, avatar.is_downed(), avatar.dodge_tick, avatar.health,
+					get_tree().get_nodes_in_group("enemies").size()])
 	_last_position = avatar.position
 	_last_tick = tick
 	_has_last = true

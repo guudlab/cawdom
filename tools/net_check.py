@@ -137,6 +137,10 @@ def run(args: argparse.Namespace) -> int:
               f"{name}: tahmin düzeltmesi {corrections} kez, en büyük {max_correction:.3f} m "
               f"(sınır {args.max_correction} m)")
 
+    for name, _, log in procs:
+        big = [line for line in log.read_text(errors="replace").splitlines() if "büyük düzeltme" in line]
+        for line in big[:8]:
+            print(f"bilgi {name}: {line.strip()}")
     print("SONUÇ: " + ("BAŞARISIZ" if failed else "BAŞARILI")
           + f"  (gecikme tek yön {args.delay} ms, kayıp %{args.loss})")
     return 1 if failed else 0
