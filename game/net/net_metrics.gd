@@ -177,8 +177,8 @@ func print_metrics() -> void:
 		print("METRIC role=server peer=1 hits=%d" % combat_server.hits_resolved)
 		print("METRIC role=server peer=1 ready_count=%d companion_hits=%d" % [
 			hunt.ready_count, combat_server.companion_hits])
-		print("METRIC role=server peer=1 player_hits=%d strikes_dodged=%d skill_hits=%d waves_cleared=%d victories=%d defeats=%d" % [
-			combat_server.player_hits, combat_server.strikes_dodged, combat_server.skill_hits,
+		print("METRIC role=server peer=1 player_hits=%d strikes_dodged=%d enemy_strikes=%d skill_hits=%d waves_cleared=%d victories=%d defeats=%d" % [
+			combat_server.player_hits, combat_server.strikes_dodged, combat_server.enemy_strikes, combat_server.skill_hits,
 			hunt.waves_cleared, hunt.victories, hunt.defeats])
 		print("METRIC role=server peer=1 sword_hits=%d bow_hits=%d staff_hits=%d burn_hits=%d chills=%d" % [
 			int(combat_server.weapon_hits.get("sword", 0)), int(combat_server.weapon_hits.get("bow", 0)),

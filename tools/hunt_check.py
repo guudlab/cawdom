@@ -172,8 +172,11 @@ def run(args):
           f"sunucu avı zaferle bitirdi (zafer {victories}, yenilgi {defeats}, durum {hunt.get('hunt_phase')})")
     check(waves_cleared >= WAVES, f"en az {WAVES} dalga temizlendi ({waves_cleared})")
     check(int(hunt.get("active_enemies", -1)) == 0, "av bitince etkin düşman kalmadı")
-    check(player_hits + dodged > 0,
-          f"düşmanlar saldırdı (isabet {player_hits}, kaçınılan vuruş {dodged})")
+    # Savrulan vuruş sayılır: botlar düşmanları vuruş menziline girmeden
+    # öldürebilir, isabet ve kaçınma sayısı o zaman şansa kalır.
+    strikes = int(stats.get("enemy_strikes", 0))
+    check(strikes > 0,
+          f"düşmanlar saldırdı (vuruş {strikes}, isabet {player_hits}, kaçınılan vuruş {dodged})")
     check(int(pick(server, "hits").get("hits", 0)) > 0, "oyuncular düşmanlara hasar verdi")
     ready = int(pick(server, "ready_count").get("ready_count", -1))
     check(ready == len(heroes), f"sonuç ekranında herkes \"Tekrar oyna\" dedi ({ready}/{len(heroes)})")
