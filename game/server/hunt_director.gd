@@ -46,6 +46,8 @@ var _test_down_done: bool = false
 ## bu yüzden önce `_ready_requests`e yazılır ve tick içinde işlenir.
 var _ready_peers: Dictionary = {}
 var _ready_requests: Array[int] = []
+## Bu dalgada boss doğdu mu (boss yenilince kalan düşmanlar dağılır).
+var _boss_spawned: bool = false
 ## "Sonraki bölüm" istendi (tick içinde işlenir).
 var _next_requested: bool = false
 ## Oyuncu cihazı (yalnızca `--hunt-bot` testi): bu av sonunda hazır isteği gönderildi mi.
@@ -201,6 +203,7 @@ func _on_server_start() -> void:
 	_ready_requests.clear()
 	_next_requested = false
 	next_chapter = -1
+	_boss_spawned = false
 	ready_count = 0
 	victories = 0
 	defeats = 0
@@ -248,6 +251,7 @@ func _on_tick(delta: float, tick: int) -> void:
 					other_positions.append(other.position)
 					other_radii.append(other.radius())
 			enemy.server_tick(delta, tick, targets, other_positions, other_radii)
+		_end_boss_wave_if_boss_down()
 
 	_update_ready(players)
 	var before := phase
@@ -300,6 +304,7 @@ func _on_tick(delta: float, tick: int) -> void:
 		# Oda sahibi bölümü odada değiştirmiş ya da "Sonraki bölüm" seçilmiş olabilir.
 		chapter = HuntChapters.clamp_index(Session.chapter)
 		next_chapter = -1
+		_boss_spawned = false
 		_ready_peers.clear()
 		ready_count = 0
 		for enemy in _ai_enemies():
@@ -325,6 +330,25 @@ func _on_tick(delta: float, tick: int) -> void:
 
 func _new_hunt_id() -> String:
 	return "hunt-" + Crypto.new().generate_random_bytes(12).hex_encode()
+
+
+## Boss dalgasında boss(lar) yenilince avın kalanını bitirir: geride kalan
+## düşmanlar (çoğu bossun çağırdığı yardımcılar) dağılır ve zafer gelir.
+## Yoksa haritanın kenarında unutulan tek bir yardımcı avın bitmesini
+## engelliyor, oyuncu "boss öldü ama av bitmedi" durumunda kalıyordu.
+func _end_boss_wave_if_boss_down() -> void:
+	if not _boss_spawned or not is_boss_wave():
+		return
+	for boss in _pool(HuntChapters.boss_kind(chapter)):
+		if boss.is_targetable():
+			return
+	_boss_spawned = false
+	var left := 0
+	for enemy in _ai_enemies():
+		if enemy.is_targetable():
+			enemy.take_damage(enemy.health)
+			left += 1
+	print("[hunt] boss yenildi, kalan %d düşman dağıldı" % left)
 
 
 ## Avın son dalgalarından birinde boss var mı.
@@ -379,6 +403,7 @@ func _spawn_wave(index: int, player_count: int) -> void:
 			counts.append("%s=%d" % [kind, count])
 	var boss_pool := _pool(HuntChapters.boss_kind(chapter))
 	var bosses := mini(HuntChapters.wave_amount(chapter, index, "boss"), boss_pool.size())
+	_boss_spawned = bosses > 0
 	for i in bosses:
 		boss_pool[i].spawn_at(spawn_point(i, bosses, HuntChapters.SPAWN_DISTANCE["boss"]),
 			HuntRules.boss_health_scale(player_count))
