@@ -72,6 +72,10 @@ func get_movement() -> Vector2:
 		return _walk_to(friend.position, REVIVE_STOP_DISTANCE)
 	var enemy := _nearest()
 	if enemy == null:
+		# Büyük haritada sıradaki dalganın yerine yürü (gerçek oyuncu gibi).
+		var hunt := HuntDirector.current
+		if hunt != null and hunt.needs_advance():
+			return _walk_to(hunt.advance_point(), hunt.advance_radius() - 1.5)
 		return Vector2.ZERO
 	var weapon := _avatar.weapon()
 	if weapon.shape == WeaponStats.Shape.ARC:

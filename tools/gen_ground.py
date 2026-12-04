@@ -14,9 +14,13 @@ Bölüm 2 (Sisli Bataklık) için ayrıca:
   frost_snow.png    döşenebilir karlı zemin (bölüm 3)
   frost_ice.png     döşenebilir buz ve sıkışmış kar (yolun yerine)
   frost_mask.png    Donmuş Geçit haritasının boyası (aynı kanallar)
+  canyon_ash.png    döşenebilir kül ve bazalt zemin (bölüm 4)
+  canyon_path.png   döşenebilir sıkışmış kızıl toprak (yolun yerine)
+  canyon_mask.png   Kor Kanyonu'nun boyası; uzun harita olduğu için maske
+                    (0, -26) merkezli ve 42 m yarı kenarlıdır (CANYON_*)
 
 Sonuç her çalıştırmada aynıdır (sabit tohum). Gereken: numpy, Pillow.
-Kullanım: python3 tools/gen_ground.py
+Kullanım: python3 tools/gen_ground.py [canyon]   (canyon: yalnızca bölüm 4 dokuları)
 """
 from pathlib import Path
 
@@ -377,7 +381,134 @@ def make_frost_mask(rng):
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB")
 
 
+# Kor Kanyonu maskesinin merkezi ve yarı kenarı (metre); map_scenery.gd temasıyla aynı.
+CANYON_CENTER = (0.0, -26.0)
+CANYON_EXTENT = 42.0
+# Kanyonun yürünebilir alanı (ArenaMap.BOUNDS["canyon"]): x, z aralıkları.
+CANYON_X = (-11.0, 11.0)
+CANYON_Z = (-62.0, 10.0)
+
+
+def make_ash(rng):
+    """Kül zemin: koyu kızıl-kahve bazalt, sönük kor lekeleri ve ince çatlaklar."""
+    base = periodic_noise(TILE, rng, [(2, 1.0), (5, 0.6), (9, 0.3)])
+    fine = periodic_noise(TILE, rng, [(15, 1.0), (27, 0.6)])
+    img = lerp_color((78, 46, 38), (104, 64, 50), smoothstep(0.4, 0.65, base))
+    img += (fine[..., None] - 0.5) * 14.0
+    canvas = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
+    scale = 2
+    layer = Image.new("RGBA", (TILE * scale, TILE * scale), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    big = TILE * scale
+
+    def crack(x, y):
+        points = [(x, y)]
+        for _ in range(rng.integers(3, 6)):
+            px, py = points[-1]
+            a = rng.uniform(0, 2 * np.pi)
+            points.append((px + np.cos(a) * rng.uniform(16, 34), py + np.sin(a) * rng.uniform(16, 34)))
+        draw.line(points, fill=(52, 28, 24, 230), width=5)
+        draw.line(points, fill=(196, 84, 36, 150), width=2)
+
+    def cinder(x, y):
+        r = rng.uniform(5, 11)
+        draw.ellipse([x - r, y - r * 0.7, x + r, y + r * 0.7], fill=(58, 40, 36, 255))
+        draw.ellipse([x - r * 0.5, y - r * 0.6, x + r * 0.3, y], fill=(84, 64, 58, 255))
+
+    for _ in range(26):
+        x, y = rng.uniform(0, big, 2)
+        wrapped(crack, big, x, y)
+    for _ in range(50):
+        x, y = rng.uniform(0, big, 2)
+        wrapped(cinder, big, x, y)
+    layer = layer.resize((TILE, TILE), Image.LANCZOS)
+    canvas.paste(layer, (0, 0), layer)
+    return canvas
+
+
+def make_canyon_path(rng):
+    """Yol: sıkışmış kızıl toprak, yer yer kül ve küçük taşlar."""
+    base = periodic_noise(TILE, rng, [(3, 1.0), (6, 0.5)])
+    fine = periodic_noise(TILE, rng, [(17, 1.0), (29, 0.7)])
+    img = lerp_color((150, 92, 64), (172, 112, 78), smoothstep(0.45, 0.6, base))
+    img += (fine[..., None] - 0.5) * 12.0
+    canvas = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
+    scale = 2
+    layer = Image.new("RGBA", (TILE * scale, TILE * scale), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    big = TILE * scale
+
+    def pebble(x, y):
+        rx, ry = rng.uniform(8, 18), rng.uniform(6, 12)
+        draw.ellipse([x - rx, y - ry, x + rx, y + ry], fill=(112, 70, 54, 255))
+        draw.ellipse([x - rx * 0.6, y - ry - 2, x + rx * 0.5, y + ry * 0.2], fill=(134, 88, 66, 255))
+
+    for _ in range(36):
+        x, y = rng.uniform(0, big, 2)
+        wrapped(pebble, big, x, y)
+    layer = layer.resize((TILE, TILE), Image.LANCZOS)
+    canvas.paste(layer, (0, 0), layer)
+    return canvas
+
+
+def make_canyon_mask(rng):
+    """Kor Kanyonu: güneyden kuzeye köprülerden geçen yol, boss platformu."""
+    cx0, cz0 = CANYON_CENTER
+    px_per_m = MASK / (2 * CANYON_EXTENT)
+    scale = 4
+    path = Image.new("L", (MASK * scale, MASK * scale), 0)
+    draw = ImageDraw.Draw(path)
+
+    def to_mask(x, z):
+        return ((x - cx0 + CANYON_EXTENT) * px_per_m, (z - cz0 + CANYON_EXTENT) * px_per_m)
+
+    def blob(x, z, radius):
+        cx, cy = to_mask(x, z)
+        r = radius * px_per_m
+        draw.ellipse([(cx - r) * scale, (cy - r) * scale, (cx + r) * scale, (cy + r) * scale], fill=255)
+
+    def trail(points, radius, wobble=0.3):
+        for (x0, z0), (x1, z1) in zip(points, points[1:]):
+            steps = int(max(abs(x1 - x0), abs(z1 - z0)) * 3) + 1
+            for i in range(steps + 1):
+                t = i / steps
+                blob(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, radius * (1 + rng.uniform(-wobble, wobble)))
+
+    # Başlangıçtan iki köprüye ayrılan, ortada birleşip tek köprüden boss'a giden yol.
+    trail([(0, 9), (0.5, 4), (-1.5, -4), (-4, -11), (-5, -15), (-5, -22), (-3, -27), (0, -33), (0, -38),
+           (0, -44), (0, -48)], 1.7)
+    trail([(0.5, 4), (3, -6), (5.5, -12), (6, -15), (6, -22), (3, -26), (0, -30)], 1.5)
+    for x, z, r in ((0, 5, 3.4), (-2.4, 4.5, 2.4), (2.6, 5.6, 2.2)):
+        blob(x, z, r)
+    # Boss platformu: geniş, yuvarlak taş alan.
+    blob(0, -54.5, 7.5)
+    path = path.resize((MASK, MASK), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3.0))
+    patches = smoothstep(0.5, 0.62, periodic_noise(MASK, rng, [(3, 1.0), (6, 0.6), (11, 0.3)]))
+    ys, xs = np.mgrid[0:MASK, 0:MASK]
+    wx = xs / px_per_m - CANYON_EXTENT + cx0
+    wz = ys / px_per_m - CANYON_EXTENT + cz0
+    outside = np.maximum(
+        np.maximum(CANYON_X[0] - wx, wx - CANYON_X[1]),
+        np.maximum(CANYON_Z[0] - wz, wz - CANYON_Z[1]))
+    shade = smoothstep(0.0, 5.0, outside + 0.7)
+    rgb = np.stack([np.asarray(path, dtype=float), patches * 255.0, shade * 255.0], axis=-1)
+    return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB")
+
+
+def make_canyon():
+    canyon = np.random.default_rng(20261206)
+    make_ash(canyon).save(OUT / "canyon_ash.png", optimize=True)
+    make_canyon_path(canyon).save(OUT / "canyon_path.png", optimize=True)
+    make_canyon_mask(canyon).save(OUT / "canyon_mask.png", optimize=True)
+    for name in ("canyon_ash.png", "canyon_path.png", "canyon_mask.png"):
+        print(name, (OUT / name).stat().st_size)
+
+
 def main():
+    import sys
+    if "canyon" in sys.argv[1:]:
+        make_canyon()
+        return
     OUT.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(20261202)
     make_grass(rng).save(OUT / "ground_grass.png", optimize=True)
@@ -395,6 +526,7 @@ def main():
                  "marsh_moss.png", "marsh_mud.png", "marsh_mask.png",
                  "frost_snow.png", "frost_ice.png", "frost_mask.png"):
         print(name, (OUT / name).stat().st_size)
+    make_canyon()
 
 
 if __name__ == "__main__":

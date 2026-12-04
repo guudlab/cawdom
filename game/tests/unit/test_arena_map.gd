@@ -109,13 +109,31 @@ func test_each_chapter_has_its_own_map() -> void:
 func test_every_map_keeps_spawn_areas_clear() -> void:
 	for layout_name: String in ArenaMap.LAYOUTS:
 		var layout: Array[Dictionary] = ArenaMap.LAYOUTS[layout_name]
+		var rects := ArenaMap.blocks_of(layout_name)
 		for slot in Session.MAX_PLAYERS:
 			var point := PlayerRoster.spawn_position(slot)
-			assert_false(ArenaMap.is_blocked(point, Balance.PLAYER_RADIUS + 0.3, layout),
+			assert_false(ArenaMap.is_blocked(point, Balance.PLAYER_RADIUS + 0.3, layout, rects),
 				"%s: oyuncu doğuşu açık: %s" % [layout_name, point])
-		for kind: String in HuntChapters.SPAWN_DISTANCE:
-			var distance: float = HuntChapters.SPAWN_DISTANCE[kind]
-			for i in 3:
-				var point := HuntDirector.spawn_point(i, 3, distance)
-				assert_false(ArenaMap.is_blocked(point, 1.3 if kind == "boss" else 0.5, layout),
-					"%s: %s doğuşu açık: %s" % [layout_name, kind, point])
+
+
+## Her bölümün her dalgası, kendi yerinin (at) çevresinde açık noktalarda doğar:
+## ne engele ne lava denk gelir ve haritanın içinde kalır.
+func test_every_wave_spawns_clear_of_obstacles_and_lava() -> void:
+	for chapter in HuntChapters.count():
+		var map := HuntChapters.map_name(chapter)
+		var layout: Array[Dictionary] = ArenaMap.LAYOUTS[map]
+		var rects := ArenaMap.blocks_of(map)
+		var area := ArenaMap.bounds_of(map)
+		for wave in HuntChapters.waves(chapter).size():
+			var anchor := HuntChapters.wave_anchor(chapter, wave)
+			for kind: String in HuntChapters.SPAWN_DISTANCE:
+				if HuntChapters.wave_amount(chapter, wave, kind) <= 0:
+					continue
+				var distance: float = HuntChapters.SPAWN_DISTANCE[kind]
+				var radius := 1.3 if kind == "boss" else 0.5
+				for i in 3:
+					var point := anchor + HuntDirector.spawn_point(i, 3, distance)
+					assert_false(ArenaMap.is_blocked(point, radius, layout, rects),
+						"%s dalga %d: %s doğuşu açık: %s" % [map, wave + 1, kind, point])
+					assert_true(area.grow(-radius).has_point(Vector2(point.x, point.z)),
+						"%s dalga %d: %s doğuşu harita içinde: %s" % [map, wave + 1, kind, point])

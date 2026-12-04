@@ -98,6 +98,57 @@
 				}
 			],
 			"map": "frost"
+		},
+		{
+			"id": "kor_kanyonu",
+			"name": "Kor Kanyonu",
+			"boss_kind": "ash_dragon",
+			"boss_name": "Kül Ejderi",
+			"boss_portrait": "boss_ash_dragon",
+			"boss_intro": "Kanyonun dibinde kül kanatlar açılıyor",
+			"saved_text": "Kor Kanyonu söndü",
+			"fog_color": "6e3a2c",
+			"fog_density": 0.006,
+			"light_color": "ffd2b0",
+			"waves": [
+				{
+					"imp": 2,
+					"at": [
+						0,
+						0
+					]
+				},
+				{
+					"imp": 2,
+					"flame_skull": 1,
+					"at": [
+						0,
+						-24
+					],
+					"gate": 8
+				},
+				{
+					"imp": 3,
+					"flame_skull": 2,
+					"elite": 1,
+					"at": [
+						0,
+						-24
+					]
+				},
+				{
+					"imp": 2,
+					"flame_skull": 1,
+					"boss": 1,
+					"elite": 1,
+					"at": [
+						0,
+						-46
+					],
+					"gate": 7
+				}
+			],
+			"map": "canyon"
 		}
 	]
 }

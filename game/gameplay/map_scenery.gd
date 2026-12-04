@@ -37,6 +37,10 @@ const MODELS: Dictionary = {
 	ArenaMap.Kind.FROST_PINE_TALL: preload("res://assets/environment/frost/env_frost_pine_b.gltf"),
 	ArenaMap.Kind.ICE_ROCK: preload("res://assets/environment/frost/env_frost_rock_a.gltf"),
 	ArenaMap.Kind.ICE_ROCK_BIG: preload("res://assets/environment/frost/env_frost_rock_b.gltf"),
+	# Kor Kanyonu (Kenney Nature Kit ve Quaternius, CC0; renkleri tools/glb_recolor.py ile).
+	ArenaMap.Kind.BASALT_ROCK: preload("res://assets/environment/marsh/env_marsh_rock_a.gltf"),
+	ArenaMap.Kind.BASALT_SPIRE: preload(CANYON + "env_canyon_rock_tallB.glb"),
+	ArenaMap.Kind.CHARRED_TREE: preload("res://assets/environment/marsh/env_marsh_deadtree_a.gltf"),
 }
 ## Gerçek boyutlu (metre) gelen modellerin doğal ölçüsü: boy ya da yarıçap bu
 ## sayıya bölünerek ölçek bulunur. Listede olmayanlar ~1 birimdir.
@@ -49,6 +53,9 @@ const NATIVE_SIZE: Dictionary = {
 	ArenaMap.Kind.FROST_PINE_TALL: 9.94,
 	ArenaMap.Kind.ICE_ROCK: 1.6,
 	ArenaMap.Kind.ICE_ROCK_BIG: 1.75,
+	ArenaMap.Kind.BASALT_ROCK: 1.6,
+	ArenaMap.Kind.BASALT_SPIRE: 0.88,
+	ArenaMap.Kind.CHARRED_TREE: 9.5,
 }
 const FENCE: PackedScene = preload("res://assets/environment/env_fence_wood_a.glb")
 const FENCE_BROKEN: PackedScene = preload("res://assets/environment/env_fence_broken_a.glb")
@@ -69,6 +76,7 @@ const SCALE_PER_RADIUS: Dictionary = {
 	ArenaMap.Kind.MARSH_ROCK_FLAT: 1.25,
 	ArenaMap.Kind.ICE_ROCK: 1.2,
 	ArenaMap.Kind.ICE_ROCK_BIG: 1.2,
+	ArenaMap.Kind.BASALT_ROCK: 1.3,
 }
 const HEIGHT: Dictionary = {
 	ArenaMap.Kind.TREE: 3.6,
@@ -85,6 +93,8 @@ const HEIGHT: Dictionary = {
 	ArenaMap.Kind.DEAD_TREE_TALL: 5.4,
 	ArenaMap.Kind.FROST_PINE: 4.6,
 	ArenaMap.Kind.FROST_PINE_TALL: 6.0,
+	ArenaMap.Kind.BASALT_SPIRE: 2.6,
+	ArenaMap.Kind.CHARRED_TREE: 3.8,
 }
 ## Yürünebilir süsler: model, adet, boy aralığı (metre). Konumlar sabit bir
 ## formülden gelir; engellerin üstüne düşenler atlanır.
@@ -115,6 +125,8 @@ const TINT: Dictionary = {
 	ArenaMap.Kind.ROCK: Color(0.78, 0.8, 0.74),
 	ArenaMap.Kind.MARSH_ROCK: Color(0.66, 0.7, 0.62),
 	ArenaMap.Kind.MARSH_ROCK_FLAT: Color(0.66, 0.7, 0.62),
+	ArenaMap.Kind.BASALT_ROCK: Color(0.6, 0.38, 0.32),
+	ArenaMap.Kind.CHARRED_TREE: Color(0.3, 0.22, 0.2),
 }
 const FENCE_SCALE: float = 1.7
 ## Çit, karakterlerin yürüyebildiği sınırın bu kadar dışındadır (metre).
@@ -142,6 +154,7 @@ const GROUND_PATH: Texture2D = preload("res://assets/environment/ground/ground_p
 const GROUND_MASK: Texture2D = preload("res://assets/environment/ground/ground_mask.png")
 
 const MARSH: String = "res://assets/environment/marsh/"
+const CANYON: String = "res://assets/environment/canyon/"
 const FROST: String = "res://assets/environment/frost/"
 ## Tema: zemin dokuları, süsler, dış halka ağaçları, çit rengi ve tema
 ## parçaları. Süslerde "native": modelin doğal boyu (metre; yoksa 1).
@@ -199,6 +212,26 @@ const THEMES: Dictionary = {
 		"pool_color": Color(0.72, 0.86, 0.96, 0.7),
 		"lilies": false,
 	},
+	# Kor Kanyonu: uzun harita. Çit ve dış ağaç yerine kanyon duvarları, lav
+	# nehirleri ve köprüler (bkz. ArenaMap.CANYON_BLOCKS). Zemin maskesi
+	# haritanın ortasına kaydırılır (tools/gen_ground.py ile aynı sayılar).
+	"canyon": {
+		"ground": [
+			preload("res://assets/environment/ground/canyon_ash.png"),
+			preload("res://assets/environment/ground/canyon_path.png"),
+			preload("res://assets/environment/ground/canyon_mask.png"),
+		],
+		"mask_center": Vector2(0.0, -26.0),
+		"mask_extent": 42.0,
+		"grass_tint": Color(1.0, 0.94, 0.92),
+		"decor": [
+			{"model": preload(CANYON + "env_canyon_pebble.glb"), "native": 0.19, "count": 40, "min": 0.15, "max": 0.35},
+			{"model": ROCK_SMALL, "count": 16, "min": 0.3, "max": 0.5, "tint": Color(0.5, 0.36, 0.32)},
+			{"model": GRASS, "count": 26, "min": 0.3, "max": 0.45, "tint": Color(0.55, 0.42, 0.32)},
+		],
+		"outer": [],
+		"walls": true,
+	},
 }
 ## Bataklıktaki sığ su birikintileri (yürünür, yalnızca görsel): x, z, yarıçap x, yarıçap z.
 const MARSH_POOLS: Array[Vector4] = [
@@ -211,6 +244,16 @@ const FROST_POOLS: Array[Vector4] = [
 	Vector4(9.0, 7.5, 1.3, 1.0),
 ]
 const LILY: PackedScene = preload(MARSH + "env_marsh_plant.gltf")
+## Kanyon duvarının kayaları (Kenney Nature Kit, bazalt rengine boyandı).
+const CANYON_WALL_MODELS: Array[PackedScene] = [
+	preload(CANYON + "env_canyon_rock_tallA.glb"),
+	preload(CANYON + "env_canyon_rock_tallC.glb"),
+	preload(CANYON + "env_canyon_cliff_large_rock.glb"),
+	preload(CANYON + "env_canyon_cliff_block_rock.glb"),
+	preload(CANYON + "env_canyon_rock_largeB.glb"),
+]
+const CANYON_BRIDGE: PackedScene = preload(CANYON + "env_canyon_bridge.glb")
+const LAVA_SHADER: Shader = preload("res://assets/environment/canyon/lava.gdshader")
 ## Zemin karesinin kenarı (metre); kameranın görebildiği her yeri kaplar.
 const GROUND_SIZE: float = 96.0
 
@@ -221,6 +264,9 @@ var _theme_name: String = "forest"
 var _theme: Dictionary = THEMES["forest"]
 ## Temanın parçaları (engeller hariç); tema değişince silinip yeniden kurulur.
 var _themed: Node3D
+## Kanyon duvarı kurulurken: model başına dönüşümler ve sıra sayacı.
+var _wall_transforms: Array = []
+var _wall_n: int = 0
 
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
@@ -252,9 +298,13 @@ func _build_themed() -> void:
 	_themed.name = "Themed"
 	add_child(_themed)
 	_build_ground()
-	_build_fence()
+	if _theme.get("walls", false):
+		_build_canyon_walls()
+		_build_lava()
+	else:
+		_build_fence()
+		_build_outer_trees()
 	_build_decor()
-	_build_outer_trees()
 
 
 ## Geçerli yerleşimin engelleri (av ya da düello). Yerleşim değişince eski
@@ -289,12 +339,18 @@ func _build_ground() -> void:
 	material.set_shader_parameter(&"grass_tex", textures[0])
 	material.set_shader_parameter(&"path_tex", textures[1])
 	material.set_shader_parameter(&"mask_tex", textures[2])
+	var center: Vector2 = _theme.get("mask_center", Vector2.ZERO)
+	var extent: float = _theme.get("mask_extent", 24.0)
+	material.set_shader_parameter(&"mask_center", center)
+	material.set_shader_parameter(&"mask_extent", extent)
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(GROUND_SIZE, GROUND_SIZE)
+	var side := maxf(GROUND_SIZE, extent * 2.0 + 48.0)
+	plane.size = Vector2(side, side)
 	plane.material = material
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"
 	ground.mesh = plane
+	ground.position = Vector3(center.x, 0.0, center.y)
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_themed.add_child(ground)
 
@@ -386,7 +442,10 @@ func _build_outer_trees() -> void:
 ## Konumlar sabit bir formülden gelir (her cihazda aynı); engelin üstüne düşen
 ## ya da oyuncuların doğduğu ortaya çok yakın olan atlanır.
 func _build_decor() -> void:
-	var limit := Balance.ARENA_HALF_EXTENT - 0.6
+	var area := ArenaMap.bounds_of(_theme_name).grow(-0.6)
+	var obstacles: Array[Dictionary] = ArenaMap.LAYOUTS.get(_theme_name, ArenaMap.OBSTACLES)
+	var rects := ArenaMap.blocks_of(_theme_name)
+	var start := PlayerRoster.spawn_position(0) * Vector3(0.0, 0.0, 1.0) if _theme.get("walls", false) else Vector3.ZERO
 	var seed := 0
 	for entry: Dictionary in _theme["decor"]:
 		var transforms: Array[Transform3D] = []
@@ -394,8 +453,9 @@ func _build_decor() -> void:
 		while transforms.size() < (entry["count"] as int) and tries < 200:
 			tries += 1
 			seed += 1
-			var at := Vector3(_hash(seed * 3 + 1) * 2.0 - 1.0, 0.0, _hash(seed * 3 + 2) * 2.0 - 1.0) * limit
-			if at.length() < 3.5 or ArenaMap.is_blocked(at, 0.6):
+			var at := Vector3(area.get_center().x + (_hash(seed * 3 + 1) * 2.0 - 1.0) * area.size.x * 0.5, 0.0,
+				area.get_center().y + (_hash(seed * 3 + 2) * 2.0 - 1.0) * area.size.y * 0.5)
+			if at.distance_to(start) < 3.5 or ArenaMap.is_blocked(at, 0.6, obstacles, rects):
 				continue
 			var t := _hash(seed * 3 + 3)
 			var size: float = lerpf(entry["min"], entry["max"], t) / (entry.get("native", 1.0) as float)
@@ -409,6 +469,107 @@ func _build_decor() -> void:
 		_place(FENCE_BROKEN, Vector3(piece.x, 0.0, piece.y), piece.z, BROKEN_FENCE_HEIGHT)
 	for prop in CAMP_PROPS:
 		_place(prop["model"], Vector3(prop["x"], 0.0, prop["z"]), prop["turn"], prop["size"])
+
+
+## Kanyon duvarları: yürünebilir alanın iki yanında ve kuzey ucunda üç sıra
+## yüksek bazalt kaya (yalnızca görsel; sınırı ArenaMap tutar). Güney ucunda
+## kamerayı kapatmasın diye yalnızca alçak taşlar var. Konumlar sabit formülden
+## gelir; her model tek MultiMesh ile çizilir.
+func _build_canyon_walls() -> void:
+	var area := ArenaMap.bounds_of(_theme_name)
+	_wall_transforms.clear()
+	for model in CANYON_WALL_MODELS:
+		_wall_transforms.append([] as Array[Transform3D])
+	_wall_n = 0
+	# İki yan duvar: üç sıra, dışa doğru yükselir.
+	var z := area.position.y - 10.0
+	while z <= area.end.y + 3.0:
+		for side: float in [-1.0, 1.0]:
+			for row in 3:
+				var jitter := _hash(_wall_n * 7 + 1) - 0.5
+				var x := area.end.x + 0.3 + float(row) * 3.4 + absf(jitter) * 1.2
+				var height := lerpf(2.6, 4.4, _hash(_wall_n * 7 + 2)) + float(row) * 1.8
+				_wall_rock(Vector3(side * x, 0.0, z + jitter * 1.4), height, Vector3(side, 0.0, 0.0))
+		z += 2.6
+	# Kuzey ucu: boss platformunun arkasını kapatan duvar.
+	for row in 3:
+		var x := area.position.x - 1.0
+		while x <= area.end.x + 1.0:
+			var height := lerpf(3.0, 4.8, _hash(_wall_n * 7 + 2)) + float(row) * 1.8
+			_wall_rock(Vector3(x + (_hash(_wall_n * 7 + 1) - 0.5) * 1.2, 0.0,
+				area.position.y - 0.3 - float(row) * 3.4), height, Vector3(0.0, 0.0, -1.0))
+			x += 2.6
+	# Güney ucu: alçak taşlar (kamera bu taraftan bakar).
+	var sx := area.position.x
+	while sx <= area.end.x:
+		_wall_rock(Vector3(sx, 0.0, area.end.y + 0.6 + _hash(_wall_n * 7 + 1) * 0.8),
+			lerpf(0.5, 0.9, _hash(_wall_n * 7 + 2)), Vector3(0.0, 0.0, 1.0))
+		sx += 1.8
+	for i in CANYON_WALL_MODELS.size():
+		var transforms: Array[Transform3D] = _wall_transforms[i]
+		_add_multimesh(CANYON_WALL_MODELS[i], transforms)
+
+
+## Kayayı `at` noktasından `outward` yönünde yarı genişliği kadar dışarı koyar;
+## böylece iç kenarı yürünebilir alana taşmaz. Model ~1 birimdir.
+func _wall_rock(at: Vector3, height: float, outward: Vector3) -> void:
+	_wall_n += 1
+	var pick := int(_hash(_wall_n * 7 + 3) * CANYON_WALL_MODELS.size()) % CANYON_WALL_MODELS.size()
+	var width := minf(height * lerpf(0.8, 1.2, _hash(_wall_n * 7 + 4)), 4.5)
+	# Döndürülmüş kare taban en çok köşegeni kadar yer kaplar.
+	at += outward * width * 0.72
+	var basis := Basis(Vector3.UP, _hash(_wall_n * 7 + 5) * TAU).scaled(Vector3(width, height, width))
+	(_wall_transforms[pick] as Array[Transform3D]).append(Transform3D(basis, at))
+
+
+## Lav nehirleri ve köprüleri. Aynı hizadaki lav dikdörtgenleri tek nehir
+## olarak duvarların altına kadar uzanır; aralarındaki boşluklara köprü konur.
+func _build_lava() -> void:
+	var area := ArenaMap.bounds_of(_theme_name)
+	var rivers: Dictionary = {}
+	for rect in ArenaMap.blocks_of(_theme_name):
+		var key := snappedf(rect.get_center().y, 0.01)
+		if not rivers.has(key):
+			rivers[key] = [] as Array[Rect2]
+		(rivers[key] as Array[Rect2]).append(rect)
+	var lava := ShaderMaterial.new()
+	lava.shader = LAVA_SHADER
+	var crust := StandardMaterial3D.new()
+	crust.albedo_color = Color(0.16, 0.08, 0.06)
+	crust.roughness = 1.0
+	for key: float in rivers:
+		var parts: Array[Rect2] = rivers[key]
+		parts.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.position.x < b.position.x)
+		var depth := parts[0].size.y
+		var width := area.size.x + 16.0
+		_ground_quad(Vector3(area.get_center().x, 0.012, key), Vector2(width, depth + 0.7), crust)
+		_ground_quad(Vector3(area.get_center().x, 0.02, key), Vector2(width, depth - 0.2), lava)
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(1.0, 0.45, 0.12)
+		glow.light_energy = 1.6
+		glow.omni_range = 8.0
+		glow.position = Vector3(area.get_center().x, 1.4, key)
+		_themed.add_child(glow)
+		for i in parts.size() - 1:
+			var gap_start := parts[i].end.x
+			var gap_end := parts[i + 1].position.x
+			var at := Vector3((gap_start + gap_end) * 0.5, 0.0, key)
+			var bridge := CANYON_BRIDGE.instantiate() as Node3D
+			# Köprünün yürüme yönü modelin x ekseni; z'ye çevrilir.
+			bridge.transform = Transform3D(
+				Basis(Vector3.UP, PI * 0.5).scaled(Vector3(depth + 1.0, 0.8, gap_end - gap_start + 0.5)), at)
+			_themed.add_child(bridge)
+
+
+func _ground_quad(at: Vector3, size: Vector2, material: Material) -> void:
+	var plane := PlaneMesh.new()
+	plane.size = size
+	plane.material = material
+	var quad := MeshInstance3D.new()
+	quad.mesh = plane
+	quad.position = at
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_themed.add_child(quad)
 
 
 ## Temanın birikintileri: bataklıkta su ve nilüfer, karda buz (yalnızca görsel).

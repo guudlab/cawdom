@@ -3,7 +3,7 @@ extends SceneTree
 ## Yeni bir model geldiğinde yeniden çalıştırılır; çıktı depoya işlenir.
 ##
 ## Kullanım (ekran gerekir; sunucuda `xvfb-run` ile):
-##   godot --path game -s tools/render_portraits.gd
+##   godot --path game -s tools/render_portraits.gd [-- ad1 ad2]   (adlar: yalnızca bunlar)
 ##
 ## Çıktı: assets/ui/portraits/<ad>.png (yüz, 256x256) ve <ad>_full.png (boydan, 512x512).
 
@@ -31,6 +31,8 @@ const SUBJECTS: Array[Dictionary] = [
 	{"name": "boss_frost_giant", "path": "res://assets/characters/bosses/boss_yeti/boss_yeti.fbx",
 		"texture": "res://assets/characters/bosses/boss_yeti/boss_yeti_texture.png",
 		"look": Vector3(0.0, 0.62, 0.0), "distance": 5.2, "turn": -14.0, "full": false},
+	{"name": "boss_ash_dragon", "path": "res://assets/characters/bosses/boss_ash_dragon/boss_ash_dragon.fbx",
+		"look": Vector3(0.0, 2.55, 0.9), "distance": 6.4, "turn": -24.0, "full": false},
 	{"name": "enemy_thornling", "path": "res://assets/characters/enemies/enemy_thornling/enemy_thornling.glb",
 		"look": Vector3(0.0, 0.4, 0.0), "distance": 2.6, "turn": -14.0, "full": false},
 	{"name": "enemy_mossback", "path": "res://assets/characters/enemies/enemy_mossback/enemy_mossback.glb",
@@ -44,8 +46,11 @@ func _initialize() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+	var only := OS.get_cmdline_user_args()
 	for subject in SUBJECTS:
 		var subject_name: String = subject["name"]
+		if not only.is_empty() and not only.has(subject_name):
+			continue
 		await _render(subject, subject["look"], subject["distance"], 24.0, FACE_SIZE, subject_name)
 		if subject["full"]:
 			await _render(subject, Vector3(0.0, 0.47, 0.0), 2.75, 22.0, FULL_SIZE, subject_name + "_full")
