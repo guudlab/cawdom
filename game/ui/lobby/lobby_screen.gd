@@ -6,8 +6,10 @@ extends Control
 ## Bu ekran yalnızca istekte bulunur (sinyal yayar); oturumu GameUi başlatır.
 ##
 ## PLACEHOLDER: Ekipman, krallık, görevler ve dükkân henüz yok; düğmeleri
-## "Yakında" penceresi açar. Seviye, elmas ve güç gibi değerler de bu sistemlerle
+## "Yakında" penceresi açar. Elmas ve güç gibi değerler de bu sistemlerle
 ## birlikte gelecek; o zamana kadar ekranda uydurma sayı gösterilmez.
+## Seçili kahramanın seviyesi ve XP'si profil kartında, harcanmamış yetenek
+## puanı Ekipman karosundaki kırmızı rozette görünür (ilerleme kaydından).
 
 signal play_requested()
 ## Dost Düellosu odası kur (tek başına bota karşı, ya da Wi-Fi'da arkadaşla).
@@ -45,6 +47,13 @@ var stage: LobbyStage
 var _profile_portrait: UiPortrait
 var _profile_name: Label
 var _profile_role: Label
+var _level_chip: PanelContainer
+var _level_label: Label
+var _xp_bar: UiBar
+var _xp_label: Label
+## Ekipman karosundaki harcanmamış yetenek puanı rozeti.
+var _skill_badge: PanelContainer
+var _skill_badge_label: Label
 var _gold_pill: PanelContainer
 var _gold_label: Label
 var _hero_tags: Array[Dictionary] = []
@@ -118,6 +127,29 @@ func _on_progress(progress: Dictionary) -> void:
 	_unlocked = unlocked
 	Session.chapter = mini(Session.chapter, _unlocked)
 	_show_chapter()
+	_show_level()
+
+
+## Seçili kahramanın seviyesi, XP'si ve harcanmamış yetenek puanı. Kayıt
+## yoksa (backend'e bağlanılmadı) seviye 1 ve boş çubuk görünür.
+func _show_level() -> void:
+	var hero_id := HeroCatalog.id_of(LocalProfile.hero)
+	var progress := Backend.progress
+	var xp := LootRules.hero_xp(progress, hero_id)
+	var level := ProgressionRules.level_for_xp(xp)
+	_level_label.text = str(level)
+	_profile_role.text = "%s  ·  Seviye %d" % [HeroCatalog.name_of(LocalProfile.hero), level]
+	var step := ProgressionRules.level_progress(xp)
+	if step[1] > 0:
+		_xp_bar.ratio = float(step[0]) / float(step[1])
+		_xp_label.text = "%s / %s XP" % [Ui.number(step[0]), Ui.number(step[1])]
+	else:
+		_xp_bar.ratio = 1.0
+		_xp_label.text = "En yüksek seviye"
+	var free := maxi(0, ProgressionRules.skill_points(level)
+			- SkillRules.spent(SkillRules.allocation(progress, hero_id)))
+	_skill_badge.visible = free > 0
+	_skill_badge_label.text = str(free)
 
 
 func _show_chapter() -> void:
@@ -180,6 +212,30 @@ func _build_profile() -> void:
 	info.add_child(_profile_name)
 	_profile_role = Ui.text("", 20, Ui.GOLD)
 	info.add_child(_profile_role)
+	# Seviye içindeki XP ilerlemesi.
+	var xp_row := Ui.hbox(8)
+	info.add_child(xp_row)
+	_xp_bar = UiBar.new(14.0, Ui.CYAN)
+	_xp_bar.name = "XpBar"
+	_xp_bar.custom_minimum_size.x = 132.0
+	_xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_xp_bar.back_color = Color(Ui.INK, 0.9)
+	_xp_bar.frame = 2.0
+	xp_row.add_child(_xp_bar)
+	_xp_label = Ui.text("", 16, Ui.MUTED)
+	xp_row.add_child(_xp_label)
+	# Seviye madalyonu: portrenin sağ alt köşesine taşan altın çip.
+	_level_chip = Ui.panel(Ui.padded(Ui.box(Ui.GOLD, Ui.INK, 16.0, 4.0), 8, 0, 8, 1))
+	_level_chip.name = "LevelChip"
+	_level_chip.custom_minimum_size = Vector2(38, 34)
+	_level_label = Ui.text("1", 22, Color.WHITE, true)
+	_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Ui.outline(_level_label, 6)
+	_level_chip.add_child(_level_label)
+	_profile_portrait.add_child(_level_chip)
+	_level_chip.resized.connect(func() -> void:
+		_level_chip.position = Vector2(82.0 - _level_chip.size.x * 0.6, 82.0 - _level_chip.size.y * 0.72))
 	# Düğme, içindeki satır kadar yer kaplasın.
 	row.resized.connect(func() -> void:
 		button.custom_minimum_size = row.size + Vector2(39.0, 18.0)
@@ -256,6 +312,7 @@ func _build_menu() -> void:
 		grid.add_child(button)
 		if entry["id"] == "gear":
 			button.pressed.connect(func() -> void: _gear_modal.open_for(LocalProfile.hero))
+			_skill_badge = _count_badge(button)
 		elif soon == "":
 			button.pressed.connect(func() -> void: _open_heroes())
 		else:
@@ -316,6 +373,24 @@ func _menu_tile(entry: Dictionary, label_size: int) -> Button:
 		badge.add_child(lock)
 		button.add_child(badge)
 	return button
+
+
+## Karonun sağ üst köşesinde kırmızı sayı rozeti (ör. verilecek yetenek puanı).
+## Sayı yokken gizlidir.
+func _count_badge(button: Button) -> PanelContainer:
+	var badge := Ui.panel(Ui.padded(Ui.box(Ui.RED, Ui.INK, 20.0, 4.0), 10, 0, 10, 2))
+	badge.name = "SkillPointBadge"
+	badge.custom_minimum_size = Vector2(40, 40)
+	badge.visible = false
+	_skill_badge_label = Ui.text("", 22, Color.WHITE, true)
+	_skill_badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_skill_badge_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Ui.outline(_skill_badge_label, 5)
+	badge.add_child(_skill_badge_label)
+	button.add_child(badge)
+	badge.resized.connect(func() -> void:
+		badge.position = Vector2(TILE_SIZE.x - badge.size.x + 12.0, -12.0))
+	return badge
 
 
 ## Sahnedeki kahramanların altındaki ad etiketleri; dokununca o kahraman seçilir.
@@ -674,7 +749,7 @@ func refresh_profile() -> void:
 	var hero := LocalProfile.hero
 	_profile_portrait.set_texture(Ui.portrait(HeroCatalog.id_of(hero)))
 	_profile_name.text = LocalProfile.player_name if LocalProfile.player_name != "" else "Oyuncu"
-	_profile_role.text = HeroCatalog.name_of(hero)
+	_show_level()
 	for i in _hero_tags.size():
 		var chosen := i == hero
 		var label := _hero_tags[i]["name"] as Label
