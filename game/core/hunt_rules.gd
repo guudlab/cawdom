@@ -69,6 +69,17 @@ static func step(
 	return result
 
 
+## "Sonraki bölüm" isteğinin seçtiği bölüm; geçersizse -1. `phase_before` isteğin
+## işlendiği tick'teki adımdan ÖNCEKİ evredir: sonuç ekranında bir süre bekleyip
+## basınca herkes hazır olur ve yeni av aynı tick'te başlar. O tick'teki yeni
+## evre (INTERMISSION) yerine öncekine bakılmazsa seçim kaybolur ve aynı bölüm
+## yeniden başlar (Kaan'ın telefonda gördüğü hata, 2026-12-04).
+static func chosen_chapter(phase_before: Phase, next_chapter: int) -> int:
+	if phase_before != Phase.VICTORY and phase_before != Phase.DEFEAT:
+		return -1
+	return next_chapter if next_chapter >= 0 else -1
+
+
 ## Sonuç ekranından yeni ava geçme zamanı geldi mi: herkes hazırsa en kısa
 ## gösterim süresinden sonra, değilse en uzun bekleme dolunca.
 static func restart_due(ticks_in_phase: int, players_present: int, players_ready: int) -> bool:

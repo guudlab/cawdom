@@ -52,6 +52,10 @@ var _boss_spawned: bool = false
 var _next_requested: bool = false
 ## Oyuncu cihazı (yalnızca `--hunt-bot` testi): bu av sonunda hazır isteği gönderildi mi.
 var _bot_ready_sent: bool = false
+## Test botunun sonuç ekranında geçirdiği tick sayısı.
+var _bot_ended_ticks: int = 0
+## Test botu sonuç ekranında bu kadar bekleyip basar (en kısa gösterimden sonra).
+const BOT_READY_DELAY_TICKS: int = Balance.HUNT_RESULTS_MIN_TICKS + 15
 ## Tür -> o türün havuzu (Array[AiEnemy]). Bosslar kendi türleriyle durur
 ## ("bramble_king", "fog_beast").
 var _pools: Dictionary = {}
@@ -176,20 +180,25 @@ func _on_play_again_request(peer_id: int) -> void:
 
 
 ## Test botu sonuç ekranında kendiliğinden "Tekrar oyna" der; böylece hazır
-## akışı av doğrulamasında (tools/hunt_check.py) uçtan uca denenir.
+## akışı av doğrulamasında (tools/hunt_check.py) uçtan uca denenir. Gerçek bir
+## oyuncu gibi biraz bekler: sonuç ekranının en kısa süresi dolduktan sonra
+## basmak, hazır olunduğu tick'te yeni avın başladığı yolu da dener.
 func _bot_play_again() -> void:
 	if not LaunchOptions.hunt_bot:
 		return
 	var ended := phase == HuntRules.Phase.VICTORY or phase == HuntRules.Phase.DEFEAT
-	if ended and not _bot_ready_sent:
+	if not ended:
+		_bot_ready_sent = false
+		_bot_ended_ticks = 0
+		return
+	_bot_ended_ticks += 1
+	if not _bot_ready_sent and _bot_ended_ticks > BOT_READY_DELAY_TICKS:
 		_bot_ready_sent = true
 		# Sonraki bölüm açıldıysa bot oraya geçer (düğmenin uçtan uca denemesi).
 		if next_chapter >= 0:
 			request_next_chapter()
 		else:
 			request_play_again()
-	elif not ended:
-		_bot_ready_sent = false
 
 
 func _on_server_start() -> void:
@@ -295,11 +304,12 @@ func _on_tick(delta: float, tick: int) -> void:
 				and chapter + 1 < HuntChapters.count() else -1
 	if _next_requested:
 		_next_requested = false
-		var ended_now := phase == HuntRules.Phase.VICTORY or phase == HuntRules.Phase.DEFEAT
-		if ended_now and next_chapter >= 0 and Session.chapter != next_chapter:
+		# `before`: istek yeni avın başladığı tick'e denk gelebilir (bkz. HuntRules.chosen_chapter).
+		var chosen := HuntRules.chosen_chapter(before, next_chapter)
+		if chosen >= 0 and Session.chapter != chosen:
 			# Yeni av (ya da oda) bu bölümle açılır (bkz. aşağıdaki reset).
-			Session.chapter = next_chapter
-			print("[hunt] sonraki bölüm seçildi: %s" % HuntChapters.display_name(next_chapter))
+			Session.chapter = chosen
+			print("[hunt] sonraki bölüm seçildi: %s" % HuntChapters.display_name(chosen))
 	if result["reset"]:
 		# Oda sahibi bölümü odada değiştirmiş ya da "Sonraki bölüm" seçilmiş olabilir.
 		chapter = HuntChapters.clamp_index(Session.chapter)
