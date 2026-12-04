@@ -52,6 +52,8 @@ var _feedback: CombatFeedback
 var _fx: FxDirector
 
 var _in_game: bool = false
+## Isınmanın (RenderWarmup) en son hangi bölüm için yapıldığı; -2 = henüz yapılmadı.
+var _warmed_chapter: int = -2
 var _status_left: float = 0.0
 var _safe_area_check_left: float = 0.0
 var _room_codes: PackedStringArray = PackedStringArray()
@@ -147,6 +149,7 @@ func _build() -> void:
 	_results.name = "Results"
 	_results.lobby_pressed.connect(_request_leave.bind(false))
 	_results.again_pressed.connect(_on_again_pressed)
+	_results.next_pressed.connect(_on_next_pressed)
 	add_child(_results)
 
 	# Bekleme odası, menü ve onay penceresinin altında kalır (çıkış onayı üstte görünsün).
@@ -292,6 +295,13 @@ func _process(delta: float) -> void:
 		_in_game = active
 		_apply_screen()
 		_fade_in_screen()
+		_warmed_chapter = -2
+	if _in_game and hunt.chapter != _warmed_chapter and arena_camera != null:
+		# Düşman ve efekt gölgelendiricileri ilk dalgada değil, girişte derlensin.
+		_warmed_chapter = hunt.chapter
+		# --no-warmup: karşılaştırma ölçümü için ısınmayı kapatır.
+		if not OS.get_cmdline_user_args().has("--no-warmup"):
+			RenderWarmup.run(arena_camera.get_parent(), arena_camera)
 
 	if _status_left > 0.0:
 		_status_left -= delta
@@ -316,6 +326,8 @@ func _process(delta: float) -> void:
 		if ended:
 			_results_saw_end = true
 			var left := maxi(hunt.restart_deadline_tick - NetworkTime.tick, 0)
+			_results.set_next_chapter(
+				HuntChapters.display_name(hunt.next_chapter) if hunt.next_chapter >= 0 else "")
 			_results.set_ready_state(hunt.ready_count, roster.avatars.size(),
 				ceili(float(left) / float(Balance.TICKRATE)), _again_sent)
 		elif _results_saw_end:
@@ -344,7 +356,10 @@ func _process(delta: float) -> void:
 		_server_info.text = "Adres: %s\nBağlı oyuncu: %d / %d" % [
 			_address_text(), multiplayer.get_peers().size(), Session.MAX_PLAYERS]
 	_stats.visible = LocalProfile.show_stats
-	_fps.frame(delta)
+	if _fps.frame(delta) and _in_game:
+		# Telefondaki kayda düşer: donmanın hangi anda olduğunu bulmak için.
+		print("[takılma] %d ms  durum=%s dalga=%d bölüm=%d" % [roundi(delta * 1000.0),
+			HuntRules.Phase.keys()[hunt.phase], hunt.wave + 1, hunt.chapter + 1])
 	if _stats.visible:
 		_stats.text = _stats_text()
 
@@ -375,6 +390,9 @@ func _apply_screen() -> void:
 		touch_controls.visible = false
 		_lobby.set_busy(false)
 		_lobby.refresh_profile()
+		# Lobi kaldığın bölümü göstersin diye ilerleme yeniden okunur.
+		if Backend.test_mode() or Backend.client.is_logged_in():
+			Backend.refresh_progress()
 	_vignette.visible = _in_game
 
 
@@ -537,6 +555,13 @@ func _on_summary(data: Dictionary) -> void:
 		Sfx.play(&"coin")
 
 
+func _on_next_pressed() -> void:
+	if _again_sent:
+		return
+	_again_sent = true
+	hunt.request_next_chapter()
+
+
 func _on_again_pressed() -> void:
 	if _again_sent:
 		return
@@ -646,5 +671,5 @@ func _stats_text() -> String:
 func _fps_text() -> String:
 	if not _fps.has_data():
 		return ""
-	return "\nson %d sn: ort. %.0f FPS, en düşük %.0f FPS" % [
-		FpsMeter.WINDOW_SECONDS, _fps.average(), _fps.lowest()]
+	return "\nson %d sn: ort. %.0f FPS, en düşük %.0f FPS\ntakılma: %d (en uzun %d ms)" % [
+		FpsMeter.WINDOW_SECONDS, _fps.average(), _fps.lowest(), _fps.hitches, _fps.worst_hitch_ms]

@@ -30,6 +30,22 @@ opengameart.org/sites/default/files/Animated%20Monster%20Pack%20by%20%40Quaterni
 küçültüldü; boy ve yön sahne dosyasında ayarlanır. Bossun portresi
 tools/render_portraits.gd ile modelden üretildi.
 
+## Bölüm 2 haritası (assets/environment/marsh)
+
+| Dosya | Kaynak model | Paket | Yapımcı |
+|---|---|---|---|
+| env_marsh_deadtree_a.gltf / _b.gltf | DeadTree_1 / DeadTree_3 | Stylized Nature MegaKit (Standard) | Quaternius |
+| env_marsh_rock_a.gltf / _b.gltf | Rock_Medium_1 / Rock_Medium_2 | Stylized Nature MegaKit (Standard) | Quaternius |
+| env_marsh_reeds.gltf | Grass_Wispy_Tall | Stylized Nature MegaKit (Standard) | Quaternius |
+| env_marsh_fern.gltf | Fern_1 | Stylized Nature MegaKit (Standard) | Quaternius |
+| env_marsh_plant.gltf | Plant_7 | Stylized Nature MegaKit (Standard) | Quaternius |
+| env_marsh_mushroom.gltf / env_marsh_shelf_mushroom.gltf | Mushroom_Common / Mushroom_Laetiporus | Stylized Nature MegaKit (Standard) | Quaternius |
+
+İndirme: opengameart.org/content/stylized-nature-megakit (paketteki License_Standard.txt
+CC0 1.0 diyor; 2026-12-04'te kontrol edildi). Değişiklik: dokular 512 px'e küçültüldü,
+normal haritaları atıldı. Bataklık zemin dokuları (ground/marsh_*.png) tools/gen_ground.py
+ile üretildi.
+
 İndirme (çevre ve eşyalar): opengameart.org/content/nature-kit, opengameart.org/content/fantasy-props-megakit
 (her paketin içindeki License dosyası CC0 diyor; 2026-12-03'te kontrol edildi).
 

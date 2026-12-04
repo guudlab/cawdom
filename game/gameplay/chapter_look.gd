@@ -4,11 +4,11 @@ extends Node
 ## güneş ışığının rengi (bkz. chapters.json: ground_tint, fog_color,
 ## fog_density, light_color). Yalnızca görseldir; bölüm HuntDirector'dan
 ## eşitlenir. Alanı olmayan bölüm, sahnedeki varsayılan görünümü kullanır.
-## PLACEHOLDER: Haritanın engelleri ve süsleri her bölümde aynıdır.
+## Haritanın teması (zemin dokuları, süsler) MapScenery'de, engeller ArenaMap'te.
 
 @export var world: WorldEnvironment
 @export var light: DirectionalLight3D
-@export var scenery: Node3D
+@export var scenery: MapScenery
 
 var _shown: int = -1
 var _base_light: Color
@@ -32,11 +32,11 @@ func _process(_delta: float) -> void:
 		chapter = 0
 	if chapter == _shown:
 		return
-	var ground := scenery.get_node_or_null(^"Ground") as MeshInstance3D
-	if ground == null:
-		return
 	_shown = chapter
-	_apply(chapter, ground)
+	scenery.set_theme(HuntChapters.map_name(chapter))
+	var ground := scenery.find_child("Ground", true, false) as MeshInstance3D
+	if ground != null:
+		_apply(chapter, ground)
 
 
 func _apply(chapter: int, ground: MeshInstance3D) -> void:

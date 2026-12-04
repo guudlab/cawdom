@@ -53,6 +53,9 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 			"test": TestSave.applies_to(player.peer_id, multiplayer.get_unique_id())})
 	if entries.is_empty():
 		return
+	# Bossu yenilen bölüm, sıradakinin kilidini açar (bkz. HuntChapters.cleared_after).
+	var chapter := hunt.chapter
+	var chapter_won := victory and boss_defeated
 
 	var persist := can_persist()
 	var progress: Dictionary = {}
@@ -89,14 +92,21 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		entry["reward"] = _reward_for(loot, xp, entry["hero"], LootRules.hero_xp(own, entry["hero"]),
 				chests, known)
 		entry["reward"]["item"] = item
+		var cleared := HuntChapters.cleared_of(own)
+		if chapter_won and known and HuntChapters.cleared_after(cleared, chapter) > cleared \
+				and chapter + 1 < HuntChapters.count():
+			entry["reward"]["chapter_unlocked"] = HuntChapters.display_name(chapter + 1)
 		if entry["test"]:
 			# PLACEHOLDER (TEST MODU): backend yok; ödül cihazdaki test kaydına yazılır.
 			TestSave.shared().grant({"gold": loot["gold"], "hero": entry["hero"], "xp": xp,
-				"materials": loot["materials"], "boss_chest": loot["boss_chest"], "item": item})
+				"materials": loot["materials"], "boss_chest": loot["boss_chest"], "item": item,
+				"chapter_cleared": chapter if chapter_won else -1})
 			entry["reward"]["test_save"] = true
 		elif user_id != "":
 			var grant := {"user_id": user_id, "gold": loot["gold"], "hero": entry["hero"],
 				"xp": xp, "materials": loot["materials"], "boss_chest": loot["boss_chest"]}
+			if chapter_won:
+				grant["chapter_cleared"] = chapter
 			if not item.is_empty():
 				grant["item"] = {"template": item["template"], "rarity": item["rarity"], "level": 1,
 					"perks": item.get("perks", [])}

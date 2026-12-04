@@ -108,6 +108,9 @@ func grant(reward: Dictionary) -> Dictionary:
 				and (data["inventory"] as Array).size() < GearRules.max_inventory():
 			added = candidate
 			(data["inventory"] as Array).append(added)
+	var won_chapter := int(reward.get("chapter_cleared", -1))
+	if won_chapter >= 0:
+		data["chapters_cleared"] = HuntChapters.cleared_after(HuntChapters.cleared_of(data), won_chapter)
 	if reward.get("boss_chest", false):
 		var pity: Dictionary = data["pity"]
 		if GearRules.is_epic_or_better(str(item.get("rarity", ""))):
@@ -254,9 +257,10 @@ func _normalize() -> void:
 	base["equipped"] = {}
 	base["pity"] = {"since_epic": 0}
 	base["gold"] = 0
+	base["chapters_cleared"] = 0
 	for key: String in base:
 		var value: Variant = data.get(key)
-		if key == "gold" and (value is int or value is float):
+		if (key == "gold" or key == "chapters_cleared") and (value is int or value is float):
 			data[key] = int(value)
 		elif typeof(value) != typeof(base[key]):
 			data[key] = base[key]

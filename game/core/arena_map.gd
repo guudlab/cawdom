@@ -6,14 +6,16 @@ extends RefCounted
 ## Görsel sahne (MapScenery) de aynı listeden kurulur; böylece gördüğün kaya ile
 ## çarptığın kaya hep aynı yerdedir.
 ##
-## İki yerleşim var: av haritası (OBSTACLES) ve düello için simetrik yerleşim
-## (DUEL_OBSTACLES). Hangisinin geçerli olduğu oda moduna göre her süreçte
-## ayarlanır (`use_duel`); sunucu ve istemci aynı listeyi kullanır.
+## Yerleşimler: her av bölümünün haritası (LAYOUTS; bölüm verisindeki "map")
+## ve düello için simetrik yerleşim (DUEL_OBSTACLES). Hangisinin geçerli olduğu
+## oda moduna ve bölüme göre her süreçte ayarlanır (`use_duel`,
+## `use_hunt_layout`); sunucu ve istemci aynı listeyi kullanır.
 ##
 ## PLACEHOLDER: Harita tanımları veri dosyalarına taşınacak.
 
 ## Yeni türler sona eklenir; mevcut sayısal değerler değişmesin.
-enum Kind { ROCK, TREE, HUT, CHEST, PINE, THORN_TREE, STUMP, LOG, TENT, PILLAR, PILLAR_BROKEN, BARREL, CRATE }
+enum Kind { ROCK, TREE, HUT, CHEST, PINE, THORN_TREE, STUMP, LOG, TENT, PILLAR, PILLAR_BROKEN, BARREL, CRATE,
+	DEAD_TREE, DEAD_TREE_TALL, MARSH_ROCK, MARSH_ROCK_FLAT }
 
 ## Engeller: tür, merkez (x, z), çarpışma yarıçapı (metre), görselin dönüşü (derece).
 const OBSTACLES: Array[Dictionary] = [
@@ -38,6 +40,30 @@ const OBSTACLES: Array[Dictionary] = [
 	{"kind": Kind.PILLAR_BROKEN, "x": 6.4, "z": -12.6, "radius": 0.45, "turn": 30.0},
 	{"kind": Kind.PILLAR_BROKEN, "x": -3.2, "z": -12.9, "radius": 0.45, "turn": 200.0},
 ]
+
+## Sisli Bataklık (bölüm 2): kuru ağaçlar, yosunlu kayalar, yıkık taş kalıntılar.
+## Ortası (oyuncuların başladığı çamur alanı) ve boss'un doğduğu kuzey açık kalır.
+const MARSH_OBSTACLES: Array[Dictionary] = [
+	{"kind": Kind.DEAD_TREE, "x": -11.5, "z": -6.5, "radius": 0.6, "turn": 30.0},
+	{"kind": Kind.DEAD_TREE_TALL, "x": 7.5, "z": -9.5, "radius": 0.6, "turn": 200.0},
+	{"kind": Kind.DEAD_TREE, "x": 9.5, "z": 6.5, "radius": 0.6, "turn": 120.0},
+	{"kind": Kind.DEAD_TREE_TALL, "x": -11.0, "z": 8.5, "radius": 0.6, "turn": 300.0},
+	{"kind": Kind.MARSH_ROCK, "x": -3.5, "z": -9.0, "radius": 1.0, "turn": 15.0},
+	{"kind": Kind.MARSH_ROCK_FLAT, "x": 5.0, "z": -2.5, "radius": 0.9, "turn": 80.0},
+	{"kind": Kind.MARSH_ROCK, "x": -9.5, "z": 1.5, "radius": 0.9, "turn": 160.0},
+	{"kind": Kind.MARSH_ROCK_FLAT, "x": 11.5, "z": -1.0, "radius": 0.8, "turn": 250.0},
+	{"kind": Kind.LOG, "x": -5.0, "z": 10.5, "radius": 0.75, "turn": 70.0},
+	{"kind": Kind.LOG, "x": 4.0, "z": 11.5, "radius": 0.75, "turn": 160.0},
+	{"kind": Kind.STUMP, "x": 12.0, "z": 11.0, "radius": 0.6, "turn": 20.0},
+	{"kind": Kind.STUMP, "x": -12.5, "z": -11.5, "radius": 0.6, "turn": 200.0},
+	# Bataklığa gömülmüş eski kalıntılar (kuzey kenarı ve batı).
+	{"kind": Kind.PILLAR_BROKEN, "x": -0.5, "z": -12.8, "radius": 0.45, "turn": 40.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": 2.2, "z": -12.5, "radius": 0.45, "turn": 190.0},
+	{"kind": Kind.PILLAR, "x": -12.8, "z": -3.5, "radius": 0.45, "turn": 0.0},
+]
+
+## Av haritaları, bölüm verisindeki "map" adıyla.
+const LAYOUTS: Dictionary = {"forest": OBSTACLES, "marsh": MARSH_OBSTACLES}
 
 ## Düello yerleşimi: merkeze göre nokta simetrik ((x, z) -> (-x, -z)), iki
 ## takım da aynı siperleri görür. Takımlar z = +6 ve z = -6'da doğar.
@@ -68,14 +94,28 @@ const DUEL_OBSTACLES: Array[Dictionary] = [
 
 ## Bu süreçte geçerli engeller (av ya da düello).
 static var current: Array[Dictionary] = OBSTACLES
+## Düello kapalıyken kullanılacak av haritası (oynanan bölümün haritası).
+static var hunt_layout: Array[Dictionary] = OBSTACLES
 ## `current` her değiştiğinde artar; görsel sahne buna bakıp yeniden kurulur.
 static var revision: int = 0
 
 
 ## Düello yerleşimine geçer (false: av haritası). Değiştiyse true döner.
 static func use_duel(on: bool) -> bool:
-	var wanted := DUEL_OBSTACLES if on else OBSTACLES
+	var wanted := DUEL_OBSTACLES if on else hunt_layout
 	if current == wanted:
+		return false
+	current = wanted
+	revision += 1
+	return true
+
+
+## Av haritasını seçer ("forest", "marsh"; bilinmeyen ad: orman). Düello
+## açıksa yalnızca kaydedilir, düello bitince geçerli olur. Değiştiyse true.
+static func use_hunt_layout(layout_name: String) -> bool:
+	var wanted: Array[Dictionary] = LAYOUTS.get(layout_name, OBSTACLES)
+	hunt_layout = wanted
+	if is_duel() or current == wanted:
 		return false
 	current = wanted
 	revision += 1

@@ -10,11 +10,25 @@
 			"boss_intro": "Dikenli Koru'nun efendisi geliyor",
 			"saved_text": "Dikenli Koru kurtuldu",
 			"waves": [
-				{"chaser": 2},
-				{"chaser": 2, "spitter": 1},
-				{"chaser": 3, "spitter": 2, "elite": 1},
-				{"chaser": 2, "boss": 1, "elite": 1}
-			]
+				{
+					"chaser": 2
+				},
+				{
+					"chaser": 2,
+					"spitter": 1
+				},
+				{
+					"chaser": 3,
+					"spitter": 2,
+					"elite": 1
+				},
+				{
+					"chaser": 2,
+					"boss": 1,
+					"elite": 1
+				}
+			],
+			"map": "forest"
 		},
 		{
 			"id": "sisli_bataklik",
@@ -24,16 +38,33 @@
 			"boss_portrait": "boss_fog_beast",
 			"boss_intro": "Bataklığın dibinden bir şey yükseliyor",
 			"saved_text": "Sisli Bataklık temizlendi",
-			"ground_tint": "8fa37a",
 			"fog_color": "9fb59a",
 			"fog_density": 0.012,
 			"light_color": "e4f0d6",
 			"waves": [
-				{"bat": 2, "slime": 1},
-				{"bat": 2, "slime": 2, "spitter": 1},
-				{"bat": 3, "slime": 2, "spitter": 1, "elite": 1},
-				{"bat": 2, "slime": 1, "boss": 1, "elite": 1}
-			]
+				{
+					"bat": 2,
+					"slime": 1
+				},
+				{
+					"bat": 2,
+					"slime": 2,
+					"spitter": 1
+				},
+				{
+					"bat": 3,
+					"slime": 2,
+					"spitter": 1,
+					"elite": 1
+				},
+				{
+					"bat": 2,
+					"slime": 1,
+					"boss": 1,
+					"elite": 1
+				}
+			],
+			"map": "marsh"
 		}
 	]
 }

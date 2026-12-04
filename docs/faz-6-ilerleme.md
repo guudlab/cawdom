@@ -56,6 +56,21 @@ arkadaş yoksa botlarla başlanabilsin.
 - Bilinen: hazır modellerin hazırlık klibi olmadığından yarasa ve boss hazırlanırken gövde
   kodla şişer/basılır. Zehir havuzu (yerde kalan alan) yapılmadı. Sayılar ilk tahmin.
 - Doğrulama: `tools/hunt_check.py --chapter 2` (sunucu + 3 istemci ve `--solo`).
+- Bölümler sırayla açılır (Kaan, 2026-12-04): bir bölümün bossu yenilince sıradaki açılır.
+  İlerleme kaydında `chapters_cleared` (yenilen bölüm sayısı); yalnızca sunucu yazar
+  (Nakama `grant_hunt_reward` alanı `chapter_cleared`, test modunda TestSave). Sıra
+  atlanamaz: açılmamış bölümün bossu sayılmaz. Lobi kaldığın (en son açılan) bölümü seçer,
+  oklar yalnızca açılmış bölümler arasında gezer; sonuç ekranı "Yeni bölüm açıldı" der.
+  PLACEHOLDER: oyun sunucusu odanın bölümünün açık olup olmadığını henüz denetlemiyor
+  (lobi engelliyor); hileli istemci kilitli bölümü oynayabilir ama kilit açamaz.
+- Her bölümün kendi haritası (2026-12-04): chapters.json `map` alanı ("forest", "marsh").
+  Engeller `ArenaMap.LAYOUTS` (bataklık: MARSH_OBSTACLES, kuru ağaç, yosunlu kaya, kalıntı),
+  görsel tema `MapScenery.THEMES` (zemin dokuları, süsler, dış halka, çit rengi, su
+  birikintileri). Bataklık parçaları Quaternius Stylized Nature MegaKit (CC0), zemin
+  dokuları `tools/gen_ground.py`. Düello her zaman orman yerleşimindedir.
+- Sonuç ekranında "Sonraki bölüm" (2026-12-04): av bossu yenilerek bittiyse sunucu
+  `HuntDirector.next_chapter`ı eşitler; düğmeye basan hazır sayılır ve sunucu yeni avı
+  (ya da odayı) o bölümle açar. Test botu da basar; `hunt_check.py --solo` denetler.
 
 ## Yayın kontrol listesi (bugünkü durum)
 
@@ -69,3 +84,16 @@ arkadaş yoksa botlarla başlanabilsin.
 | Gizlilik politikası, yaş derecelendirmesi | Yok |
 | Yer tutucu sesler, yer tutucu sayılar | Hâlâ PLACEHOLDER (bkz. faz belgeleri) |
 | Test kaydı (TestSave) | Barındırma gelince kaldırılacak |
+
+### Donmalar (takılma) ve ısınma
+
+- Düşmanlar havuzda gizli beklediği için gölgelendiricileri (shader) ilk göründükleri
+  anda derleniyordu; dalga başında, elit ışığında ve boss gelişinde kısa donma yapıyordu.
+- `gameplay/fx/render_warmup.gd`: oyuna girerken (ve bölüm değişince) her düşman
+  türünün görünümünü, gizli efekt ağlarını, patlama türlerini ve bir nokta ışığını
+  4 kare boyunca zeminin altında çizer, sonra siler.
+- Ölçüm: FPS göstergesi (ayarlar → "Ağ ve FPS göstergeleri") artık "takılma: N
+  (en uzun X ms)" de yazar; 100 ms'den uzun her kare kayda `[takılma]` satırı düşer.
+- Karşılaştırma için `--no-warmup` argümanı ısınmayı kapatır.
+- Bu ortamın yazılımsal çizicisinde dalga ve zafer anlarındaki tekli sıçramalar
+  kayboldu; gerçek telefonda doğrulanmadı.

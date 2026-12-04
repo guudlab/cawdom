@@ -43,3 +43,26 @@ func test_marsh_brings_new_enemies() -> void:
 	assert_gt(bats, 0)
 	assert_gt(slimes, 0)
 	assert_eq(HuntChapters.boss_kind(1), "fog_beast")
+
+
+func test_first_chapter_is_open_for_new_players() -> void:
+	assert_eq(HuntChapters.last_unlocked({}), 0)
+	assert_true(HuntChapters.is_unlocked({}, 0))
+	assert_false(HuntChapters.is_unlocked({}, 1), "ikinci bölüm kilitli")
+
+
+func test_beating_a_boss_opens_the_next_chapter() -> void:
+	assert_eq(HuntChapters.cleared_after(0, 0), 1)
+	assert_eq(HuntChapters.last_unlocked({"chapters_cleared": 1}), 1)
+	assert_eq(HuntChapters.cleared_after(1, 0), 1, "eski bölümü tekrar yenmek geri götürmez")
+
+
+func test_chapters_cannot_be_skipped() -> void:
+	assert_eq(HuntChapters.cleared_after(0, 1), 0, "açılmamış bölümü yenmek sayılmaz")
+	assert_eq(HuntChapters.cleared_after(0, 99), 0)
+
+
+func test_last_chapter_stays_selected_after_everything_is_cleared() -> void:
+	var all := HuntChapters.count()
+	assert_eq(HuntChapters.last_unlocked({"chapters_cleared": all}), all - 1)
+	assert_eq(HuntChapters.cleared_after(all - 1, all - 1), all)

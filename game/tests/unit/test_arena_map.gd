@@ -87,3 +87,32 @@ func test_duel_spawns_are_clear_and_switch_restores_hunt_map() -> void:
 	assert_gt(ArenaMap.revision, revision)
 	assert_false(ArenaMap.is_duel())
 	assert_eq(ArenaMap.current, ArenaMap.OBSTACLES)
+
+
+func test_each_chapter_has_its_own_map() -> void:
+	ArenaMap.use_duel(false)
+	ArenaMap.use_hunt_layout("marsh")
+	assert_eq(ArenaMap.current, ArenaMap.MARSH_OBSTACLES)
+	assert_eq(ArenaMap.LAYOUTS[HuntChapters.map_name(1)], ArenaMap.MARSH_OBSTACLES, "bölüm 2 bataklıkta")
+	assert_eq(ArenaMap.LAYOUTS[HuntChapters.map_name(0)], ArenaMap.OBSTACLES, "bölüm 1 ormanda")
+	# Düello kendi yerleşimini kullanır; bitince bölümün haritasına döner.
+	ArenaMap.use_duel(true)
+	assert_false(ArenaMap.use_hunt_layout("forest"), "düelloda harita değişmez")
+	ArenaMap.use_hunt_layout("marsh")
+	ArenaMap.use_duel(false)
+	assert_eq(ArenaMap.current, ArenaMap.MARSH_OBSTACLES)
+	assert_true(ArenaMap.use_hunt_layout("bilinmeyen"))
+	assert_eq(ArenaMap.current, ArenaMap.OBSTACLES, "bilinmeyen ad ormana döner")
+
+
+func test_marsh_keeps_spawn_areas_clear() -> void:
+	for slot in Session.MAX_PLAYERS:
+		var point := PlayerRoster.spawn_position(slot)
+		assert_false(ArenaMap.is_blocked(point, Balance.PLAYER_RADIUS + 0.3, ArenaMap.MARSH_OBSTACLES),
+			"oyuncu doğuşu açık: %s" % point)
+	for kind: String in HuntChapters.SPAWN_DISTANCE:
+		var distance: float = HuntChapters.SPAWN_DISTANCE[kind]
+		for i in 3:
+			var point := HuntDirector.spawn_point(i, 3, distance)
+			assert_false(ArenaMap.is_blocked(point, 0.5, ArenaMap.MARSH_OBSTACLES),
+				"%s doğuşu açık: %s" % [kind, point])
