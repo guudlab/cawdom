@@ -128,3 +128,11 @@ arkadaş yoksa botlarla başlanabilsin.
   %30'un altındayken %30 daha az hasar), Avcı Sezgisi (tılsım, elitlere %25 fazla hasar).
 - İkonlar Quaternius Ultimate RPG Items Pack (CC0). Önizleme: `tools/gear_preview.gd`.
 - PLACEHOLDER: yeni eşyaların ve yan etkilerin sayıları ilk tahmin; telefonda denenecek.
+
+### Boss yenilince av biter
+
+- Boss dalgasında boss(lar) ölünce geride kalan düşmanlar (çoğu bossun çağırdığı
+  yardımcılar) dağılır ve zafer gelir. Önceden haritanın kenarında kalan tek bir
+  yardımcı avın bitmesini engelleyebiliyordu: sonuç ekranı ve "Sonraki bölüm" hiç
+  gelmiyor, bölüm açılmıyor, yeniden başlayınca aynı bölüm oynanıyordu (Kaan'ın
+  telefonda bildirdiği). Sunucu kaydı: `[hunt] boss yenildi, kalan N düşman dağıldı`.
