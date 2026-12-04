@@ -63,6 +63,14 @@ arkadaş yoksa botlarla başlanabilsin.
   oklar yalnızca açılmış bölümler arasında gezer; sonuç ekranı "Yeni bölüm açıldı" der.
   PLACEHOLDER: oyun sunucusu odanın bölümünün açık olup olmadığını henüz denetlemiyor
   (lobi engelliyor); hileli istemci kilitli bölümü oynayabilir ama kilit açamaz.
+- Her bölümün kendi haritası (2026-12-04): chapters.json `map` alanı ("forest", "marsh").
+  Engeller `ArenaMap.LAYOUTS` (bataklık: MARSH_OBSTACLES, kuru ağaç, yosunlu kaya, kalıntı),
+  görsel tema `MapScenery.THEMES` (zemin dokuları, süsler, dış halka, çit rengi, su
+  birikintileri). Bataklık parçaları Quaternius Stylized Nature MegaKit (CC0), zemin
+  dokuları `tools/gen_ground.py`. Düello her zaman orman yerleşimindedir.
+- Sonuç ekranında "Sonraki bölüm" (2026-12-04): av bossu yenilerek bittiyse sunucu
+  `HuntDirector.next_chapter`ı eşitler; düğmeye basan hazır sayılır ve sunucu yeni avı
+  (ya da odayı) o bölümle açar. Test botu da basar; `hunt_check.py --solo` denetler.
 
 ## Yayın kontrol listesi (bugünkü durum)
 

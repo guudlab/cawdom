@@ -11,6 +11,8 @@ extends Control
 
 signal lobby_pressed()
 signal again_pressed()
+## Bossu yenilen bölümden sonrakine geç (bkz. HuntDirector.request_next_chapter).
+signal next_pressed()
 
 ## Sayı sütunlarının genişliği (hasar, kaldırma, alınan): geniş ve dar ekranda.
 const COLUMNS_WIDE: Array[float] = [104.0, 150.0, 150.0]
@@ -60,6 +62,14 @@ var _xp_tile: Dictionary
 var _material_tile: Dictionary
 var _chest_tile: Dictionary
 var _again: ShinyButton
+var _next: ShinyButton
+## "Sonraki bölüm" görünürken "Tekrar oyna"nın küçük hali.
+var _replay: Button
+## Sonraki bölümün adı ("": düğme gizli) ve yerel oyuncunun ona bastığı.
+var _next_name: String = ""
+var _next_chosen: bool = false
+## Bu avda sonraki bölümün kilidi yeni açıldı (ödülden; düğmede yazar).
+var _next_unlocked: bool = false
 var _role_labels: Array[Label] = []
 var _name_labels: Array[Label] = []
 var _tile_icons: Array[TextureRect] = []
@@ -212,6 +222,22 @@ func _build_right(columns: HBoxContainer) -> void:
 	_again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_again.pressed.connect(func() -> void: again_pressed.emit())
 	buttons.add_child(_again)
+	_next = ShinyButton.new("Sonraki bölüm", "", 36)
+	_next.name = "NextChapterButton"
+	_next.custom_minimum_size = Vector2(0, 101)
+	_next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_next.visible = false
+	_next.pressed.connect(func() -> void:
+		_next_chosen = true
+		next_pressed.emit())
+	_replay = Ui.button(_again_text(), ButtonSkin.Role.NEUTRAL, 28)
+	_replay.name = "ReplayButton"
+	_replay.custom_minimum_size = Vector2(220, 92)
+	_replay.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_replay.visible = false
+	_replay.pressed.connect(func() -> void: again_pressed.emit())
+	buttons.add_child(_replay)
+	buttons.add_child(_next)
 
 
 ## Ödül kutusu: simge, değer ve ad.
@@ -280,6 +306,13 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 
 	_again.title = _again_text()
 	_again.disabled = false
+	_next_chosen = false
+	_next_unlocked = false
+	set_next_chapter("")
+	_next.title = "Sonraki bölüm"
+	_next.disabled = false
+	_replay.text = _again_text()
+	_replay.disabled = false
 	set_ready_state(0, rows.size(), Balance.HUNT_RESTART_DELAY_TICKS / Balance.TICKRATE, false)
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
@@ -330,7 +363,7 @@ func set_reward(reward: Dictionary) -> void:
 		_gold_label.text = "Altın (test kaydı)"
 
 	if reward.has("chapter_unlocked"):
-		_info.text += "    •    Yeni bölüm açıldı: %s!" % reward["chapter_unlocked"]
+		_next_unlocked = true
 	(_xp_tile["value"] as Label).text = "+%s" % Ui.number(int(reward.get("xp", 0)))
 	var xp_label := "Deneyim"
 	if reward.get("level_known", false):
@@ -391,8 +424,12 @@ static func rarity_color(rarity_id: String) -> Color:
 ## `seconds_left` dolunca başlar (karar sunucunundur, bkz. HuntRules.restart_due).
 func set_ready_state(ready: int, players: int, seconds_left: int, local_ready: bool) -> void:
 	if local_ready:
-		_again.title = "Hazırsın"
+		_again.title = "Hazırsın" if not _next_chosen else _again_text()
 		_again.disabled = true
+		_next.disabled = true
+		_replay.disabled = true
+		if _next_chosen:
+			_next.title = "Hazırsın"
 	var waiting := "Hazır %d/%d" % [ready, players] if players > 1 else ""
 	var timer := "%d sn" % seconds_left if seconds_left > 0 else "Başlıyor"
 	if local_ready and players > 1 and ready < players:
@@ -404,6 +441,24 @@ func set_ready_state(ready: int, players: int, seconds_left: int, local_ready: b
 			_again.subtitle = "%s sonra odaya dönülür" % timer if seconds_left > 0 else "Odaya dönülüyor"
 		else:
 			_again.subtitle = "Yeni av %s sonra başlar" % timer if seconds_left > 0 else "Yeni av başlıyor"
+
+
+	# Sonraki bölüm düğmesi görünüyorsa zamanlayıcı onun altında yazar.
+	if _next.visible:
+		_next.subtitle = ("Yeni: %s" if _next_unlocked else "%s") % _next_name + "  ·  " + timer
+		_replay.text = _again_text()
+
+
+## Bossu yenilen bölümden sonra açılan bölümün adı; boşsa düğme gizlenir.
+func set_next_chapter(chapter_name: String) -> void:
+	var changed := _next_name != chapter_name
+	_next_name = chapter_name
+	_next.visible = chapter_name != ""
+	# Sonraki bölüm ana düğme olur; tekrar oynamak küçük düğmeyle kalır.
+	_again.visible = not _next.visible
+	_replay.visible = _next.visible
+	if changed:
+		_fit_width()
 
 
 ## Bekleme odasında oyun bitince yeni av yerine odaya dönülür.

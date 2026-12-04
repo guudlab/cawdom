@@ -40,6 +40,11 @@ static func display_name(index: int) -> String:
 	return text(index, "name", "Av")
 
 
+## Bölümün haritası (bkz. ArenaMap.LAYOUTS ve MapScenery temaları).
+static func map_name(index: int) -> String:
+	return text(index, "map", "forest")
+
+
 static func boss_kind(index: int) -> String:
 	return text(index, "boss_kind", "bramble_king")
 

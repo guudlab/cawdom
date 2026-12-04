@@ -21,12 +21,19 @@ static var current: HuntDirector
 # --- Eşitlenen durum ---
 var phase: int = HuntRules.Phase.WAITING
 var wave: int = 0
+## Av bossu yenilerek bittiyse bir sonraki bölümün sırası (yoksa -1). Sonuç
+## ekranındaki "Sonraki bölüm" düğmesi buna bakar.
+var next_chapter: int = -1
 ## Sonuç ekranında "Tekrar oyna" diyen oyuncu sayısı.
 var ready_count: int = 0
 ## Hazır olmayanlar beklenirken yeni avın en geç başlayacağı tick.
 var restart_deadline_tick: int = 0
 ## Oynanan av bölümü (bkz. HuntChapters). Sunucu odayı açarken Session'dan alır.
-var chapter: int = 0
+## Bölüm değişince harita (engeller) da değişir; istemcide eşitleme tetikler.
+var chapter: int = 0:
+	set(value):
+		chapter = value
+		ArenaMap.use_hunt_layout(HuntChapters.map_name(value))
 
 # --- Yalnızca sunucu ---
 var waves_cleared: int = 0
@@ -39,6 +46,8 @@ var _test_down_done: bool = false
 ## bu yüzden önce `_ready_requests`e yazılır ve tick içinde işlenir.
 var _ready_peers: Dictionary = {}
 var _ready_requests: Array[int] = []
+## "Sonraki bölüm" istendi (tick içinde işlenir).
+var _next_requested: bool = false
 ## Oyuncu cihazı (yalnızca `--hunt-bot` testi): bu av sonunda hazır isteği gönderildi mi.
 var _bot_ready_sent: bool = false
 ## Tür -> o türün havuzu (Array[AiEnemy]). Bosslar kendi türleriyle durur
@@ -118,6 +127,27 @@ static func spawn_point(index: int, count: int, distance: float = 8.0) -> Vector
 	return Vector3(sin(angle) * distance, 0.0, -cos(angle) * distance)
 
 
+## İstemci: sonuç ekranında "Sonraki bölüm"e basıldı. Hazır sayılır ve yeni
+## av (ya da oda) bir sonraki bölümle açılır. Karar sunucunundur: yalnızca bu
+## av bossu yenilerek bittiyse geçerlidir.
+func request_next_chapter() -> void:
+	if multiplayer.is_server():
+		_on_next_chapter_request(multiplayer.get_unique_id())
+	else:
+		_next_chapter.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _next_chapter() -> void:
+	if multiplayer.is_server():
+		_on_next_chapter_request(multiplayer.get_remote_sender_id())
+
+
+func _on_next_chapter_request(peer_id: int) -> void:
+	_next_requested = true
+	_on_play_again_request(peer_id)
+
+
 ## İstemci: sonuç ekranında "Tekrar oyna"ya basıldı. Sunucuya bildirir.
 func request_play_again() -> void:
 	if multiplayer.is_server():
@@ -151,7 +181,11 @@ func _bot_play_again() -> void:
 	var ended := phase == HuntRules.Phase.VICTORY or phase == HuntRules.Phase.DEFEAT
 	if ended and not _bot_ready_sent:
 		_bot_ready_sent = true
-		request_play_again()
+		# Sonraki bölüm açıldıysa bot oraya geçer (düğmenin uçtan uca denemesi).
+		if next_chapter >= 0:
+			request_next_chapter()
+		else:
+			request_play_again()
 	elif not ended:
 		_bot_ready_sent = false
 
@@ -165,6 +199,8 @@ func _on_server_start() -> void:
 	_test_down_done = false
 	_ready_peers.clear()
 	_ready_requests.clear()
+	_next_requested = false
+	next_chapter = -1
 	ready_count = 0
 	victories = 0
 	defeats = 0
@@ -250,9 +286,20 @@ func _on_tick(delta: float, tick: int) -> void:
 		hunt_ended.emit(_new_hunt_id(), players, false, wave, false)
 	if result["victory"] or result["defeat"]:
 		restart_deadline_tick = tick + Balance.HUNT_RESTART_DELAY_TICKS
+		_next_requested = false
+		next_chapter = chapter + 1 if result["victory"] and has_boss() \
+				and chapter + 1 < HuntChapters.count() else -1
+	if _next_requested:
+		_next_requested = false
+		var ended_now := phase == HuntRules.Phase.VICTORY or phase == HuntRules.Phase.DEFEAT
+		if ended_now and next_chapter >= 0 and Session.chapter != next_chapter:
+			# Yeni av (ya da oda) bu bölümle açılır (bkz. aşağıdaki reset).
+			Session.chapter = next_chapter
+			print("[hunt] sonraki bölüm seçildi: %s" % HuntChapters.display_name(next_chapter))
 	if result["reset"]:
-		# Oda sahibi bölümü odada değiştirmiş olabilir.
+		# Oda sahibi bölümü odada değiştirmiş ya da "Sonraki bölüm" seçilmiş olabilir.
 		chapter = HuntChapters.clamp_index(Session.chapter)
+		next_chapter = -1
 		_ready_peers.clear()
 		ready_count = 0
 		for enemy in _ai_enemies():

@@ -31,6 +31,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GAME = ROOT / "game"
 WAVES = 4
+# game/data/chapters.json'daki bölüm sayısı (son bölümden sonra "Sonraki bölüm" yok).
+CHAPTERS = len(__import__("json").loads((GAME / "data" / "chapters.json").read_text())["chapters"])
 # Sunucu `--test-down` ile bir dalga arasında bir oyuncuyu yere düşürür; diğer
 # botun onu kaldırması beklenir.
 
@@ -85,6 +87,9 @@ def run_solo(args):
     check(hits > 0, f"takım arkadaşı düşmanlara vurdu ({hits} isabet)")
     ready = int(pick("ready_count").get("ready_count", -1))
     check(ready == 2, f"sonuç ekranında herkes hazır ({ready}/2)")
+    if args.chapter < CHAPTERS:
+        # Bot sonuç ekranında "Sonraki bölüm"e basar; sunucu yeni bölümü seçmeli.
+        check("[hunt] sonraki bölüm seçildi" in text, "sonuç ekranından sonraki bölüme geçildi")
     errors = text.count("SCRIPT ERROR")
     check(errors == 0, f"betik hatası yok ({errors})")
     print("SONUÇ: " + ("BAŞARISIZ" if failed else "BAŞARILI") + "  (tek başına + yapay zekâ)")

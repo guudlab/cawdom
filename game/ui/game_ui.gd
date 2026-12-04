@@ -147,6 +147,7 @@ func _build() -> void:
 	_results.name = "Results"
 	_results.lobby_pressed.connect(_request_leave.bind(false))
 	_results.again_pressed.connect(_on_again_pressed)
+	_results.next_pressed.connect(_on_next_pressed)
 	add_child(_results)
 
 	# Bekleme odası, menü ve onay penceresinin altında kalır (çıkış onayı üstte görünsün).
@@ -316,6 +317,8 @@ func _process(delta: float) -> void:
 		if ended:
 			_results_saw_end = true
 			var left := maxi(hunt.restart_deadline_tick - NetworkTime.tick, 0)
+			_results.set_next_chapter(
+				HuntChapters.display_name(hunt.next_chapter) if hunt.next_chapter >= 0 else "")
 			_results.set_ready_state(hunt.ready_count, roster.avatars.size(),
 				ceili(float(left) / float(Balance.TICKRATE)), _again_sent)
 		elif _results_saw_end:
@@ -538,6 +541,13 @@ func _on_summary(data: Dictionary) -> void:
 	if not _reward.is_empty():
 		_results.set_reward(_reward)
 		Sfx.play(&"coin")
+
+
+func _on_next_pressed() -> void:
+	if _again_sent:
+		return
+	_again_sent = true
+	hunt.request_next_chapter()
 
 
 func _on_again_pressed() -> void:

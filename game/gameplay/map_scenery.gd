@@ -4,8 +4,12 @@ extends Node3D
 ## kaya ile çarpılan kaya hep aynı yerdedir. Çit ve dış ağaçlar yalnızca süstür.
 ## Oyun kuralı içermez; ekransız (headless) sunucuda hiçbir şey kurmaz.
 ##
-## PLACEHOLDER: Tek harita. Zemin dokuları tools/gen_ground.py ile üretilen
-## geçici görsellerdir; son haritalarla birlikte değişecek.
+## İki tema var: orman (bölüm 1, düello) ve bataklık (bölüm 2). Tema bölüm
+## verisindeki "map" alanından gelir; ChapterLook değişince `set_theme` çağırır
+## ve sahne baştan kurulur. Engeller ArenaMap'in o temadaki yerleşimidir.
+##
+## PLACEHOLDER: Zemin dokuları tools/gen_ground.py ile üretilen geçici
+## görsellerdir; son haritalarla birlikte değişecek.
 
 const MODELS: Dictionary = {
 	ArenaMap.Kind.ROCK: preload("res://assets/environment/env_rock_big_a.glb"),
@@ -22,6 +26,19 @@ const MODELS: Dictionary = {
 	ArenaMap.Kind.PILLAR_BROKEN: preload("res://assets/environment/env_ruin_pillar_b.glb"),
 	ArenaMap.Kind.BARREL: preload("res://assets/props/prop_barrel.glb"),
 	ArenaMap.Kind.CRATE: preload("res://assets/props/prop_crate_a.glb"),
+	# Bataklık (Quaternius Stylized Nature MegaKit, CC0).
+	ArenaMap.Kind.DEAD_TREE: preload("res://assets/environment/marsh/env_marsh_deadtree_a.gltf"),
+	ArenaMap.Kind.DEAD_TREE_TALL: preload("res://assets/environment/marsh/env_marsh_deadtree_b.gltf"),
+	ArenaMap.Kind.MARSH_ROCK: preload("res://assets/environment/marsh/env_marsh_rock_a.gltf"),
+	ArenaMap.Kind.MARSH_ROCK_FLAT: preload("res://assets/environment/marsh/env_marsh_rock_b.gltf"),
+}
+## Gerçek boyutlu (metre) gelen modellerin doğal ölçüsü: boy ya da yarıçap bu
+## sayıya bölünerek ölçek bulunur. Listede olmayanlar ~1 birimdir.
+const NATIVE_SIZE: Dictionary = {
+	ArenaMap.Kind.DEAD_TREE: 9.5,
+	ArenaMap.Kind.DEAD_TREE_TALL: 13.3,
+	ArenaMap.Kind.MARSH_ROCK: 1.6,
+	ArenaMap.Kind.MARSH_ROCK_FLAT: 1.5,
 }
 const FENCE: PackedScene = preload("res://assets/environment/env_fence_wood_a.glb")
 const FENCE_BROKEN: PackedScene = preload("res://assets/environment/env_fence_broken_a.glb")
@@ -38,6 +55,8 @@ const SCALE_PER_RADIUS: Dictionary = {
 	ArenaMap.Kind.ROCK: 1.5,
 	ArenaMap.Kind.HUT: 1.9,
 	ArenaMap.Kind.CHEST: 2.0,
+	ArenaMap.Kind.MARSH_ROCK: 1.2,
+	ArenaMap.Kind.MARSH_ROCK_FLAT: 1.25,
 }
 const HEIGHT: Dictionary = {
 	ArenaMap.Kind.TREE: 3.6,
@@ -50,6 +69,8 @@ const HEIGHT: Dictionary = {
 	ArenaMap.Kind.PILLAR_BROKEN: 2.0,
 	ArenaMap.Kind.BARREL: 0.9,
 	ArenaMap.Kind.CRATE: 0.8,
+	ArenaMap.Kind.DEAD_TREE: 4.2,
+	ArenaMap.Kind.DEAD_TREE_TALL: 5.4,
 }
 ## Yürünebilir süsler: model, adet, boy aralığı (metre). Konumlar sabit bir
 ## formülden gelir; engellerin üstüne düşenler atlanır.
@@ -78,6 +99,8 @@ const TINT: Dictionary = {
 	ArenaMap.Kind.TREE: Color(0.78, 0.82, 0.72),
 	ArenaMap.Kind.PINE: Color(0.84, 0.88, 0.8),
 	ArenaMap.Kind.ROCK: Color(0.78, 0.8, 0.74),
+	ArenaMap.Kind.MARSH_ROCK: Color(0.66, 0.7, 0.62),
+	ArenaMap.Kind.MARSH_ROCK_FLAT: Color(0.66, 0.7, 0.62),
 }
 const FENCE_SCALE: float = 1.7
 ## Çit, karakterlerin yürüyebildiği sınırın bu kadar dışındadır (metre).
@@ -88,6 +111,8 @@ const CANOPY_RADIUS: Dictionary = {
 	ArenaMap.Kind.TREE: 0.55,
 	ArenaMap.Kind.PINE: 0.45,
 	ArenaMap.Kind.THORN_TREE: 0.5,
+	ArenaMap.Kind.DEAD_TREE: 0.35,
+	ArenaMap.Kind.DEAD_TREE_TALL: 0.3,
 }
 ## Taç ile çit arasında bırakılan boşluk (metre).
 const OUTER_TREE_GAP: float = 0.3
@@ -99,18 +124,85 @@ const GROUND_SHADER: Shader = preload("res://assets/environment/ground/ground.gd
 const GROUND_GRASS: Texture2D = preload("res://assets/environment/ground/ground_grass.png")
 const GROUND_PATH: Texture2D = preload("res://assets/environment/ground/ground_path.png")
 const GROUND_MASK: Texture2D = preload("res://assets/environment/ground/ground_mask.png")
+
+const MARSH: String = "res://assets/environment/marsh/"
+## Tema: zemin dokuları, süsler, dış halka ağaçları, çit rengi ve tema
+## parçaları. Süslerde "native": modelin doğal boyu (metre; yoksa 1).
+const THEMES: Dictionary = {
+	"forest": {
+		"ground": [GROUND_GRASS, GROUND_PATH, GROUND_MASK],
+		"decor": DECOR,
+		"outer": OUTER_TREE_KINDS,
+		"outer_tint": Color.WHITE,
+		"fence_tint": Color.WHITE,
+	},
+	"marsh": {
+		"ground": [
+			preload("res://assets/environment/ground/marsh_moss.png"),
+			preload("res://assets/environment/ground/marsh_mud.png"),
+			preload("res://assets/environment/ground/marsh_mask.png"),
+		],
+		"decor": [
+			{"model": preload(MARSH + "env_marsh_reeds.gltf"), "native": 1.67, "count": 26, "min": 0.8, "max": 1.2},
+			{"model": preload(MARSH + "env_marsh_fern.gltf"), "native": 0.84, "count": 10, "min": 0.45, "max": 0.65,
+				"tint": Color(0.62, 0.72, 0.56)},
+			{"model": preload(MARSH + "env_marsh_mushroom.gltf"), "native": 0.46, "count": 8, "min": 0.3, "max": 0.45},
+			{"model": preload(MARSH + "env_marsh_shelf_mushroom.gltf"), "native": 0.77, "count": 4, "min": 0.4, "max": 0.55},
+			{"model": ROCK_SMALL, "count": 6, "min": 0.3, "max": 0.45, "tint": Color(0.7, 0.74, 0.66)},
+		],
+		"outer": [ArenaMap.Kind.PINE, ArenaMap.Kind.THORN_TREE, ArenaMap.Kind.PINE, ArenaMap.Kind.DEAD_TREE_TALL,
+			ArenaMap.Kind.THORN_TREE],
+		"outer_tint": Color(0.62, 0.7, 0.62),
+		"fence_tint": Color(0.62, 0.62, 0.56),
+	},
+}
+## Bataklıktaki sığ su birikintileri (yürünür, yalnızca görsel): x, z, yarıçap x, yarıçap z.
+const MARSH_POOLS: Array[Vector4] = [
+	Vector4(-6.0, -2.5, 2.2, 1.5), Vector4(7.5, 2.5, 1.8, 1.3), Vector4(-2.0, 9.0, 1.6, 1.1),
+	Vector4(9.0, -6.0, 1.4, 1.0), Vector4(-11.0, -8.0, 1.6, 1.2),
+]
+const LILY: PackedScene = preload(MARSH + "env_marsh_plant.gltf")
 ## Zemin karesinin kenarı (metre); kameranın görebildiği her yeri kaplar.
 const GROUND_SIZE: float = 96.0
 
 
 var _obstacles: Node3D
 var _obstacles_revision: int = -1
+var _theme_name: String = "forest"
+var _theme: Dictionary = THEMES["forest"]
+## Temanın parçaları (engeller hariç); tema değişince silinip yeniden kurulur.
+var _themed: Node3D
 
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	_build_ground()
+	_build_themed()
 	_build_obstacles()
+
+
+## Haritanın temasını değiştirir ("forest", "marsh"; bilinmeyen: orman).
+func set_theme(theme_name: String) -> void:
+	if not THEMES.has(theme_name):
+		theme_name = "forest"
+	if theme_name == _theme_name or DisplayServer.get_name() == "headless":
+		return
+	_theme_name = theme_name
+	_theme = THEMES[theme_name]
+	_build_themed()
+	print("[harita] tema: %s" % theme_name)
+
+
+func theme_name() -> String:
+	return _theme_name
+
+
+func _build_themed() -> void:
+	if _themed != null:
+		_themed.free()
+	_themed = Node3D.new()
+	_themed.name = "Themed"
+	add_child(_themed)
+	_build_ground()
 	_build_fence()
 	_build_decor()
 	_build_outer_trees()
@@ -130,6 +222,7 @@ func _build_obstacles() -> void:
 		var size: float = HEIGHT.get(kind, 1.0)
 		if SCALE_PER_RADIUS.has(kind):
 			size = (obstacle["radius"] as float) * (SCALE_PER_RADIUS[kind] as float)
+		size /= NATIVE_SIZE.get(kind, 1.0)
 		_place(MODELS[kind], Vector3(obstacle["x"], 0.0, obstacle["z"]), obstacle["turn"], size,
 			TINT.get(kind, Color.WHITE), _obstacles)
 
@@ -143,9 +236,10 @@ func _process(_delta: float) -> void:
 func _build_ground() -> void:
 	var material := ShaderMaterial.new()
 	material.shader = GROUND_SHADER
-	material.set_shader_parameter(&"grass_tex", GROUND_GRASS)
-	material.set_shader_parameter(&"path_tex", GROUND_PATH)
-	material.set_shader_parameter(&"mask_tex", GROUND_MASK)
+	var textures: Array = _theme["ground"]
+	material.set_shader_parameter(&"grass_tex", textures[0])
+	material.set_shader_parameter(&"path_tex", textures[1])
+	material.set_shader_parameter(&"mask_tex", textures[2])
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(GROUND_SIZE, GROUND_SIZE)
 	plane.material = material
@@ -153,7 +247,7 @@ func _build_ground() -> void:
 	ground.name = "Ground"
 	ground.mesh = plane
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(ground)
+	_themed.add_child(ground)
 
 
 func _place(model: PackedScene, at: Vector3, turn_deg: float, size: float, tint: Color = Color.WHITE,
@@ -163,7 +257,7 @@ func _place(model: PackedScene, at: Vector3, turn_deg: float, size: float, tint:
 		Basis(Vector3.UP, deg_to_rad(turn_deg)).scaled(Vector3.ONE * size), at)
 	if tint != Color.WHITE:
 		_tint_meshes(node, tint)
-	(parent if parent != null else self).add_child(node)
+	(parent if parent != null else _themed).add_child(node)
 
 
 ## Modelin dokusunu koruyarak rengini `tint` ile çarpar.
@@ -201,20 +295,21 @@ func _build_fence() -> void:
 		transforms.append(Transform3D(along_x, Vector3(offset, 0.0, edge)))
 		transforms.append(Transform3D(along_z, Vector3(-edge, 0.0, offset)))
 		transforms.append(Transform3D(along_z, Vector3(edge, 0.0, offset)))
-	_add_multimesh(FENCE, transforms)
+	_add_multimesh(FENCE, transforms, _theme["fence_tint"])
 
 
 ## Çitin dışına orman hissi veren ağaçlar. Konumlar sabit bir formülden gelir
 ## (rastgele değil); her cihazda aynı görünür.
 func _build_outer_trees() -> void:
+	var kinds: Array = _theme["outer"]
 	var by_kind: Dictionary = {}
-	for kind: int in OUTER_TREE_KINDS:
+	for kind: int in kinds:
 		by_kind[kind] = []
 	var fence := Balance.ARENA_HALF_EXTENT + FENCE_MARGIN
 	for i in OUTER_TREE_COUNT:
 		var t := float(i) / float(OUTER_TREE_COUNT)
 		var angle := t * TAU
-		var kind: int = OUTER_TREE_KINDS[i % OUTER_TREE_KINDS.size()]
+		var kind: int = kinds[i % kinds.size()]
 		var size: float = (HEIGHT[kind] as float) * (1.0 + 0.2 * sin(float(i) * 1.7))
 		# Kare çevre üzerinde bir halka. Ağacın tacı çite değmesin diye gövde,
 		# çitten en az taç yarıçapı + pay kadar dışarıda durur; sonra biraz
@@ -227,13 +322,15 @@ func _build_outer_trees() -> void:
 		# Kameranın önünü (ekranın altı, +Z) kapatmasınlar.
 		if at.z > Balance.ARENA_HALF_EXTENT:
 			continue
+		var scale := size / (NATIVE_SIZE.get(kind, 1.0) as float)
 		(by_kind[kind] as Array).append(Transform3D(
-			Basis(Vector3.UP, float(i) * 1.3).scaled(Vector3.ONE * size), at))
+			Basis(Vector3.UP, float(i) * 1.3).scaled(Vector3.ONE * scale), at))
 	for kind: int in by_kind:
 		var transforms: Array[Transform3D] = []
 		transforms.assign(by_kind[kind])
 		if not transforms.is_empty():
-			_add_multimesh(MODELS[kind], transforms, TINT.get(kind, Color.WHITE))
+			var tint: Color = TINT.get(kind, Color.WHITE) * (_theme["outer_tint"] as Color)
+			_add_multimesh(MODELS[kind], transforms, tint)
 
 
 ## Çim, çiçek, mantar, küçük taş ve çalılar. Her tür tek MultiMesh ile çizilir.
@@ -242,7 +339,7 @@ func _build_outer_trees() -> void:
 func _build_decor() -> void:
 	var limit := Balance.ARENA_HALF_EXTENT - 0.6
 	var seed := 0
-	for entry in DECOR:
+	for entry: Dictionary in _theme["decor"]:
 		var transforms: Array[Transform3D] = []
 		var tries := 0
 		while transforms.size() < (entry["count"] as int) and tries < 200:
@@ -252,13 +349,40 @@ func _build_decor() -> void:
 			if at.length() < 3.5 or ArenaMap.is_blocked(at, 0.6):
 				continue
 			var t := _hash(seed * 3 + 3)
-			var size: float = lerpf(entry["min"], entry["max"], t)
+			var size: float = lerpf(entry["min"], entry["max"], t) / (entry.get("native", 1.0) as float)
 			transforms.append(Transform3D(Basis(Vector3.UP, t * TAU).scaled(Vector3.ONE * size), at))
 		_add_multimesh(entry["model"], transforms, entry.get("tint", Color.WHITE))
+	if _theme_name == "marsh":
+		_build_pools()
+		return
 	for piece in BROKEN_FENCE:
 		_place(FENCE_BROKEN, Vector3(piece.x, 0.0, piece.y), piece.z, BROKEN_FENCE_HEIGHT)
 	for prop in CAMP_PROPS:
 		_place(prop["model"], Vector3(prop["x"], 0.0, prop["z"]), prop["turn"], prop["size"])
+
+
+## Bataklığın sığ su birikintileri ve üstlerindeki nilüferler (yalnızca görsel).
+func _build_pools() -> void:
+	var water := StandardMaterial3D.new()
+	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	water.albedo_color = Color(0.2, 0.32, 0.3, 0.78)
+	water.roughness = 0.08
+	water.metallic = 0.25
+	water.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var lilies: Array[Transform3D] = []
+	for i in MARSH_POOLS.size():
+		var pool := MARSH_POOLS[i]
+		var disc := GroundFx.node(GroundFx.disc(1.0, Color.WHITE), 0.025)
+		disc.material_override = water
+		disc.position = Vector3(pool.x, 0.025, pool.y)
+		disc.scale = Vector3(pool.z, 1.0, pool.w)
+		disc.rotation.y = float(i) * 0.7
+		_themed.add_child(disc)
+		for k in 2:
+			var a := float(i * 2 + k) * 2.1
+			var at := Vector3(pool.x + cos(a) * pool.z * 0.45, 0.04, pool.y + sin(a) * pool.w * 0.45)
+			lilies.append(Transform3D(Basis(Vector3.UP, a).scaled(Vector3.ONE * 0.9), at))
+	_add_multimesh(LILY, lilies)
 
 
 ## 0 ile 1 arasında, girdiye göre hep aynı çıkan sayı.
@@ -289,7 +413,7 @@ func _add_multimesh(model: PackedScene, transforms: Array[Transform3D], tint: Co
 	instance.multimesh = multimesh
 	if tint != Color.WHITE and mesh_node.mesh.get_surface_count() == 1:
 		instance.material_override = _tinted(mesh_node.get_active_material(0), tint)
-	add_child(instance)
+	_themed.add_child(instance)
 	source.free()
 
 

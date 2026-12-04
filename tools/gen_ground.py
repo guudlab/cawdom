@@ -7,6 +7,11 @@
   ground_mask.png   haritaya özel boya: R = yol, G = açık çim lekeleri,
                     B = arenanın dışındaki orman gölgesi
 
+Bölüm 2 (Sisli Bataklık) için ayrıca:
+  marsh_moss.png    döşenebilir yosunlu bataklık zemini
+  marsh_mud.png     döşenebilir ıslak çamur (yolun yerine)
+  marsh_mask.png    bataklık haritasının boyası (aynı kanallar)
+
 Sonuç her çalıştırmada aynıdır (sabit tohum). Gereken: numpy, Pillow.
 Kullanım: python3 tools/gen_ground.py
 """
@@ -173,13 +178,115 @@ def make_mask(rng):
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB")
 
 
+def make_moss(rng):
+    """Bataklık zemini: koyu zeytin yosunu, açık yosun lekeleri, ince sazlar."""
+    base = periodic_noise(TILE, rng, [(2, 1.0), (3, 0.6), (5, 0.3)])
+    fine = periodic_noise(TILE, rng, [(11, 1.0), (19, 0.6)])
+    img = lerp_color((88, 116, 70), (112, 138, 80), smoothstep(0.5, 0.62, base))
+    img += (fine[..., None] - 0.5) * 12.0
+    canvas = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
+    scale = 2
+    layer = Image.new("RGBA", (TILE * scale, TILE * scale), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    big = TILE * scale
+
+    def reed(x, y):
+        height = rng.uniform(30, 52)
+        for i in range(rng.integers(2, 4)):
+            x0 = x + i * 11
+            lean = rng.uniform(-0.25, 0.25)
+            draw.line([(x0, y), (x0 + lean * height, y - height)], fill=(70, 92, 56, 255), width=7)
+
+    def clover(x, y):
+        for k in range(3):
+            a = k * 2 * np.pi / 3
+            px, py = x + np.cos(a) * 8, y + np.sin(a) * 8
+            draw.ellipse([px - 8, py - 8, px + 8, py + 8], fill=(126, 156, 86, 255))
+
+    for _ in range(40):
+        x, y = rng.uniform(0, big, 2)
+        wrapped(reed, big, x, y)
+    for _ in range(26):
+        x, y = rng.uniform(0, big, 2)
+        wrapped(clover, big, x, y)
+    layer = layer.resize((TILE, TILE), Image.LANCZOS)
+    canvas.paste(layer, (0, 0), layer)
+    return canvas
+
+
+def make_mud(rng):
+    """Islak çamur: koyu kahve, parlak ıslak lekeler ve küçük taşlar."""
+    base = periodic_noise(TILE, rng, [(3, 1.0), (6, 0.5)])
+    fine = periodic_noise(TILE, rng, [(17, 1.0), (29, 0.7)])
+    img = lerp_color((112, 92, 66), (132, 110, 78), smoothstep(0.42, 0.6, base))
+    wet = smoothstep(0.7, 0.78, periodic_noise(TILE, rng, [(4, 1.0), (7, 0.5)]))
+    img = img * (1 - 0.18 * wet[..., None]) + wet[..., None] * np.array([18.0, 22.0, 20.0])
+    img += (fine[..., None] - 0.5) * 12.0
+    canvas = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
+    scale = 2
+    layer = Image.new("RGBA", (TILE * scale, TILE * scale), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    big = TILE * scale
+
+    def stone(x, y):
+        rx, ry = rng.uniform(7, 16), rng.uniform(5, 11)
+        draw.ellipse([x - rx, y - ry, x + rx, y + ry], fill=(98, 88, 72, 255))
+
+    for _ in range(30):
+        x, y = rng.uniform(0, big, 2)
+        wrapped(stone, big, x, y)
+    layer = layer.resize((TILE, TILE), Image.LANCZOS)
+    canvas.paste(layer, (0, 0), layer)
+    return canvas
+
+
+def make_marsh_mask(rng):
+    """Bataklık haritası: ortada geniş çamur alanı, kıvrımlı çamur yollar."""
+    px_per_m = MASK / (2 * MASK_EXTENT)
+    scale = 4
+    path = Image.new("L", (MASK * scale, MASK * scale), 0)
+    draw = ImageDraw.Draw(path)
+
+    def blob(x, z, radius):
+        cx, cy = world_to_mask(x, z)
+        r = radius * px_per_m
+        draw.ellipse([(cx - r) * scale, (cy - r) * scale, (cx + r) * scale, (cy + r) * scale], fill=255)
+
+    def trail(points, radius, wobble=0.4):
+        for (x0, z0), (x1, z1) in zip(points, points[1:]):
+            steps = int(max(abs(x1 - x0), abs(z1 - z0)) * 3) + 1
+            for i in range(steps + 1):
+                t = i / steps
+                blob(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, radius * (1 + rng.uniform(-wobble, wobble)))
+
+    # İki çamur yolu çaprazlama geçer; ortada oyuncuların başladığı çamur alanı.
+    trail([(-20, -10), (-11, -6), (-4, -1), (0, 3), (5, 6), (12, 9), (20, 13)], 2.0)
+    trail([(18, -14), (9, -9), (3, -4), (-2, 2), (-8, 8), (-16, 18)], 1.5)
+    for x, z, r in ((0, 4.5, 3.4), (-2.8, 3.0, 2.4), (2.6, 6.0, 2.2), (0, -7, 2.6)):
+        blob(x, z, r)
+    path = path.resize((MASK, MASK), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3.6))
+    patches = smoothstep(0.5, 0.6, periodic_noise(MASK, rng, [(3, 1.0), (5, 0.7), (9, 0.35)]))
+    ys, xs = np.mgrid[0:MASK, 0:MASK]
+    wx = xs / MASK * 2 * MASK_EXTENT - MASK_EXTENT
+    wz = ys / MASK * 2 * MASK_EXTENT - MASK_EXTENT
+    outside = np.maximum(np.abs(wx), np.abs(wz)) - (ARENA_HALF + 0.7)
+    shade = smoothstep(0.0, 6.0, outside)
+    rgb = np.stack([np.asarray(path, dtype=float), patches * 255.0, shade * 255.0], axis=-1)
+    return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(20261202)
     make_grass(rng).save(OUT / "ground_grass.png", optimize=True)
     make_path(rng).save(OUT / "ground_path.png", optimize=True)
     make_mask(rng).save(OUT / "ground_mask.png", optimize=True)
-    for name in ("ground_grass.png", "ground_path.png", "ground_mask.png"):
+    marsh = np.random.default_rng(20261204)
+    make_moss(marsh).save(OUT / "marsh_moss.png", optimize=True)
+    make_mud(marsh).save(OUT / "marsh_mud.png", optimize=True)
+    make_marsh_mask(marsh).save(OUT / "marsh_mask.png", optimize=True)
+    for name in ("ground_grass.png", "ground_path.png", "ground_mask.png",
+                 "marsh_moss.png", "marsh_mud.png", "marsh_mask.png"):
         print(name, (OUT / name).stat().st_size)
 
 
