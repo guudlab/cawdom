@@ -14,6 +14,8 @@ var hits_resolved: int = 0
 var player_hits: int = 0
 ## Kaçınma sayesinde boşa giden düşman vuruşu sayısı.
 var strikes_dodged: int = 0
+## Düşmanların savurduğu vuruş sayısı (isabet etsin etmesin).
+var enemy_strikes: int = 0
 ## Yeteneğin düşmanlara isabet sayısı.
 var skill_hits: int = 0
 ## Silah kimliğine göre isabet sayısı ("sword", "bow", "staff").
@@ -252,6 +254,7 @@ func resolve_skill(attacker: Player) -> void:
 func queue_enemy_strike(enemy: AiEnemy, tick: int, players: Array[Player]) -> void:
 	if not multiplayer.is_server():
 		return
+	enemy_strikes += 1
 	# Vuruş anındaki konumlar: telegraf bittikten sonra alana giren oyuncu vurulmaz.
 	var positions: Dictionary = {}
 	for player in players:
