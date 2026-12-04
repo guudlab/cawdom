@@ -26,6 +26,11 @@ static func _material_of(template_id: String) -> String:
 	return str(GearRules.template(template_id).get("material", ""))
 
 
+## Şablonun yükseltme ve üretim malzemesi.
+static func material_of(template_id: String) -> String:
+	return _material_of(template_id)
+
+
 ## Eşyayı bir seviye yükseltmenin maliyeti. En yüksek seviyedeyse boş sözlük.
 static func upgrade_cost(item: Dictionary) -> Dictionary:
 	var rarity_id := str(item.get("rarity", ""))

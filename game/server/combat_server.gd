@@ -36,6 +36,13 @@ var pvp_blocked: int = 0
 const PERK_EMBER_EVERY: int = 3
 ## Dev Avcısı: bosslara hasar çarpanı.
 const PERK_GIANT_FACTOR: float = 1.2
+## "Buz Dokunuşu": her kaçıncı isabetli saldırı buz elementiyle vurur.
+const PERK_FROST_EVERY: int = 4
+## "Avcı Sezgisi": elit düşmanlara hasar çarpanı.
+const PERK_HUNTER_FACTOR: float = 1.25
+## "Son Direniş": can bu oranın altındayken alınan hasar çarpanı.
+const PERK_LAST_STAND_BELOW: float = 0.3
+const PERK_LAST_STAND_FACTOR: float = 0.7
 ## Kaçış Kalkanı: kaçınma bittikten sonra korunma süresi (1 sn).
 const PERK_DODGE_GUARD_TICKS: int = 30
 
@@ -100,14 +107,18 @@ func resolve_attack(attacker: Player) -> void:
 				if CombatRules.in_circle(point, weapon.width, positions[i], radii[i]):
 					hit.append(enemies[i])
 	# Kor Vuruş: her 3. isabetli saldırı ateş elementiyle vurur (düşmanı yakar).
+	# Buz Dokunuşu: her 4. isabetli saldırı buzla vurur (ikisi aynı anda düşerse ateş).
 	var element := weapon.element
-	if not hit.is_empty() and attacker.has_perk("kor_vurus"):
+	if not hit.is_empty() and (attacker.has_perk("kor_vurus") or attacker.has_perk("buz_dokunusu")):
 		attacker.perk_hit_count += 1
-		if attacker.perk_hit_count % PERK_EMBER_EVERY == 0:
+		if attacker.has_perk("kor_vurus") and attacker.perk_hit_count % PERK_EMBER_EVERY == 0:
 			element = Element.Kind.FIRE
 			perk_triggers += 1
+		elif attacker.has_perk("buz_dokunusu") and attacker.perk_hit_count % PERK_FROST_EVERY == 0:
+			element = Element.Kind.FROST
+			perk_triggers += 1
 	for target in hit:
-		_queue_hit(target, _perk_damage(attacker, target, attacker.scaled_damage(weapon.damage)),
+		_queue_hit(target, _perk_damage(attacker, target, attacker.scaled_damage(weapon.damage), element),
 				element, attacker.peer_id)
 		weapon_hits[weapon.id] = int(weapon_hits.get(weapon.id, 0)) + 1
 
@@ -133,12 +144,19 @@ func _living_enemies() -> Array[Enemy]:
 	return result
 
 
-## Dev Avcısı: bosslara fazla hasar.
-func _perk_damage(attacker: Player, enemy: Node3D, amount: int) -> int:
+## Ekipmanın saldırıya eklediği hasar: element gücü (ateş ve buz isabetleri),
+## Dev Avcısı (bosslara) ve Avcı Sezgisi (elitlere).
+func _perk_damage(attacker: Player, enemy: Node3D, amount: int, element: int) -> int:
+	var scale := 1.0
+	if element != Element.Kind.PHYSICAL and attacker.gear_elemental > 0.0:
+		scale *= 1.0 + attacker.gear_elemental
 	if enemy is BossEnemy and attacker.has_perk("dev_avcisi"):
 		perk_triggers += 1
-		return int(round(amount * PERK_GIANT_FACTOR))
-	return amount
+		scale *= PERK_GIANT_FACTOR
+	if enemy is AiEnemy and (enemy as AiEnemy).elite and attacker.has_perk("avci_sezgisi"):
+		perk_triggers += 1
+		scale *= PERK_HUNTER_FACTOR
+	return amount if scale == 1.0 else int(round(amount * scale))
 
 
 ## İsabeti sıraya koyar: düşmana ya da (düelloda) rakip oyuncuya.
@@ -217,7 +235,7 @@ func resolve_skill(attacker: Player) -> void:
 	var base := int(round(skill.damage * (1.0 + attacker.skill_power)))
 	var dealt := 0
 	for i in hits:
-		var amount := _perk_damage(attacker, enemies[i], attacker.scaled_damage(base))
+		var amount := _perk_damage(attacker, enemies[i], attacker.scaled_damage(base), skill.element)
 		_queue_hit(enemies[i], amount, skill.element, attacker.peer_id)
 		dealt += amount
 		skill_hits += 1
@@ -374,7 +392,19 @@ func _apply_pending_hits(tick: int) -> void:
 				if tick <= player.guard_until_tick and player.skill_guard > 0.0:
 					amount = maxi(1, int(round(amount * (1.0 - player.skill_guard))))
 					skill_branch_triggers += 1
+				amount = defended_damage(player, amount)
 				player.take_damage(amount)
 				player_hits += 1
 				player_damaged.emit(player.peer_id, before - player.health, player.is_downed())
 	_pending_hits.clear()
+
+
+## Oyuncuya gelen hasarın ekipmanla azalmış hali: savunma ve Son Direniş
+## (canı azken). En az 1 hasar kalır.
+func defended_damage(player: Player, amount: int) -> int:
+	var scale := 1.0 - clampf(player.gear_defense, 0.0, GearRules.MAX_DEFENSE)
+	if player.has_perk("son_direnis") \
+			and float(player.health) < float(player.max_health()) * PERK_LAST_STAND_BELOW:
+		perk_triggers += 1
+		scale *= PERK_LAST_STAND_FACTOR
+	return amount if scale >= 1.0 else maxi(1, int(round(amount * scale)))

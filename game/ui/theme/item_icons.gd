@@ -13,6 +13,28 @@ const TEMPLATES: Dictionary = {
 	"asa_kor": "staff",
 	"zirh_kabuk": "armor_leather",
 	"tilsim_tuy": "necklace",
+	"balta_bataklik": "axe",
+	"kilic_dev": "sword_big",
+	"yay_altin": "bow_golden",
+	"ok_ayaz": "arrow_golden",
+	"kitap_kizil": "book_red",
+	"kitap_ayaz": "book_teal",
+	"zirh_demir": "armor_metal",
+	"zirh_kara": "armor_black",
+	"zirh_altin": "armor_golden",
+	"yuzuk_ay": "ring",
+	"kolye_kalp": "necklace_heart",
+	"tilsim_kar": "snowflake",
+}
+
+## Eşya özelliği (bkz. GearRules.STATS) -> ikon.
+const STATS: Dictionary = {
+	"damage": "sword",
+	"health": "heart",
+	"defense": "armor_metal",
+	"elemental": "star",
+	# Saat çizgi ikonudur (assets/ui/icons); diğerleri renkli eşya ikonları.
+	"skill_cooldown": "clock",
 }
 
 ## Boş yuvada soluk gösterilen ikon.
@@ -32,6 +54,12 @@ const MATERIALS: Dictionary = {
 
 static func for_template(template_id: String) -> Texture2D:
 	return _load(str(TEMPLATES.get(template_id, "pouch")))
+
+
+static func for_stat(stat: String) -> Texture2D:
+	var icon_name := str(STATS.get(stat, "star"))
+	var texture := _load(icon_name)
+	return texture if texture != null else Ui.icon(icon_name)
 
 
 static func for_slot(slot: String) -> Texture2D:

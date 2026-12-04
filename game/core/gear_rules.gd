@@ -3,8 +3,10 @@ extends RefCounted
 ## Ekipman kuralları: şablonlar, nadirlik, düşüş ve takılı ekipmanın verdiği
 ## bonuslar. Saf hesap; sayılar `res://data/items.json` dosyasından gelir.
 ##
-## Üç yuva var: Silah (hasar), Zırh (can), Tılsım (özel güç bekleme süresi).
-## Silahlar kahramana özeldir; zırh ve tılsım ortaktır. Bir eşya kaydı:
+## Üç yuva var: Silah, Zırh, Tılsım. Her şablonun tek bir özelliği (stat) var:
+## hasar, can, özel güç bekleme, savunma (alınan hasar azalır) ya da element
+## gücü (ateş ve buz hasarı). Silahlar kahramana özeldir; zırh ve tılsım
+## ortaktır. Bir eşya kaydı:
 ## {"uid": "...", "template": "kilic_diken", "rarity": "rare", "level": 1}
 ##
 ## Bonus = şablonun taban değeri x nadirlik gücü x (1 + 0.1 x (seviye - 1)).
@@ -15,8 +17,12 @@ extends RefCounted
 
 const SLOTS: Array[String] = ["weapon", "armor", "charm"]
 const SLOT_NAMES: Dictionary = {"weapon": "Silah", "armor": "Zırh", "charm": "Tılsım"}
+## Özellikler, pencerede gösterilme sırasıyla.
+const STATS: Array[String] = ["damage", "health", "defense", "elemental", "skill_cooldown"]
 ## Tılsımın bekleme süresi indirimi bu oranı geçemez.
 const MAX_COOLDOWN_CUT: float = 0.4
+## Savunma (alınan hasar azalması) bu oranı geçemez.
+const MAX_DEFENSE: float = 0.4
 const LEVEL_STEP: float = 0.1
 
 
@@ -77,15 +83,23 @@ static func bonus(item: Dictionary) -> float:
 
 
 ## Takılı eşyaların toplam etkisi:
-## {"damage": 0.1, "health": 0.14, "skill_cooldown": 0.07}
+## {"damage": 0.1, "health": 0.14, "skill_cooldown": 0.07, "defense": 0.05, "elemental": 0.0}
 static func totals(equipped_items: Array[Dictionary]) -> Dictionary:
-	var result := {"damage": 0.0, "health": 0.0, "skill_cooldown": 0.0}
+	var result := {}
+	for stat in STATS:
+		result[stat] = 0.0
 	for item in equipped_items:
 		var stat := str(template(str(item.get("template", ""))).get("stat", ""))
 		if result.has(stat):
 			result[stat] = float(result[stat]) + bonus(item)
 	result["skill_cooldown"] = minf(float(result["skill_cooldown"]), MAX_COOLDOWN_CUT)
+	result["defense"] = minf(float(result["defense"]), MAX_DEFENSE)
 	return result
+
+
+## Eşyanın özelliği ("damage", "health"...; bilinmeyen şablonda "").
+static func stat_of(item: Dictionary) -> String:
+	return str(template(str(item.get("template", ""))).get("stat", ""))
 
 
 ## Kahramanın takılı eşyaları. `progress` Nakama ilerleme kaydıdır:
@@ -217,3 +231,8 @@ static func display_name(item: Dictionary) -> String:
 	var tpl := template(str(item.get("template", "")))
 	var info := rarity(str(item.get("rarity", "")))
 	return "%s %s" % [info.get("name", ""), tpl.get("name", "?")]
+
+
+## Eşyanın yuvası ("weapon", "armor", "charm"; bilinmeyen şablonda "").
+static func slot_of(item: Dictionary) -> String:
+	return str(template(str(item.get("template", ""))).get("slot", ""))

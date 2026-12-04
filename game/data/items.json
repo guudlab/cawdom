@@ -1,5 +1,5 @@
 {
-	"_not": "PLACEHOLDER: Ekipman şablonları ve nadirlik sayıları, ilk tahmin. Kimlikler (id) kalıcıdır; Nakama modülü (crowzi.lua) aynı listeyi doğrular. material: seviye yükseltme, üretim ve eritmede kullanılan malzeme. perks: nadirliğin verdiği yan etki sayısı; yan etkiler yuvaya göre perks listesinden seçilir.",
+	"_not": "PLACEHOLDER: Ekipman şablonları ve özellikleri (stat: damage hasar, health can, skill_cooldown özel güç bekleme, defense alınan hasar azalması, elemental ateş/buz hasarı) ve nadirlik sayıları, ilk tahmin. Kimlikler (id) kalıcıdır; Nakama modülü (crowzi.lua) aynı listeyi doğrular. material: seviye yükseltme, üretim ve eritmede kullanılan malzeme. perks: nadirliğin verdiği yan etki sayısı; yan etkiler yuvaya göre perks listesinden seçilir.",
 	"slots": [
 		"weapon",
 		"armor",
@@ -57,6 +57,24 @@
 			"material": "diken_lifi"
 		},
 		{
+			"id": "balta_bataklik",
+			"slot": "weapon",
+			"hero": "hero_knight",
+			"name": "Bataklık Baltası",
+			"stat": "damage",
+			"base": 0.07,
+			"material": "yosun_kabugu"
+		},
+		{
+			"id": "kilic_dev",
+			"slot": "weapon",
+			"hero": "hero_knight",
+			"name": "Dev Kılıcı",
+			"stat": "damage",
+			"base": 0.08,
+			"material": "bogurtlen_taci_parcasi"
+		},
+		{
 			"id": "yay_yosun",
 			"slot": "weapon",
 			"hero": "hero_archer",
@@ -64,6 +82,24 @@
 			"stat": "damage",
 			"base": 0.06,
 			"material": "diken_lifi"
+		},
+		{
+			"id": "yay_altin",
+			"slot": "weapon",
+			"hero": "hero_archer",
+			"name": "Altın Yay",
+			"stat": "damage",
+			"base": 0.07,
+			"material": "yosun_kabugu"
+		},
+		{
+			"id": "ok_ayaz",
+			"slot": "weapon",
+			"hero": "hero_archer",
+			"name": "Ayaz Okları",
+			"stat": "elemental",
+			"base": 0.1,
+			"material": "bogurtlen_taci_parcasi"
 		},
 		{
 			"id": "asa_kor",
@@ -75,6 +111,24 @@
 			"material": "diken_lifi"
 		},
 		{
+			"id": "kitap_kizil",
+			"slot": "weapon",
+			"hero": "hero_mage",
+			"name": "Kızıl Kitap",
+			"stat": "damage",
+			"base": 0.07,
+			"material": "yosun_kabugu"
+		},
+		{
+			"id": "kitap_ayaz",
+			"slot": "weapon",
+			"hero": "hero_mage",
+			"name": "Ayaz Kitabı",
+			"stat": "elemental",
+			"base": 0.1,
+			"material": "bogurtlen_taci_parcasi"
+		},
+		{
 			"id": "zirh_kabuk",
 			"slot": "armor",
 			"hero": "",
@@ -84,6 +138,33 @@
 			"material": "yosun_kabugu"
 		},
 		{
+			"id": "zirh_demir",
+			"slot": "armor",
+			"hero": "",
+			"name": "Demir Zırh",
+			"stat": "defense",
+			"base": 0.05,
+			"material": "diken_lifi"
+		},
+		{
+			"id": "zirh_kara",
+			"slot": "armor",
+			"hero": "",
+			"name": "Kara Zırh",
+			"stat": "defense",
+			"base": 0.065,
+			"material": "bogurtlen_taci_parcasi"
+		},
+		{
+			"id": "zirh_altin",
+			"slot": "armor",
+			"hero": "",
+			"name": "Altın Zırh",
+			"stat": "health",
+			"base": 0.11,
+			"material": "bogurtlen_taci_parcasi"
+		},
+		{
 			"id": "tilsim_tuy",
 			"slot": "charm",
 			"hero": "",
@@ -91,6 +172,33 @@
 			"stat": "skill_cooldown",
 			"base": 0.04,
 			"material": "yosun_kabugu"
+		},
+		{
+			"id": "yuzuk_ay",
+			"slot": "charm",
+			"hero": "",
+			"name": "Ay Yüzüğü",
+			"stat": "elemental",
+			"base": 0.06,
+			"material": "diken_lifi"
+		},
+		{
+			"id": "kolye_kalp",
+			"slot": "charm",
+			"hero": "",
+			"name": "Kalp Kolyesi",
+			"stat": "health",
+			"base": 0.05,
+			"material": "yosun_kabugu"
+		},
+		{
+			"id": "tilsim_kar",
+			"slot": "charm",
+			"hero": "",
+			"name": "Kar Tanesi",
+			"stat": "defense",
+			"base": 0.035,
+			"material": "bogurtlen_taci_parcasi"
 		}
 	],
 	"perks": [
@@ -129,6 +237,24 @@
 			"slot": "charm",
 			"name": "Hızlı El",
 			"desc": "Takım arkadaşını %30 daha hızlı kaldırırsın."
+		},
+		{
+			"id": "buz_dokunusu",
+			"slot": "weapon",
+			"name": "Buz Dokunuşu",
+			"desc": "Her 4. saldırı isabeti düşmanı üşütür."
+		},
+		{
+			"id": "son_direnis",
+			"slot": "armor",
+			"name": "Son Direniş",
+			"desc": "Canın %30'un altındayken %30 daha az hasar alırsın."
+		},
+		{
+			"id": "avci_sezgisi",
+			"slot": "charm",
+			"name": "Avcı Sezgisi",
+			"desc": "Elit düşmanlara %25 fazla hasar."
 		}
 	]
 }
