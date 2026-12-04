@@ -17,12 +17,15 @@ const HERO_SCALE: float = 1.634
 const SPOTS: Array[Vector3] = [Vector3(0.0, 0.0, 1.5), Vector3(-1.0, 0.0, 0.9), Vector3(1.0, 0.0, 0.9)]
 const SPOT_SCALES: Array[float] = [1.3, 1.1, 1.1]
 ## Yandaki kahramanların merkeze uzaklığı: dar (16:9) ve geniş (19.5:9) ekranda.
-const SPREAD_NARROW: float = 1.55
-const SPREAD_WIDE: float = 2.25
-## Dar ekranda sahnenin ortası, menü ile av kartı arasındaki boşluğa doğru kayar.
-const SHIFT_NARROW: float = -0.36
-const CAMERA_POSITION: Vector3 = Vector3(0.0, 2.7, 12.3)
-const CAMERA_TARGET: Vector3 = Vector3(0.0, 1.65, 0.0)
+const SPREAD_NARROW: float = 1.15
+const SPREAD_WIDE: float = 1.8
+## Sahnenin ortası, soldaki menü ile sağdaki av sütunu arasındaki boşluğa kayar
+## (av sütunu menüden geniş). Dar ekranda boşluk daha dar olduğundan daha çok.
+const SHIFT_NARROW: float = -0.3
+const SHIFT_WIDE: float = -0.1
+## Kamera yakın durur: lobide kahramanlar ön planda ve büyük görünür.
+const CAMERA_POSITION: Vector3 = Vector3(0.0, 2.3, 9.4)
+const CAMERA_TARGET: Vector3 = Vector3(0.0, 1.3, 0.0)
 const MOVE_SECONDS: float = 0.3
 ## Bekleme animasyonu yüzünü kapatan kahramanlar (asayı yüzünün önünde tutuyor)
 ## lobide duruş pozunda kalır ve hafifçe salınır.
@@ -110,7 +113,7 @@ func _spot(spot: int) -> Vector3:
 	var aspect := inner / maxf(screen.y, 1.0)
 	var wide := clampf(inverse_lerp(16.0 / 9.0, 19.5 / 9.0, aspect), 0.0, 1.0)
 	var spread := lerpf(SPREAD_NARROW, SPREAD_WIDE, wide)
-	return SPOTS[spot] * Vector3(spread, 1.0, 1.0) + Vector3(lerpf(SHIFT_NARROW, 0.0, wide), 0.0, 0.0)
+	return SPOTS[spot] * Vector3(spread, 1.0, 1.0) + Vector3(lerpf(SHIFT_NARROW, SHIFT_WIDE, wide), 0.0, 0.0)
 
 
 ## Kahramanın ayak ucunun ekrandaki yeri (ad etiketini altına koymak için).
