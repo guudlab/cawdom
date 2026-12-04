@@ -58,6 +58,12 @@ const REWARD_DIR: String = "res://assets/ui/rewards/"
 const CROWN_SHARD: String = "bogurtlen_taci_parcasi"
 ## Krem kartların üstündeki ikincil yazı rengi.
 const INK_SOFT: Color = Color("5e507a")
+## Yıldızın ışık yansıması: bir geçişin süresi ve geçişler arası bekleme.
+## Yıldızlar sırayla oturduğu için yansıma da yıldızdan yıldıza kayar.
+const SHINE_SHADER: Shader = preload("res://ui/theme/star_shine.gdshader")
+const SHINE_SECONDS: float = 0.75
+const SHINE_PAUSE: float = 2.4
+
 ## Kazanılan ve kazanılmayan yıldız (12 Stars Asset Pack, CC0).
 const STAR_ON: Texture2D = preload("res://assets/ui/rewards/star_gold.png")
 const STAR_OFF: Texture2D = preload("res://assets/ui/rewards/star_empty.png")
@@ -68,8 +74,10 @@ var _margin: MarginContainer
 var _columns: HBoxContainer
 var _title: Label
 var _stars: Array[TextureRect] = []
-## Her yıldızın parıltısı (bkz. StarSparkle).
-var _sparkles: Array[StarSparkle] = []
+## Yıldızların ışık yansıması (star_shine.gdshader) ve onu tekrar tekrar
+## oynatan tween'ler.
+var _shines: Array[ShaderMaterial] = []
+var _shine_tweens: Array[Tween] = []
 var _background: TextureRect
 ## Kahramanların arkasındaki ışık hüzmeleri (yalnızca zaferde).
 var _stage_rays: SunRays
@@ -189,9 +197,11 @@ func _build_left(columns: HBoxContainer) -> void:
 		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stars.add_child(star)
 		_stars.append(star)
-		var sparkle := StarSparkle.new(48.0 if middle else 36.0)
-		star.add_child(sparkle)
-		_sparkles.append(sparkle)
+		var shine := ShaderMaterial.new()
+		shine.shader = SHINE_SHADER
+		star.material = shine
+		_shines.append(shine)
+		_shine_tweens.append(null)
 
 	# Sahne: arkada ışık hüzmeleri ve ayakların altında gölge, önde kahramanlar.
 	var stage := Ui.panel(StyleBoxEmpty.new())
@@ -382,11 +392,7 @@ func _card(parent: Control, icon_name: String) -> Dictionary:
 	var corner_label := Ui.text("", Ui.TEXT_MIN, Ui.CREAM, true)
 	corner.add_child(corner_label)
 
-	# Ödül önemliyse (seviye, taç parçası, eşya) ikon parıltı saçar.
-	var sparkle := StarSparkle.new(CARD_ICON * 0.45, Color("ffb627"), false)
-	icon_box.add_child(sparkle)
-
-	var card := {"panel": panel, "style": style, "column": column, "icon_box": icon_box, "sparkle": sparkle,
+	var card := {"panel": panel, "style": style, "column": column, "icon_box": icon_box,
 		"icon": picture, "badge": badge, "value": value, "label": label, "foot": foot,
 		"corner": corner, "corner_label": corner_label}
 	_cards.append(card)
@@ -410,7 +416,7 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 	for i in _stars.size():
 		var earned := i < (summary["stars"] as int)
 		_stars[i].texture = STAR_ON if earned else STAR_OFF
-		_sparkles[i].glinting = false
+		_shine(i, false)
 	var chapter := HuntDirector.current.chapter if HuntDirector.current != null else 0
 	_info.text = "%s  ·  Bölüm %d    •    Süre %s" % [
 		HuntChapters.display_name(chapter), chapter + 1, Ui.clock(summary["ticks"])]
@@ -462,9 +468,27 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 
 
 func _star_landed(index: int) -> void:
-	_sparkles[index].burst()
-	_sparkles[index].glinting = true
+	_shine(index, true)
 	Haptics.bump()
+
+
+## Kazanılan yıldızda ışık yansıması: oturur oturmaz bir kez, sonra birkaç
+## saniyede bir sol alttan sağ üste geçer. Yıldızlar sırayla parlar.
+## "Efektleri azalt" açıksa yansıma yok.
+func _shine(index: int, on: bool) -> void:
+	var tween := _shine_tweens[index]
+	if tween != null and tween.is_valid():
+		tween.kill()
+	_shine_tweens[index] = null
+	var shine := _shines[index]
+	shine.set_shader_parameter("progress", 0.0)
+	if not on or LocalProfile.reduce_effects or not is_inside_tree():
+		return
+	tween = create_tween().set_loops()
+	tween.tween_method(func(v: float) -> void: shine.set_shader_parameter("progress", v),
+			0.0, 1.0, SHINE_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_interval(SHINE_PAUSE)
+	_shine_tweens[index] = tween
 
 
 ## Bir öğeyi büyükten (ya da küçükten) yerine oturtarak gösterir. "Efektleri
@@ -651,9 +675,8 @@ func set_reward(reward: Dictionary) -> void:
 		_set_corner(_chest_card, "")
 
 
-## Önemli bir ödülün anı: ikon parıltı saçar, telefon titrer (`big`: en güçlü).
-func _card_burst(card: Dictionary, big: bool) -> void:
-	(card["sparkle"] as StarSparkle).burst()
+## Önemli bir ödülün anı: telefon titrer (`big`: en güçlü).
+func _card_burst(_card_data: Dictionary, big: bool) -> void:
 	if big:
 		Haptics.thud()
 	else:
