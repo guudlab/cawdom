@@ -6,8 +6,10 @@ extends Control
 ## Tüm sayılar sunucudan gelir (bkz. HuntSummary ve RewardService); bu ekran
 ## yalnızca gösterir.
 ##
-## Ödül kutuları: altın, deneyim (seviye), malzeme ve günlük boss sandığı.
-## PLACEHOLDER: Malzeme kutusu şimdilik kale simgesini kullanıyor.
+## Ödül kartları (ekranın asıl anı, sağ sütunun en üstünde): altın, seviye
+## (deneyim çubuğuyla), taç parçası / malzeme ve düşen eşya ya da boss sandığı.
+## Kart ikonları Quaternius'un CC0 eşya paketinden (assets/ui/rewards, bkz.
+## assets/LICENSES-CC0.md). Kartlar sırayla açılır, sayılar sayarak dolar.
 
 signal lobby_pressed()
 signal again_pressed()
@@ -43,11 +45,29 @@ const STAR_STEP: float = 0.22
 const TILE_DELAY: float = 0.15
 const TILE_STEP: float = 0.12
 const POP_SECONDS: float = 0.32
+## Altın ve deneyim sayılarının sayarak dolma süresi.
+const COUNT_SECONDS: float = 0.7
+
+## Ödül kartlarının yüksekliği ve ikon boyu: normal ve kalabalık takımda.
+const CARD_HEIGHT: float = 216.0
+const CARD_HEIGHT_COMPACT: float = 164.0
+const CARD_ICON: float = 100.0
+const CARD_ICON_COMPACT: float = 64.0
+const REWARD_DIR: String = "res://assets/ui/rewards/"
+## Boss malzemesi; düştüyse malzeme kartı onu gösterir.
+const CROWN_SHARD: String = "bogurtlen_taci_parcasi"
+## Krem kartların üstündeki ikincil yazı rengi.
+const INK_SOFT: Color = Color("5e507a")
+## Yıldız kazanılmadıysa sönük hali.
+const STAR_OFF: Color = Color(0.32, 0.29, 0.52, 0.9)
 
 var _margin: MarginContainer
 var _columns: HBoxContainer
 var _title: Label
 var _stars: Array[TextureRect] = []
+var _background: TextureRect
+## Kahramanların arkasındaki ışık hüzmeleri (yalnızca zaferde).
+var _stage_rays: SunRays
 ## Ödül kutuları (sırayla "pıt" diye açılırlar).
 var _tile_panels: Array[Control] = []
 var _lineup: HBoxContainer
@@ -55,12 +75,11 @@ var _info: Label
 var _info_pill: PanelContainer
 var _right: VBoxContainer
 var _rows: VBoxContainer
-var _gold_value: Label
-var _gold_label: Label
-## Deneyim, malzeme ve boss sandığı kutuları (bkz. `_tile`).
-var _xp_tile: Dictionary
-var _material_tile: Dictionary
-var _chest_tile: Dictionary
+## Ödül kartları (bkz. `_card`).
+var _gold_card: Dictionary
+var _xp_card: Dictionary
+var _material_card: Dictionary
+var _chest_card: Dictionary
 var _again: ShinyButton
 var _next: ShinyButton
 ## "Sonraki bölüm" görünürken "Tekrar oyna"nın küçük hali.
@@ -72,7 +91,7 @@ var _next_chosen: bool = false
 var _next_unlocked: bool = false
 var _role_labels: Array[Label] = []
 var _name_labels: Array[Label] = []
-var _tile_icons: Array[TextureRect] = []
+var _cards: Array[Dictionary] = []
 ## Başlıktaki ve satırlardaki sayı hücreleri; her biri [etiket, sütun sırası].
 var _number_cells: Array[Array] = []
 var _header_cells: Array[Label] = []
@@ -109,53 +128,83 @@ func apply_safe_area() -> void:
 # --- Kurulum ---
 
 func _build_background() -> void:
+	_background = TextureRect.new()
+	_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_background.stretch_mode = TextureRect.STRETCH_SCALE
+	_background.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Arkadaki oyuna dokunuş geçmesin.
+	_background.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_background)
+	_set_mood(true)
+
+
+## Zaferde sıcak, ışıklı mor-lacivert; yenilgide soğuk ve sönük zemin.
+func _set_mood(victory: bool) -> void:
 	var gradient := Gradient.new()
-	gradient.set_color(0, Color("2e3b6e"))
+	gradient.set_color(0, Color("4a4fa8") if victory else Color("3b3d5c"))
 	gradient.set_color(1, Ui.NIGHT)
-	gradient.add_point(0.55, Color("202a50"))
+	gradient.add_point(0.5, Color("2a2f66") if victory else Color("272a45"))
 	var texture := GradientTexture2D.new()
 	texture.gradient = gradient
 	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = Vector2(0.5, 0.45)
-	texture.fill_to = Vector2(1.05, 1.0)
+	# Işık sol sütundaki kahramanların üstünden gelir.
+	texture.fill_from = Vector2(0.2, 0.5)
+	texture.fill_to = Vector2(1.1, 1.1)
 	texture.width = 128
 	texture.height = 128
-	var back := TextureRect.new()
-	back.texture = texture
-	back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	back.stretch_mode = TextureRect.STRETCH_SCALE
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	# Arkadaki oyuna dokunuş geçmesin.
-	back.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(back)
+	_background.texture = texture
+	if _stage_rays != null:
+		_stage_rays.visible = victory
 
 
 func _build_left(columns: HBoxContainer) -> void:
-	var column := Ui.vbox(8)
+	var column := Ui.vbox(4)
 	column.custom_minimum_size = Vector2(LEFT_MIN_WIDTH, 0)
 	columns.add_child(column)
 
 	_title = Ui.text("", 60, Ui.GOLD, true)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Ui.drop_shadow(_title, 6)
+	Ui.outline(_title, 12)
+	Ui.drop_shadow(_title, 6, Ui.INK)
 	column.add_child(_title)
 
-	var stars := Ui.hbox(16)
+	var stars := Ui.hbox(4)
 	stars.alignment = BoxContainer.ALIGNMENT_CENTER
-	stars.custom_minimum_size = Vector2(0, 84)
+	stars.custom_minimum_size = Vector2(0, 96)
 	column.add_child(stars)
+	var star_texture := _reward_texture("reward_level")
 	for i in HuntScore.MAX_STARS:
 		# Ortadaki yıldız daha büyük ve biraz yukarıda durur.
 		var middle := i == 1
-		var star := Ui.icon_rect("star_empty", 70.0 if middle else 54.0)
+		var star := TextureRect.new()
+		star.texture = star_texture
+		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		star.custom_minimum_size = Vector2.ONE * (96.0 if middle else 72.0)
 		star.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if middle else Control.SIZE_SHRINK_END
+		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		star.self_modulate = STAR_OFF
 		stars.add_child(star)
 		_stars.append(star)
 
+	# Sahne: arkada ışık hüzmeleri ve ayakların altında gölge, önde kahramanlar.
+	var stage := Ui.panel(StyleBoxEmpty.new())
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(stage)
+	var back := Control.new()
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.draw.connect(_draw_podium.bind(back))
+	stage.add_child(back)
+	_stage_rays = SunRays.new(Color(1.0, 0.86, 0.55, 0.13), 330.0)
+	_stage_rays.count = 14
+	_stage_rays.anchor_left = 0.5
+	_stage_rays.anchor_right = 0.5
+	_stage_rays.anchor_top = 0.52
+	_stage_rays.anchor_bottom = 0.52
+	back.add_child(_stage_rays)
 	_lineup = Ui.hbox(-roundi(LINEUP_OVERLAP))
 	_lineup.alignment = BoxContainer.ALIGNMENT_CENTER
-	_lineup.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
-	column.add_child(_lineup)
+	stage.add_child(_lineup)
 
 	_info_pill = Ui.panel(Ui.padded(Ui.dark_box(26.0, 0.7), 26, 8, 26, 8))
 	_info_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -164,22 +213,58 @@ func _build_left(columns: HBoxContainer) -> void:
 	_info_pill.add_child(_info)
 
 
+## Kahramanların durduğu yer: ayakların altında yumuşak, yassı gölge.
+func _draw_podium(canvas: Control) -> void:
+	var width := minf(canvas.size.x * 0.46, 230.0)
+	var center := Vector2(canvas.size.x * 0.5, canvas.size.y - 22.0)
+	canvas.draw_set_transform(center, 0.0, Vector2(1.0, 0.16))
+	canvas.draw_circle(Vector2.ZERO, width, Color(Ui.INK, 0.4))
+	canvas.draw_circle(Vector2.ZERO, width * 0.72, Color(Ui.INK, 0.3))
+	canvas.draw_set_transform(Vector2.ZERO)
+
+
 func _build_right(columns: HBoxContainer) -> void:
-	var column := Ui.vbox(12)
+	var column := Ui.vbox(14)
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(column)
 	_right = column
 
+	# Ödüller en üstte: bu ekranın asıl anı.
+	var cards := Ui.hbox(14)
+	column.add_child(cards)
+	_gold_card = _card(cards, "reward_gold")
+	_xp_card = _card(cards, "reward_level")
+	_material_card = _card(cards, "reward_crown_shard")
+	_chest_card = _card(cards, "reward_chest_gold")
+	# Deneyim kartında seviye çubuğu, eşya kartında ışık hüzmeleri var.
+	var bar := UiBar.new(14.0, Ui.CYAN)
+	bar.back_color = Color(Ui.INK, 0.14)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	(_xp_card["column"] as VBoxContainer).add_child(bar)
+	(_xp_card["column"] as VBoxContainer).move_child(bar, 2)
+	_xp_card["bar"] = bar
+	var rays := SunRays.new(Color(1.0, 1.0, 1.0, 0.5), 66.0)
+	rays.anchor_left = 0.5
+	rays.anchor_right = 0.5
+	rays.anchor_top = 0.5
+	rays.anchor_bottom = 0.5
+	(_chest_card["icon_box"] as Control).add_child(rays)
+	(_chest_card["icon_box"] as Control).move_child(rays, 0)
+	_chest_card["rays"] = rays
+	_clear_reward()
+
 	var spaced := FontVariation.new()
 	spaced.base_font = Ui.FONT_BODY
 	spaced.spacing_glyph = 2
+	var table := Ui.vbox(6)
+	column.add_child(table)
 	var header := Ui.hbox(0)
-	column.add_child(header)
+	table.add_child(header)
 	var indent := Control.new()
 	indent.custom_minimum_size = Vector2(102, 0)
 	header.add_child(indent)
 	for title: String in ["OYUNCU", "HASAR", "KALDIRMA", "ALINAN"]:
-		var label := Ui.text(title, Ui.TEXT_MIN, Ui.MUTED)
+		var label := Ui.text(title, Ui.TEXT_MIN, Color(Ui.MUTED, 0.75))
 		label.add_theme_font_override("font", spaced)
 		if title == "OYUNCU":
 			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -192,17 +277,7 @@ func _build_right(columns: HBoxContainer) -> void:
 	header.add_child(tail)
 
 	_rows = Ui.vbox(10)
-	column.add_child(_rows)
-
-	var tiles := Ui.hbox(14)
-	column.add_child(tiles)
-	var gold := _tile(tiles, "coin", Color.WHITE, Color(Ui.CREAM, 0.22))
-	_gold_value = gold["value"]
-	_gold_label = gold["label"]
-	_xp_tile = _tile(tiles, "arrow_up", Ui.CYAN, Color(Ui.CREAM, 0.12))
-	_material_tile = _tile(tiles, "castle", Ui.MINT, Color(Ui.CREAM, 0.12))
-	_chest_tile = _tile(tiles, "lock", Ui.GOLD, Color(Ui.CREAM, 0.12))
-	_clear_reward()
+	table.add_child(_rows)
 
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -240,28 +315,77 @@ func _build_right(columns: HBoxContainer) -> void:
 	buttons.add_child(_next)
 
 
-## Ödül kutusu: simge, değer ve ad.
-func _tile(parent: Control, icon_name: String, icon_color: Color, border: Color) -> Dictionary:
-	var panel := Ui.panel(Ui.padded(Ui.box(Color(Ui.NAVY, 0.6), border, 24.0), 8, 14, 8, 12))
+## Ödül kartı (Oyuncak Kutusu krem kartı): büyük ikon, değer, ad ve alt not.
+## İkonun üstünde yazı (seviye numarası) ve sağ üst köşede küçük çip olabilir.
+func _card(parent: Control, icon_name: String) -> Dictionary:
+	var style := Ui.padded(Ui.cream_card(24.0), 10, 12, 10, 14)
+	var panel := Ui.panel(style)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.custom_minimum_size = Vector2(0, 150)
+	panel.size_flags_stretch_ratio = 1.0
+	panel.custom_minimum_size = Vector2(0, CARD_HEIGHT)
 	parent.add_child(panel)
 	_tile_panels.append(panel)
-	var column := Ui.vbox(0)
+	var column := Ui.vbox(2)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(column)
-	var picture := Ui.icon_rect(icon_name, 52.0, icon_color)
-	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(picture)
-	_tile_icons.append(picture)
-	var value := Ui.text("", 32, Ui.CREAM, true)
+
+	var icon_box := Control.new()
+	icon_box.custom_minimum_size = Vector2.ONE * CARD_ICON
+	icon_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	icon_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(icon_box)
+	var picture := TextureRect.new()
+	picture.texture = _reward_texture(icon_name)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.set_anchors_preset(Control.PRESET_FULL_RECT)
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_box.add_child(picture)
+	var badge := Ui.text("", 34, Color.WHITE, true)
+	Ui.outline(badge, 10)
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge.set_anchors_preset(Control.PRESET_FULL_RECT)
+	badge.offset_top = 6.0
+	icon_box.add_child(badge)
+
+	var value := Ui.text("", 34, Ui.INK, true)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(value)
-	var label := Ui.text("", Ui.TEXT_MIN, Ui.MUTED, false, true)
+	var label := Ui.text("", Ui.TEXT_MIN, INK_SOFT, false, true)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(label)
-	return {"panel": panel, "value": value, "label": label}
+	var foot := Ui.text("", Ui.TEXT_MIN, INK_SOFT, false, true)
+	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(foot)
+
+	# Köşe çipi (ör. bugünkü boss sandığı 2/3, "Yeni seviye").
+	var overlay := Control.new()
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(overlay)
+	var corner := Ui.panel(Ui.padded(Ui.dark_box(14.0, 0.92), 10, 0, 10, 2))
+	corner.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	corner.offset_left = 0.0
+	corner.offset_right = 4.0
+	corner.offset_top = -4.0
+	corner.visible = false
+	overlay.add_child(corner)
+	var corner_label := Ui.text("", Ui.TEXT_MIN, Ui.CREAM, true)
+	corner.add_child(corner_label)
+
+	var card := {"panel": panel, "style": style, "column": column, "icon_box": icon_box,
+		"icon": picture, "badge": badge, "value": value, "label": label, "foot": foot,
+		"corner": corner, "corner_label": corner_label}
+	_cards.append(card)
+	return card
+
+
+static func _reward_texture(icon_name: String) -> Texture2D:
+	var path := REWARD_DIR + icon_name + ".png"
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
 # --- Gösterim ---
@@ -272,8 +396,9 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 	var rows: Array[Dictionary] = summary["rows"]
 	_title.text = "AV TAMAMLANDI" if victory else "AV BAŞARISIZ"
 	_title.add_theme_color_override("font_color", Ui.GOLD if victory else Color("ff8d7d"))
+	_set_mood(victory)
 	for i in _stars.size():
-		_stars[i].texture = Ui.icon("star" if i < (summary["stars"] as int) else "star_empty")
+		_stars[i].self_modulate = Color.WHITE if i < (summary["stars"] as int) else STAR_OFF
 	var chapter := HuntDirector.current.chapter if HuntDirector.current != null else 0
 	_info.text = "%s  ·  Bölüm %d    •    Süre %s" % [
 		HuntChapters.display_name(chapter), chapter + 1, Ui.clock(summary["ticks"])]
@@ -293,10 +418,11 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 	_name_labels.clear()
 	_number_cells.clear()
 	var compact := rows.size() >= COMPACT_ROWS
-	_right.add_theme_constant_override("separation", 8 if compact else 12)
+	_right.add_theme_constant_override("separation", 10 if compact else 14)
 	_rows.add_theme_constant_override("separation", 6 if compact else 10)
-	for picture in _tile_icons:
-		picture.custom_minimum_size = Vector2.ONE * (38.0 if compact else 52.0)
+	for card in _cards:
+		(card["panel"] as Control).custom_minimum_size.y = CARD_HEIGHT_COMPACT if compact else CARD_HEIGHT
+		(card["icon_box"] as Control).custom_minimum_size = Vector2.ONE * (CARD_ICON_COMPACT if compact else CARD_ICON)
 	for i in rows.size():
 		_rows.add_child(_row(rows[i], i == mvp, compact))
 	_lineup_rows = rows
@@ -338,16 +464,45 @@ func _pop(item: Control, delay: float, from_scale: float, sound: StringName = &"
 	tween.tween_property(item, "scale", Vector2.ONE, POP_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## Ödül gelene kadar kutular bekleme durumunda.
+## Ödül gelene kadar kartlar bekleme durumunda: ikonlar soluk, değerler "...".
 func _clear_reward() -> void:
-	_gold_value.text = "..."
-	_gold_label.text = "Altın"
-	(_xp_tile["value"] as Label).text = "..."
-	(_xp_tile["label"] as Label).text = "Deneyim"
-	(_material_tile["value"] as Label).text = "..."
-	(_material_tile["label"] as Label).text = "Malzeme"
-	(_chest_tile["value"] as Label).text = "—"
-	(_chest_tile["label"] as Label).text = "Boss sandığı"
+	for card in _cards:
+		_card_state(card, true)
+		(card["value"] as Label).text = "..."
+		(card["value"] as Label).add_theme_color_override("font_color", Ui.INK)
+		(card["foot"] as Label).text = ""
+		(card["foot"] as Label).visible = false
+		(card["badge"] as Label).text = ""
+		(card["corner"] as Control).visible = false
+	(_gold_card["label"] as Label).text = "Altın"
+	(_xp_card["label"] as Label).text = "Deneyim"
+	(_xp_card["bar"] as UiBar).visible = false
+	(_material_card["icon"] as TextureRect).texture = _reward_texture("reward_crown_shard")
+	(_material_card["label"] as Label).text = "Malzeme"
+	(_chest_card["icon"] as TextureRect).texture = _reward_texture("reward_chest_gold")
+	(_chest_card["value"] as Label).text = "—"
+	(_chest_card["label"] as Label).text = "Boss sandığı"
+	(_chest_card["rays"] as SunRays).visible = false
+
+
+## Kartın zemini ve ikonu: `dim` ise (ödül yok ya da bekleniyor) soluk.
+func _card_state(card: Dictionary, dim: bool, fill: Color = Color("fff8e8")) -> void:
+	(card["style"] as StyleBoxFlat).bg_color = Color("e9dcc4") if dim else fill
+	(card["icon"] as TextureRect).modulate = Color(1, 1, 1, 0.4) if dim else Color.WHITE
+
+
+## Kartın alt notu (boşsa gizlenir ki kart içeriği ortada kalsın).
+static func _set_foot(card: Dictionary, text: String) -> void:
+	(card["foot"] as Label).text = text
+	(card["foot"] as Label).visible = text != ""
+
+
+## Kartın sağ üst köşesindeki çip (boşsa gizli).
+static func _set_corner(card: Dictionary, text: String, fill: Color = Color(Ui.NIGHT, 0.92)) -> void:
+	(card["corner"] as Control).visible = text != ""
+	(card["corner_label"] as Label).text = text
+	var style := (card["corner"] as PanelContainer).get_theme_stylebox("panel") as StyleBoxFlat
+	style.bg_color = fill
 
 
 ## Sunucunun bildirdiği ödül (bkz. RewardService._reward_for). `persisted`
@@ -355,57 +510,147 @@ func _clear_reward() -> void:
 func set_reward(reward: Dictionary) -> void:
 	for i in _tile_panels.size():
 		_pop(_tile_panels[i], TILE_DELAY + i * TILE_STEP, 0.55)
-	var persisted: bool = reward.get("persisted", false)
-	_gold_value.text = "+%s" % Ui.number(int(reward.get("gold", 0)))
-	_gold_label.text = "Altın" if persisted else "Altın (hesaba yazılmadı)"
-	if reward.get("test_save", false):
-		# PLACEHOLDER (TEST MODU): ödül yalnızca bu cihazdaki test kaydına yazıldı.
-		_gold_label.text = "Altın (test kaydı)"
-
 	if reward.has("chapter_unlocked"):
 		_next_unlocked = true
-	(_xp_tile["value"] as Label).text = "+%s" % Ui.number(int(reward.get("xp", 0)))
-	var xp_label := "Deneyim"
+
+	# Altın.
+	var gold := int(reward.get("gold", 0))
+	_card_state(_gold_card, gold <= 0)
+	_count_up(_gold_card["value"], gold, "+%s", TILE_DELAY + POP_SECONDS * 0.5)
+	(_gold_card["label"] as Label).text = "Altın"
+	if reward.get("test_save", false):
+		# PLACEHOLDER (TEST MODU): ödül yalnızca bu cihazdaki test kaydına yazıldı.
+		_set_foot(_gold_card, "test kaydı")
+	elif not reward.get("persisted", false):
+		_set_foot(_gold_card, "hesaba yazılmadı")
+	else:
+		_set_foot(_gold_card, "")
+
+	# Deneyim ve seviye: yıldızın üstünde seviye, altında bir sonrakine çubuk.
+	var xp := int(reward.get("xp", 0))
+	_card_state(_xp_card, xp <= 0)
+	_count_up(_xp_card["value"], xp, "+%s XP", TILE_DELAY + TILE_STEP + POP_SECONDS * 0.5)
+	var bar := _xp_card["bar"] as UiBar
 	if reward.get("level_known", false):
 		var level := int(reward.get("level", 1))
-		if level > int(reward.get("level_before", level)):
-			xp_label = "Seviye %d oldu!" % level
-		else:
-			xp_label = "Seviye %d" % level
-	(_xp_tile["label"] as Label).text = xp_label
+		var leveled := level > int(reward.get("level_before", level))
+		(_xp_card["badge"] as Label).text = str(level)
+		(_xp_card["label"] as Label).text = "Seviye %d" % level
+		_set_corner(_xp_card, "Yeni seviye" if leveled else "", Color("2f9e5b"))
+		var needed := int(reward.get("level_xp_needed", 0))
+		var into := int(reward.get("level_xp", 0))
+		var target := 1.0 if needed <= 0 else clampf(float(into) / float(needed), 0.0, 1.0)
+		var start := 0.0 if leveled or needed <= 0 else clampf(float(into - xp) / float(needed), 0.0, 1.0)
+		bar.visible = true
+		_fill_bar(bar, start, target, TILE_DELAY + TILE_STEP + POP_SECONDS)
+	else:
+		(_xp_card["badge"] as Label).text = ""
+		(_xp_card["label"] as Label).text = "Deneyim"
+		_set_corner(_xp_card, "")
+		bar.visible = false
 
-	# Ayrıntılı döküm envanter ekranında; burada toplam ve boss parçası yeter.
+	# Malzeme: taç parçası düştüyse kart onun; diğerleri alt notta toplanır.
+	# Ayrıntılı döküm envanter ekranında.
 	var materials: Dictionary = reward.get("materials", {})
 	var total := 0
+	var most := ""
 	for id: String in materials:
 		total += int(materials[id])
-	(_material_tile["value"] as Label).text = "+%d" % total
-	(_material_tile["label"] as Label).text = "Taç parçası dahil" \
-			if materials.has("bogurtlen_taci_parcasi") else "Malzeme"
+		if most == "" or int(materials[id]) > int(materials[most]):
+			most = id
+	var shards := int(materials.get(CROWN_SHARD, 0))
+	var picture := _material_card["icon"] as TextureRect
+	if shards > 0:
+		picture.texture = _reward_texture("reward_crown_shard")
+		(_material_card["value"] as Label).text = "+%d" % shards
+		(_material_card["label"] as Label).text = "Taç parçası"
+		_set_foot(_material_card, "+%d malzeme" % (total - shards) if total > shards else "")
+	else:
+		picture.texture = ItemIcons.for_material(most) if most != "" else ItemIcons.named("pouch")
+		(_material_card["value"] as Label).text = "+%d" % total if total > 0 else "—"
+		(_material_card["label"] as Label).text = "Malzeme" if total > 0 else "Malzeme yok"
+		_set_foot(_material_card, "")
+	_card_state(_material_card, total <= 0)
 
-	if reward.get("boss_chest", false) and not reward.get("level_known", false):
-		# Günlük sayaç okunamadı (hesapsız deneme): yalnızca açıldığını göster.
-		(_chest_tile["value"] as Label).text = "Açıldı"
-		(_chest_tile["label"] as Label).text = "Boss sandığı"
-	elif reward.get("boss_chest", false):
-		(_chest_tile["value"] as Label).text = "%d/%d" % [
+	# Eşya ya da boss sandığı. Bugünkü sandık sayısı köşedeki çipte.
+	var chests := ""
+	if reward.get("boss_chest", false) and reward.get("level_known", false):
+		chests = "%d/%d" % [
 			mini(int(reward.get("boss_chests_today", 0)), int(reward.get("boss_chests_limit", 3))),
 			int(reward.get("boss_chests_limit", 3))]
-		(_chest_tile["label"] as Label).text = "Azaltılmış sandık" if reward.get("reduced", false) \
-				else "Bugünkü boss sandığı"
-	else:
-		(_chest_tile["value"] as Label).text = "—"
-		(_chest_tile["label"] as Label).text = "Boss sandığı yok"
-	# Düşen eşya sandık kutusunda adıyla gösterilir.
 	var item: Dictionary = reward.get("item", {})
+	var rays := _chest_card["rays"] as SunRays
+	var value := _chest_card["value"] as Label
+	var chest_icon := _chest_card["icon"] as TextureRect
 	if not item.is_empty():
+		var rarity_id := str(item.get("rarity", ""))
+		var colors: Array = ItemIcons.TILE_COLORS.get(rarity_id, ItemIcons.TILE_COLORS["common"])
+		_card_state(_chest_card, false, (colors[0] as Color).lightened(0.35))
+		chest_icon.texture = ItemIcons.for_template(str(item.get("template", "")))
+		rays.visible = true
+		rays.color = Color(colors[1] as Color, 0.4)
+		value.text = str(GearRules.rarity(rarity_id).get("name", ""))
+		value.add_theme_color_override("font_color", rarity_ink(rarity_id))
+		(_chest_card["label"] as Label).text = str(GearRules.template(str(item.get("template", ""))).get("name", ""))
 		var perks := GearModal.perk_names(item)
-		(_chest_tile["label"] as Label).text = GearRules.display_name(item) \
-				+ ("\n✦ " + perks if perks != "" else "")
-		(_chest_tile["value"] as Label).add_theme_color_override("font_color",
-				rarity_color(str(item.get("rarity", ""))))
+		_set_foot(_chest_card, "✦ " + perks if perks != "" else "")
+		_set_corner(_chest_card, chests)
+		# Eşya en son ve daha gösterişli açılır.
+		_pop(_chest_card["icon_box"], TILE_DELAY + 4 * TILE_STEP + POP_SECONDS, 2.2, &"ui_confirm")
+	elif reward.get("boss_chest", false):
+		_card_state(_chest_card, false)
+		chest_icon.texture = _reward_texture("reward_chest_gold")
+		rays.visible = false
+		value.text = chests if chests != "" else "Açıldı"
+		value.add_theme_color_override("font_color", Ui.INK)
+		(_chest_card["label"] as Label).text = "Azaltılmış sandık" if reward.get("reduced", false) \
+				else "Bugünkü boss sandığı"
+		_set_foot(_chest_card, "")
+		_set_corner(_chest_card, "")
 	else:
-		(_chest_tile["value"] as Label).remove_theme_color_override("font_color")
+		_card_state(_chest_card, true)
+		chest_icon.texture = _reward_texture("reward_chest_open")
+		rays.visible = false
+		value.text = "—"
+		value.add_theme_color_override("font_color", Ui.INK)
+		(_chest_card["label"] as Label).text = "Boss sandığı yok"
+		_set_foot(_chest_card, "")
+		_set_corner(_chest_card, "")
+
+
+## Sayı etiketini sıfırdan `target`a sayarak doldurur (`pattern` örn. "+%s").
+func _count_up(label: Label, target: int, pattern: String, delay: float) -> void:
+	label.text = pattern % Ui.number(target)
+	if LocalProfile.reduce_effects or not is_inside_tree() or target <= 0:
+		return
+	label.text = pattern % "0"
+	var tween := create_tween()
+	tween.tween_interval(delay)
+	tween.tween_method(func(v: float) -> void: label.text = pattern % Ui.number(roundi(v)),
+			0.0, float(target), COUNT_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## Deneyim çubuğunu eski yerinden yenisine doldurur.
+func _fill_bar(bar: UiBar, from: float, to: float, delay: float) -> void:
+	bar.ratio = to
+	if LocalProfile.reduce_effects or not is_inside_tree():
+		return
+	bar.ratio = from
+	var tween := create_tween()
+	tween.tween_interval(delay)
+	tween.tween_property(bar, "ratio", to, COUNT_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## Nadirliğin krem kart üstünde okunan koyu rengi.
+static func rarity_ink(rarity_id: String) -> Color:
+	match rarity_id:
+		"rare":
+			return Color("1d6fa3")
+		"epic":
+			return Color("7a3cba")
+		"legendary":
+			return Color("a8640a")
+	return Color("6b5a3e")
 
 
 ## Nadirliğin rengi (eşya adı ve kutusu için).
@@ -470,7 +715,11 @@ func _row(row: Dictionary, is_mvp: bool, compact: bool) -> Control:
 	var slot := int(row.get("slot", 0))
 	var hero := ProfileRules.clean_hero(int(row.get("hero", 0)))
 	var color := Ui.player_color(slot)
-	var panel := Ui.panel(Ui.padded(Ui.box(Color(Ui.NIGHT, 0.82), Color(color, 0.9), 24.0), 18, 7, 24, 7))
+	var style := Ui.box(Color(Ui.NIGHT, 0.86), color, 22.0, 4.0)
+	style.shadow_color = Color(Ui.INK, 0.6)
+	style.shadow_size = 1
+	style.shadow_offset = Vector2(0.0, 4.0)
+	var panel := Ui.panel(Ui.padded(style, 18, 4 if compact else 6, 24, 4 if compact else 6))
 	var line := Ui.hbox(14)
 	panel.add_child(line)
 	var portrait := UiPortrait.new(48.0 if compact else 58.0, Color.TRANSPARENT)
