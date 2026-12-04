@@ -97,3 +97,15 @@ arkadaş yoksa botlarla başlanabilsin.
 - Karşılaştırma için `--no-warmup` argümanı ısınmayı kapatır.
 - Bu ortamın yazılımsal çizicisinde dalga ve zafer anlarındaki tekli sıçramalar
   kayboldu; gerçek telefonda doğrulanmadı.
+
+### Bölüm 3: Donmuş Geçit
+
+- Düşmanlar: Kemik Muhafız (yakın dövüş, dar ve uzun yay; kılıç ve oka zayıf) ve Buz
+  Hayaleti (uzaktan buz küresi; ateşe zayıf). Modeller Quaternius CC0.
+- Boss Buz Devi: yer sarsıntısı (kendi çevresinde büyük daire, dışına kaçılır), buz
+  kayası (uzaktaki oyuncunun yerine) ve kemik çağrısı (2 Kemik Muhafız). Yarı canda öfkelenir.
+- Çağırma artık türden bağımsız: `EnemyStats.summon_kind` (Sis Canavarı balçık, Buz Devi kemik).
+- Harita `"frost"`: kar ve buz zemini (gen_ground.py), karlı çamlar, buzlu kayalar, buz
+  tabakaları; tema `MapScenery.THEMES["frost"]`, yerleşim `ArenaMap.FROST_OBSTACLES`.
+- Bölüm 2'nin sonunda "Sonraki bölüm" artık Donmuş Geçit'e götürür.
+- PLACEHOLDER: sayılar ilk tahmin (Balance, "Bölüm 3"); telefonda denenecek.

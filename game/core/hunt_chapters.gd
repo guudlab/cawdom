@@ -3,13 +3,14 @@ extends RefCounted
 ## Av bölümleri (`res://data/chapters.json`): her bölümün adı, bossu ve
 ## dalgaları. Sunucu ve istemci aynı veriyi okur. Saf fonksiyonlardır.
 ##
-## Dalga: düşman türü -> sayı ("chaser", "spitter", "bat", "slime"),
+## Dalga: düşman türü -> sayı ("chaser", "spitter", "bat", "slime", "skeleton", "ghost"),
 ## "boss" (bölümün boss türünden) ve "elite" (o dalgadaki elit sayısı).
 
 ## Sıradan düşman türleri, elitlerin seçildiği sırayla.
-const KINDS: Array[String] = ["chaser", "bat", "slime", "spitter"]
+const KINDS: Array[String] = ["chaser", "bat", "slime", "skeleton", "spitter", "ghost"]
 ## Türün doğduğu yayın merkeze uzaklığı (öndekiler yakın, menzilliler arkada).
-const SPAWN_DISTANCE: Dictionary = {"chaser": 8.0, "bat": 9.0, "slime": 7.5, "spitter": 11.0, "boss": 10.0}
+const SPAWN_DISTANCE: Dictionary = {"chaser": 8.0, "bat": 9.0, "slime": 7.5, "skeleton": 8.0,
+	"spitter": 11.0, "ghost": 11.0, "boss": 10.0}
 
 
 static func all() -> Array:

@@ -31,8 +31,9 @@ var dash: bool = false
 var centered: bool = false
 ## Vuruştan sonra kendisi de ölür (patlayan balçık).
 var self_destruct: bool = false
-## SUMMON: çağırılan düşman sayısı.
+## SUMMON: çağırılan düşman sayısı ve türü (havuz türü, bkz. HuntChapters.KINDS).
 var summon_count: int = 0
+var summon_kind: String = "slime"
 ## Elementlere karşı hasar çarpanı (Element.Kind -> çarpan). Listede olmayan 1'dir.
 ## 1'den büyük zayıflık, küçük dirençtir.
 var element_multipliers: Dictionary = {}
@@ -124,6 +125,85 @@ static func fog_summon() -> EnemyStats:
 	return s
 
 
+static func skeleton() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.SKELETON_MAX_HEALTH
+	s.radius = Balance.SKELETON_RADIUS
+	s.speed = Balance.SKELETON_SPEED
+	s.attack_range = Balance.SKELETON_ATTACK_RANGE
+	s.windup_ticks = Balance.SKELETON_WINDUP_TICKS
+	s.recover_ticks = Balance.SKELETON_RECOVER_TICKS
+	s.damage = Balance.SKELETON_DAMAGE
+	s.shape = Shape.ARC
+	s.strike_range = Balance.SKELETON_STRIKE_RANGE
+	s.strike_half_angle_deg = Balance.SKELETON_STRIKE_HALF_ANGLE_DEG
+	# Kemik muhafız: kılıç ve ok kemiği kırar; buzdan doğmuştur, buz biraz az işler.
+	s.element_multipliers = {Element.Kind.PHYSICAL: 1.3, Element.Kind.FROST: 0.8}
+	return s
+
+
+static func ghost() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.GHOST_MAX_HEALTH
+	s.radius = Balance.GHOST_RADIUS
+	s.speed = Balance.GHOST_SPEED
+	s.attack_range = Balance.GHOST_ATTACK_RANGE
+	s.windup_ticks = Balance.GHOST_WINDUP_TICKS
+	s.recover_ticks = Balance.GHOST_RECOVER_TICKS
+	s.damage = Balance.GHOST_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.GHOST_BLAST_RADIUS
+	# Buz hayaleti: ateşte erir, buz ve kılıç içinden geçer.
+	s.element_multipliers = {Element.Kind.FIRE: 1.6, Element.Kind.FROST: 0.75, Element.Kind.PHYSICAL: 0.85}
+	return s
+
+
+## Buz Devi'nin yer sarsıntısı: kendi çevresinde büyük daire.
+static func yeti_quake() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.YETI_MAX_HEALTH
+	s.radius = Balance.YETI_RADIUS
+	s.speed = Balance.YETI_SPEED
+	s.attack_range = Balance.YETI_QUAKE_ATTACK_RANGE
+	s.windup_ticks = Balance.YETI_QUAKE_WINDUP_TICKS
+	s.recover_ticks = Balance.YETI_QUAKE_RECOVER_TICKS
+	s.damage = Balance.YETI_QUAKE_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.YETI_QUAKE_RADIUS
+	s.centered = true
+	# Buz Devi: ateşe zayıf, buza dayanıklı.
+	s.element_multipliers = {Element.Kind.FIRE: 1.4, Element.Kind.FROST: 0.75}
+	s.chill_factor = Balance.BOSS_CHILL_SPEED_FACTOR
+	return s
+
+
+## Buz kayası: uzaktaki oyuncunun bulunduğu noktada daire.
+static func yeti_rock() -> EnemyStats:
+	var s := yeti_quake()
+	s.attack_range = Balance.YETI_ROCK_ATTACK_RANGE
+	s.windup_ticks = Balance.YETI_ROCK_WINDUP_TICKS
+	s.recover_ticks = Balance.YETI_ROCK_RECOVER_TICKS
+	s.damage = Balance.YETI_ROCK_DAMAGE
+	s.strike_range = Balance.YETI_ROCK_RADIUS
+	s.centered = false
+	return s
+
+
+## Kemik çağrısı: hasar yok, bossun çevresinde kemik muhafızlar doğar.
+static func yeti_summon() -> EnemyStats:
+	var s := yeti_quake()
+	s.attack_range = Balance.YETI_SUMMON_ATTACK_RANGE
+	s.windup_ticks = Balance.YETI_SUMMON_WINDUP_TICKS
+	s.recover_ticks = Balance.YETI_SUMMON_RECOVER_TICKS
+	s.damage = 0
+	s.shape = Shape.SUMMON
+	s.centered = false
+	s.strike_range = Balance.YETI_SUMMON_RADIUS
+	s.summon_count = Balance.YETI_SUMMON_COUNT
+	s.summon_kind = "skeleton"
+	return s
+
+
 static func chaser() -> EnemyStats:
 	var s := EnemyStats.new()
 	s.max_health = Balance.CHASER_MAX_HEALTH
@@ -207,6 +287,7 @@ static func enraged(source: EnemyStats) -> EnemyStats:
 	s.centered = source.centered
 	s.self_destruct = source.self_destruct
 	s.summon_count = source.summon_count
+	s.summon_kind = source.summon_kind
 	s.element_multipliers = source.element_multipliers.duplicate()
 	s.chill_factor = source.chill_factor
 	return s

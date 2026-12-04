@@ -237,3 +237,49 @@ const FOG_BOSS_SUMMON_RADIUS: float = 2.2
 const FOG_BOSS_SUMMON_WINDUP_TICKS: int = 30
 const FOG_BOSS_SUMMON_RECOVER_TICKS: int = 30
 const FOG_BOSS_SUMMON_COUNT: int = 2
+
+# --- Bölüm 3: Donmuş Geçit (PLACEHOLDER: ilk tahmin, telefonda denenecek) ---
+
+## Kemik muhafız: yavaş ama dayanıklı, önündeki dar ve uzun yaya vurur.
+const SKELETON_MAX_HEALTH: int = 95
+const SKELETON_RADIUS: float = 0.5
+const SKELETON_SPEED: float = 2.9
+const SKELETON_ATTACK_RANGE: float = 1.9
+const SKELETON_STRIKE_RANGE: float = 2.5
+const SKELETON_STRIKE_HALF_ANGLE_DEG: float = 38.0
+const SKELETON_WINDUP_TICKS: int = 24
+const SKELETON_RECOVER_TICKS: int = 26
+const SKELETON_DAMAGE: int = 16
+
+## Buz hayaleti: uzakta süzülür, oyuncunun yerine buz küresi atar.
+const GHOST_MAX_HEALTH: int = 55
+const GHOST_RADIUS: float = 0.45
+const GHOST_SPEED: float = 3.0
+const GHOST_ATTACK_RANGE: float = 8.5
+const GHOST_BLAST_RADIUS: float = 1.7
+const GHOST_WINDUP_TICKS: int = 30
+const GHOST_RECOVER_TICKS: int = 40
+const GHOST_DAMAGE: int = 16
+
+## Buz Devi (bölüm 3 bossu): çevresine yer sarsıntısı, uzağa buz kayası ve
+## kemik muhafız çağırma.
+const YETI_MAX_HEALTH: int = 500
+const YETI_RADIUS: float = 1.3
+const YETI_SPEED: float = 2.3
+## Yer sarsıntısı: bossun kendi çevresinde büyük daire; içindeki herkes vurulur.
+const YETI_QUAKE_ATTACK_RANGE: float = 3.4
+const YETI_QUAKE_RADIUS: float = 4.2
+const YETI_QUAKE_WINDUP_TICKS: int = 42
+const YETI_QUAKE_RECOVER_TICKS: int = 30
+const YETI_QUAKE_DAMAGE: int = 26
+## Buz kayası: uzaktaki oyuncunun bulunduğu noktada daire.
+const YETI_ROCK_ATTACK_RANGE: float = 11.0
+const YETI_ROCK_RADIUS: float = 2.6
+const YETI_ROCK_WINDUP_TICKS: int = 36
+const YETI_ROCK_RECOVER_TICKS: int = 30
+const YETI_ROCK_DAMAGE: int = 24
+const YETI_SUMMON_ATTACK_RANGE: float = 14.0
+const YETI_SUMMON_RADIUS: float = 2.4
+const YETI_SUMMON_WINDUP_TICKS: int = 30
+const YETI_SUMMON_RECOVER_TICKS: int = 34
+const YETI_SUMMON_COUNT: int = 2

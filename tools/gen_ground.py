@@ -11,6 +11,9 @@ Bölüm 2 (Sisli Bataklık) için ayrıca:
   marsh_moss.png    döşenebilir yosunlu bataklık zemini
   marsh_mud.png     döşenebilir ıslak çamur (yolun yerine)
   marsh_mask.png    bataklık haritasının boyası (aynı kanallar)
+  frost_snow.png    döşenebilir karlı zemin (bölüm 3)
+  frost_ice.png     döşenebilir buz ve sıkışmış kar (yolun yerine)
+  frost_mask.png    Donmuş Geçit haritasının boyası (aynı kanallar)
 
 Sonuç her çalıştırmada aynıdır (sabit tohum). Gereken: numpy, Pillow.
 Kullanım: python3 tools/gen_ground.py
@@ -275,6 +278,105 @@ def make_marsh_mask(rng):
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB")
 
 
+def make_snow(rng):
+    """Karlı zemin: mavimsi beyaz kar, hafif gölgeli tümsekler, kuru ot uçları."""
+    base = periodic_noise(TILE, rng, [(2, 1.0), (4, 0.6), (7, 0.3)])
+    fine = periodic_noise(TILE, rng, [(13, 1.0), (23, 0.6)])
+    img = lerp_color((206, 218, 230), (236, 242, 248), smoothstep(0.42, 0.62, base))
+    img += (fine[..., None] - 0.5) * 10.0
+    canvas = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
+    scale = 2
+    layer = Image.new("RGBA", (TILE * scale, TILE * scale), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    big = TILE * scale
+
+    def stalk(x, y):
+        height = rng.uniform(16, 30)
+        for i in range(rng.integers(2, 4)):
+            x0 = x + i * 7
+            lean = rng.uniform(-0.3, 0.3)
+            draw.line([(x0, y), (x0 + lean * height, y - height)], fill=(150, 140, 112, 255), width=5)
+
+    def drift(x, y):
+        rx, ry = rng.uniform(30, 60), rng.uniform(10, 18)
+        draw.ellipse([x - rx, y - ry, x + rx, y + ry], fill=(190, 204, 222, 90))
+
+    for _ in range(18):
+        x, y = rng.uniform(0, big, 2)
+        wrapped(drift, big, x, y)
+    for _ in range(14):
+        x, y = rng.uniform(0, big, 2)
+        wrapped(stalk, big, x, y)
+    layer = layer.resize((TILE, TILE), Image.LANCZOS)
+    canvas.paste(layer, (0, 0), layer)
+    return canvas
+
+
+def make_ice(rng):
+    """Buz: açık mavi, ince çatlaklar ve donmuş kar lekeleri."""
+    base = periodic_noise(TILE, rng, [(3, 1.0), (5, 0.5)])
+    fine = periodic_noise(TILE, rng, [(17, 1.0), (31, 0.6)])
+    img = lerp_color((150, 192, 220), (186, 218, 236), smoothstep(0.4, 0.62, base))
+    frost = smoothstep(0.66, 0.74, periodic_noise(TILE, rng, [(4, 1.0), (9, 0.5)]))
+    img = img * (1 - frost[..., None]) + frost[..., None] * np.array([226.0, 236.0, 244.0])
+    img += (fine[..., None] - 0.5) * 8.0
+    canvas = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
+    scale = 2
+    layer = Image.new("RGBA", (TILE * scale, TILE * scale), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    big = TILE * scale
+
+    def crack(x, y):
+        points = [(x, y)]
+        for _ in range(rng.integers(3, 6)):
+            px, py = points[-1]
+            a = rng.uniform(0, 2 * np.pi)
+            points.append((px + np.cos(a) * rng.uniform(14, 30), py + np.sin(a) * rng.uniform(14, 30)))
+        draw.line(points, fill=(236, 246, 252, 220), width=3)
+
+    for _ in range(22):
+        x, y = rng.uniform(0, big, 2)
+        wrapped(crack, big, x, y)
+    layer = layer.resize((TILE, TILE), Image.LANCZOS)
+    canvas.paste(layer, (0, 0), layer)
+    return canvas
+
+
+def make_frost_mask(rng):
+    """Donmuş Geçit: ortada donmuş göl, kuzeyden güneye buzlu geçit yolu."""
+    px_per_m = MASK / (2 * MASK_EXTENT)
+    scale = 4
+    path = Image.new("L", (MASK * scale, MASK * scale), 0)
+    draw = ImageDraw.Draw(path)
+
+    def blob(x, z, radius):
+        cx, cy = world_to_mask(x, z)
+        r = radius * px_per_m
+        draw.ellipse([(cx - r) * scale, (cy - r) * scale, (cx + r) * scale, (cy + r) * scale], fill=255)
+
+    def trail(points, radius, wobble=0.3):
+        for (x0, z0), (x1, z1) in zip(points, points[1:]):
+            steps = int(max(abs(x1 - x0), abs(z1 - z0)) * 3) + 1
+            for i in range(steps + 1):
+                t = i / steps
+                blob(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, radius * (1 + rng.uniform(-wobble, wobble)))
+
+    # Kuzeyden güneye kıvrılan geçit ve ortadaki donmuş göl.
+    trail([(2, -24), (1, -14), (-1, -7), (0, 0), (2, 7), (0, 14), (-3, 24)], 1.8)
+    trail([(-22, -4), (-13, -3), (-6, -1)], 1.2)
+    for x, z, r in ((0, 1.5, 3.8), (-2.2, -1.0, 2.6), (2.4, 3.6, 2.4)):
+        blob(x, z, r)
+    path = path.resize((MASK, MASK), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3.0))
+    patches = smoothstep(0.5, 0.62, periodic_noise(MASK, rng, [(3, 1.0), (6, 0.6), (11, 0.3)]))
+    ys, xs = np.mgrid[0:MASK, 0:MASK]
+    wx = xs / MASK * 2 * MASK_EXTENT - MASK_EXTENT
+    wz = ys / MASK * 2 * MASK_EXTENT - MASK_EXTENT
+    outside = np.maximum(np.abs(wx), np.abs(wz)) - (ARENA_HALF + 0.7)
+    shade = smoothstep(0.0, 6.0, outside)
+    rgb = np.stack([np.asarray(path, dtype=float), patches * 255.0, shade * 255.0], axis=-1)
+    return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(20261202)
@@ -285,8 +387,13 @@ def main():
     make_moss(marsh).save(OUT / "marsh_moss.png", optimize=True)
     make_mud(marsh).save(OUT / "marsh_mud.png", optimize=True)
     make_marsh_mask(marsh).save(OUT / "marsh_mask.png", optimize=True)
+    frost = np.random.default_rng(20261205)
+    make_snow(frost).save(OUT / "frost_snow.png", optimize=True)
+    make_ice(frost).save(OUT / "frost_ice.png", optimize=True)
+    make_frost_mask(frost).save(OUT / "frost_mask.png", optimize=True)
     for name in ("ground_grass.png", "ground_path.png", "ground_mask.png",
-                 "marsh_moss.png", "marsh_mud.png", "marsh_mask.png"):
+                 "marsh_moss.png", "marsh_mud.png", "marsh_mask.png",
+                 "frost_snow.png", "frost_ice.png", "frost_mask.png"):
         print(name, (OUT / name).stat().st_size)
 
 

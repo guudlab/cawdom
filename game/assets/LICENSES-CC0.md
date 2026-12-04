@@ -30,6 +30,30 @@ opengameart.org/sites/default/files/Animated%20Monster%20Pack%20by%20%40Quaterni
 küçültüldü; boy ve yön sahne dosyasında ayarlanır. Bossun portresi
 tools/render_portraits.gd ile modelden üretildi.
 
+## Bölüm 3 canavarları (assets/characters)
+
+| Dosya | Kaynak model | Paket | Yapımcı |
+|---|---|---|---|
+| enemies/enemy_skeleton/enemy_skeleton.fbx | Skeleton | Animated Monster Pack | Quaternius |
+| enemies/enemy_ghost/enemy_ghost.fbx (+ _texture.png) | Ghost | Cute Animated Monsters (Ağustos 2020) | Quaternius |
+| bosses/boss_yeti/boss_yeti.fbx (+ _texture.png) | Yeti | Cute Animated Monsters (Ağustos 2020) | Quaternius |
+
+İndirme ve lisans: bölüm 2 canavarlarıyla aynı paketler (CC0). Değişiklik yok; boy ve
+yön sahne dosyasında ayarlanır. Bossun portresi tools/render_portraits.gd ile üretildi.
+
+## Bölüm 3 haritası (assets/environment/frost)
+
+| Dosya | Kaynak model | Paket | Yapımcı |
+|---|---|---|---|
+| env_frost_pine_a.gltf / _b.gltf | Pine_1 / Pine_4 | Stylized Nature MegaKit (Standard) | Quaternius |
+| env_frost_rock_a.gltf / _b.gltf | Rock_Medium_1 / Rock_Medium_3 | Stylized Nature MegaKit (Standard) | Quaternius |
+| env_frost_grass.gltf | Grass_Wispy_Short | Stylized Nature MegaKit (Standard) | Quaternius |
+| env_frost_pebble.gltf | Pebble_Round_1 | Stylized Nature MegaKit (Standard) | Quaternius |
+
+Değişiklik: dokular 512 px'e küçültüldü, soluklaştırılıp beyaz-maviye çekildi (karlı
+görünüm), normal haritaları atıldı. Kar ve buz zemin dokuları (ground/frost_*.png)
+tools/gen_ground.py ile üretildi.
+
 ## Bölüm 2 haritası (assets/environment/marsh)
 
 | Dosya | Kaynak model | Paket | Yapımcı |

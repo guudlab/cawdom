@@ -15,7 +15,7 @@ extends RefCounted
 
 ## Yeni türler sona eklenir; mevcut sayısal değerler değişmesin.
 enum Kind { ROCK, TREE, HUT, CHEST, PINE, THORN_TREE, STUMP, LOG, TENT, PILLAR, PILLAR_BROKEN, BARREL, CRATE,
-	DEAD_TREE, DEAD_TREE_TALL, MARSH_ROCK, MARSH_ROCK_FLAT }
+	DEAD_TREE, DEAD_TREE_TALL, MARSH_ROCK, MARSH_ROCK_FLAT, FROST_PINE, FROST_PINE_TALL, ICE_ROCK, ICE_ROCK_BIG }
 
 ## Engeller: tür, merkez (x, z), çarpışma yarıçapı (metre), görselin dönüşü (derece).
 const OBSTACLES: Array[Dictionary] = [
@@ -62,8 +62,30 @@ const MARSH_OBSTACLES: Array[Dictionary] = [
 	{"kind": Kind.PILLAR, "x": -12.8, "z": -3.5, "radius": 0.45, "turn": 0.0},
 ]
 
+## Donmuş Geçit (bölüm 3): karlı çamlar, buzlu kayalar, donmuş kuru ağaçlar.
+## Ortadaki donmuş göl (oyuncuların başladığı yer) ve boss'un doğduğu kuzey açık kalır.
+const FROST_OBSTACLES: Array[Dictionary] = [
+	{"kind": Kind.FROST_PINE, "x": -11.5, "z": -8.0, "radius": 0.6, "turn": 20.0},
+	{"kind": Kind.FROST_PINE, "x": 11.0, "z": -10.0, "radius": 0.6, "turn": 140.0},
+	{"kind": Kind.FROST_PINE_TALL, "x": -12.0, "z": 6.0, "radius": 0.6, "turn": 80.0},
+	{"kind": Kind.FROST_PINE_TALL, "x": 12.0, "z": 4.5, "radius": 0.6, "turn": 260.0},
+	{"kind": Kind.FROST_PINE, "x": 8.5, "z": 11.5, "radius": 0.6, "turn": 310.0},
+	{"kind": Kind.FROST_PINE, "x": -7.0, "z": 12.0, "radius": 0.6, "turn": 190.0},
+	{"kind": Kind.ICE_ROCK, "x": -6.5, "z": 2.0, "radius": 1.0, "turn": 30.0},
+	{"kind": Kind.ICE_ROCK_BIG, "x": 6.8, "z": 1.0, "radius": 1.2, "turn": 120.0},
+	{"kind": Kind.ICE_ROCK, "x": 11.0, "z": -3.0, "radius": 0.9, "turn": 210.0},
+	{"kind": Kind.ICE_ROCK_BIG, "x": -10.5, "z": -1.5, "radius": 1.1, "turn": 300.0},
+	{"kind": Kind.DEAD_TREE, "x": -4.0, "z": -12.5, "radius": 0.6, "turn": 60.0},
+	{"kind": Kind.LOG, "x": -3.5, "z": 9.8, "radius": 0.75, "turn": 100.0},
+	{"kind": Kind.STUMP, "x": 3.5, "z": 10.5, "radius": 0.6, "turn": 30.0},
+	{"kind": Kind.STUMP, "x": -12.5, "z": 11.5, "radius": 0.6, "turn": 220.0},
+	# Geçidin kuzey ağzındaki yıkık nöbet kulesi kalıntıları.
+	{"kind": Kind.PILLAR_BROKEN, "x": 3.8, "z": -12.8, "radius": 0.45, "turn": 10.0},
+	{"kind": Kind.PILLAR, "x": 6.4, "z": -12.6, "radius": 0.45, "turn": 0.0},
+]
+
 ## Av haritaları, bölüm verisindeki "map" adıyla.
-const LAYOUTS: Dictionary = {"forest": OBSTACLES, "marsh": MARSH_OBSTACLES}
+const LAYOUTS: Dictionary = {"forest": OBSTACLES, "marsh": MARSH_OBSTACLES, "frost": FROST_OBSTACLES}
 
 ## Düello yerleşimi: merkeze göre nokta simetrik ((x, z) -> (-x, -z)), iki
 ## takım da aynı siperleri görür. Takımlar z = +6 ve z = -6'da doğar.
@@ -110,7 +132,7 @@ static func use_duel(on: bool) -> bool:
 	return true
 
 
-## Av haritasını seçer ("forest", "marsh"; bilinmeyen ad: orman). Düello
+## Av haritasını seçer ("forest", "marsh", "frost"; bilinmeyen ad: orman). Düello
 ## açıksa yalnızca kaydedilir, düello bitince geçerli olur. Değiştiyse true.
 static func use_hunt_layout(layout_name: String) -> bool:
 	var wanted: Array[Dictionary] = LAYOUTS.get(layout_name, OBSTACLES)

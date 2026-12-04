@@ -65,6 +65,39 @@
 				}
 			],
 			"map": "marsh"
+		},
+		{
+			"id": "donmus_gecit",
+			"name": "Donmuş Geçit",
+			"boss_kind": "frost_giant",
+			"boss_name": "Buz Devi",
+			"boss_portrait": "boss_frost_giant",
+			"boss_intro": "Geçidin buzları çatlıyor",
+			"saved_text": "Donmuş Geçit açıldı",
+			"fog_color": "c9d8e8",
+			"fog_density": 0.006,
+			"light_color": "e8f1ff",
+			"waves": [
+				{
+					"skeleton": 2
+				},
+				{
+					"skeleton": 2,
+					"ghost": 1
+				},
+				{
+					"skeleton": 3,
+					"ghost": 2,
+					"elite": 1
+				},
+				{
+					"skeleton": 2,
+					"ghost": 1,
+					"boss": 1,
+					"elite": 1
+				}
+			],
+			"map": "frost"
 		}
 	]
 }

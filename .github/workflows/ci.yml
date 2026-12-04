@@ -49,6 +49,9 @@ jobs:
       - name: İkinci bölüm (Sisli Bataklık), 150 ms ping
         run: python3 tools/hunt_check.py --godot "$GODOT" --chapter 2 --delay 75 --loss 2
 
+      - name: Üçüncü bölüm (Donmuş Geçit)
+        run: python3 tools/hunt_check.py --godot "$GODOT" --chapter 3
+
       - name: Tek başına av ve yapay zekâ takım arkadaşı
         run: python3 tools/hunt_check.py --godot "$GODOT" --solo
 
