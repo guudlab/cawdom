@@ -58,13 +58,18 @@ const REWARD_DIR: String = "res://assets/ui/rewards/"
 const CROWN_SHARD: String = "bogurtlen_taci_parcasi"
 ## Krem kartların üstündeki ikincil yazı rengi.
 const INK_SOFT: Color = Color("5e507a")
-## Yıldız kazanılmadıysa sönük hali.
-const STAR_OFF: Color = Color(0.32, 0.29, 0.52, 0.9)
+## Kazanılan ve kazanılmayan yıldız (12 Stars Asset Pack, CC0).
+const STAR_ON: Texture2D = preload("res://assets/ui/rewards/star_gold.png")
+const STAR_OFF: Texture2D = preload("res://assets/ui/rewards/star_empty.png")
+## Sayarak dolan sayılarda en çok bu kadar titreşim tıkı (sayaç tık tık dolar).
+const COUNT_TICKS: int = 8
 
 var _margin: MarginContainer
 var _columns: HBoxContainer
 var _title: Label
 var _stars: Array[TextureRect] = []
+## Her yıldızın parıltısı (bkz. StarSparkle).
+var _sparkles: Array[StarSparkle] = []
 var _background: TextureRect
 ## Kahramanların arkasındaki ışık hüzmeleri (yalnızca zaferde).
 var _stage_rays: SunRays
@@ -172,20 +177,21 @@ func _build_left(columns: HBoxContainer) -> void:
 	stars.alignment = BoxContainer.ALIGNMENT_CENTER
 	stars.custom_minimum_size = Vector2(0, 96)
 	column.add_child(stars)
-	var star_texture := _reward_texture("reward_level")
 	for i in HuntScore.MAX_STARS:
 		# Ortadaki yıldız daha büyük ve biraz yukarıda durur.
 		var middle := i == 1
 		var star := TextureRect.new()
-		star.texture = star_texture
+		star.texture = STAR_OFF
 		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		star.custom_minimum_size = Vector2.ONE * (96.0 if middle else 72.0)
 		star.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if middle else Control.SIZE_SHRINK_END
 		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		star.self_modulate = STAR_OFF
 		stars.add_child(star)
 		_stars.append(star)
+		var sparkle := StarSparkle.new(48.0 if middle else 36.0)
+		star.add_child(sparkle)
+		_sparkles.append(sparkle)
 
 	# Sahne: arkada ışık hüzmeleri ve ayakların altında gölge, önde kahramanlar.
 	var stage := Ui.panel(StyleBoxEmpty.new())
@@ -376,7 +382,11 @@ func _card(parent: Control, icon_name: String) -> Dictionary:
 	var corner_label := Ui.text("", Ui.TEXT_MIN, Ui.CREAM, true)
 	corner.add_child(corner_label)
 
-	var card := {"panel": panel, "style": style, "column": column, "icon_box": icon_box,
+	# Ödül önemliyse (seviye, taç parçası, eşya) ikon parıltı saçar.
+	var sparkle := StarSparkle.new(CARD_ICON * 0.45, Color("ffb627"), false)
+	icon_box.add_child(sparkle)
+
+	var card := {"panel": panel, "style": style, "column": column, "icon_box": icon_box, "sparkle": sparkle,
 		"icon": picture, "badge": badge, "value": value, "label": label, "foot": foot,
 		"corner": corner, "corner_label": corner_label}
 	_cards.append(card)
@@ -398,7 +408,9 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 	_title.add_theme_color_override("font_color", Ui.GOLD if victory else Color("ff8d7d"))
 	_set_mood(victory)
 	for i in _stars.size():
-		_stars[i].self_modulate = Color.WHITE if i < (summary["stars"] as int) else STAR_OFF
+		var earned := i < (summary["stars"] as int)
+		_stars[i].texture = STAR_ON if earned else STAR_OFF
+		_sparkles[i].glinting = false
 	var chapter := HuntDirector.current.chapter if HuntDirector.current != null else 0
 	_info.text = "%s  ·  Bölüm %d    •    Süre %s" % [
 		HuntChapters.display_name(chapter), chapter + 1, Ui.clock(summary["ticks"])]
@@ -443,14 +455,26 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
 	# Kazanılan yıldızlar birer birer çakılır.
+	# Her yıldız oturduğu an parıltı saçar ve telefon titrer; sonra yüzeyinde
+	# ışıltılar yanıp söner.
 	for i in mini(int(summary["stars"]), _stars.size()):
-		_pop(_stars[i], STAR_DELAY + i * STAR_STEP, 1.8, &"ui_confirm")
+		_pop(_stars[i], STAR_DELAY + i * STAR_STEP, 1.8, &"ui_confirm", _star_landed.bind(i))
+
+
+func _star_landed(index: int) -> void:
+	_sparkles[index].burst()
+	_sparkles[index].glinting = true
+	Haptics.bump()
 
 
 ## Bir öğeyi büyükten (ya da küçükten) yerine oturtarak gösterir. "Efektleri
 ## azalt" açıksa hareket yok.
-func _pop(item: Control, delay: float, from_scale: float, sound: StringName = &"") -> void:
+## `landed` öğe yerine oturduğu an çağrılır (efektler azaltılmışsa hemen).
+func _pop(item: Control, delay: float, from_scale: float, sound: StringName = &"",
+		landed: Callable = Callable()) -> void:
 	if LocalProfile.reduce_effects or not is_inside_tree():
+		if landed.is_valid():
+			landed.call()
 		return
 	item.pivot_offset = item.size * 0.5
 	item.scale = Vector2.ONE * from_scale
@@ -462,6 +486,10 @@ func _pop(item: Control, delay: float, from_scale: float, sound: StringName = &"
 	tween.set_parallel(true)
 	tween.tween_property(item, "modulate:a", 1.0, POP_SECONDS * 0.5)
 	tween.tween_property(item, "scale", Vector2.ONE, POP_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if landed.is_valid():
+		var land := create_tween()
+		land.tween_interval(delay + POP_SECONDS * 0.55)
+		land.tween_callback(landed)
 
 
 ## Ödül gelene kadar kartlar bekleme durumunda: ikonlar soluk, değerler "...".
@@ -542,7 +570,9 @@ func set_reward(reward: Dictionary) -> void:
 		var target := 1.0 if needed <= 0 else clampf(float(into) / float(needed), 0.0, 1.0)
 		var start := 0.0 if leveled or needed <= 0 else clampf(float(into - xp) / float(needed), 0.0, 1.0)
 		bar.visible = true
-		_fill_bar(bar, start, target, TILE_DELAY + TILE_STEP + POP_SECONDS)
+		# Seviye atlandıysa çubuk dolunca yıldız parlar ve telefon güçlü titrer.
+		_fill_bar(bar, start, target, TILE_DELAY + TILE_STEP + POP_SECONDS,
+				_card_burst.bind(_xp_card, true) if leveled else Callable())
 	else:
 		(_xp_card["badge"] as Label).text = ""
 		(_xp_card["label"] as Label).text = "Deneyim"
@@ -571,6 +601,8 @@ func set_reward(reward: Dictionary) -> void:
 		(_material_card["label"] as Label).text = "Malzeme" if total > 0 else "Malzeme yok"
 		_set_foot(_material_card, "")
 	_card_state(_material_card, total <= 0)
+	if shards > 0:
+		_after(TILE_DELAY + 2 * TILE_STEP + POP_SECONDS * 0.55, _card_burst.bind(_material_card, false))
 
 	# Eşya ya da boss sandığı. Bugünkü sandık sayısı köşedeki çipte.
 	var chests := ""
@@ -596,7 +628,8 @@ func set_reward(reward: Dictionary) -> void:
 		_set_foot(_chest_card, "✦ " + perks if perks != "" else "")
 		_set_corner(_chest_card, chests)
 		# Eşya en son ve daha gösterişli açılır.
-		_pop(_chest_card["icon_box"], TILE_DELAY + 4 * TILE_STEP + POP_SECONDS, 2.2, &"ui_confirm")
+		_pop(_chest_card["icon_box"], TILE_DELAY + 4 * TILE_STEP + POP_SECONDS, 2.2, &"ui_confirm",
+				_card_burst.bind(_chest_card, true))
 	elif reward.get("boss_chest", false):
 		_card_state(_chest_card, false)
 		chest_icon.texture = _reward_texture("reward_chest_gold")
@@ -618,27 +651,63 @@ func set_reward(reward: Dictionary) -> void:
 		_set_corner(_chest_card, "")
 
 
-## Sayı etiketini sıfırdan `target`a sayarak doldurur (`pattern` örn. "+%s").
-func _count_up(label: Label, target: int, pattern: String, delay: float) -> void:
-	label.text = pattern % Ui.number(target)
-	if LocalProfile.reduce_effects or not is_inside_tree() or target <= 0:
+## Önemli bir ödülün anı: ikon parıltı saçar, telefon titrer (`big`: en güçlü).
+func _card_burst(card: Dictionary, big: bool) -> void:
+	(card["sparkle"] as StarSparkle).burst()
+	if big:
+		Haptics.thud()
+	else:
+		Haptics.bump()
+
+
+## `delay` saniye sonra `action`ı çağırır (efektler azaltılmışsa hemen).
+func _after(delay: float, action: Callable) -> void:
+	if LocalProfile.reduce_effects or not is_inside_tree():
+		action.call()
 		return
-	label.text = pattern % "0"
 	var tween := create_tween()
 	tween.tween_interval(delay)
-	tween.tween_method(func(v: float) -> void: label.text = pattern % Ui.number(roundi(v)),
+	tween.tween_callback(action)
+
+
+## Sayı etiketini sıfırdan `target`a sayarak doldurur (`pattern` örn. "+%s").
+## Sayarken telefon tık tık titrer (en çok COUNT_TICKS kez), bitince bir kez
+## daha güçlü titrer.
+func _count_up(label: Label, target: int, pattern: String, delay: float) -> void:
+	label.text = pattern % Ui.number(target)
+	if target <= 0:
+		return
+	if LocalProfile.reduce_effects or not is_inside_tree():
+		Haptics.bump()
+		return
+	label.text = pattern % "0"
+	var ticks := mini(COUNT_TICKS, target)
+	var state := {"tick": 0}
+	var tween := create_tween()
+	tween.tween_interval(delay)
+	tween.tween_method(func(v: float) -> void:
+		label.text = pattern % Ui.number(roundi(v))
+		var tick := floori(v / float(target) * float(ticks))
+		if tick > int(state["tick"]) and tick < ticks:
+			state["tick"] = tick
+			Haptics.tap(),
 			0.0, float(target), COUNT_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(Haptics.bump)
 
 
-## Deneyim çubuğunu eski yerinden yenisine doldurur.
-func _fill_bar(bar: UiBar, from: float, to: float, delay: float) -> void:
+## Deneyim çubuğunu eski yerinden yenisine doldurur; dolunca `filled` çağrılır.
+func _fill_bar(bar: UiBar, from: float, to: float, delay: float, filled: Callable = Callable()) -> void:
 	bar.ratio = to
 	if LocalProfile.reduce_effects or not is_inside_tree():
+		if filled.is_valid():
+			filled.call()
 		return
 	bar.ratio = from
 	var tween := create_tween()
 	tween.tween_interval(delay)
 	tween.tween_property(bar, "ratio", to, COUNT_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if filled.is_valid():
+		tween.tween_callback(filled)
 
 
 ## Nadirliğin krem kart üstünde okunan koyu rengi.
