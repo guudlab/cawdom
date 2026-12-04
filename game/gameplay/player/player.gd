@@ -32,6 +32,9 @@ var slot: int = 0
 ## etkilemez. Sunucu doğrular ve PlayerRoster ile herkese bildirir.
 var hero: int = 0
 var display_name: String = ""
+## Giyilen kostüm (CostumeRules; "" klasik). Yalnızca görünüş, kuralları
+## etkilemez. Sunucu kayıttan okur (ProgressService) ve PlayerRoster bildirir.
+var costume: String = ""
 
 const DEFAULT_FACING: Vector3 = Vector3(0.0, 0.0, -1.0)
 

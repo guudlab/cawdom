@@ -111,6 +111,11 @@ func grant(reward: Dictionary) -> Dictionary:
 	var won_chapter := int(reward.get("chapter_cleared", -1))
 	if won_chapter >= 0:
 		data["chapters_cleared"] = HuntChapters.cleared_after(HuntChapters.cleared_of(data), won_chapter)
+	var pass_points := int(reward.get("pass_points", 0))
+	if pass_points > 0:
+		var season := season_state()
+		season["points"] = int(season["points"]) + pass_points
+		data["season"] = season
 	if reward.get("boss_chest", false):
 		var pity: Dictionary = data["pity"]
 		if GearRules.is_epic_or_better(str(item.get("rarity", ""))):
@@ -214,6 +219,158 @@ func craft(template_id: String, rarity_id: String) -> String:
 	return ""
 
 
+# --- Sezon Yolu, sandık, kostüm ---
+
+## Bugünün sezonuna göre sezon kaydı (sezon değiştiyse boş kayıt).
+func season_state() -> Dictionary:
+	return SeasonRules.state_of(data, LootRules.today_utc())
+
+
+## PLACEHOLDER (TEST MODU): gerçek satın alma yok; Kraliyet Yolu düğmeyle açılır.
+func unlock_royal() -> String:
+	var season := season_state()
+	season["royal"] = true
+	data["season"] = season
+	save_file()
+	return ""
+
+
+## Basamak ödülünü alır. `hero_id`: eşya ödülü bu kahramana göre seçilir.
+## Döner: {error, reward, cards, chest} (chest: sandık ödülüyse türü, yoksa "").
+func claim_tier(track: String, tier: int, hero_id: String) -> Dictionary:
+	var season := season_state()
+	if not SeasonRules.can_claim(season, tier, track):
+		return {"error": "Bu ödül şimdi alınamaz"}
+	var reward := SeasonRules.reward(tier, track)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var cards := reward_cards(reward, hero_id, rng)
+	(season["claimed_" + track] as Array).append(tier)
+	data["season"] = season
+	cards = _apply_cards(cards)
+	save_file()
+	var chest := str(reward.get("chest", "")) if str(reward.get("type", "")) == "chest" else ""
+	return {"error": "", "reward": reward, "cards": cards, "chest": chest}
+
+
+## Ödülü karta çevirir (sandıksa açar).
+func reward_cards(reward: Dictionary, hero_id: String, rng: RandomNumberGenerator) -> Array[Dictionary]:
+	var cards: Array[Dictionary] = []
+	match str(reward.get("type", "")):
+		"gold":
+			cards.append({"type": "gold", "amount": int(reward.get("amount", 0))})
+		"materials":
+			cards.append({"type": "materials",
+				"materials": ChestRules.split_materials(int(reward.get("amount", 0)), rng)})
+		"item":
+			var item := ChestRules.roll_item(hero_id, str(reward.get("rarity", "common")), rng)
+			if not item.is_empty():
+				cards.append({"type": "item", "item": item})
+		"costume":
+			cards.append({"type": "costume", "id": str(reward.get("id", ""))})
+		"shards":
+			cards.append({"type": "shards", "amount": int(reward.get("amount", 0))})
+		"chest":
+			cards = ChestRules.open(str(reward.get("chest", "")), hero_id,
+				CostumeRules.state_of(data)["owned"], rng)
+	return cards
+
+
+## Kartları kayda işler. Çanta doluysa eşya eritilmiş sayılır, sahip olunan
+## kostüm parçaya döner; kart buna göre güncellenmiş olarak döner.
+func _apply_cards(cards: Array[Dictionary]) -> Array[Dictionary]:
+	var costumes := CostumeRules.state_of(data)
+	for card in cards:
+		match str(card.get("type", "")):
+			"gold":
+				data["gold"] = gold() + int(card.get("amount", 0))
+			"materials":
+				var gained: Dictionary = card.get("materials", {})
+				for id: String in gained:
+					_add_material(id, int(gained[id]))
+			"item":
+				var item: Dictionary = (card["item"] as Dictionary).duplicate(true)
+				item["uid"] = _new_uid()
+				if (data["inventory"] as Array).size() < GearRules.max_inventory():
+					(data["inventory"] as Array).append(item)
+					card["item"] = item
+				else:
+					var value := EconomyRules.salvage_value(item)
+					data["gold"] = gold() + int(value.get("gold", 0))
+					var mats: Dictionary = value.get("materials", {})
+					for id: String in mats:
+						_add_material(id, int(mats[id]))
+					card["salvaged"] = true
+			"costume":
+				var id := str(card.get("id", ""))
+				if not CostumeRules.is_valid(id) or (costumes["owned"] as Array).has(id):
+					card["type"] = "shards"
+					card["amount"] = CostumeRules.duplicate_shards()
+					card["duplicate"] = id
+					costumes["shards"] = int(costumes["shards"]) + int(card["amount"])
+				else:
+					(costumes["owned"] as Array).append(id)
+			"shards":
+				costumes["shards"] = int(costumes["shards"]) + int(card.get("amount", 0))
+	data["costumes"] = costumes
+	return cards
+
+
+## Düello sonucu (test modu): kupa değişir (0'ın altına inmez) ve YP eklenir.
+func add_duel_result(trophy_delta: int, pass_points: int) -> void:
+	data["trophies"] = maxi(0, int(data.get("trophies", 0)) + trophy_delta)
+	if pass_points > 0:
+		var season := season_state()
+		season["points"] = int(season["points"]) + pass_points
+		data["season"] = season
+	save_file()
+
+
+## Lig ödülünü alır. Döner: {error, cards, chest}.
+func claim_league(id: String, hero_id: String) -> Dictionary:
+	if not TrophyRules.can_claim(data, id):
+		return {"error": "Bu lig ödülü şimdi alınamaz"}
+	var reward: Dictionary = TrophyRules.league(id).get("reward", {})
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var cards := _apply_cards(reward_cards(reward, hero_id, rng))
+	(data["league_claimed"] as Array).append(id)
+	save_file()
+	var chest := str(reward.get("chest", "")) if str(reward.get("type", "")) == "chest" else ""
+	return {"error": "", "cards": cards, "chest": chest}
+
+
+## Kahramana kostüm giydirir ("" klasik).
+func equip_costume(hero_id: String, id: String) -> String:
+	var costumes := CostumeRules.state_of(data)
+	if id != "":
+		if not (costumes["owned"] as Array).has(id) or CostumeRules.hero_of(id) != hero_id:
+			return "Bu kostüm sende yok"
+		(costumes["equipped"] as Dictionary)[hero_id] = id
+	else:
+		(costumes["equipped"] as Dictionary).erase(hero_id)
+	data["costumes"] = costumes
+	save_file()
+	return ""
+
+
+## Kostüm parçalarıyla sandık kostümü alır.
+func craft_costume(id: String) -> String:
+	var costumes := CostumeRules.state_of(data)
+	if not CostumeRules.chest_pool().has(id):
+		return "Bu kostüm parçayla alınamaz"
+	if (costumes["owned"] as Array).has(id):
+		return "Bu kostüm zaten sende"
+	var cost := CostumeRules.shards_per_costume()
+	if int(costumes["shards"]) < cost:
+		return "Kostüm parçası yetersiz"
+	costumes["shards"] = int(costumes["shards"]) - cost
+	(costumes["owned"] as Array).append(id)
+	data["costumes"] = costumes
+	save_file()
+	return ""
+
+
 func _pay(cost: Dictionary) -> String:
 	var materials: Dictionary = data["materials"]
 	if gold() < int(cost.get("gold", 0)):
@@ -258,9 +415,13 @@ func _normalize() -> void:
 	base["pity"] = {"since_epic": 0}
 	base["gold"] = 0
 	base["chapters_cleared"] = 0
+	base["season"] = {}
+	base["costumes"] = {}
+	base["trophies"] = 0
+	base["league_claimed"] = []
 	for key: String in base:
 		var value: Variant = data.get(key)
-		if (key == "gold" or key == "chapters_cleared") and (value is int or value is float):
+		if (key == "gold" or key == "chapters_cleared" or key == "trophies") and (value is int or value is float):
 			data[key] = int(value)
 		elif typeof(value) != typeof(base[key]):
 			data[key] = base[key]

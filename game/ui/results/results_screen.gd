@@ -577,6 +577,9 @@ func set_reward(reward: Dictionary) -> void:
 		_set_foot(_gold_card, "hesaba yazılmadı")
 	else:
 		_set_foot(_gold_card, "")
+	# Sezon Yolu puanı (YP) altın kartının köşesinde.
+	var pass_points := int(reward.get("pass_points", 0))
+	_set_corner(_gold_card, "+%d YP" % pass_points if pass_points > 0 else "", Color("5a3d9a"))
 
 	# Deneyim ve seviye: yıldızın üstünde seviye, altında bir sonrakine çubuk.
 	var xp := int(reward.get("xp", 0))

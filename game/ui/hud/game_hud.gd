@@ -474,6 +474,9 @@ func _update_duel() -> void:
 			title = "Kaybettin"
 			color = Ui.RED
 		sub = "Skor  %d - %d" % [duel.score_of(my_team), duel.score_of(1 - my_team)]
+		if duel.local_reward_shown:
+			# PLACEHOLDER (TEST MODU): kupa ve YP cihazdaki test kaydına yazıldı.
+			sub += "  ·  kupa %+d  ·  +%d YP" % [duel.local_trophy_delta, duel.local_pass_points]
 	_banner.text = title
 	_banner.add_theme_color_override("font_color", color)
 	_banner_sub.text = sub
