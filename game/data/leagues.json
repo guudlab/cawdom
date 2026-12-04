@@ -1,0 +1,14 @@
+{
+	"_not": "PLACEHOLDER: Kupa ve lig sayıları, ilk tahmin. Kupa düellolardan gelir (bota karşı bot_factor ile azalır). Her lig bir kez ödül verir. hero: o ligde açılacak yeni kahramanın yer tutucusu (4. ve 5. kahraman henüz yok; Okçu ve Büyücü kilitsiz kalır, Kaan 2026-12-04). Gerçek sıralı lig ve lig güç tavanı hosting ile gelir (Faz 4C).",
+	"win": 30,
+	"loss": 15,
+	"draw": 0,
+	"bot_factor": 0.5,
+	"leagues": [
+		{"id": "tuy", "name": "Tüy", "min": 0, "reward": {}},
+		{"id": "pence", "name": "Pençe", "min": 300, "reward": {"type": "chest", "chest": "gold"}},
+		{"id": "gaga", "name": "Gaga", "min": 800, "reward": {"type": "chest", "chest": "platinum"}, "hero": "4. kahraman"},
+		{"id": "kanat", "name": "Kanat", "min": 1500, "reward": {"type": "chest", "chest": "diamond"}, "hero": "5. kahraman"},
+		{"id": "tac", "name": "Taç", "min": 2500, "reward": {"type": "shards", "amount": 10}}
+	]
+}

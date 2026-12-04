@@ -158,3 +158,25 @@ func test_craft_costume_with_shards() -> void:
 	assert_true((CostumeRules.state_of(save.data)["owned"] as Array).has(id))
 	assert_eq(int(CostumeRules.state_of(save.data)["shards"]), 0)
 	assert_ne(save.craft_costume("sovalye_gece"), "", "sezon kostümü parçayla alınmaz")
+
+
+func test_trophy_delta_and_leagues() -> void:
+	assert_eq(TrophyRules.duel_delta(1, false), 30)
+	assert_eq(TrophyRules.duel_delta(-1, false), -15)
+	assert_eq(TrophyRules.duel_delta(1, true), 15, "bota karşı yarısı")
+	assert_eq(TrophyRules.league_index(0), 0)
+	assert_eq(TrophyRules.league_index(820), 2)
+	assert_false(TrophyRules.can_claim({"trophies": 0}, "tuy"), "başlangıç liginin ödülü yok")
+
+
+func test_duel_result_and_league_claim() -> void:
+	var save := _save()
+	save.add_duel_result(-15, 25)
+	assert_eq(TrophyRules.trophies_of(save.data), 0, "kupa 0'ın altına inmez")
+	assert_eq(int(save.season_state()["points"]), 25)
+	save.add_duel_result(320, 0)
+	assert_ne(save.claim_league("gaga", "hero_knight")["error"], "", "ulaşılmadı")
+	var result := save.claim_league("pence", "hero_knight")
+	assert_eq(result["error"], "")
+	assert_eq(result["chest"], "gold")
+	assert_ne(_save().claim_league("pence", "hero_knight")["error"], "", "bir kez alınır")

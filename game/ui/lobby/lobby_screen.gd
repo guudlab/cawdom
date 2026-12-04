@@ -76,6 +76,10 @@ var _backend_edit: LineEdit
 var _soon_modal: UiModal
 var _gear_modal: GearModal
 var _season_modal: SeasonModal
+var _costume_modal: CostumeModal
+var _trophy_modal: TrophyModal
+var _trophy_label: Label
+var _trophy_badge: PanelContainer
 var _chest_opening: ChestOpening
 ## Sezon Yolu karosundaki alınmamış ödül rozeti.
 var _season_badge: PanelContainer
@@ -135,6 +139,11 @@ func _on_progress(progress: Dictionary) -> void:
 	Session.chapter = mini(Session.chapter, _unlocked)
 	_show_chapter()
 	_show_level()
+	if stage != null:
+		stage.set_costumes(progress)
+	for hero in _hero_cards.size():
+		(_hero_cards[hero]["picture"] as TextureRect).material = CostumeLook.portrait_material(
+			CostumeRules.equipped_of(progress, HeroCatalog.id_of(hero)))
 
 
 ## Seçili kahramanın seviyesi, XP'si ve harcanmamış yetenek puanı. Kayıt
@@ -160,6 +169,10 @@ func _show_level() -> void:
 	var claimable := SeasonRules.claimable_count(SeasonRules.state_of(progress, LootRules.today_utc()))
 	_season_badge.visible = claimable > 0
 	_season_badge_label.text = str(claimable)
+	_trophy_label.text = Ui.number(TrophyRules.trophies_of(progress))
+	var leagues := TrophyRules.claimable_count(progress)
+	_trophy_badge.visible = leagues > 0
+	(_trophy_badge.get_child(0) as Label).text = str(leagues)
 
 
 func _show_chapter() -> void:
@@ -293,6 +306,31 @@ func _build_top_right() -> void:
 	_gold_label = Ui.text("", 26)
 	gold_row.add_child(_gold_label)
 
+	# Kupa: dokununca Kupa Yolu açılır.
+	var trophy := Button.new()
+	trophy.name = "Trophies"
+	trophy.focus_mode = Control.FOCUS_NONE
+	trophy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for state: String in ["normal", "hover", "pressed"]:
+		trophy.add_theme_stylebox_override(state, Ui.padded(Ui.dark_box(30.0), 11, 9, 22, 9))
+	trophy.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	trophy.pressed.connect(func() -> void: _trophy_modal.open())
+	PressFeel.attach(trophy, &"ui_tap")
+	row.add_child(trophy)
+	var trophy_row := Ui.hbox(10)
+	trophy_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trophy.add_child(trophy_row)
+	trophy_row.add_child(ItemIcons.small(ItemIcons.named("crown"), 38.0))
+	_trophy_label = Ui.text("0", 26)
+	trophy_row.add_child(_trophy_label)
+	trophy_row.position = Vector2(11, 9)
+	var fit := func() -> void:
+		trophy.custom_minimum_size = trophy_row.get_combined_minimum_size() + Vector2(33, 18)
+	trophy_row.minimum_size_changed.connect(fit)
+	fit.call_deferred()
+	_trophy_badge = _count_badge(trophy)
+	_trophy_badge.name = "TrophyBadge"
+
 	var settings := Ui.icon_button("settings")
 	settings.name = "SettingsButton"
 	settings.pressed.connect(func() -> void: _settings_modal.open())
@@ -400,7 +438,7 @@ func _count_badge(button: Button) -> PanelContainer:
 	badge.add_child(label)
 	button.add_child(badge)
 	badge.resized.connect(func() -> void:
-		badge.position = Vector2(TILE_SIZE.x - badge.size.x + 12.0, -12.0))
+		badge.position = Vector2(button.size.x - badge.size.x + 12.0, -12.0))
 	return badge
 
 
@@ -553,7 +591,7 @@ func _build_modals() -> void:
 		picture.texture = Ui.portrait(HeroCatalog.id_of(hero) + "_full")
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		picture.custom_minimum_size = Vector2(0, 210)
+		picture.custom_minimum_size = Vector2(0, 180)
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		column.add_child(picture)
 		var name_label := Ui.text(HeroCatalog.name_of(hero), 30, Ui.CREAM, true, true)
@@ -567,9 +605,16 @@ func _build_modals() -> void:
 		pick.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 		pick.pressed.connect(func() -> void: _select_hero(hero))
 		column.add_child(pick)
-		_hero_cards.append({"card": card, "pick": pick})
+		var dress := Ui.button("Kostüm", ButtonSkin.Role.NEUTRAL, 22)
+		dress.name = "Costume%d" % hero
+		dress.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN - 8)
+		dress.pressed.connect(func() -> void:
+			_heroes_modal.close()
+			_costume_modal.open_for(hero))
+		column.add_child(dress)
+		_hero_cards.append({"card": card, "pick": pick, "picture": picture})
 	var note := Ui.text(
-		"Şimdilik üç kahraman da aynı saldırıyı ve yeteneği kullanır. Sınıfa özel yetenekler sonraki fazda gelecek.",
+		"Kostümler Sezon Yolu ve sandıklardan çıkar; yalnızca görünüştür, güç vermez.",
 		Ui.TEXT_MIN, Ui.MUTED, false, true)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_heroes_modal.content.add_child(note)
@@ -579,7 +624,7 @@ func _build_modals() -> void:
 	_duel_modal.name = "DuelModal"
 	add_child(_duel_modal)
 	var duel_note := Ui.text(
-		"Hemen başlar, boş yerlere bot gelir. Arkadaşlarınla oynamak için \"Arkadaşlarla oyna\"dan oda kur. Ödül yok, sadece eğlence.",
+		"Hemen başlar, boş yerlere bot gelir. Arkadaşlarınla oynamak için \"Arkadaşlarla oyna\"dan oda kur. Kupa ve Sezon Yolu puanı kazandırır (bota karşı kupa yarıdır).",
 		20, Ui.MUTED, false, true)
 	duel_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_duel_modal.content.add_child(duel_note)
@@ -698,6 +743,10 @@ func _build_modals() -> void:
 	add_child(_gear_modal)
 	_season_modal = SeasonModal.new()
 	add_child(_season_modal)
+	_costume_modal = CostumeModal.new()
+	add_child(_costume_modal)
+	_trophy_modal = TrophyModal.new()
+	add_child(_trophy_modal)
 
 	# Henüz olmayan bölümler.
 	_soon_modal = UiModal.new("Yakında", 600.0)
@@ -714,6 +763,8 @@ func _build_modals() -> void:
 	_chest_opening = ChestOpening.new()
 	add_child(_chest_opening)
 	_season_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
+		_chest_opening.show_cards(title, chest_id, cards))
+	_trophy_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
 
 

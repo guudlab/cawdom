@@ -8,7 +8,9 @@ extends Node
 ## Yalnızca sunucu karar verir. `enabled`, `phase`, skorlar ve süre istemcilere
 ## eşitlenir; arayüz ve tahmin (en yakın rakibe dönme) bunları okur.
 ##
-## Dost düellosu ödül vermez (kupa ve ödül sıralı arenada gelir, Faz 4C).
+## Dost düellosu altın ve eşya vermez (sıralı arena Faz 4C). PLACEHOLDER (TEST
+## MODU): odayı açan cihazdaki oyuncu kupa ve Sezon Yolu puanı kazanır; kayıt
+## cihazdadır (TestSave). Gerçek kupa sunucu gelince Nakama'da tutulacak.
 
 ## Sahnedeki yönetici (her süreçte tek). Oyuncu ve görsel kod düello açık mı
 ## diye buna bakar.
@@ -35,6 +37,11 @@ var countdown_left: int = 0
 ## Son maçın kazananı (takım ya da DuelRules.DRAW).
 var winner: int = DuelRules.DRAW
 var ready_count: int = 0
+## Son maçta bu cihazdaki oyuncunun kazandığı kupa ve YP (test modu; yalnızca
+## odayı açan süreçte dolar, arayüz okur). Maç başında sıfırlanır.
+var local_trophy_delta: int = 0
+var local_pass_points: int = 0
+var local_reward_shown: bool = false
 
 # --- Yalnızca sunucu ---
 ## Doğrulama testleri için sayaçlar.
@@ -193,6 +200,7 @@ func _on_tick(_delta: float, tick: int) -> void:
 		winner = result["winner"]
 		matches_finished += 1
 		print("[duel] maç bitti: skor %d-%d kazanan=%d" % [score_0, score_1, winner])
+		_grant_test_rewards(players)
 	if changed:
 		print("[duel] durum=%s takımlar=%s" % [DuelRules.Phase.keys()[phase], sizes])
 
@@ -202,6 +210,7 @@ func _start_match(players: Array[Player]) -> void:
 	score_0 = 0
 	score_1 = 0
 	winner = DuelRules.DRAW
+	local_reward_shown = false
 	_downed_at.clear()
 	_ready_peers.clear()
 	ready_count = 0
@@ -275,3 +284,25 @@ func _bot_play_again() -> void:
 		request_play_again()
 	elif not ended:
 		_bot_ready_sent = false
+
+
+## PLACEHOLDER (TEST MODU): odayı açan cihazdaki oyuncuya kupa ve YP yazar.
+func _grant_test_rewards(players: Array[Player]) -> void:
+	for avatar in players:
+		if not TestSave.applies_to(avatar.peer_id, multiplayer.get_unique_id()):
+			continue
+		var team := team_of(avatar)
+		var against_bots := false
+		for other in players:
+			if team_of(other) != team and CompanionRules.is_companion(other.peer_id):
+				against_bots = true
+		var result := 0
+		if winner != DuelRules.DRAW:
+			result = 1 if winner == team else -1
+		var save := TestSave.shared()
+		var royal := bool(save.season_state().get("royal", false))
+		local_trophy_delta = TrophyRules.duel_delta(result, against_bots)
+		local_pass_points = SeasonRules.duel_points(result > 0, royal)
+		local_reward_shown = true
+		save.add_duel_result(local_trophy_delta, local_pass_points)
+		print("[duel] test kaydı: kupa %+d, YP +%d" % [local_trophy_delta, local_pass_points])

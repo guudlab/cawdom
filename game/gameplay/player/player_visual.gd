@@ -21,6 +21,7 @@ const RING_OUTER: float = 0.76
 var _model: Node3D
 var _animator: HeroAnimator
 var _shown_hero: int = -1
+var _shown_costume: String = ""
 var _ring: MeshInstance3D
 var _ring_color: Color = Color.TRANSPARENT
 var _revive_ring: MeshInstance3D
@@ -87,6 +88,9 @@ func _process(delta: float) -> void:
 	rotation.y = atan2(-player.facing.x, -player.facing.z)
 	if player.hero != _shown_hero:
 		_show_hero(player.hero)
+	if player.costume != _shown_costume and _model != null:
+		_shown_costume = player.costume
+		CostumeLook.apply(_model, CostumeRules.equipped_or_classic(player.costume, HeroCatalog.id_of(player.hero)))
 
 	var downed := player.is_downed()
 	var color := Color(_ring_base(), 0.45 if downed else 0.95)
@@ -169,6 +173,11 @@ func _show_hero(hero: int) -> void:
 	_model = scene.instantiate() as Node3D
 	_model.transform = MODEL_TRANSFORM
 	add_child(_model)
+	# Yeni modele kostüm yeniden uygulanır.
+	_shown_costume = ""
+	if player.costume != "":
+		_shown_costume = player.costume
+		CostumeLook.apply(_model, CostumeRules.equipped_or_classic(player.costume, HeroCatalog.id_of(hero)))
 	_animator = HeroAnimator.new()
 	_animator.player = player
 	_animator.model = _model

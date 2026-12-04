@@ -39,6 +39,10 @@ const CHEST: PackedScene = preload("res://assets/props/prop_chest_small.glb")
 var camera: Camera3D
 
 var _heroes: Array[Node3D] = []
+## Kahraman modelleri (kostüm boyası için; model yoksa null).
+var _models: Array[Node3D] = []
+## Kahramanların giydiği kostümler (HeroCatalog sırasıyla).
+var _costumes: Array[String] = []
 var _rings: Array[MeshInstance3D] = []
 var _lights: Array[Light3D] = []
 var _selected: int = 0
@@ -75,6 +79,20 @@ func set_active(active: bool) -> void:
 		camera.make_current()
 	elif camera.current:
 		camera.clear_current()
+
+
+## Kahramanlara kayıttaki kostümlerini giydirir (bkz. CostumeRules).
+func set_costumes(progress: Dictionary) -> void:
+	_costumes.clear()
+	for hero in HeroCatalog.count():
+		_costumes.append(CostumeRules.equipped_of(progress, HeroCatalog.id_of(hero)))
+	_apply_costumes()
+
+
+func _apply_costumes() -> void:
+	for hero in mini(_models.size(), _costumes.size()):
+		if _models[hero] != null:
+			CostumeLook.apply(_models[hero], _costumes[hero])
 
 
 ## Seçili kahramanı ortaya alır; diğerleri iki yanına dizilir.
@@ -128,6 +146,7 @@ func _build() -> void:
 	_build_backdrop()
 	_build_set()
 	_build_heroes()
+	_apply_costumes()
 	_build_lights()
 
 	var environment := Environment.new()
@@ -213,8 +232,10 @@ func _build_heroes() -> void:
 		var holder := Node3D.new()
 		add_child(holder)
 		var scene := load(HeroCatalog.model_path(hero)) as PackedScene
+		_models.append(null)
 		if scene != null:
 			var model := scene.instantiate() as Node3D
+			_models[hero] = model
 			# Modeller +Z'ye (kameraya) bakar.
 			model.scale = Vector3.ONE * HERO_SCALE
 			holder.add_child(model)

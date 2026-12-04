@@ -100,6 +100,11 @@ static func state_of(progress: Dictionary) -> Dictionary:
 	return {"owned": owned, "equipped": equipped, "shards": maxi(0, int(source.get("shards", 0)))}
 
 
+## Kostüm bu kahramanın değilse (ör. kahraman değişti) klasik görünüş ("").
+static func equipped_or_classic(costume_id: String, hero_id: String) -> String:
+	return costume_id if hero_of(costume_id) == hero_id else ""
+
+
 ## Kahramanın giydiği kostüm ("" klasik).
 static func equipped_of(progress: Dictionary, hero_id: String) -> String:
 	return str((state_of(progress)["equipped"] as Dictionary).get(hero_id, ""))

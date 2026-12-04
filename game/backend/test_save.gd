@@ -316,6 +316,30 @@ func _apply_cards(cards: Array[Dictionary]) -> Array[Dictionary]:
 	return cards
 
 
+## Düello sonucu (test modu): kupa değişir (0'ın altına inmez) ve YP eklenir.
+func add_duel_result(trophy_delta: int, pass_points: int) -> void:
+	data["trophies"] = maxi(0, int(data.get("trophies", 0)) + trophy_delta)
+	if pass_points > 0:
+		var season := season_state()
+		season["points"] = int(season["points"]) + pass_points
+		data["season"] = season
+	save_file()
+
+
+## Lig ödülünü alır. Döner: {error, cards, chest}.
+func claim_league(id: String, hero_id: String) -> Dictionary:
+	if not TrophyRules.can_claim(data, id):
+		return {"error": "Bu lig ödülü şimdi alınamaz"}
+	var reward: Dictionary = TrophyRules.league(id).get("reward", {})
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var cards := _apply_cards(reward_cards(reward, hero_id, rng))
+	(data["league_claimed"] as Array).append(id)
+	save_file()
+	var chest := str(reward.get("chest", "")) if str(reward.get("type", "")) == "chest" else ""
+	return {"error": "", "cards": cards, "chest": chest}
+
+
 ## Kahramana kostüm giydirir ("" klasik).
 func equip_costume(hero_id: String, id: String) -> String:
 	var costumes := CostumeRules.state_of(data)
@@ -393,9 +417,11 @@ func _normalize() -> void:
 	base["chapters_cleared"] = 0
 	base["season"] = {}
 	base["costumes"] = {}
+	base["trophies"] = 0
+	base["league_claimed"] = []
 	for key: String in base:
 		var value: Variant = data.get(key)
-		if (key == "gold" or key == "chapters_cleared") and (value is int or value is float):
+		if (key == "gold" or key == "chapters_cleared" or key == "trophies") and (value is int or value is float):
 			data[key] = int(value)
 		elif typeof(value) != typeof(base[key]):
 			data[key] = base[key]

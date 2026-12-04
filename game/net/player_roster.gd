@@ -111,6 +111,7 @@ func _on_peer_admitted(peer_id: int, user_id: String) -> void:
 		if slots[i].peer_id != 0:
 			_client_assign.rpc_id(peer_id, i, slots[i].peer_id)
 			_client_profile.rpc_id(peer_id, i, slots[i].hero, slots[i].display_name)
+			_client_costume.rpc_id(peer_id, i, slots[i].costume)
 
 	_apply(slot, peer_id)
 	_client_assign.rpc(slot, peer_id)
@@ -156,6 +157,7 @@ func _resume(peer_id: int, user_id: String) -> void:
 		if slots[i].peer_id != 0:
 			_client_assign.rpc_id(peer_id, i, slots[i].peer_id if i != slot else peer_id)
 			_client_profile.rpc_id(peer_id, i, slots[i].hero, slots[i].display_name)
+			_client_costume.rpc_id(peer_id, i, slots[i].costume)
 	var old_peer := slots[slot].peer_id
 	_rebind(slot, peer_id)
 	peer_rebound.emit(old_peer, peer_id)
@@ -294,6 +296,25 @@ func _client_hold(slot: int) -> void:
 func _client_rebind(slot: int, peer_id: int) -> void:
 	if slot >= 0 and slot < slots.size():
 		_rebind(slot, peer_id)
+
+## Yalnızca sunucu: yuvanın kostümünü ayarlar ve herkese bildirir. Kostümü
+## sunucu oyuncunun kaydından seçer (bkz. ProgressService.apply_levels).
+func set_costume(slot: int, costume_id: String) -> void:
+	if not multiplayer.is_server() or slot < 0 or slot >= slots.size():
+		return
+	if slots[slot].costume == costume_id:
+		return
+	slots[slot].costume = costume_id
+	_client_costume.rpc(slot, costume_id)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _client_costume(slot: int, costume_id: String) -> void:
+	if slot < 0 or slot >= slots.size():
+		return
+	var hero_id := HeroCatalog.id_of(slots[slot].hero)
+	slots[slot].costume = costume_id if CostumeRules.hero_of(costume_id) == hero_id else ""
+
 
 ## Sunucudan gelen görünüm bilgisi.
 @rpc("authority", "call_remote", "reliable")
