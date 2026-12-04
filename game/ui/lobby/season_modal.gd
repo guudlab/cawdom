@@ -1,102 +1,329 @@
 class_name SeasonModal
-extends UiModal
-## Sezon Yolu (battle pass) penceresi. Üstte ücretsiz şerit, ortada basamak
-## çubuğu, altta Kraliyet Yolu (ücretli) şeridi; yatay kaydırılır. Alınabilir
-## ödülün kutusu parlar ve "TOPLA" yazar; dokununca ödül alınır ve sandık
-## açılışı (ChestOpening) gösterilir.
+extends Control
+## Sezon Yolu (battle pass) ekranı, tam ekran "Vitrin" düzeni (Kaan, 2026-12-04):
+##   - Solda sezon kartı: Kraliyet Yolu'nun vitrin kostümü, kalan süre ve
+##     Kraliyet Yolu'nu açma düğmesi.
+##   - Sağda yatay kayan şerit: üstte büyük Kraliyet kartları, ortada basamak
+##     çubuğu, altta küçük ücretsiz kartlar.
+##   - Üstte geri düğmesi, Ödüller / Görevler sekmeleri, YP çubuğu ve altın.
+## Alınabilir ödülün kartı parlar ve "TOPLA!" yazar; dokununca ödül alınır ve
+## sandık açılışı (ChestOpening) gösterilir.
 ##
-## Ödülü kayıt yazar (Backend.season); pencere yalnızca gösterir.
+## Ödülü kayıt yazar (Backend.season); ekran yalnızca gösterir.
 ## PLACEHOLDER (TEST MODU): Kraliyet Yolu gerçek satın alma olmadan test
 ## düğmesiyle açılır; sunucu ve mağaza doğrulaması hosting ile gelecek.
 
 signal chest_opened(title: String, chest_id: String, cards: Array)
+signal closed()
 
-const WIDTH: float = 1220.0
-const CELL: float = 132.0
-const COLUMN_WIDTH: float = 148.0
-const NODE_ROW: float = 58.0
-const LABEL_WIDTH: float = 150.0
-const ROYAL_FILL: Color = Color("f8d77c")
-const FREE_FILL: Color = Color("e6f4ff")
+const ROYAL_CARD: Vector2 = Vector2(176, 246)
+const FREE_CARD: Vector2 = Vector2(140, 170)
+const COLUMN: float = 190.0
+const ROYAL_TOP: float = 16.0
+const TRACK_Y: float = 306.0
+const FREE_TOP: float = 370.0
+const SEASON_CARD: Vector2 = Vector2(270, 592)
+## Kart yüzü renkleri: [üst, alt, çerçeve].
+const ROYAL_FACE: Array[Color] = [Color("9c88ff"), Color("6650e2"), Color("cfc4ff")]
+const FREE_FACE: Array[Color] = [Color("d9efff"), Color("8cc4f5"), Color("f4fbff")]
+const CLAIM_RIM: Color = Color("ffd76a")
+const CARD_SHADER: Shader = preload("res://ui/lobby/reward_card.gdshader")
+const LOCK_BADGE: Texture2D = preload("res://assets/ui/icons/lock_badge.svg")
+const TOP_BAR: float = 96.0
 
 var _state: Dictionary = {}
 var _today: String = ""
 var _busy: bool = false
-var _season_label: Label
-var _tier_label: Label
+var _subtitle: Label
+var _points_bar: UiBar
+var _points_label: Label
+var _next_label: Label
+var _gold_label: Label
 var _scroll: ScrollContainer
-var _columns: HBoxContainer
-var _footer_text: Label
+var _strip: Control
+var _rewards: Control
+var _quests: Control
+var _tabs: Array[Button] = []
+var _season_card: PanelContainer
+var _hero_art: TextureRect
+var _costume_name: Label
+var _costume_sub: Label
+var _days_label: Label
 var _royal_button: Button
-var _royal_chip: PanelContainer
 var _status: Label
+var _top: HBoxContainer
+var _body: Control
 
 
 func _init() -> void:
-	super._init("Sezon Yolu", WIDTH)
 	name = "SeasonModal"
-	var header := Ui.hbox(12)
-	content.add_child(header)
-	_season_label = _chip(header, "clock")
-	_tier_label = _chip(header, "star")
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(spacer)
-	_status = Ui.text("", Ui.TEXT_MIN, WindowSkin.color("warn"))
-	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	header.add_child(_status)
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	visible = false
+	mouse_filter = Control.MOUSE_FILTER_STOP
 
-	var body := Ui.hbox(12)
-	content.add_child(body)
-	var labels := Ui.vbox(0)
-	body.add_child(labels)
-	labels.add_child(_lane_label("ÜCRETSİZ", "Herkese açık", FREE_FILL, ""))
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, NODE_ROW)
-	labels.add_child(gap)
-	labels.add_child(_lane_label("KRALİYET", "Ücretli yol", ROYAL_FILL, "crown"))
+	var back := TextureRect.new()
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.texture = _gradient(Color("7d5cf0"), Color("2c1e6e"))
+	back.stretch_mode = TextureRect.STRETCH_SCALE
+	back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(back)
 
-	_scroll = ScrollContainer.new()
-	_scroll.name = "Tiers"
-	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.custom_minimum_size = Vector2(0, CELL * 2 + NODE_ROW + 40)
-	body.add_child(_scroll)
-	_columns = Ui.hbox(0)
-	_columns.name = "Columns"
-	_scroll.add_child(_columns)
+	_build_top()
+	_body = Control.new()
+	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_body)
+	_build_season_card()
+	_build_strip()
+	_build_quests()
 
-	var footer := Ui.hbox(16)
-	content.add_child(footer)
-	_footer_text = Ui.text("", 19, Ui.CREAM, false, true)
-	_footer_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_footer_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_footer_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	footer.add_child(_footer_text)
-	_royal_button = Ui.button("Kraliyet Yolu'nu Aç (TEST)", ButtonSkin.Role.PRIMARY, 26)
-	_royal_button.name = "UnlockRoyal"
-	_royal_button.icon = ItemIcons.named("crown")
-	_royal_button.expand_icon = true
-	_royal_button.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN + 8)
-	_royal_button.add_theme_constant_override("icon_max_width", 40)
-	_royal_button.pressed.connect(_unlock_royal)
-	footer.add_child(_royal_button)
-	_royal_chip = Ui.panel(Ui.padded(Ui.box(Color("2f9e5b"), Ui.INK, 18.0, 4.0), 18, 6, 18, 8))
-	_royal_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var chip_text := Ui.text("Kraliyet Yolu açık", 22, Color.WHITE, true)
-	Ui.outline(chip_text, 5)
-	_royal_chip.add_child(chip_text)
-	footer.add_child(_royal_chip)
+	_status = Ui.text("", 20, Color.WHITE, true)
+	_status.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_status.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_status.offset_top = -40
+	_status.offset_bottom = -10
+	Ui.outline(_status, 5)
+	add_child(_status)
 
 	Backend.progress_changed.connect(func(progress: Dictionary) -> void:
 		if is_open():
 			show_progress(progress))
+	Backend.gold_changed.connect(func(gold: int) -> void: _gold_label.text = Ui.number(maxi(gold, 0)))
+	resized.connect(_layout)
+
+
+func _build_top() -> void:
+	_top = Ui.hbox(16)
+	_top.name = "Top"
+	add_child(_top)
+	var back := Ui.button("‹", ButtonSkin.Role.NEUTRAL, 44)
+	back.name = "Back"
+	back.custom_minimum_size = Vector2(68, 62)
+	back.pressed.connect(close)
+	_top.add_child(back)
+	var titles := Ui.vbox(-6)
+	titles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_top.add_child(titles)
+	var title := Ui.text("SEZON YOLU", 34, Color.WHITE, true)
+	Ui.outline(title, 7)
+	titles.add_child(title)
+	_subtitle = Ui.text("", 17, Color.WHITE, true)
+	Ui.outline(_subtitle, 5)
+	titles.add_child(_subtitle)
+
+	var tabs := Ui.hbox(0)
+	tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(24, 0)
+	_top.add_child(gap)
+	_top.add_child(tabs)
+	for entry: Array in [["Rewards", "Ödüller"], ["Quests", "Görevler"]]:
+		var tab := Ui.button(entry[1], ButtonSkin.Role.QUIET, 22)
+		tab.name = "Tab" + entry[0]
+		tab.custom_minimum_size = Vector2(150, 52)
+		var index := _tabs.size()
+		tab.pressed.connect(func() -> void: _show_tab(index))
+		tabs.add_child(tab)
+		_tabs.append(tab)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_top.add_child(spacer)
+	var yp := Ui.panel(Ui.padded(Ui.box(Color("7a4de0"), Ui.INK, 10.0, 4.0), 8, 0, 8, 2))
+	yp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var yp_text := Ui.text("YP", 18, Color.WHITE, true)
+	Ui.outline(yp_text, 4)
+	yp.add_child(yp_text)
+	_top.add_child(yp)
+	var bar_box := Control.new()
+	bar_box.custom_minimum_size = Vector2(240, 30)
+	bar_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_top.add_child(bar_box)
+	_points_bar = UiBar.new(30.0, Color("5fd06a"))
+	_points_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bar_box.add_child(_points_bar)
+	_points_label = Ui.text("", 17, Color.WHITE, true)
+	_points_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_points_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_points_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Ui.outline(_points_label, 4)
+	bar_box.add_child(_points_label)
+	var next := Ui.panel(Ui.box(Color("6c6488"), Ui.INK, 22.0, 4.0))
+	next.custom_minimum_size = Vector2(44, 44)
+	next.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_next_label = Ui.text("", 20, Color.WHITE, true)
+	_next_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_next_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Ui.outline(_next_label, 4)
+	next.add_child(_next_label)
+	_top.add_child(next)
+	var gold := Ui.panel(Ui.padded(Ui.dark_box(26.0, 1.0), 8, 4, 18, 4))
+	gold.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var gold_row := Ui.hbox(8)
+	gold.add_child(gold_row)
+	gold_row.add_child(Ui.icon_rect("coin", 32.0))
+	_gold_label = Ui.text("", 22, Color.WHITE, true)
+	gold_row.add_child(_gold_label)
+	_top.add_child(gold)
+
+
+func _build_season_card() -> void:
+	var style := Ui.box(Color("f2ad33"), Ui.INK, 24.0, 6.0)
+	style.shadow_color = Ui.INK
+	style.shadow_size = 1
+	style.shadow_offset = Vector2(0, 8)
+	_season_card = Ui.panel(style)
+	_season_card.name = "SeasonCard"
+	_season_card.custom_minimum_size = SEASON_CARD
+	_season_card.clip_contents = true
+	_body.add_child(_season_card)
+	var layer := Control.new()
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_season_card.add_child(layer)
+	var glow := TextureRect.new()
+	glow.texture = _radial(Color("ffe39a"), Color("c56a14"))
+	glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	glow.stretch_mode = TextureRect.STRETCH_SCALE
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(glow)
+	var rays := SunRays.new(Color(1, 1, 1, 0.22), 420.0)
+	rays.count = 22
+	rays.glow = 0.0
+	rays.position = Vector2(SEASON_CARD.x * 0.5, 250)
+	layer.add_child(rays)
+
+	var ribbon := Ui.panel(Ui.box(Color("e8483a"), Ui.INK, 0.0, 5.0))
+	ribbon.position = Vector2(-6, 16)
+	ribbon.size = Vector2(SEASON_CARD.x + 12, 46)
+	layer.add_child(ribbon)
+	var ribbon_text := Ui.text("KRALİYET YOLU", 24, Color.WHITE, true)
+	ribbon_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ribbon_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Ui.outline(ribbon_text, 6)
+	ribbon.add_child(ribbon_text)
+
+	var days := Ui.panel(Ui.padded(Ui.dark_box(20.0, 1.0), 10, 3, 14, 4))
+	days.position = Vector2(14, 72)
+	layer.add_child(days)
+	var days_row := Ui.hbox(6)
+	days.add_child(days_row)
+	days_row.add_child(Ui.icon_rect("clock", 22.0))
+	_days_label = Ui.text("", 20, Color.WHITE, true)
+	days_row.add_child(_days_label)
+
+	_hero_art = TextureRect.new()
+	_hero_art.name = "Showcase"
+	_hero_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_hero_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_hero_art.position = Vector2(-20, 112)
+	_hero_art.size = Vector2(SEASON_CARD.x + 40, 320)
+	_hero_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_hero_art)
+
+	_costume_name = Ui.text("", 26, Color.WHITE, true)
+	_costume_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_costume_name.position = Vector2(0, 430)
+	_costume_name.size = Vector2(SEASON_CARD.x, 34)
+	Ui.outline(_costume_name, 6)
+	layer.add_child(_costume_name)
+	_costume_sub = Ui.text("", 16, Color.WHITE, true)
+	_costume_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_costume_sub.position = Vector2(0, 464)
+	_costume_sub.size = Vector2(SEASON_CARD.x, 24)
+	Ui.outline(_costume_sub, 5)
+	layer.add_child(_costume_sub)
+
+	_royal_button = Ui.button("AÇ (TEST)", ButtonSkin.Role.PRIMARY, 28)
+	_royal_button.name = "UnlockRoyal"
+	_royal_button.position = Vector2(18, SEASON_CARD.y - 94)
+	_royal_button.size = Vector2(SEASON_CARD.x - 36, 72)
+	_royal_button.pressed.connect(_unlock_royal)
+	layer.add_child(_royal_button)
+
+
+func _build_strip() -> void:
+	_rewards = Control.new()
+	_rewards.name = "Rewards"
+	_rewards.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_body.add_child(_rewards)
+	_scroll = ScrollContainer.new()
+	_scroll.name = "Tiers"
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_rewards.add_child(_scroll)
+	_strip = Control.new()
+	_strip.name = "Strip"
+	_strip.mouse_filter = Control.MOUSE_FILTER_PASS
+	_scroll.add_child(_strip)
+
+
+## Görevler sekmesi. PLACEHOLDER: günlük ve haftalık görevler sonraki işte.
+func _build_quests() -> void:
+	var card := Ui.panel(Ui.padded(Ui.cream_card(24.0), 28, 22, 28, 22))
+	card.name = "Quests"
+	card.visible = false
+	_body.add_child(card)
+	_quests = card
+	var column := Ui.vbox(10)
+	card.add_child(column)
+	column.add_child(Ui.text("Görevler yakında", 30, Ui.INK, true))
+	var note := Ui.text("Günlük ve haftalık görevler Yol Puanı (YP) verecek. Şimdilik YP avdan ve düellodan geliyor.",
+		20, Ui.INK, false, true)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(note)
+
+
+func _layout() -> void:
+	var left := SafeArea.left
+	var right := SafeArea.right
+	_top.position = Vector2(left, SafeArea.top_margin(10.0))
+	_top.size = Vector2(size.x - left - right, 70)
+	var top := SafeArea.top_margin(TOP_BAR + 8.0)
+	_body.position = Vector2(left, top)
+	_body.size = Vector2(size.x - left - right, size.y - top - SafeArea.bottom_margin(16.0))
+	var card_scale := minf(1.0, _body.size.y / (SEASON_CARD.y + 8.0))
+	_season_card.scale = Vector2.ONE * card_scale
+	_season_card.position = Vector2.ZERO
+	_season_card.size = SEASON_CARD
+	var strip_left := SEASON_CARD.x * card_scale + 24.0
+	_rewards.position = Vector2(strip_left, 0)
+	_rewards.size = Vector2(_body.size.x - strip_left + right, _body.size.y)
+	_quests.position = _rewards.position
+	_quests.size = Vector2(_body.size.x - strip_left, 180)
 
 
 func open() -> void:
 	show_progress(Backend.progress)
-	super.open()
+	_gold_label.text = Ui.number(maxi(Backend.gold, 0))
+	_show_tab(0)
+	visible = true
+	_layout()
+	Sfx.play(&"ui_open")
+	if not LocalProfile.reduce_effects:
+		modulate.a = 0.0
+		create_tween().tween_property(self, "modulate:a", 1.0, 0.15)
 	_scroll_to_current.call_deferred()
+
+
+func close() -> void:
+	if not visible:
+		return
+	visible = false
+	Sfx.play(&"ui_close")
+	closed.emit()
+
+
+func is_open() -> bool:
+	return visible
+
+
+func _show_tab(index: int) -> void:
+	for i in _tabs.size():
+		Ui.set_button_role(_tabs[i], ButtonSkin.Role.PRIMARY if i == index else ButtonSkin.Role.QUIET)
+	_rewards.visible = index == 0
+	_quests.visible = index == 1
 
 
 ## Kaydı gösterir. `today` testler için ("" bugün, UTC).
@@ -107,117 +334,187 @@ func show_progress(progress: Dictionary, today: String = "") -> void:
 	var points := int(_state["points"])
 	var reached := SeasonRules.tier_for_points(points)
 	var step := SeasonRules.tier_progress(points)
-	_season_label.text = "%s  ·  %d gün kaldı" % [SeasonRules.season_name(index),
-		SeasonRules.days_left(_today)]
-	if reached >= SeasonRules.tier_count():
-		_tier_label.text = "Basamak %d / %d  ·  yol tamam" % [reached, SeasonRules.tier_count()]
-	else:
-		_tier_label.text = "Basamak %d / %d  ·  %d/%d YP" % [reached, SeasonRules.tier_count(), step[0], step[1]]
+	var days := SeasonRules.days_left(_today)
+	_subtitle.text = "%s  ·  %d gün kaldı" % [SeasonRules.season_name(index), days]
+	_days_label.text = "%d gün" % days
+	_points_bar.ratio = float(step[0]) / float(maxi(step[1], 1))
+	_points_label.text = "%d / %d" % [step[0], step[1]] if reached < SeasonRules.tier_count() else "Yol tamam"
+	_next_label.text = str(mini(reached + 1, SeasonRules.tier_count()))
+
 	var royal := bool(_state["royal"])
-	_royal_button.visible = not royal and Backend.test_mode()
-	_royal_chip.visible = royal
-	if not Backend.test_mode():
-		_footer_text.text = "Sezon Yolu kaydı şimdilik yalnızca bu cihazda (test modu) tutulur; sunucu açılınca hesabına geçecek."
-	elif royal:
-		_footer_text.text = "Her basamak iki ödül verir. Yol Puanı (YP) av ve düellolardan gelir; Kraliyet Yolu'nda %%%d fazla." % roundi((float(GameData.table("season").get("royal_bonus", 1.0)) - 1.0) * 100.0)
-	else:
-		_footer_text.text = "Kraliyet Yolu'nu açınca geçtiğin %d basamağın ücretli ödülleri hemen senin olur, sonrakiler ikisini birden verir." % reached
+	var showcase := _showcase_costume()
+	_hero_art.texture = Ui.portrait(CostumeRules.hero_of(showcase) + "_full")
+	_hero_art.material = CostumeLook.portrait_material(showcase)
+	_costume_name.text = CostumeRules.display_name(showcase)
+	_costume_sub.text = "sezon kostümü + %d ödül" % (SeasonRules.tier_count() - 1)
+	_royal_button.text = "AÇIK" if royal else "AÇ (TEST)"
+	_royal_button.disabled = royal or not Backend.test_mode()
+	Ui.set_button_role(_royal_button, ButtonSkin.Role.POSITIVE if royal else ButtonSkin.Role.PRIMARY)
 	_rebuild(reached)
 
 
-func _rebuild(reached: int) -> void:
-	for child in _columns.get_children():
-		child.queue_free()
+## Kraliyet şeridindeki ilk kostüm (vitrinde gösterilir).
+static func _showcase_costume() -> String:
 	for tier in range(1, SeasonRules.tier_count() + 1):
-		var column := Ui.vbox(0)
-		column.name = "Tier%d" % tier
-		column.custom_minimum_size = Vector2(COLUMN_WIDTH, 0)
-		column.add_child(_cell(tier, "free", reached))
-		column.add_child(_node(tier, reached))
-		column.add_child(_cell(tier, "royal", reached))
-		_columns.add_child(column)
+		var reward := SeasonRules.reward(tier, "royal")
+		if str(reward.get("type", "")) == "costume":
+			return str(reward.get("id", ""))
+	return ""
+
+
+func _rebuild(reached: int) -> void:
+	# Eskiler hemen ağaçtan çıkar ki yeni düğümler aynı adı (ör. Royal11) alsın.
+	for child in _strip.get_children():
+		_strip.remove_child(child)
+		child.queue_free()
+	var count := SeasonRules.tier_count()
+	var width := COLUMN * count + 40.0
+	_strip.custom_minimum_size = Vector2(width, FREE_TOP + FREE_CARD.y + 20)
+	# Çubuk: geçilen basamaklara kadar altın.
+	var track := Ui.panel(Ui.box(Ui.NIGHT, Ui.INK, 12.0, 4.0))
+	track.position = Vector2(0, TRACK_Y - 12)
+	track.size = Vector2(width, 24)
+	_strip.add_child(track)
+	if reached > 0:
+		var fill := Ui.panel(Ui.box(Ui.GOLD, Ui.INK, 12.0, 4.0))
+		fill.position = track.position
+		fill.size = Vector2(minf(width, (reached - 1) * COLUMN + COLUMN * 0.5 + 24.0), 24)
+		_strip.add_child(fill)
+	for tier in range(1, count + 1):
+		var x := (tier - 1) * COLUMN
+		var royal := _cell(tier, "royal", reached, ROYAL_CARD)
+		royal.position = Vector2(x + (COLUMN - ROYAL_CARD.x) * 0.5, ROYAL_TOP)
+		_strip.add_child(royal)
+		var free := _cell(tier, "free", reached, FREE_CARD)
+		free.position = Vector2(x + (COLUMN - FREE_CARD.x) * 0.5, FREE_TOP)
+		_strip.add_child(free)
+		_strip.add_child(_node(tier, reached, x + COLUMN * 0.5))
+	if reached < count:
+		var step := SeasonRules.tier_progress(int(_state["points"]))
+		var chip := Ui.panel(Ui.padded(Ui.box(Color("7a4de0"), Ui.INK, 16.0, 4.0), 10, 0, 10, 2))
+		chip.name = "PointsChip"
+		var chip_text := Ui.text("%d/%d" % [step[0], step[1]], 17, Color.WHITE, true)
+		Ui.outline(chip_text, 4)
+		chip.add_child(chip_text)
+		chip.position = Vector2(reached * COLUMN - 36.0, TRACK_Y - 16)
+		_strip.add_child(chip)
 
 
 func _scroll_to_current() -> void:
 	var reached := SeasonRules.tier_for_points(int(_state.get("points", 0)))
-	# İlk alınmamış ödüle ya da sıradaki basamağa kaydır.
 	var target := reached
 	for tier in range(1, reached + 1):
 		if SeasonRules.can_claim(_state, tier, "free") or SeasonRules.can_claim(_state, tier, "royal"):
 			target = tier
 			break
-	_scroll.scroll_horizontal = maxi(0, roundi((target - 2) * COLUMN_WIDTH))
+	_scroll.scroll_horizontal = maxi(0, roundi((target - 2) * COLUMN))
 
 
-func _cell(tier: int, track: String, reached: int) -> Control:
+func _cell(tier: int, track: String, reached: int, card: Vector2) -> Control:
 	var reward := SeasonRules.reward(tier, track)
 	var claimed := (_state.get("claimed_" + track, []) as Array).has(tier)
 	var claimable := SeasonRules.can_claim(_state, tier, track)
 	var locked := track == "royal" and not bool(_state.get("royal", false))
-	var holder := MarginContainer.new()
-	for side: String in ["margin_left", "margin_right"]:
-		holder.add_theme_constant_override(side, roundi((COLUMN_WIDTH - CELL) * 0.5))
-	holder.add_theme_constant_override("margin_top", 12)
 	var button := Button.new()
 	button.name = "%s%d" % [track.capitalize(), tier]
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(CELL, CELL)
-	var fill := ROYAL_FILL if track == "royal" else FREE_FILL
-	var style := Ui.box(fill, Ui.INK, 20.0, 5.0)
+	button.size = card
+	button.custom_minimum_size = card
+	var style := Ui.box(Ui.INK, Ui.INK, 18.0, 0.0)
 	style.shadow_color = Ui.INK
 	style.shadow_size = 1
-	style.shadow_offset = Vector2(0, 5)
+	style.shadow_offset = Vector2(0, 6)
 	if claimable:
-		style.border_color = Color("ffffff")
-		style.expand_margin_left = 3
-		style.expand_margin_right = 3
-		style.expand_margin_top = 3
-		style.expand_margin_bottom = 3
-		style.shadow_color = Ui.GOLD
-		style.shadow_size = 8
+		style.shadow_color = Ui.GOLD_LIGHT
+		style.shadow_size = 12
 		style.shadow_offset = Vector2.ZERO
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
 		button.add_theme_stylebox_override(state, style)
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	holder.add_child(button)
 
-	var column := Ui.vbox(0)
+	var face := _card_face(track, tier, card, claimable)
+	if claimed:
+		face.modulate = Color(0.75, 0.75, 0.8)
+	button.add_child(face)
+
+	var column := Ui.vbox(2)
 	column.set_anchors_preset(Control.PRESET_FULL_RECT)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(column)
-	var picture := RewardArt.picture(reward, 84.0)
+	var picture := RewardArt.picture(reward, minf(card.x - 24.0, card.y - 56.0))
 	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(picture)
-	var label := Ui.text(RewardArt.short_label(reward), 19, Color.WHITE, true)
+	var label := Ui.text(RewardArt.short_label(reward), 24 if track == "royal" else 20, Color.WHITE, true)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Ui.outline(label, 5)
+	Ui.outline(label, 6)
 	column.add_child(label)
-	if claimed or (tier > reached and not claimable):
-		column.modulate = Color(1, 1, 1, 0.5 if claimed else 0.85)
-
 	if claimed:
-		button.add_child(_corner_badge("check", Color("7ee0a1"), Vector2(CELL - 34, CELL - 34)))
+		column.modulate = Color(1, 1, 1, 0.5)
+		button.add_child(_badge("check", Color("7ee0a1"), Vector2(card.x - 44, card.y - 44)))
 	elif locked:
-		button.add_child(_corner_badge("lock", Ui.INK, Vector2(CELL - 34, -6)))
+		button.add_child(_lock_badge(card))
 	if claimable:
 		var tag := Ui.panel(Ui.padded(Ui.box(Ui.RED, Ui.INK, 12.0, 4.0), 10, 0, 10, 2))
 		tag.name = "Claim"
 		var tag_text := Ui.text("TOPLA!", 17, Color.WHITE, true)
 		Ui.outline(tag_text, 4)
 		tag.add_child(tag_text)
-		tag.position = Vector2(CELL * 0.5 - 42, -18)
+		tag.position = Vector2(card.x * 0.5 - 42, 6)
 		button.add_child(tag)
 		button.pressed.connect(_claim.bind(track, tier))
 		PressFeel.attach(button, &"ui_confirm")
 	else:
 		button.pressed.connect(_explain.bind(track, tier, reached))
-	return holder
+	return button
 
 
-func _corner_badge(icon_name: String, fill: Color, at: Vector2) -> Control:
+## Kartın parlak yüzü (reward_card.gdshader): degrade dolgu, açık renkli iç çerçeve,
+## ikonun arkasında hafif ışık ve kartlar boyunca dalga gibi geçen parıltı.
+func _card_face(track: String, tier: int, card: Vector2, claimable: bool) -> ColorRect:
+	const INSET: float = 4.0
+	var colors := ROYAL_FACE if track == "royal" else FREE_FACE
+	var face := ColorRect.new()
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face.position = Vector2(INSET, INSET)
+	face.size = card - Vector2(INSET, INSET) * 2.0
+	var material := ShaderMaterial.new()
+	material.shader = CARD_SHADER
+	material.set_shader_parameter("card_size", face.size)
+	material.set_shader_parameter("radius", 14.0)
+	material.set_shader_parameter("fill_top", colors[0])
+	material.set_shader_parameter("fill_bottom", colors[1])
+	material.set_shader_parameter("rim", CLAIM_RIM if claimable else colors[2])
+	material.set_shader_parameter("rim_width", 6.0 if claimable else 5.0)
+	var picture_side := minf(card.x - 24.0, card.y - 56.0)
+	material.set_shader_parameter("glow_center",
+		Vector2(0.5, (card.y * 0.5 - 15.0 - INSET) / face.size.y))
+	material.set_shader_parameter("glow_radius", picture_side * 0.75 / face.size.y)
+	material.set_shader_parameter("glow_strength", 0.9 if track == "royal" else 0.9)
+	material.set_shader_parameter("shine_phase", -tier * 0.22)
+	face.material = material
+	return face
+
+
+## Kilitli Kraliyet kartının köşesindeki beyaz, hafif yamuk asma kilit.
+func _lock_badge(card: Vector2) -> Control:
+	const SIDE: float = 56.0
+	var lock := TextureRect.new()
+	lock.name = "Lock"
+	lock.texture = LOCK_BADGE
+	lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	lock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lock.size = Vector2(SIDE, SIDE)
+	lock.pivot_offset = lock.size * 0.5
+	lock.rotation_degrees = 14.0
+	lock.position = Vector2(card.x - SIDE + 12.0, -14.0)
+	return lock
+
+
+func _badge(icon_name: String, fill: Color, at: Vector2) -> Control:
 	var badge := Ui.panel(Ui.box(fill, Ui.INK, 19.0, 4.0))
-	badge.custom_minimum_size = Vector2(40, 40)
+	badge.custom_minimum_size = Vector2(38, 38)
 	badge.position = at
 	var picture := Ui.icon_rect(icon_name, 20.0, Color.WHITE if icon_name == "lock" else Ui.INK)
 	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -226,68 +523,18 @@ func _corner_badge(icon_name: String, fill: Color, at: Vector2) -> Control:
 	return badge
 
 
-## Basamak numarası ve arkasındaki çubuk parçası (geçilen basamaklarda altın).
-func _node(tier: int, reached: int) -> Control:
-	var row := Control.new()
-	row.custom_minimum_size = Vector2(COLUMN_WIDTH, NODE_ROW)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _node(tier: int, reached: int, center_x: float) -> Control:
 	var done := tier <= reached
-	var bar := Ui.panel(Ui.box(Ui.GOLD if done else Ui.NIGHT, Ui.INK, 0.0, 0.0))
-	bar.position = Vector2(0, NODE_ROW * 0.5 - 10)
-	bar.size = Vector2(COLUMN_WIDTH, 20)
-	row.add_child(bar)
-	var circle := Ui.panel(Ui.box(Color("f2ad33") if done else Color("6c6488"), Ui.INK, 26.0, 5.0))
-	circle.custom_minimum_size = Vector2(52, 52)
-	circle.size = Vector2(52, 52)
-	circle.position = Vector2(COLUMN_WIDTH * 0.5 - 26, NODE_ROW * 0.5 - 26)
-	row.add_child(circle)
+	var circle := Ui.panel(Ui.box(Color("f2ad33") if done else Color("6c6488"), Ui.INK, 28.0, 5.0))
+	circle.custom_minimum_size = Vector2(56, 56)
+	circle.size = Vector2(56, 56)
+	circle.position = Vector2(center_x - 28, TRACK_Y - 28)
 	var number := Ui.text(str(tier), 22, Color.WHITE, true)
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	Ui.outline(number, 5)
 	circle.add_child(number)
-	return row
-
-
-func _lane_label(title: String, sub: String, fill: Color, icon_name: String) -> Control:
-	var holder := MarginContainer.new()
-	holder.add_theme_constant_override("margin_top", 12)
-	var style := Ui.box(fill, Ui.INK, 20.0, 5.0)
-	style.shadow_color = Ui.INK
-	style.shadow_size = 1
-	style.shadow_offset = Vector2(0, 5)
-	var card := Ui.panel(style)
-	card.custom_minimum_size = Vector2(LABEL_WIDTH, CELL)
-	holder.add_child(card)
-	var column := Ui.vbox(0)
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	card.add_child(column)
-	if icon_name != "":
-		var picture := TextureRect.new()
-		picture.texture = ItemIcons.named(icon_name)
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		picture.custom_minimum_size = Vector2(48, 40)
-		column.add_child(picture)
-	var head := Ui.text(title, 24, Color.WHITE, true)
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Ui.outline(head, 6)
-	column.add_child(head)
-	var under := Ui.text(sub, 16, Ui.INK)
-	under.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(under)
-	return holder
-
-
-func _chip(parent: Control, icon_name: String) -> Label:
-	var chip := Ui.panel(Ui.padded(Ui.dark_box(20.0, 1.0), 12, 4, 16, 6))
-	parent.add_child(chip)
-	var row := Ui.hbox(8)
-	chip.add_child(row)
-	row.add_child(Ui.icon_rect(icon_name, 24.0))
-	var label := Ui.text("", 20, Color("fff8e8"), true)
-	row.add_child(label)
-	return label
+	return circle
 
 
 func _explain(track: String, tier: int, reached: int) -> void:
@@ -324,3 +571,26 @@ func _unlock_royal() -> void:
 	var result: Dictionary = await Backend.season("unlock_royal")
 	_busy = false
 	_status.text = str(result.get("error", ""))
+
+
+static func _gradient(from: Color, to: Color) -> GradientTexture2D:
+	var gradient := Gradient.new()
+	gradient.set_color(0, from)
+	gradient.set_color(1, to)
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.3, 0.2)
+	texture.fill_to = Vector2(1.1, 1.1)
+	texture.width = 256
+	texture.height = 128
+	return texture
+
+
+static func _radial(from: Color, to: Color) -> GradientTexture2D:
+	var texture := _gradient(from, to)
+	texture.fill_from = Vector2(0.5, 0.42)
+	texture.fill_to = Vector2(1.2, 1.0)
+	texture.width = 128
+	texture.height = 256
+	return texture
