@@ -98,9 +98,13 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 			entry["reward"]["chapter_unlocked"] = HuntChapters.display_name(chapter + 1)
 		if entry["test"]:
 			# PLACEHOLDER (TEST MODU): backend yok; ödül cihazdaki test kaydına yazılır.
+			# Sezon Yolu puanı şimdilik yalnızca test kaydında tutulur (Nakama'da henüz yok).
+			var royal := bool(SeasonRules.state_of(own, today).get("royal", false))
+			var pass_points := SeasonRules.hunt_points(victory, boss_defeated, royal)
+			entry["reward"]["pass_points"] = pass_points
 			TestSave.shared().grant({"gold": loot["gold"], "hero": entry["hero"], "xp": xp,
 				"materials": loot["materials"], "boss_chest": loot["boss_chest"], "item": item,
-				"chapter_cleared": chapter if chapter_won else -1})
+				"chapter_cleared": chapter if chapter_won else -1, "pass_points": pass_points})
 			entry["reward"]["test_save"] = true
 		elif user_id != "":
 			var grant := {"user_id": user_id, "gold": loot["gold"], "hero": entry["hero"],

@@ -30,8 +30,7 @@ const MENU: Array[Dictionary] = [
 	{"id": "gear", "label": "Ekipman", "icon": "sword", "color": "ff8a3d", "soon": ""},
 	{"id": "kingdom", "label": "Krallık", "icon": "castle", "color": "9a7bff",
 		"soon": "Avlardan kazandıklarınla karga krallığını burada kuracaksın."},
-	{"id": "quests", "label": "Görevler", "icon": "quest", "color": "ff6f9a",
-		"soon": "Günlük ve haftalık görevler burada listelenecek."},
+	{"id": "season", "label": "Sezon Yolu", "icon": "star", "color": "ff6f9a", "soon": ""},
 	{"id": "shop", "label": "Dükkân", "icon": "shop", "color": "2fbfa8",
 		"soon": "Altınla alınan eşyalar ve teklifler burada olacak."},
 ]
@@ -76,6 +75,11 @@ var _name_edit: LineEdit
 var _backend_edit: LineEdit
 var _soon_modal: UiModal
 var _gear_modal: GearModal
+var _season_modal: SeasonModal
+var _chest_opening: ChestOpening
+## Sezon Yolu karosundaki alınmamış ödül rozeti.
+var _season_badge: PanelContainer
+var _season_badge_label: Label
 var _soon_text: Label
 
 # Kenarlara göre konumlanan kaplar; güvenli alan değişince yeniden yerleşir.
@@ -153,6 +157,9 @@ func _show_level() -> void:
 			- SkillRules.spent(SkillRules.allocation(progress, hero_id)))
 	_skill_badge.visible = free > 0
 	_skill_badge_label.text = str(free)
+	var claimable := SeasonRules.claimable_count(SeasonRules.state_of(progress, LootRules.today_utc()))
+	_season_badge.visible = claimable > 0
+	_season_badge_label.text = str(claimable)
 
 
 func _show_chapter() -> void:
@@ -311,6 +318,12 @@ func _build_menu() -> void:
 		if entry["id"] == "gear":
 			button.pressed.connect(func() -> void: _gear_modal.open_for(LocalProfile.hero))
 			_skill_badge = _count_badge(button)
+			_skill_badge_label = _skill_badge.get_child(0) as Label
+		elif entry["id"] == "season":
+			button.pressed.connect(func() -> void: _season_modal.open())
+			_season_badge = _count_badge(button)
+			_season_badge.name = "SeasonBadge"
+			_season_badge_label = _season_badge.get_child(0) as Label
 		elif soon == "":
 			button.pressed.connect(func() -> void: _open_heroes())
 		else:
@@ -380,11 +393,11 @@ func _count_badge(button: Button) -> PanelContainer:
 	badge.name = "SkillPointBadge"
 	badge.custom_minimum_size = Vector2(40, 40)
 	badge.visible = false
-	_skill_badge_label = Ui.text("", 22, Color.WHITE, true)
-	_skill_badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_skill_badge_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	Ui.outline(_skill_badge_label, 5)
-	badge.add_child(_skill_badge_label)
+	var label := Ui.text("", 22, Color.WHITE, true)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Ui.outline(label, 5)
+	badge.add_child(label)
 	button.add_child(badge)
 	badge.resized.connect(func() -> void:
 		badge.position = Vector2(TILE_SIZE.x - badge.size.x + 12.0, -12.0))
@@ -683,6 +696,8 @@ func _build_modals() -> void:
 
 	_gear_modal = GearModal.new()
 	add_child(_gear_modal)
+	_season_modal = SeasonModal.new()
+	add_child(_season_modal)
 
 	# Henüz olmayan bölümler.
 	_soon_modal = UiModal.new("Yakında", 600.0)
@@ -694,6 +709,12 @@ func _build_modals() -> void:
 	var soon_note := Ui.text("Bu bölüm henüz yapılmadı; sonraki fazlarda eklenecek.", Ui.TEXT_MIN, Ui.MUTED, false, true)
 	soon_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_soon_modal.content.add_child(soon_note)
+
+	# Sandık açılışı her pencerenin üstünde durur.
+	_chest_opening = ChestOpening.new()
+	add_child(_chest_opening)
+	_season_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
+		_chest_opening.show_cards(title, chest_id, cards))
 
 
 # --- Davranış ---

@@ -1,0 +1,462 @@
+{
+	"_not": "PLACEHOLDER: Sezon Yolu (battle pass) sayıları, ilk tahmin. Sezonlar first_start tarihinden başlayıp days günde bir yenilenir; basamak tablosu her sezon aynıdır (sonraki sezonlarda değişecek). Ücretli şeritte ekipman yoktur (Kaan, 2026-12-04: güç ücretsiz şeritte, ücretli şerit kostüm ve büyük sandık). points: av/düello başına Yol Puanı (YP). royal_bonus: Kraliyet Yolu'nda YP çarpanı.",
+	"first_start": "2026-12-01",
+	"days": 28,
+	"points_per_tier": 100,
+	"royal_bonus": 1.1,
+	"names": [
+		"Kuzgun Şenliği",
+		"Kış Gecesi",
+		"Bahar Uyanışı",
+		"Altın Hasat"
+	],
+	"points": {
+		"hunt": 40,
+		"hunt_victory": 20,
+		"boss": 20,
+		"duel": 25,
+		"duel_win": 15
+	},
+	"tiers": [
+		{
+			"tier": 1,
+			"free": {
+				"type": "chest",
+				"chest": "wood"
+			},
+			"royal": {
+				"type": "costume",
+				"id": "sovalye_gece"
+			}
+		},
+		{
+			"tier": 2,
+			"free": {
+				"type": "gold",
+				"amount": 112
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 166
+			}
+		},
+		{
+			"tier": 3,
+			"free": {
+				"type": "materials",
+				"amount": 6
+			},
+			"royal": {
+				"type": "chest",
+				"chest": "platinum"
+			}
+		},
+		{
+			"tier": 4,
+			"free": {
+				"type": "chest",
+				"chest": "wood"
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 182
+			}
+		},
+		{
+			"tier": 5,
+			"free": {
+				"type": "gold",
+				"amount": 75
+			},
+			"royal": {
+				"type": "shards",
+				"amount": 3
+			}
+		},
+		{
+			"tier": 6,
+			"free": {
+				"type": "gold",
+				"amount": 136
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 198
+			}
+		},
+		{
+			"tier": 7,
+			"free": {
+				"type": "gold",
+				"amount": 81
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 206
+			}
+		},
+		{
+			"tier": 8,
+			"free": {
+				"type": "chest",
+				"chest": "wood"
+			},
+			"royal": {
+				"type": "chest",
+				"chest": "platinum"
+			}
+		},
+		{
+			"tier": 9,
+			"free": {
+				"type": "materials",
+				"amount": 6
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 222
+			}
+		},
+		{
+			"tier": 10,
+			"free": {
+				"type": "chest",
+				"chest": "gold"
+			},
+			"royal": {
+				"type": "shards",
+				"amount": 3
+			}
+		},
+		{
+			"tier": 11,
+			"free": {
+				"type": "gold",
+				"amount": 166
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 238
+			}
+		},
+		{
+			"tier": 12,
+			"free": {
+				"type": "gold",
+				"amount": 96
+			},
+			"royal": {
+				"type": "chest",
+				"chest": "platinum"
+			}
+		},
+		{
+			"tier": 13,
+			"free": {
+				"type": "chest",
+				"chest": "wood"
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 254
+			}
+		},
+		{
+			"tier": 14,
+			"free": {
+				"type": "gold",
+				"amount": 102
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 262
+			}
+		},
+		{
+			"tier": 15,
+			"free": {
+				"type": "materials",
+				"amount": 6
+			},
+			"royal": {
+				"type": "chest",
+				"chest": "diamond"
+			}
+		},
+		{
+			"tier": 16,
+			"free": {
+				"type": "gold",
+				"amount": 196
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 278
+			}
+		},
+		{
+			"tier": 17,
+			"free": {
+				"type": "gold",
+				"amount": 111
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 286
+			}
+		},
+		{
+			"tier": 18,
+			"free": {
+				"type": "chest",
+				"chest": "wood"
+			},
+			"royal": {
+				"type": "shards",
+				"amount": 3
+			}
+		},
+		{
+			"tier": 19,
+			"free": {
+				"type": "gold",
+				"amount": 117
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 302
+			}
+		},
+		{
+			"tier": 20,
+			"free": {
+				"type": "chest",
+				"chest": "gold"
+			},
+			"royal": {
+				"type": "costume",
+				"id": "buyucu_gece"
+			}
+		},
+		{
+			"tier": 21,
+			"free": {
+				"type": "gold",
+				"amount": 123
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 318
+			}
+		},
+		{
+			"tier": 22,
+			"free": {
+				"type": "gold",
+				"amount": 232
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 326
+			}
+		},
+		{
+			"tier": 23,
+			"free": {
+				"type": "gold",
+				"amount": 129
+			},
+			"royal": {
+				"type": "chest",
+				"chest": "platinum"
+			}
+		},
+		{
+			"tier": 24,
+			"free": {
+				"type": "chest",
+				"chest": "wood"
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 342
+			}
+		},
+		{
+			"tier": 25,
+			"free": {
+				"type": "item",
+				"rarity": "rare"
+			},
+			"royal": {
+				"type": "shards",
+				"amount": 3
+			}
+		},
+		{
+			"tier": 26,
+			"free": {
+				"type": "materials",
+				"amount": 6
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 358
+			}
+		},
+		{
+			"tier": 27,
+			"free": {
+				"type": "gold",
+				"amount": 262
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 366
+			}
+		},
+		{
+			"tier": 28,
+			"free": {
+				"type": "gold",
+				"amount": 144
+			},
+			"royal": {
+				"type": "chest",
+				"chest": "platinum"
+			}
+		},
+		{
+			"tier": 29,
+			"free": {
+				"type": "chest",
+				"chest": "wood"
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 382
+			}
+		},
+		{
+			"tier": 30,
+			"free": {
+				"type": "costume",
+				"id": "okcu_orman"
+			},
+			"royal": {
+				"type": "chest",
+				"chest": "diamond"
+			}
+		},
+		{
+			"tier": 31,
+			"free": {
+				"type": "gold",
+				"amount": 153
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 398
+			}
+		},
+		{
+			"tier": 32,
+			"free": {
+				"type": "chest",
+				"chest": "gold"
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 406
+			}
+		},
+		{
+			"tier": 33,
+			"free": {
+				"type": "gold",
+				"amount": 159
+			},
+			"royal": {
+				"type": "shards",
+				"amount": 3
+			}
+		},
+		{
+			"tier": 34,
+			"free": {
+				"type": "chest",
+				"chest": "wood"
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 422
+			}
+		},
+		{
+			"tier": 35,
+			"free": {
+				"type": "gold",
+				"amount": 165
+			},
+			"royal": {
+				"type": "costume",
+				"id": "sovalye_altin"
+			}
+		},
+		{
+			"tier": 36,
+			"free": {
+				"type": "gold",
+				"amount": 168
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 438
+			}
+		},
+		{
+			"tier": 37,
+			"free": {
+				"type": "gold",
+				"amount": 171
+			},
+			"royal": {
+				"type": "chest",
+				"chest": "platinum"
+			}
+		},
+		{
+			"tier": 38,
+			"free": {
+				"type": "chest",
+				"chest": "gold"
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 454
+			}
+		},
+		{
+			"tier": 39,
+			"free": {
+				"type": "gold",
+				"amount": 177
+			},
+			"royal": {
+				"type": "gold",
+				"amount": 462
+			}
+		},
+		{
+			"tier": 40,
+			"free": {
+				"type": "item",
+				"rarity": "epic"
+			},
+			"royal": {
+				"type": "chest",
+				"chest": "diamond"
+			}
+		}
+	]
+}

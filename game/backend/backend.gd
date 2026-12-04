@@ -148,6 +148,34 @@ func economy(rpc_name: String, payload: Dictionary) -> String:
 	return ""
 
 
+## Sezon Yolu, sandık ve kostüm işlemleri: "claim_tier" {track, tier, hero},
+## "unlock_royal", "equip_costume" {hero, costume}, "craft_costume" {costume}.
+## Döner: {error, ...} (claim_tier'da ayrıca cards, reward, chest).
+##
+## PLACEHOLDER: Bu kayıtlar şimdilik yalnızca test modunda (cihazdaki kayıt)
+## vardır. Nakama tarafı ve gerçek satın alma doğrulaması hosting ile gelecek.
+func season(action: String, payload: Dictionary = {}) -> Dictionary:
+	if not test_mode():
+		return {"error": "Sezon Yolu sunucu açılınca gelecek"}
+	var save := TestSave.shared()
+	var result := {}
+	match action:
+		"claim_tier":
+			result = save.claim_tier(str(payload.get("track", "")), int(payload.get("tier", 0)),
+				str(payload.get("hero", "")))
+		"unlock_royal":
+			result = {"error": save.unlock_royal()}
+		"equip_costume":
+			result = {"error": save.equip_costume(str(payload.get("hero", "")), str(payload.get("costume", "")))}
+		"craft_costume":
+			result = {"error": save.craft_costume(str(payload.get("costume", "")))}
+		_:
+			result = {"error": "Bilinmeyen işlem"}
+	refresh_gold()
+	await refresh_progress()
+	return result
+
+
 func _test_economy(rpc_name: String, payload: Dictionary) -> String:
 	var save := TestSave.shared()
 	match rpc_name:

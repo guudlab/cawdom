@@ -1,0 +1,161 @@
+{
+	"_not": "PLACEHOLDER: Kostümler yalnızca görünüştür, güç vermez. Şimdilik kahraman modelinin renk değişimidir (look: hue derece, saturation, value çarpanı; bkz. gameplay/costume_look.gd); gerçek kostüm parçaları (şapka, pelerin) CC0 modellerle sonra gelecek. source: season (yalnızca Sezon Yolu), chest (sandıklardan ve kostüm parçasıyla). Kimlikler kalıcıdır.",
+	"costumes": [
+		{
+			"id": "sovalye_gece",
+			"hero": "hero_knight",
+			"name": "Gece Kuzgunu",
+			"rarity": "epic",
+			"source": "season",
+			"look": {
+				"hue": 150,
+				"saturation": 1.5,
+				"value": 0.95
+			}
+		},
+		{
+			"id": "sovalye_ates",
+			"hero": "hero_knight",
+			"name": "Ateş Tüyü",
+			"rarity": "rare",
+			"source": "chest",
+			"look": {
+				"hue": -40,
+				"saturation": 1.6,
+				"value": 1.05
+			}
+		},
+		{
+			"id": "sovalye_buz",
+			"hero": "hero_knight",
+			"name": "Buz Tüyü",
+			"rarity": "rare",
+			"source": "chest",
+			"look": {
+				"hue": -170,
+				"saturation": 0.7,
+				"value": 1.2
+			}
+		},
+		{
+			"id": "sovalye_orman",
+			"hero": "hero_knight",
+			"name": "Orman Gölgesi",
+			"rarity": "rare",
+			"source": "chest",
+			"look": {
+				"hue": -110,
+				"saturation": 1.3,
+				"value": 1.0
+			}
+		},
+		{
+			"id": "sovalye_altin",
+			"hero": "hero_knight",
+			"name": "Altın Pençe",
+			"rarity": "legendary",
+			"source": "season",
+			"look": {
+				"hue": -15,
+				"saturation": 1.8,
+				"value": 1.15
+			}
+		},
+		{
+			"id": "okcu_gece",
+			"hero": "hero_archer",
+			"name": "Gece Kuzgunu",
+			"rarity": "epic",
+			"source": "season",
+			"look": {
+				"hue": 150,
+				"saturation": 1.5,
+				"value": 0.95
+			}
+		},
+		{
+			"id": "okcu_ates",
+			"hero": "hero_archer",
+			"name": "Ateş Tüyü",
+			"rarity": "rare",
+			"source": "chest",
+			"look": {
+				"hue": -40,
+				"saturation": 1.6,
+				"value": 1.05
+			}
+		},
+		{
+			"id": "okcu_buz",
+			"hero": "hero_archer",
+			"name": "Buz Tüyü",
+			"rarity": "rare",
+			"source": "chest",
+			"look": {
+				"hue": -170,
+				"saturation": 0.7,
+				"value": 1.2
+			}
+		},
+		{
+			"id": "okcu_orman",
+			"hero": "hero_archer",
+			"name": "Orman Gölgesi",
+			"rarity": "rare",
+			"source": "season",
+			"look": {
+				"hue": -110,
+				"saturation": 1.3,
+				"value": 1.0
+			}
+		},
+		{
+			"id": "buyucu_gece",
+			"hero": "hero_mage",
+			"name": "Gece Kuzgunu",
+			"rarity": "epic",
+			"source": "season",
+			"look": {
+				"hue": 150,
+				"saturation": 1.5,
+				"value": 0.95
+			}
+		},
+		{
+			"id": "buyucu_ates",
+			"hero": "hero_mage",
+			"name": "Ateş Tüyü",
+			"rarity": "rare",
+			"source": "chest",
+			"look": {
+				"hue": -40,
+				"saturation": 1.6,
+				"value": 1.05
+			}
+		},
+		{
+			"id": "buyucu_buz",
+			"hero": "hero_mage",
+			"name": "Buz Tüyü",
+			"rarity": "rare",
+			"source": "chest",
+			"look": {
+				"hue": -170,
+				"saturation": 0.7,
+				"value": 1.2
+			}
+		},
+		{
+			"id": "buyucu_orman",
+			"hero": "hero_mage",
+			"name": "Orman Gölgesi",
+			"rarity": "rare",
+			"source": "chest",
+			"look": {
+				"hue": -110,
+				"saturation": 1.3,
+				"value": 1.0
+			}
+		}
+	]
+}

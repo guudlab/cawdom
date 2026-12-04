@@ -1,0 +1,98 @@
+{
+	"_not": "PLACEHOLDER: Sandık içerikleri, ilk tahmin. Sandıklar yalnızca oynayarak ve Sezon/Kupa Yolu'ndan kazanılır; gerçek parayla sandık satılmaz. Ekipman şansı ücretli şerit sandıklarında (platin, elmas) altın sandıktan yüksek değildir. materials: sıradan malzemelerden toplam adet; boss: boss malzemesi adedi; costume_chance: sahip olunmayan sandık kostümü şansı (hepsine sahipse kostüm parçası verir).",
+	"duplicate_shards": 3,
+	"shards_per_costume": 10,
+	"chests": [
+		{
+			"id": "wood",
+			"name": "Tahta Sandık",
+			"gold": [
+				40,
+				80
+			],
+			"materials": [
+				2,
+				4
+			],
+			"boss": 0,
+			"item_chance": 0.08,
+			"item_rarity": {
+				"common": 100
+			},
+			"costume_chance": 0.0,
+			"shards": [
+				0,
+				0
+			]
+		},
+		{
+			"id": "gold",
+			"name": "Altın Sandık",
+			"gold": [
+				120,
+				200
+			],
+			"materials": [
+				5,
+				8
+			],
+			"boss": 1,
+			"item_chance": 0.3,
+			"item_rarity": {
+				"common": 90,
+				"rare": 10
+			},
+			"costume_chance": 0.03,
+			"shards": [
+				0,
+				1
+			]
+		},
+		{
+			"id": "platinum",
+			"name": "Platin Sandık",
+			"gold": [
+				300,
+				450
+			],
+			"materials": [
+				10,
+				14
+			],
+			"boss": 2,
+			"item_chance": 0.3,
+			"item_rarity": {
+				"common": 90,
+				"rare": 10
+			},
+			"costume_chance": 0.12,
+			"shards": [
+				1,
+				2
+			]
+		},
+		{
+			"id": "diamond",
+			"name": "Elmas Sandık",
+			"gold": [
+				600,
+				900
+			],
+			"materials": [
+				18,
+				22
+			],
+			"boss": 3,
+			"item_chance": 0.3,
+			"item_rarity": {
+				"common": 90,
+				"rare": 10
+			},
+			"costume_chance": 0.35,
+			"shards": [
+				2,
+				3
+			]
+		}
+	]
+}
