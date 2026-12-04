@@ -1,0 +1,24 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://gameplay/enemies/fog_boss.gd" id="1_script"]
+[ext_resource type="Script" path="res://addons/netfox/state-synchronizer.gd" id="2_state"]
+[ext_resource type="Script" path="res://addons/netfox/tick-interpolator.gd" id="3_interp"]
+[ext_resource type="PackedScene" path="res://assets/characters/bosses/boss_fog_beast/boss_fog_beast.fbx" id="4_model"]
+
+[node name="FogBoss" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Body" parent="Visual" instance=ExtResource("4_model")]
+transform = Transform3D(-1.45, 0, 0, 0, 1.45, 0, 0, 0, -1.45, 0, 0, 0)
+
+[node name="StateSynchronizer" type="Node" parent="." node_paths=PackedStringArray("root")]
+script = ExtResource("2_state")
+root = NodePath("..")
+properties = Array[String]([":position", ":facing", ":health", ":active", ":state", ":status_flags", ":aim_point", ":attack_index", ":scaled_max_health"])
+
+[node name="TickInterpolator" type="Node" parent="." node_paths=PackedStringArray("root")]
+script = ExtResource("3_interp")
+root = NodePath("..")
+properties = Array[String]([":position"])

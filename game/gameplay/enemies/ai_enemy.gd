@@ -47,6 +47,7 @@ var _shown_elite: bool = false
 var _elite_glow: OmniLight3D
 var _base_body_scale: Vector3 = Vector3.ONE
 var _telegraphs: Array[MeshInstance3D] = []
+var _hover_time: float = 0.0
 
 @onready var visual: Node3D = $Visual
 @onready var body: Node3D = $Visual/Body
@@ -65,6 +66,7 @@ func _ready() -> void:
 		var node := TelegraphMesh.build(attack)
 		visual.add_child(node)
 		_telegraphs.append(node)
+	_apply_texture()
 	add_child(EnemyAnimator.new(self, body))
 	_impact = GroundFx.node(GroundFx.disc(1.0, Color(1.0, 0.85, 0.7, 0.8), 4), 0.07)
 	_impact.top_level = true
@@ -91,6 +93,48 @@ func _ready() -> void:
 ## Arayüzde gösterilen ad.
 func display_name() -> String:
 	return "Düşman"
+
+
+## Havuz türü (bkz. HuntChapters ve chapters.json): "chaser", "bat", "boss"...
+func kind() -> String:
+	return "chaser"
+
+
+## Mantıksal animasyon adı -> modeldeki klip adı (bkz. EnemyAnimator). Kendi
+## modeli için üretilen modellerde klipler zaten bu adlardadır.
+func clip_names() -> Dictionary:
+	return {}
+
+
+## Modelin dokusu (hazır modellerde dokular FBX'e gömülü değildir; boş: yok).
+func texture_path() -> String:
+	return ""
+
+
+## Gövdenin ek ölçeği (yalnızca görsel; ör. balçığın patlamadan önce şişmesi).
+## `progress` hazırlığın geçen kısmıdır (0-1; hazırlanmıyorsa 0).
+func _pose_scale(_progress: float) -> Vector3:
+	return Vector3.ONE
+
+
+## Gövdenin yerden yüksekliği (yalnızca görsel; uçanlar için).
+func _hover_height() -> float:
+	return 0.0
+
+
+## Hazır modelin dokusunu gövdedeki tüm yüzeylere uygular.
+func _apply_texture() -> void:
+	var path := texture_path()
+	if path == "":
+		return
+	var texture := load(path) as Texture2D
+	if texture == null:
+		return
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = texture
+	mat.roughness = 0.85
+	for node: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		node.material_override = mat
 
 
 ## Elit görünüm: gövde büyür, altın ışık yanar.
@@ -212,9 +256,16 @@ func server_tick(
 	if state == EnemyBrain.State.CHASE:
 		position = EnemyBrain.separate(position, radius(), other_positions, other_radii)
 	if result["strike"]:
+		var strike := stats()
 		struck.emit(self, tick)
+		# Dalış: vuruş alanı başlangıçtan kilitlendi, sonra şeridin ucuna atılır.
+		if strike.dash:
+			position = result["dash_to"]
 		# Vuruştan sonra sıradaki saldırıya geç.
 		attack_index = posmod(attack_index + 1, attacks().size())
+		# Patlayan düşman kendi de ölür (öldüren oyuncu yoktur).
+		if strike.self_destruct:
+			health = 0
 
 
 func _process(delta: float) -> void:
@@ -278,7 +329,11 @@ func _process(delta: float) -> void:
 		_shown_health = health
 	if _flash_left > 0.0:
 		_flash_left -= delta
-	body.scale = _body_scale * (1.1 if _flash_left > 0.0 else 1.0)
+	body.scale = _body_scale * (1.1 if _flash_left > 0.0 else 1.0) * _pose_scale(progress)
+	var hover := _hover_height()
+	if hover > 0.0:
+		_hover_time += delta
+		body.position.y = hover + sin(_hover_time * 3.2) * 0.12
 
 
 ## Vuruş anı: uyarı alanında kısa bir parlama.

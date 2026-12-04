@@ -253,6 +253,11 @@ func queue_enemy_strike(enemy: AiEnemy, tick: int, players: Array[Player]) -> vo
 ## Oyuncu bu vuruşun alanında mı?
 static func strike_covers(strike: Dictionary, target: Vector3) -> bool:
 	var stats: EnemyStats = strike["stats"]
+	if stats.shape == EnemyStats.Shape.SUMMON:
+		return false
+	if stats.shape == EnemyStats.Shape.LINE:
+		return CombatRules.in_strip(strike["origin"], strike["facing"], stats.strike_range,
+			stats.strike_half_width, target, Balance.PLAYER_RADIUS)
 	if stats.shape == EnemyStats.Shape.CIRCLE:
 		return CombatRules.in_circle(strike["aim"], stats.strike_range, target, Balance.PLAYER_RADIUS)
 	return CombatRules.melee_hits(

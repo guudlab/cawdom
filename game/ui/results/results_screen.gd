@@ -32,7 +32,6 @@ const LINEUP_SIDE: float = 222.0
 const LINEUP_OVERLAP: float = 64.0
 ## Yer daraldığında dizilim en çok bu orana kadar küçülür.
 const LINEUP_MIN_SHRINK: float = 0.55
-const HUNT_NAME: String = "Dikenli Koru"
 const TOP_MARGIN: float = 24.0
 const BOTTOM_MARGIN: float = 30.0
 
@@ -249,7 +248,9 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 	_title.add_theme_color_override("font_color", Ui.GOLD if victory else Color("ff8d7d"))
 	for i in _stars.size():
 		_stars[i].texture = Ui.icon("star" if i < (summary["stars"] as int) else "star_empty")
-	_info.text = "%s  ·  Bölüm 1    •    Süre %s" % [HUNT_NAME, Ui.clock(summary["ticks"])]
+	var chapter := HuntDirector.current.chapter if HuntDirector.current != null else 0
+	_info.text = "%s  ·  Bölüm %d    •    Süre %s" % [
+		HuntChapters.display_name(chapter), chapter + 1, Ui.clock(summary["ticks"])]
 
 	_clear_reward()
 

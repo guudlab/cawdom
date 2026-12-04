@@ -140,6 +140,12 @@ func close() -> void:
 		leave_pressed.emit()
 
 
+## Odanın bölümü: odaya katılan istemci sunucudan eşitlenen değeri okur.
+func _chapter_name() -> String:
+	var hunt := HuntDirector.current
+	return HuntChapters.display_name(hunt.chapter if hunt != null else Session.chapter)
+
+
 ## Pencereyi gerçekten kapatır (oyun başladı ya da oda kapandı).
 func dismiss() -> void:
 	super.close()
@@ -150,7 +156,7 @@ func dismiss() -> void:
 ## Her karede çağrılabilir.
 func show_room(is_host: bool, code: String, duel: bool, team_size: int, seats: Array[Dictionary],
 		can_start: bool, bots_would_join: bool, modes_allowed: Array[bool], my_hero: int) -> void:
-	set_title(("Düello Odası  %dv%d" % [team_size, team_size]) if duel else "Av Odası  ·  Dikenli Koru")
+	set_title(("Düello Odası  %dv%d" % [team_size, team_size]) if duel else "Av Odası  ·  %s" % _chapter_name())
 	_code.text = code if code != "" else "----"
 	if is_host:
 		_code_note.text = "Arkadaşın lobide \"Arkadaşlarla oyna\"ya basıp bu kodu yazsın. Aynı Wi-Fi'da olmalısınız." \

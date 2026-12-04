@@ -28,8 +28,9 @@ func _ready() -> void:
 		set_process(false)
 		return
 	for anim_name: StringName in LOOPING:
-		if _anim.has_animation(anim_name):
-			_anim.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
+		var clip := _clip(anim_name)
+		if _anim.has_animation(clip):
+			_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	_anim.animation_finished.connect(_on_finished)
 
 
@@ -78,7 +79,7 @@ func _process(delta: float) -> void:
 
 
 func _on_finished(anim_name: StringName) -> void:
-	if anim_name == &"strike" and _state == EnemyBrain.State.RECOVER and not _dead:
+	if anim_name == _clip(&"strike") and _state == EnemyBrain.State.RECOVER and not _dead:
 		var left := _seconds(_enemy.stats().recover_ticks) - _length(&"strike")
 		_play_timed(&"recover", maxf(left, 0.2))
 
@@ -87,8 +88,15 @@ func _seconds(ticks: int) -> float:
 	return float(ticks) / float(Balance.TICKRATE)
 
 
+## Mantıksal adın (idle, walk, windup...) bu modeldeki klip adı. Hazır
+## modellerin klip adları farklıdır; düşman `clip_names()` ile eşler.
+func _clip(anim_name: StringName) -> StringName:
+	return _enemy.clip_names().get(anim_name, anim_name)
+
+
 func _length(anim_name: StringName) -> float:
-	return _anim.get_animation(anim_name).length if _anim.has_animation(anim_name) else 0.0
+	var clip := _clip(anim_name)
+	return _anim.get_animation(clip).length if _anim.has_animation(clip) else 0.0
 
 
 ## Klibi, verilen sürede bitecek hızda oynatır.
@@ -96,12 +104,13 @@ func _play_timed(anim_name: StringName, duration: float) -> void:
 	var length := _length(anim_name)
 	if length <= 0.0:
 		return
-	_anim.play(anim_name, BLEND, length / maxf(duration, 0.05))
+	_anim.play(_clip(anim_name), BLEND, length / maxf(duration, 0.05))
 
 
 func _play(anim_name: StringName, blend: float = BLEND) -> void:
-	if _anim.has_animation(anim_name):
-		_anim.play(anim_name, blend)
+	var clip := _clip(anim_name)
+	if _anim.has_animation(clip):
+		_anim.play(clip, blend)
 
 
 func _find_animation_player(root: Node) -> AnimationPlayer:

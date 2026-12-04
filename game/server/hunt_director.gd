@@ -11,6 +11,9 @@ extends Node
 signal hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		waves_cleared: int, boss_defeated: bool)
 
+## Sahnedeki av yöneticisi (arayüz okur).
+static var current: HuntDirector
+
 @export var roster: PlayerRoster
 @export var combat_server: CombatServer
 @export var enemy_root: Node
@@ -22,6 +25,8 @@ var wave: int = 0
 var ready_count: int = 0
 ## Hazır olmayanlar beklenirken yeni avın en geç başlayacağı tick.
 var restart_deadline_tick: int = 0
+## Oynanan av bölümü (bkz. HuntChapters). Sunucu odayı açarken Session'dan alır.
+var chapter: int = 0
 
 # --- Yalnızca sunucu ---
 var waves_cleared: int = 0
@@ -36,40 +41,58 @@ var _ready_peers: Dictionary = {}
 var _ready_requests: Array[int] = []
 ## Oyuncu cihazı (yalnızca `--hunt-bot` testi): bu av sonunda hazır isteği gönderildi mi.
 var _bot_ready_sent: bool = false
-var _chasers: Array[ChaserEnemy] = []
-var _spitters: Array[SpitterEnemy] = []
-var _bosses: Array[BossEnemy] = []
+## Tür -> o türün havuzu (Array[AiEnemy]). Bosslar kendi türleriyle durur
+## ("bramble_king", "fog_beast").
+var _pools: Dictionary = {}
 var _dummies: Array[TrainingDummy] = []
 
 
 func _ready() -> void:
+	current = self
 	for child in enemy_root.get_children():
 		if child is AiEnemy:
 			(child as AiEnemy).struck.connect(_on_enemy_struck)
-		if child is ChaserEnemy:
-			_chasers.append(child as ChaserEnemy)
-		elif child is SpitterEnemy:
-			_spitters.append(child as SpitterEnemy)
-		elif child is BossEnemy:
-			_bosses.append(child as BossEnemy)
+		if child is AiEnemy:
+			var enemy := child as AiEnemy
+			if not _pools.has(enemy.kind()):
+				_pools[enemy.kind()] = [] as Array[AiEnemy]
+			(_pools[enemy.kind()] as Array[AiEnemy]).append(enemy)
 		elif child is TrainingDummy:
 			_dummies.append(child as TrainingDummy)
-	for wave_def: Array in Balance.HUNT_WAVES:
-		assert(_chasers.size() >= (wave_def[0] as int) and _spitters.size() >= (wave_def[1] as int)
-				and _bosses.size() >= (wave_def[2] as int),
-			"Düşman havuzu tek oyunculu en büyük dalgaya yetmeli")
+	for index in HuntChapters.count():
+		for wave in HuntChapters.wave_count(index):
+			for kind: String in HuntChapters.KINDS:
+				assert(_pool(kind).size() >= HuntChapters.wave_amount(index, wave, kind),
+					"Düşman havuzu tek oyunculu en büyük dalgaya yetmeli")
+			assert(_pool(HuntChapters.boss_kind(index)).size() >= HuntChapters.wave_amount(index, wave, "boss"),
+				"Bölümün boss havuzu eksik")
 	NetworkTime.on_tick.connect(_on_tick)
 	roster.peer_rebound.connect(_on_peer_rebound)
 	NetworkEvents.on_server_start.connect(_on_server_start)
 
 
 func wave_count() -> int:
-	return Balance.HUNT_WAVES.size()
+	return HuntChapters.wave_count(chapter)
 
 
 ## Şu anki dalgada boss var mı? (Arayüz için; `wave` eşitlenir.)
 func is_boss_wave() -> bool:
-	return wave >= 0 and wave < wave_count() and (Balance.HUNT_WAVES[wave][2] as int) > 0
+	return HuntChapters.is_boss_wave(chapter, wave)
+
+
+## Bölümün adı ve bossunun adı (arayüz için).
+func chapter_name() -> String:
+	return HuntChapters.display_name(chapter)
+
+
+func boss_name() -> String:
+	return HuntChapters.text(chapter, "boss_name", "Boss")
+
+
+func _pool(kind: String) -> Array[AiEnemy]:
+	if _pools.has(kind):
+		return _pools[kind]
+	return [] as Array[AiEnemy]
 
 
 func alive_enemy_count() -> int:
@@ -82,9 +105,8 @@ func alive_enemy_count() -> int:
 
 func _ai_enemies() -> Array[AiEnemy]:
 	var all: Array[AiEnemy] = []
-	all.append_array(_chasers)
-	all.append_array(_spitters)
-	all.append_array(_bosses)
+	for pool: Array[AiEnemy] in _pools.values():
+		all.append_array(pool)
 	return all
 
 
@@ -135,6 +157,7 @@ func _bot_play_again() -> void:
 
 
 func _on_server_start() -> void:
+	chapter = HuntChapters.clamp_index(Session.chapter)
 	phase = HuntRules.Phase.WAITING
 	wave = 0
 	_phase_ticks = 0
@@ -151,7 +174,8 @@ func _on_server_start() -> void:
 		dummy.active = LaunchOptions.training
 		dummy.health = dummy.max_health()
 	if not Session.duel:
-		print("[hunt] %s" % ("eğitim modu: kuklalar etkin, av kapalı" if LaunchOptions.training else "av modu"))
+		print("[hunt] %s" % ("eğitim modu: kuklalar etkin, av kapalı" if LaunchOptions.training
+				else "av modu, bölüm %d: %s" % [chapter + 1, chapter_name()]))
 
 
 func _on_tick(delta: float, tick: int) -> void:
@@ -227,6 +251,8 @@ func _on_tick(delta: float, tick: int) -> void:
 	if result["victory"] or result["defeat"]:
 		restart_deadline_tick = tick + Balance.HUNT_RESTART_DELAY_TICKS
 	if result["reset"]:
+		# Oda sahibi bölümü odada değiştirmiş olabilir.
+		chapter = HuntChapters.clamp_index(Session.chapter)
 		_ready_peers.clear()
 		ready_count = 0
 		for enemy in _ai_enemies():
@@ -256,10 +282,7 @@ func _new_hunt_id() -> String:
 
 ## Avın son dalgalarından birinde boss var mı.
 func has_boss() -> bool:
-	for wave_def: Array in Balance.HUNT_WAVES:
-		if (wave_def[2] as int) > 0:
-			return true
-	return false
+	return HuntChapters.has_boss(chapter)
 
 
 ## Hazır isteklerini işler. Yalnızca av bitmişken ve odadaki oyunculardan
@@ -288,27 +311,58 @@ func _update_ready(players: Array[Player]) -> void:
 
 
 ## Dalgayı doğurur. Düşman sayısı ve boss'un canı odadaki oyuncu sayısına göre
-## artar; sayı, hazır havuzun büyüklüğünü aşamaz.
+## artar; sayı, hazır havuzun büyüklüğünü aşamaz. Elitler HuntChapters.KINDS
+## sırasıyla (önce yakın dövüşçüler) seçilir.
 func _spawn_wave(index: int, player_count: int) -> void:
-	var wave_def: Array = Balance.HUNT_WAVES[index]
-	var chasers := HuntRules.scaled_count(wave_def[0], player_count, _chasers.size())
-	var spitters := HuntRules.scaled_count(wave_def[1], player_count, _spitters.size())
-	var bosses := mini(wave_def[2], _bosses.size())
-	# Elitler önce kovalayanlardan, sonra tükürenlerden seçilir.
-	var elites: int = wave_def[3] if wave_def.size() > 3 else 0
-	for i in chasers:
-		_chasers[i].spawn_at(spawn_point(i, chasers, 8.0), 1.0, i < elites)
-	# Tükürenler kovalayanların arkasında doğar.
-	for i in spitters:
-		_spitters[i].spawn_at(spawn_point(i, spitters, 11.0), 1.0, chasers + i < elites)
+	var elites_left := HuntChapters.wave_amount(chapter, index, "elite")
+	var elites := 0
+	var counts: Array[String] = []
+	for kind: String in HuntChapters.KINDS:
+		var pool := _pool(kind)
+		var amount := HuntChapters.wave_amount(chapter, index, kind)
+		var count := HuntRules.scaled_count(amount, player_count, pool.size())
+		var distance: float = HuntChapters.SPAWN_DISTANCE.get(kind, 8.0)
+		for i in count:
+			var is_elite := elites_left > 0
+			if is_elite:
+				elites_left -= 1
+				elites += 1
+			pool[i].spawn_at(spawn_point(i, count, distance), 1.0, is_elite)
+		if count > 0:
+			counts.append("%s=%d" % [kind, count])
+	var boss_pool := _pool(HuntChapters.boss_kind(chapter))
+	var bosses := mini(HuntChapters.wave_amount(chapter, index, "boss"), boss_pool.size())
 	for i in bosses:
-		_bosses[i].spawn_at(spawn_point(i, bosses, 10.0), HuntRules.boss_health_scale(player_count))
-	print("[hunt] dalga %d: oyuncu=%d kovalayan=%d tüküren=%d boss=%d elit=%d" % [
-		index + 1, player_count, chasers, spitters, bosses, mini(elites, chasers + spitters)])
+		boss_pool[i].spawn_at(spawn_point(i, bosses, HuntChapters.SPAWN_DISTANCE["boss"]),
+			HuntRules.boss_health_scale(player_count))
+	if bosses > 0:
+		counts.append("boss=%d (%s)" % [bosses, HuntChapters.boss_kind(chapter)])
+	print("[hunt] dalga %d: oyuncu=%d %s elit=%d" % [index + 1, player_count, " ".join(counts), elites])
+
+
+## Çağırma saldırısı: bossun çevresine havuzdaki boştaki balçıklardan doğurur.
+## Havuz doluysa daha az doğar (sınırsız çoğalma olmaz).
+func _summon_around(enemy: AiEnemy, count: int) -> void:
+	var summoned := 0
+	var distance := enemy.radius() + 1.6
+	for slime in _pool("slime"):
+		if summoned >= count:
+			break
+		if slime.is_targetable():
+			continue
+		var angle := TAU * float(summoned) / float(count) + 0.6
+		var point := enemy.position + Vector3(sin(angle), 0.0, cos(angle)) * distance
+		slime.spawn_at(point)
+		summoned += 1
+	print("[hunt] çağırma: %d balçık doğdu" % summoned)
 
 
 func _on_enemy_struck(enemy: AiEnemy, tick: int) -> void:
 	var players: Array[Player] = []
 	for avatar: Player in roster.avatars.values():
 		players.append(avatar)
+	var strike := enemy.stats()
+	if strike.shape == EnemyStats.Shape.SUMMON:
+		_summon_around(enemy, strike.summon_count)
+		return
 	combat_server.queue_enemy_strike(enemy, tick, players)

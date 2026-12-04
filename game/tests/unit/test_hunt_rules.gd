@@ -118,7 +118,5 @@ func test_boss_health_scales_with_players() -> void:
 
 
 func test_last_wave_is_the_boss_wave() -> void:
-	var waves := Balance.HUNT_WAVES
-	assert_eq(waves[waves.size() - 1][2], 1)
-	for i in waves.size() - 1:
-		assert_eq(waves[i][2], 0)
+	var last := HuntChapters.wave_count(0) - 1
+	assert_true(HuntChapters.is_boss_wave(0, last))
