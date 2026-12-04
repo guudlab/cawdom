@@ -5,14 +5,24 @@ extends RefCounted
 ## Yalnızca görseldir; ayarlardaki "Ağ ve FPS göstergeleri" açıkken görünür.
 
 const WINDOW_SECONDS: int = 10
+## Bundan uzun süren kare "takılma" sayılır (göz 0,1 saniyelik donmayı fark eder).
+const HITCH_SECONDS: float = 0.1
 
 var _samples: Array[float] = []
 var _frames: int = 0
 var _elapsed: float = 0.0
+## Ölçüm başından beri takılma sayısı ve en uzunu (milisaniye).
+var hitches: int = 0
+var worst_hitch_ms: int = 0
 
 
-## Her karede çağrılır. Her tam saniyede bir örnek (o saniyedeki kare sayısı) kaydeder.
-func frame(delta: float) -> void:
+## Her karede çağrılır. Her tam saniyede bir örnek (o saniyedeki kare sayısı)
+## kaydeder. Kare takılma sayılacak kadar uzun sürdüyse true döner.
+func frame(delta: float) -> bool:
+	var hitch := delta > HITCH_SECONDS
+	if hitch:
+		hitches += 1
+		worst_hitch_ms = maxi(worst_hitch_ms, roundi(delta * 1000.0))
 	_frames += 1
 	_elapsed += delta
 	if _elapsed >= 1.0 - 0.0001:
@@ -21,6 +31,7 @@ func frame(delta: float) -> void:
 			_samples.pop_front()
 		_frames = 0
 		_elapsed = 0.0
+	return hitch
 
 
 func has_data() -> bool:
@@ -46,6 +57,8 @@ func lowest() -> float:
 
 
 func reset() -> void:
+	hitches = 0
+	worst_hitch_ms = 0
 	_samples.clear()
 	_frames = 0
 	_elapsed = 0.0

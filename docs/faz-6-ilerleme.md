@@ -84,3 +84,16 @@ arkadaş yoksa botlarla başlanabilsin.
 | Gizlilik politikası, yaş derecelendirmesi | Yok |
 | Yer tutucu sesler, yer tutucu sayılar | Hâlâ PLACEHOLDER (bkz. faz belgeleri) |
 | Test kaydı (TestSave) | Barındırma gelince kaldırılacak |
+
+### Donmalar (takılma) ve ısınma
+
+- Düşmanlar havuzda gizli beklediği için gölgelendiricileri (shader) ilk göründükleri
+  anda derleniyordu; dalga başında, elit ışığında ve boss gelişinde kısa donma yapıyordu.
+- `gameplay/fx/render_warmup.gd`: oyuna girerken (ve bölüm değişince) her düşman
+  türünün görünümünü, gizli efekt ağlarını, patlama türlerini ve bir nokta ışığını
+  4 kare boyunca zeminin altında çizer, sonra siler.
+- Ölçüm: FPS göstergesi (ayarlar → "Ağ ve FPS göstergeleri") artık "takılma: N
+  (en uzun X ms)" de yazar; 100 ms'den uzun her kare kayda `[takılma]` satırı düşer.
+- Karşılaştırma için `--no-warmup` argümanı ısınmayı kapatır.
+- Bu ortamın yazılımsal çizicisinde dalga ve zafer anlarındaki tekli sıçramalar
+  kayboldu; gerçek telefonda doğrulanmadı.
