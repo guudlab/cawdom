@@ -63,6 +63,8 @@ Hepsi CC0 1.0. Yalnızca CC0 ya da açıkça ticari kullanıma izin veren lisans
 | `items/staff.png` | RPG Pack, `Staff.obj` modeli. Godot'ta renklendirilip (ahşap + kor taşı) render edildi. | Quaternius | CC0 1.0 | https://quaternius.com/packs/rpg.html (OpenGameArt: https://opengameart.org/content/lowpoly-rpg) |
 | `kenney/sound.png`, `music.png`, `haptics.png`, `effects.png`, `companion.png`, `stats.png`, `person.png`, `gear.png` | Game Icons, `PNG/White/2x` (audioOn, musicOn, phone, star, multiplayer, signal3, singleplayer, gear) | Kenney (kenney.nl) | CC0 1.0 | https://kenney.nl/assets/game-icons |
 
+| `rewards/reward_gold.png`, `reward_level.png`, `reward_crown_shard.png`, `reward_chest_open.png`, `reward_chest_gold.png` | Ultimate RPG Items Pack (Aug 2019), `Icons/` render'ları: Coin + Coin_Star (üst üste dizilip altın yığını yapıldı), Star, Crown2 (ikiye kırılıp "taç parçası" yapıldı), Chest_Open, Chest_Ingots. Renkleri oyunun altınına çekildi, kalın mürekkep (#2b1d44) dış çizgi eklendi, 256 px kareye küçültüldü. Sonuç ekranının ödül kartlarında ve yıldızlarında kullanılır. | Quaternius | CC0 1.0 | https://opengameart.org/content/low-poly-rpg-pack (paketteki License.txt CC0 1.0 diyor; 2026-12-04'te kontrol edildi) |
+
 Aynı kaynaklarda işimize yarayabilecek, henüz eklenmemiş CC0 paketler: Kenney UI Pack
 Adventure (parşömen/ahşap panel ve kurdeleler), Kenney Fantasy UI Borders, Quaternius
 Medieval Weapons Pack (kılıç, yay, kalkan modelleri).
