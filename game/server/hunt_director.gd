@@ -387,21 +387,21 @@ func _spawn_wave(index: int, player_count: int) -> void:
 	print("[hunt] dalga %d: oyuncu=%d %s elit=%d" % [index + 1, player_count, " ".join(counts), elites])
 
 
-## Çağırma saldırısı: bossun çevresine havuzdaki boştaki balçıklardan doğurur.
-## Havuz doluysa daha az doğar (sınırsız çoğalma olmaz).
-func _summon_around(enemy: AiEnemy, count: int) -> void:
+## Çağırma saldırısı: bossun çevresine havuzdaki boştaki `kind` türünden
+## doğurur. Havuz doluysa daha az doğar (sınırsız çoğalma olmaz).
+func _summon_around(enemy: AiEnemy, count: int, kind: String) -> void:
 	var summoned := 0
 	var distance := enemy.radius() + 1.6
-	for slime in _pool("slime"):
+	for helper in _pool(kind):
 		if summoned >= count:
 			break
-		if slime.is_targetable():
+		if helper.is_targetable():
 			continue
 		var angle := TAU * float(summoned) / float(count) + 0.6
 		var point := enemy.position + Vector3(sin(angle), 0.0, cos(angle)) * distance
-		slime.spawn_at(point)
+		helper.spawn_at(ArenaMap.resolve(point, helper.radius()))
 		summoned += 1
-	print("[hunt] çağırma: %d balçık doğdu" % summoned)
+	print("[hunt] çağırma: %d %s doğdu" % [summoned, kind])
 
 
 func _on_enemy_struck(enemy: AiEnemy, tick: int) -> void:
@@ -410,6 +410,6 @@ func _on_enemy_struck(enemy: AiEnemy, tick: int) -> void:
 		players.append(avatar)
 	var strike := enemy.stats()
 	if strike.shape == EnemyStats.Shape.SUMMON:
-		_summon_around(enemy, strike.summon_count)
+		_summon_around(enemy, strike.summon_count, strike.summon_kind)
 		return
 	combat_server.queue_enemy_strike(enemy, tick, players)

@@ -80,7 +80,7 @@ func _ready() -> void:
 		ball.rings = 6
 		var glow := StandardMaterial3D.new()
 		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.albedo_color = Color(0.82, 0.96, 0.4)
+		glow.albedo_color = _projectile_color()
 		ball.material = glow
 		_projectile = MeshInstance3D.new()
 		_projectile.mesh = ball
@@ -132,6 +132,7 @@ func _apply_texture() -> void:
 		return
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = texture
+	mat.albedo_color = _texture_tint()
 	mat.roughness = 0.85
 	for node: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		node.material_override = mat
@@ -166,6 +167,16 @@ func windup_progress() -> float:
 ## Saldırısını gözle görülür bir mermiyle mi atıyor? (Yalnızca görsel.)
 func _lobs_projectile() -> bool:
 	return false
+
+
+## Dokunun üstüne çarpılan renk (ör. karda kaybolmasın diye koyulaştırmak).
+func _texture_tint() -> Color:
+	return Color.WHITE
+
+
+## Atılan merminin rengi (yalnızca görsel).
+func _projectile_color() -> Color:
+	return Color(0.82, 0.96, 0.4)
 
 
 ## Arketipin saldırıları. Alt sınıflar `_make_attacks` ile belirler.

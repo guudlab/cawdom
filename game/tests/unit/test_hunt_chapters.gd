@@ -1,10 +1,11 @@
 extends GutTest
 
 
-func test_there_are_two_chapters() -> void:
-	assert_gte(HuntChapters.count(), 2)
+func test_there_are_three_chapters() -> void:
+	assert_gte(HuntChapters.count(), 3)
 	assert_eq(HuntChapters.display_name(0), "Dikenli Koru")
 	assert_eq(HuntChapters.display_name(1), "Sisli Bataklık")
+	assert_eq(HuntChapters.display_name(2), "Donmuş Geçit")
 
 
 func test_bad_index_falls_back() -> void:
@@ -43,6 +44,18 @@ func test_marsh_brings_new_enemies() -> void:
 	assert_gt(bats, 0)
 	assert_gt(slimes, 0)
 	assert_eq(HuntChapters.boss_kind(1), "fog_beast")
+
+
+func test_frost_pass_brings_new_enemies() -> void:
+	var skeletons := 0
+	var ghosts := 0
+	for wave in HuntChapters.wave_count(2):
+		skeletons += HuntChapters.wave_amount(2, wave, "skeleton")
+		ghosts += HuntChapters.wave_amount(2, wave, "ghost")
+	assert_gt(skeletons, 0)
+	assert_gt(ghosts, 0)
+	assert_eq(HuntChapters.boss_kind(2), "frost_giant")
+	assert_eq(HuntChapters.map_name(2), "frost")
 
 
 func test_first_chapter_is_open_for_new_players() -> void:

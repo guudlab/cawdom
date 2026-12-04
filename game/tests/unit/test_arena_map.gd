@@ -95,6 +95,7 @@ func test_each_chapter_has_its_own_map() -> void:
 	assert_eq(ArenaMap.current, ArenaMap.MARSH_OBSTACLES)
 	assert_eq(ArenaMap.LAYOUTS[HuntChapters.map_name(1)], ArenaMap.MARSH_OBSTACLES, "bölüm 2 bataklıkta")
 	assert_eq(ArenaMap.LAYOUTS[HuntChapters.map_name(0)], ArenaMap.OBSTACLES, "bölüm 1 ormanda")
+	assert_eq(ArenaMap.LAYOUTS[HuntChapters.map_name(2)], ArenaMap.FROST_OBSTACLES, "bölüm 3 karda")
 	# Düello kendi yerleşimini kullanır; bitince bölümün haritasına döner.
 	ArenaMap.use_duel(true)
 	assert_false(ArenaMap.use_hunt_layout("forest"), "düelloda harita değişmez")
@@ -105,14 +106,16 @@ func test_each_chapter_has_its_own_map() -> void:
 	assert_eq(ArenaMap.current, ArenaMap.OBSTACLES, "bilinmeyen ad ormana döner")
 
 
-func test_marsh_keeps_spawn_areas_clear() -> void:
-	for slot in Session.MAX_PLAYERS:
-		var point := PlayerRoster.spawn_position(slot)
-		assert_false(ArenaMap.is_blocked(point, Balance.PLAYER_RADIUS + 0.3, ArenaMap.MARSH_OBSTACLES),
-			"oyuncu doğuşu açık: %s" % point)
-	for kind: String in HuntChapters.SPAWN_DISTANCE:
-		var distance: float = HuntChapters.SPAWN_DISTANCE[kind]
-		for i in 3:
-			var point := HuntDirector.spawn_point(i, 3, distance)
-			assert_false(ArenaMap.is_blocked(point, 0.5, ArenaMap.MARSH_OBSTACLES),
-				"%s doğuşu açık: %s" % [kind, point])
+func test_every_map_keeps_spawn_areas_clear() -> void:
+	for layout_name: String in ArenaMap.LAYOUTS:
+		var layout: Array[Dictionary] = ArenaMap.LAYOUTS[layout_name]
+		for slot in Session.MAX_PLAYERS:
+			var point := PlayerRoster.spawn_position(slot)
+			assert_false(ArenaMap.is_blocked(point, Balance.PLAYER_RADIUS + 0.3, layout),
+				"%s: oyuncu doğuşu açık: %s" % [layout_name, point])
+		for kind: String in HuntChapters.SPAWN_DISTANCE:
+			var distance: float = HuntChapters.SPAWN_DISTANCE[kind]
+			for i in 3:
+				var point := HuntDirector.spawn_point(i, 3, distance)
+				assert_false(ArenaMap.is_blocked(point, 1.3 if kind == "boss" else 0.5, layout),
+					"%s: %s doğuşu açık: %s" % [layout_name, kind, point])

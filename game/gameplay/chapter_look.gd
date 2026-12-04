@@ -52,6 +52,6 @@ func _apply(chapter: int, ground: MeshInstance3D) -> void:
 	light.light_color = HuntChapters.color(chapter, "light_color", _base_light)
 	var material := (ground.mesh as PlaneMesh).material as ShaderMaterial
 	var tint := HuntChapters.color(chapter, "ground_tint", Color.WHITE)
-	material.set_shader_parameter(&"grass_tint", Vector3(
-		_base_grass.r * tint.r, _base_grass.g * tint.g, _base_grass.b * tint.b))
+	var base: Color = MapScenery.THEMES.get(HuntChapters.map_name(chapter), {}).get("grass_tint", _base_grass)
+	material.set_shader_parameter(&"grass_tint", Vector3(base.r * tint.r, base.g * tint.g, base.b * tint.b))
 	print("[look] bölüm görünümü: %s" % HuntChapters.display_name(chapter))

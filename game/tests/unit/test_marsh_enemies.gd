@@ -45,3 +45,7 @@ func test_fog_boss_summon_deals_no_damage() -> void:
 	assert_eq(summon.damage, 0)
 	assert_gt(summon.summon_count, 0)
 	assert_eq(EnemyStats.enraged(summon).summon_count, summon.summon_count, "öfkede de çağırır")
+
+
+func test_fog_boss_summons_slimes() -> void:
+	assert_eq(EnemyStats.fog_summon().summon_kind, "slime")

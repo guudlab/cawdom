@@ -4,7 +4,8 @@ extends Node3D
 ## kaya ile çarpılan kaya hep aynı yerdedir. Çit ve dış ağaçlar yalnızca süstür.
 ## Oyun kuralı içermez; ekransız (headless) sunucuda hiçbir şey kurmaz.
 ##
-## İki tema var: orman (bölüm 1, düello) ve bataklık (bölüm 2). Tema bölüm
+## Üç tema var: orman (bölüm 1, düello), bataklık (bölüm 2) ve karlı geçit
+## (bölüm 3). Tema bölüm
 ## verisindeki "map" alanından gelir; ChapterLook değişince `set_theme` çağırır
 ## ve sahne baştan kurulur. Engeller ArenaMap'in o temadaki yerleşimidir.
 ##
@@ -31,6 +32,11 @@ const MODELS: Dictionary = {
 	ArenaMap.Kind.DEAD_TREE_TALL: preload("res://assets/environment/marsh/env_marsh_deadtree_b.gltf"),
 	ArenaMap.Kind.MARSH_ROCK: preload("res://assets/environment/marsh/env_marsh_rock_a.gltf"),
 	ArenaMap.Kind.MARSH_ROCK_FLAT: preload("res://assets/environment/marsh/env_marsh_rock_b.gltf"),
+	# Donmuş Geçit (aynı paket; dokular karlı olacak şekilde açıldı).
+	ArenaMap.Kind.FROST_PINE: preload("res://assets/environment/frost/env_frost_pine_a.gltf"),
+	ArenaMap.Kind.FROST_PINE_TALL: preload("res://assets/environment/frost/env_frost_pine_b.gltf"),
+	ArenaMap.Kind.ICE_ROCK: preload("res://assets/environment/frost/env_frost_rock_a.gltf"),
+	ArenaMap.Kind.ICE_ROCK_BIG: preload("res://assets/environment/frost/env_frost_rock_b.gltf"),
 }
 ## Gerçek boyutlu (metre) gelen modellerin doğal ölçüsü: boy ya da yarıçap bu
 ## sayıya bölünerek ölçek bulunur. Listede olmayanlar ~1 birimdir.
@@ -39,6 +45,10 @@ const NATIVE_SIZE: Dictionary = {
 	ArenaMap.Kind.DEAD_TREE_TALL: 13.3,
 	ArenaMap.Kind.MARSH_ROCK: 1.6,
 	ArenaMap.Kind.MARSH_ROCK_FLAT: 1.5,
+	ArenaMap.Kind.FROST_PINE: 7.06,
+	ArenaMap.Kind.FROST_PINE_TALL: 9.94,
+	ArenaMap.Kind.ICE_ROCK: 1.6,
+	ArenaMap.Kind.ICE_ROCK_BIG: 1.75,
 }
 const FENCE: PackedScene = preload("res://assets/environment/env_fence_wood_a.glb")
 const FENCE_BROKEN: PackedScene = preload("res://assets/environment/env_fence_broken_a.glb")
@@ -57,6 +67,8 @@ const SCALE_PER_RADIUS: Dictionary = {
 	ArenaMap.Kind.CHEST: 2.0,
 	ArenaMap.Kind.MARSH_ROCK: 1.2,
 	ArenaMap.Kind.MARSH_ROCK_FLAT: 1.25,
+	ArenaMap.Kind.ICE_ROCK: 1.2,
+	ArenaMap.Kind.ICE_ROCK_BIG: 1.2,
 }
 const HEIGHT: Dictionary = {
 	ArenaMap.Kind.TREE: 3.6,
@@ -71,6 +83,8 @@ const HEIGHT: Dictionary = {
 	ArenaMap.Kind.CRATE: 0.8,
 	ArenaMap.Kind.DEAD_TREE: 4.2,
 	ArenaMap.Kind.DEAD_TREE_TALL: 5.4,
+	ArenaMap.Kind.FROST_PINE: 4.6,
+	ArenaMap.Kind.FROST_PINE_TALL: 6.0,
 }
 ## Yürünebilir süsler: model, adet, boy aralığı (metre). Konumlar sabit bir
 ## formülden gelir; engellerin üstüne düşenler atlanır.
@@ -113,6 +127,8 @@ const CANOPY_RADIUS: Dictionary = {
 	ArenaMap.Kind.THORN_TREE: 0.5,
 	ArenaMap.Kind.DEAD_TREE: 0.35,
 	ArenaMap.Kind.DEAD_TREE_TALL: 0.3,
+	ArenaMap.Kind.FROST_PINE: 0.25,
+	ArenaMap.Kind.FROST_PINE_TALL: 0.22,
 }
 ## Taç ile çit arasında bırakılan boşluk (metre).
 const OUTER_TREE_GAP: float = 0.3
@@ -126,8 +142,12 @@ const GROUND_PATH: Texture2D = preload("res://assets/environment/ground/ground_p
 const GROUND_MASK: Texture2D = preload("res://assets/environment/ground/ground_mask.png")
 
 const MARSH: String = "res://assets/environment/marsh/"
+const FROST: String = "res://assets/environment/frost/"
 ## Tema: zemin dokuları, süsler, dış halka ağaçları, çit rengi ve tema
 ## parçaları. Süslerde "native": modelin doğal boyu (metre; yoksa 1).
+## "grass_tint": zeminin renk ayarı (ChapterLook bölüm renk ayarıyla çarpar).
+## "pools": yürünür birikintiler (x, z, yarıçap x, yarıçap z), "pool_color"
+## rengi, "lilies" üstlerinde nilüfer olup olmadığı. "camp": kırık çit ve kamp.
 const THEMES: Dictionary = {
 	"forest": {
 		"ground": [GROUND_GRASS, GROUND_PATH, GROUND_MASK],
@@ -135,6 +155,7 @@ const THEMES: Dictionary = {
 		"outer": OUTER_TREE_KINDS,
 		"outer_tint": Color.WHITE,
 		"fence_tint": Color.WHITE,
+		"camp": true,
 	},
 	"marsh": {
 		"ground": [
@@ -154,12 +175,40 @@ const THEMES: Dictionary = {
 			ArenaMap.Kind.THORN_TREE],
 		"outer_tint": Color(0.62, 0.7, 0.62),
 		"fence_tint": Color(0.62, 0.62, 0.56),
+		"pools": MARSH_POOLS,
+		"pool_color": Color(0.2, 0.32, 0.3, 0.78),
+		"lilies": true,
+	},
+	"frost": {
+		"ground": [
+			preload("res://assets/environment/ground/frost_snow.png"),
+			preload("res://assets/environment/ground/frost_ice.png"),
+			preload("res://assets/environment/ground/frost_mask.png"),
+		],
+		"grass_tint": Color(0.84, 0.87, 0.93),
+		"decor": [
+			{"model": preload(FROST + "env_frost_grass.gltf"), "count": 18, "min": 0.35, "max": 0.55},
+			{"model": preload(FROST + "env_frost_pebble.gltf"), "native": 0.1, "count": 12, "min": 0.12, "max": 0.2},
+			{"model": ROCK_SMALL, "count": 8, "min": 0.3, "max": 0.5, "tint": Color(0.82, 0.88, 0.96)},
+		],
+		"outer": [ArenaMap.Kind.FROST_PINE, ArenaMap.Kind.FROST_PINE_TALL, ArenaMap.Kind.FROST_PINE,
+			ArenaMap.Kind.DEAD_TREE_TALL],
+		"outer_tint": Color(0.86, 0.9, 0.96),
+		"fence_tint": Color(0.78, 0.8, 0.86),
+		"pools": FROST_POOLS,
+		"pool_color": Color(0.72, 0.86, 0.96, 0.7),
+		"lilies": false,
 	},
 }
 ## Bataklıktaki sığ su birikintileri (yürünür, yalnızca görsel): x, z, yarıçap x, yarıçap z.
 const MARSH_POOLS: Array[Vector4] = [
 	Vector4(-6.0, -2.5, 2.2, 1.5), Vector4(7.5, 2.5, 1.8, 1.3), Vector4(-2.0, 9.0, 1.6, 1.1),
 	Vector4(9.0, -6.0, 1.4, 1.0), Vector4(-11.0, -8.0, 1.6, 1.2),
+]
+## Donmuş Geçit'teki buz tabakaları (yürünür, yalnızca görsel).
+const FROST_POOLS: Array[Vector4] = [
+	Vector4(-3.5, -5.5, 2.0, 1.3), Vector4(8.5, -6.5, 1.5, 1.1), Vector4(-8.0, 7.5, 1.7, 1.2),
+	Vector4(9.0, 7.5, 1.3, 1.0),
 ]
 const LILY: PackedScene = preload(MARSH + "env_marsh_plant.gltf")
 ## Zemin karesinin kenarı (metre); kameranın görebildiği her yeri kaplar.
@@ -180,7 +229,7 @@ func _ready() -> void:
 	_build_obstacles()
 
 
-## Haritanın temasını değiştirir ("forest", "marsh"; bilinmeyen: orman).
+## Haritanın temasını değiştirir ("forest", "marsh", "frost"; bilinmeyen: orman).
 func set_theme(theme_name: String) -> void:
 	if not THEMES.has(theme_name):
 		theme_name = "forest"
@@ -352,8 +401,9 @@ func _build_decor() -> void:
 			var size: float = lerpf(entry["min"], entry["max"], t) / (entry.get("native", 1.0) as float)
 			transforms.append(Transform3D(Basis(Vector3.UP, t * TAU).scaled(Vector3.ONE * size), at))
 		_add_multimesh(entry["model"], transforms, entry.get("tint", Color.WHITE))
-	if _theme_name == "marsh":
+	if _theme.has("pools"):
 		_build_pools()
+	if not _theme.get("camp", false):
 		return
 	for piece in BROKEN_FENCE:
 		_place(FENCE_BROKEN, Vector3(piece.x, 0.0, piece.y), piece.z, BROKEN_FENCE_HEIGHT)
@@ -361,28 +411,32 @@ func _build_decor() -> void:
 		_place(prop["model"], Vector3(prop["x"], 0.0, prop["z"]), prop["turn"], prop["size"])
 
 
-## Bataklığın sığ su birikintileri ve üstlerindeki nilüferler (yalnızca görsel).
+## Temanın birikintileri: bataklıkta su ve nilüfer, karda buz (yalnızca görsel).
 func _build_pools() -> void:
+	var pools: Array[Vector4] = _theme["pools"]
 	var water := StandardMaterial3D.new()
 	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water.albedo_color = Color(0.2, 0.32, 0.3, 0.78)
+	water.albedo_color = _theme["pool_color"]
 	water.roughness = 0.08
 	water.metallic = 0.25
 	water.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var lilies: Array[Transform3D] = []
-	for i in MARSH_POOLS.size():
-		var pool := MARSH_POOLS[i]
+	for i in pools.size():
+		var pool := pools[i]
 		var disc := GroundFx.node(GroundFx.disc(1.0, Color.WHITE), 0.025)
 		disc.material_override = water
 		disc.position = Vector3(pool.x, 0.025, pool.y)
 		disc.scale = Vector3(pool.z, 1.0, pool.w)
 		disc.rotation.y = float(i) * 0.7
 		_themed.add_child(disc)
+		if not _theme.get("lilies", false):
+			continue
 		for k in 2:
 			var a := float(i * 2 + k) * 2.1
 			var at := Vector3(pool.x + cos(a) * pool.z * 0.45, 0.04, pool.y + sin(a) * pool.w * 0.45)
 			lilies.append(Transform3D(Basis(Vector3.UP, a).scaled(Vector3.ONE * 0.9), at))
-	_add_multimesh(LILY, lilies)
+	if not lilies.is_empty():
+		_add_multimesh(LILY, lilies)
 
 
 ## 0 ile 1 arasında, girdiye göre hep aynı çıkan sayı.
