@@ -35,11 +35,15 @@ const MENU: Array[Dictionary] = [
 	{"id": "shop", "label": "Dükkân", "icon": "shop", "color": "2fbfa8",
 		"soon": "Altınla alınan eşyalar ve teklifler burada olacak."},
 ]
-## Menü karosunun boyu (alt kalınlık dahil) ve karolar arası boşluk.
-const TILE_SIZE := Vector2(148, 118)
-const TILE_GAP := 16
+## Menü karosunun boyu (alt kalınlık dahil) ve karolar arası boşluk. Karolar
+## solda ince tek sütun olur ki ortadaki kahramanlar açıkta kalsın.
+const TILE_SIZE := Vector2(132, 82)
+const TILE_GAP := 10
+const TILE_ICON := 32.0
 ## Karo yazısının iki yanında bırakılan boşluk ve yazının dış çizgisi.
-const TILE_TEXT_PAD := 16.0
+const TILE_TEXT_PAD := 7.0
+## Sağdaki av sütununun genişliği (bölüm kartı ve oyun düğmeleri).
+const HUNT_WIDTH := 270.0
 const TILE_TEXT_OUTLINE := 6
 
 var stage: LobbyStage
@@ -83,7 +87,6 @@ var _hunt_box: VBoxContainer
 var _chapter_portrait: UiPortrait
 var _chapter_label: Label
 var _chapter_name: Label
-var _chapter_info: Label
 var _chapter_arrows: Array[Button] = []
 ## Oynanabilecek en son bölüm (ilerleme kaydından; yeni oyuncuda 0).
 var _unlocked: int = 0
@@ -159,11 +162,6 @@ func _show_chapter() -> void:
 	_chapter_portrait.set_texture(Ui.portrait(HuntChapters.text(index, "boss_portrait", "boss_bramble_king")))
 	_chapter_label.text = "AV  ·  BÖLÜM %d/%d" % [index + 1, HuntChapters.count()]
 	_chapter_name.text = HuntChapters.display_name(index)
-	_chapter_info.text = "Boss: %s  ·  %d dalga" % [
-		HuntChapters.text(index, "boss_name", "Boss"), HuntChapters.wave_count(index)]
-	# Sıradaki kilitli bölüm: nasıl açılacağını söyle.
-	if index == _unlocked and _unlocked + 1 < HuntChapters.count():
-		_chapter_info.text += "\nSıradaki: %s  ·  bossu yen, açılsın" % HuntChapters.display_name(_unlocked + 1)
 
 
 func _build_shade() -> void:
@@ -294,12 +292,12 @@ func _build_top_right() -> void:
 	row.add_child(settings)
 
 
-## Menü: iki sütunlu, her biri kendi renginde şeker karolar (simge + ad).
+## Menü: solda tek sütun, her biri kendi renginde şeker karolar (simge + ad).
 ## Henüz olmayan bölümlerin köşesinde kilit rozeti durur.
 func _build_menu() -> void:
 	var grid := GridContainer.new()
 	grid.name = "Menu"
-	grid.columns = 2
+	grid.columns = 1
 	grid.add_theme_constant_override("h_separation", TILE_GAP)
 	grid.add_theme_constant_override("v_separation", TILE_GAP)
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -326,7 +324,7 @@ func _menu_label_size() -> int:
 	var font := Ui.font(true)
 	var room := TILE_SIZE.x - TILE_TEXT_PAD * 2.0 - TILE_TEXT_OUTLINE
 	var size := Ui.TEXT_MIN
-	while size > 16:
+	while size > 14:
 		var widest := 0.0
 		for entry in MENU:
 			widest = maxf(widest, font.get_string_size(
@@ -349,7 +347,7 @@ func _menu_tile(entry: Dictionary, label_size: int) -> Button:
 	column.set_anchors_preset(Control.PRESET_FULL_RECT)
 	column.offset_bottom = -ButtonSkin.DROP
 	button.add_child(column)
-	var picture := Ui.icon_rect(entry["icon"], 46.0)
+	var picture := Ui.icon_rect(entry["icon"], TILE_ICON)
 	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(picture)
 	var label := Ui.text(entry["label"], label_size, Color.WHITE, true)
@@ -433,48 +431,46 @@ func _hero_plate(chosen: bool) -> StyleBoxFlat:
 	return style
 
 
+## Sağ kenarda dar av sütunu: bölüm kartı, AVA ÇIK, düello ve oda. Ortadaki
+## kahramanların önüne geçmesin diye ekranın kenarına yaslanır.
 func _build_hunt_column() -> void:
-	var column := Ui.vbox(15)
+	var column := Ui.vbox(12)
 	column.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	column.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	column.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	column.custom_minimum_size = Vector2(362, 0)
+	column.custom_minimum_size = Vector2(HUNT_WIDTH, 0)
 	add_child(column)
 	_hunt_box = column
 
-	# Av kartı: krem kart, solda boss portresi, sağda bölüm bilgisi.
-	var card := Ui.panel(Ui.padded(Ui.cream_card(28.0), 14, 12, 18, 14))
+	# Av kartı: üstte ◀ boss portresi ▶ (bölüm seçimi), altında bölüm adı.
+	var card := Ui.panel(Ui.padded(Ui.cream_card(28.0), 12, 12, 12, 12))
 	column.add_child(card)
-	var card_row := Ui.hbox(14)
-	card.add_child(card_row)
+	var card_column := Ui.vbox(2)
+	card.add_child(card_column)
+	var top := Ui.hbox(12)
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	card_column.add_child(top)
 	_chapter_portrait = UiPortrait.new(78.0, Ui.INK, 0.28, Color("c9f2a3"))
-	_chapter_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	card_row.add_child(_chapter_portrait)
-	var info := Ui.vbox(-2)
-	info.alignment = BoxContainer.ALIGNMENT_CENTER
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card_row.add_child(info)
+	for step: int in [-1, 1]:
+		var arrow := Ui.button("◀" if step < 0 else "▶", ButtonSkin.Role.NEUTRAL, 20)
+		arrow.name = "ChapterPrev" if step < 0 else "ChapterNext"
+		arrow.custom_minimum_size = Vector2(52, 50)
+		arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		arrow.pressed.connect(_change_chapter.bind(step))
+		_chapter_arrows.append(arrow)
+	top.add_child(_chapter_arrows[0])
+	top.add_child(_chapter_portrait)
+	top.add_child(_chapter_arrows[1])
 	var spaced := FontVariation.new()
 	spaced.base_font = Ui.FONT_BODY
 	spaced.spacing_glyph = 2
 	_chapter_label = Ui.text("", Ui.TEXT_MIN, Color("6a45c4"))
 	_chapter_label.add_theme_font_override("font", spaced)
-	info.add_child(_chapter_label)
-	_chapter_name = Ui.text("", 34, Ui.INK, true)
-	info.add_child(_chapter_name)
-	_chapter_info = Ui.text("", Ui.TEXT_MIN, Color("4a3c66"))
-	info.add_child(_chapter_info)
-	# Bölüm seçimi: kartın sağında ileri/geri okları.
-	var arrows := Ui.vbox(6)
-	arrows.alignment = BoxContainer.ALIGNMENT_CENTER
-	card_row.add_child(arrows)
-	for step: int in [-1, 1]:
-		var arrow := Ui.button("▲" if step < 0 else "▼", ButtonSkin.Role.NEUTRAL, 20)
-		arrow.name = "ChapterPrev" if step < 0 else "ChapterNext"
-		arrow.custom_minimum_size = Vector2(58, 52)
-		arrow.pressed.connect(_change_chapter.bind(step))
-		arrows.add_child(arrow)
-		_chapter_arrows.append(arrow)
+	_chapter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card_column.add_child(_chapter_label)
+	_chapter_name = Ui.text("", 28, Ui.INK, true)
+	_chapter_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card_column.add_child(_chapter_name)
 	Backend.progress_changed.connect(_on_progress)
 	if not Backend.progress.is_empty():
 		_on_progress(Backend.progress)
@@ -482,27 +478,28 @@ func _build_hunt_column() -> void:
 
 	_play_button = ShinyButton.new("AVA ÇIK", "Co-op  ·  1-%d oyuncu" % Session.MAX_PLAYERS)
 	_play_button.name = "PlayButton"
-	_play_button.custom_minimum_size = Vector2(362, 122)
+	_play_button.custom_minimum_size = Vector2(HUNT_WIDTH, 104)
 	_play_button.pressed.connect(func() -> void: play_requested.emit())
 	column.add_child(_play_button)
 
-	var duel := Ui.button("  Dost Düellosu  ·  1v1 / 2v2", ButtonSkin.Role.POSITIVE, 22)
+	var duel := _side_button("  Düello  ·  1v1 / 2v2", "sword", ButtonSkin.Role.POSITIVE)
 	duel.name = "DuelButton"
-	duel.icon = Ui.icon("sword")
-	duel.expand_icon = true
-	duel.add_theme_constant_override("icon_max_width", 30)
-	duel.custom_minimum_size = Vector2(362, Ui.TOUCH_MIN)
 	duel.pressed.connect(func() -> void: _duel_modal.open())
 	column.add_child(duel)
 
-	var join := Ui.button("  Arkadaşlarla oyna  ·  Oda", ButtonSkin.Role.NEUTRAL, 22)
+	var join := _side_button("  Oda  ·  Arkadaşlarla", "party", ButtonSkin.Role.NEUTRAL)
 	join.name = "JoinButton"
-	join.icon = Ui.icon("party")
-	join.expand_icon = true
-	join.add_theme_constant_override("icon_max_width", 30)
-	join.custom_minimum_size = Vector2(362, Ui.TOUCH_MIN)
 	join.pressed.connect(func() -> void: _join_modal.open())
 	column.add_child(join)
+
+
+func _side_button(label: String, icon_name: String, role: ButtonSkin.Role) -> Button:
+	var button := Ui.button(label, role, 19)
+	button.icon = Ui.icon(icon_name)
+	button.expand_icon = true
+	button.add_theme_constant_override("icon_max_width", 30)
+	button.custom_minimum_size = Vector2(HUNT_WIDTH, Ui.TOUCH_MIN)
+	return button
 
 
 ## Sol alt köşede sürüm (hata bildirirken hangi derleme olduğu görünsün).
@@ -707,9 +704,9 @@ func apply_safe_area() -> void:
 	_title_box.offset_top = SafeArea.top_margin(14.0)
 	_top_right_box.offset_right = -SafeArea.right
 	_top_right_box.offset_top = SafeArea.top_margin(30.0)
-	_menu_box.position = Vector2(SafeArea.left, SafeArea.top_margin(156.0))
+	_menu_box.position = Vector2(SafeArea.left, SafeArea.top_margin(150.0))
 	_hunt_box.offset_right = -SafeArea.right
-	_hunt_box.offset_bottom = -SafeArea.bottom_margin(34.0)
+	_hunt_box.offset_bottom = -SafeArea.bottom_margin(22.0)
 	_status_box.offset_bottom = -SafeArea.bottom_margin(22.0)
 	_version.offset_left = SafeArea.left + 14.0
 	_version.offset_bottom = -SafeArea.bottom_margin(6.0)
