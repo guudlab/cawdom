@@ -1,7 +1,10 @@
 class_name LobbyScreen
 extends Control
-## Ana lobi: profil, oyun başlığı, menü, kahraman seçimi ve "Ava çık" düğmesi.
-## Arkasında LobbyStage'in 3B sahnesi görünür.
+## Ana lobi: ortada büyük tek kahraman (başının üstünde seviye ve adı, iki
+## yanında arkadaş davet yuvaları), solda menü, sol altta büyük Sezon Yolu ve
+## Krallık karoları, sağda Düello ve Oda, sağ altta bölüm çubuğu ve "Ava çık".
+## Arkasında LobbyStage'in 3B sahnesi görünür. Kahraman, Kahramanlar
+## penceresinden değiştirilir.
 ##
 ## Bu ekran yalnızca istekte bulunur (sinyal yayar); oturumu GameUi başlatır.
 ##
@@ -22,27 +25,32 @@ signal host_only_requested()
 signal hero_selected(hero: int)
 signal profile_changed()
 
-const LOGO: Texture2D = preload("res://assets/brand/cawdom_logo_on_dark.png")
-const LOGO_HEIGHT := 92.0
-
+## Menü karoları. "size" verilenler sol alttaki büyük karolardır; diğerleri
+## soldaki ince sütunda durur.
 const MENU: Array[Dictionary] = [
 	{"id": "heroes", "label": "Kahramanlar", "icon": "heroes", "color": "3fa9ff", "soon": ""},
 	{"id": "gear", "label": "Ekipman", "icon": "sword", "color": "ff8a3d", "soon": ""},
-	{"id": "kingdom", "label": "Krallık", "icon": "castle", "color": "9a7bff",
-		"soon": "Avlardan kazandıklarınla karga krallığını burada kuracaksın."},
-	{"id": "season", "label": "Sezon Yolu", "icon": "star", "color": "ff6f9a", "soon": ""},
 	{"id": "shop", "label": "Dükkân", "icon": "shop", "color": "2fbfa8",
 		"soon": "Altınla alınan eşyalar ve teklifler burada olacak."},
+	{"id": "season", "label": "Sezon Yolu", "icon": "star", "color": "ff6f9a", "soon": "",
+		"size": Vector2(196, 122)},
+	{"id": "kingdom", "label": "Krallık", "icon": "castle", "color": "9a7bff",
+		"soon": "Avlardan kazandıklarınla karga krallığını burada kuracaksın.",
+		"size": Vector2(150, 122)},
 ]
+## Büyük karoların simge ve yazı boyu.
+const FEATURE_ICON := 50.0
+const FEATURE_TEXT := 22
 ## Menü karosunun boyu (alt kalınlık dahil) ve karolar arası boşluk. Karolar
-## solda ince tek sütun olur ki ortadaki kahramanlar açıkta kalsın.
+## solda ince tek sütun olur ki ortadaki kahraman açıkta kalsın.
 const TILE_SIZE := Vector2(132, 82)
 const TILE_GAP := 10
 const TILE_ICON := 32.0
 ## Karo yazısının iki yanında bırakılan boşluk ve yazının dış çizgisi.
 const TILE_TEXT_PAD := 7.0
-## Sağdaki av sütununun genişliği (bölüm kartı ve oyun düğmeleri).
-const HUNT_WIDTH := 270.0
+## Sağ alttaki ana düğme ve sağ sütundaki kare düğmeler.
+const PLAY_SIZE := Vector2(300, 112)
+const SIDE_SIZE := Vector2(112, 104)
 const TILE_TEXT_OUTLINE := 6
 
 var stage: LobbyStage
@@ -59,7 +67,13 @@ var _skill_badge: PanelContainer
 var _skill_badge_label: Label
 var _gold_pill: PanelContainer
 var _gold_label: Label
-var _hero_tags: Array[Dictionary] = []
+## Kahramanın başının üstündeki seviye + ad etiketi.
+var _head_tag: PanelContainer
+var _head_level: Label
+var _head_name: Label
+var _costume_button: Button
+## Kahramanın iki yanındaki arkadaş davet yuvaları (dokununca oda açılır).
+var _invites: Array[Button] = []
 var _status: Label
 var _status_box: PanelContainer
 var _play_button: ShinyButton
@@ -88,10 +102,11 @@ var _soon_text: Label
 
 # Kenarlara göre konumlanan kaplar; güvenli alan değişince yeniden yerleşir.
 var _profile_button: Button
-var _title_box: VBoxContainer
 var _top_right_box: HBoxContainer
 var _menu_box: GridContainer
-var _hunt_box: VBoxContainer
+var _feature_row: HBoxContainer
+var _side_box: VBoxContainer
+var _play_row: HBoxContainer
 var _chapter_portrait: UiPortrait
 var _chapter_label: Label
 var _chapter_name: Label
@@ -106,11 +121,11 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_shade()
 	_build_profile()
-	_build_title()
 	_build_top_right()
 	_build_menu()
-	_build_hero_tags()
-	_build_hunt_column()
+	_build_hero_overlay()
+	_build_side_buttons()
+	_build_play_row()
 	_build_status()
 	_build_version()
 	_build_modals()
@@ -154,6 +169,8 @@ func _show_level() -> void:
 	var xp := LootRules.hero_xp(progress, hero_id)
 	var level := ProgressionRules.level_for_xp(xp)
 	_level_label.text = str(level)
+	_head_level.text = str(level)
+	_head_name.text = HeroCatalog.name_of(LocalProfile.hero)
 	_profile_role.text = "%s  ·  Seviye %d" % [HeroCatalog.name_of(LocalProfile.hero), level]
 	var step := ProgressionRules.level_progress(xp)
 	if step[1] > 0:
@@ -261,33 +278,6 @@ func _build_profile() -> void:
 	)
 
 
-func _build_title() -> void:
-	var column := Ui.vbox(-6)
-	column.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	column.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	add_child(column)
-	_title_box = column
-
-	# Logo: docs/brand içindeki asıl çizimden üretilen koyu zemin versiyonu.
-	var logo := TextureRect.new()
-	logo.texture = LOGO
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.custom_minimum_size = Vector2(LOGO_HEIGHT * LOGO.get_width() / LOGO.get_height(), LOGO_HEIGHT)
-	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(logo)
-
-	var spaced := FontVariation.new()
-	spaced.base_font = Ui.FONT_BODY_SOFT
-	spaced.spacing_glyph = 3
-	var tagline := Ui.text("KRALLIĞINI KUR  ·  SAVAŞA HÜKMET", Ui.TEXT_MIN)
-	tagline.add_theme_font_override("font", spaced)
-	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Ui.drop_shadow(tagline, 2)
-	column.add_child(tagline)
-
-
 func _build_top_right() -> void:
 	var row := Ui.hbox(15)
 	row.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -337,8 +327,9 @@ func _build_top_right() -> void:
 	row.add_child(settings)
 
 
-## Menü: solda tek sütun, her biri kendi renginde şeker karolar (simge + ad).
-## Henüz olmayan bölümlerin köşesinde kilit rozeti durur.
+## Menü: her biri kendi renginde şeker karolar (simge + ad). Küçükler solda
+## tek sütun, büyükler (Sezon Yolu, Krallık) sol altta yan yana. Henüz
+## olmayan bölümlerin köşesinde kilit rozeti durur.
 func _build_menu() -> void:
 	var grid := GridContainer.new()
 	grid.name = "Menu"
@@ -348,11 +339,20 @@ func _build_menu() -> void:
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(grid)
 	_menu_box = grid
+	_feature_row = Ui.hbox(14)
+	_feature_row.name = "Features"
+	_feature_row.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_feature_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_feature_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_feature_row)
 	var label_size := _menu_label_size()
 	for entry in MENU:
 		var soon: String = entry["soon"]
 		var button := _menu_tile(entry, label_size)
-		grid.add_child(button)
+		if entry.has("size"):
+			_feature_row.add_child(button)
+		else:
+			grid.add_child(button)
 		if entry["id"] == "gear":
 			button.pressed.connect(func() -> void: _gear_modal.open_for(LocalProfile.hero))
 			_skill_badge = _count_badge(button)
@@ -378,6 +378,8 @@ func _menu_label_size() -> int:
 	while size > 14:
 		var widest := 0.0
 		for entry in MENU:
+			if entry.has("size"):
+				continue
 			widest = maxf(widest, font.get_string_size(
 				entry["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
 		if widest <= room:
@@ -389,7 +391,9 @@ func _menu_label_size() -> int:
 func _menu_tile(entry: Dictionary, label_size: int) -> Button:
 	var button := Ui.button("", ButtonSkin.Role.NEUTRAL)
 	button.name = (entry["id"] as String).capitalize()
-	button.custom_minimum_size = TILE_SIZE
+	var feature: bool = entry.has("size")
+	var tile: Vector2 = entry["size"] if feature else TILE_SIZE
+	button.custom_minimum_size = tile
 	var tint := Color(str(entry["color"]))
 	(button.get_node(^"Face") as ButtonFace).set_colors(
 		tint.lightened(0.22), tint, tint.darkened(0.3))
@@ -398,10 +402,10 @@ func _menu_tile(entry: Dictionary, label_size: int) -> Button:
 	column.set_anchors_preset(Control.PRESET_FULL_RECT)
 	column.offset_bottom = -ButtonSkin.DROP
 	button.add_child(column)
-	var picture := Ui.icon_rect(entry["icon"], TILE_ICON)
+	var picture := Ui.icon_rect(entry["icon"], FEATURE_ICON if feature else TILE_ICON)
 	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(picture)
-	var label := Ui.text(entry["label"], label_size, Color.WHITE, true)
+	var label := Ui.text(entry["label"], FEATURE_TEXT if feature else label_size, Color.WHITE, true)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Ui.outline(label, TILE_TEXT_OUTLINE)
 	column.add_child(label)
@@ -411,7 +415,7 @@ func _menu_tile(entry: Dictionary, label_size: int) -> Button:
 	if entry["soon"] != "":
 		var badge := Ui.panel(Ui.box(Color("9aa0b5"), Ui.INK, 18.0, 4.0))
 		badge.custom_minimum_size = Vector2(36, 36)
-		badge.position = Vector2(TILE_SIZE.x - 26.0, -10.0)
+		badge.position = Vector2(tile.x - 26.0, -10.0)
 		badge.size = badge.custom_minimum_size
 		var lock := Ui.icon_rect("lock", 18.0)
 		lock.set_anchors_preset(Control.PRESET_CENTER)
@@ -442,65 +446,87 @@ func _count_badge(button: Button) -> PanelContainer:
 	return badge
 
 
-## Sahnedeki kahramanların altındaki ad etiketleri; dokununca o kahraman seçilir.
-func _build_hero_tags() -> void:
-	for hero in HeroCatalog.count():
-		var button := Button.new()
-		button.name = "Hero%d" % hero
-		button.focus_mode = Control.FOCUS_NONE
-		button.flat = true
-		button.custom_minimum_size = Vector2(230, 84)
-		for state: String in ["normal", "hover", "pressed", "focus"]:
-			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		PressFeel.attach(button, &"ui_toggle")
-		button.pressed.connect(func() -> void: _select_hero(hero))
-		add_child(button)
-		var column := Ui.vbox(1)
-		column.set_anchors_preset(Control.PRESET_FULL_RECT)
-		column.alignment = BoxContainer.ALIGNMENT_BEGIN
-		button.add_child(column)
-		var plate := Ui.panel(_hero_plate(false))
-		plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		column.add_child(plate)
-		var name_label := Ui.text("", 23, Color.WHITE, true)
-		Ui.outline(name_label, 7)
-		plate.add_child(name_label)
-		var role := Ui.text(HeroCatalog.role_of(hero), Ui.TEXT_MIN, Color.WHITE, false, true)
-		role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		Ui.outline(role, 7)
-		column.add_child(role)
-		_hero_tags.append({"button": button, "plate": plate, "name": name_label})
+## Kahramanın çevresi: başının üstünde seviye + ad etiketi, sol altında Kostüm
+## düğmesi, iki yanında arkadaş davet yuvaları. Yerleri her karede sahnedeki
+## kahramanı izler (bkz. `_process`).
+func _build_hero_overlay() -> void:
+	_head_tag = Ui.panel(Ui.padded(Ui.dark_box(26.0), 8, 6, 20, 6))
+	_head_tag.name = "HeroTag"
+	_head_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_head_tag)
+	var row := Ui.hbox(10)
+	_head_tag.add_child(row)
+	var medal := Ui.panel(Ui.padded(Ui.box(Ui.GOLD, Ui.INK, 20.0, 4.0), 10, 0, 10, 2))
+	medal.custom_minimum_size = Vector2(44, 44)
+	row.add_child(medal)
+	_head_level = Ui.text("1", 24, Color.WHITE, true)
+	_head_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_head_level.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Ui.outline(_head_level, 6)
+	medal.add_child(_head_level)
+	_head_name = Ui.text("", 26, Ui.CREAM, true)
+	row.add_child(_head_name)
+
+	_costume_button = Ui.button("Kostüm", ButtonSkin.Role.NEUTRAL, 18)
+	_costume_button.name = "CostumeButton"
+	_costume_button.custom_minimum_size = Vector2(118, 62)
+	_costume_button.pressed.connect(func() -> void: _costume_modal.open_for(LocalProfile.hero))
+	add_child(_costume_button)
+
+	for slot in 2:
+		var invite := Ui.button("+", ButtonSkin.Role.QUIET, 54)
+		invite.name = "Invite%d" % slot
+		invite.custom_minimum_size = Vector2(96, 96)
+		invite.modulate = Color(1.0, 1.0, 1.0, 0.8)
+		invite.pressed.connect(func() -> void: _join_modal.open())
+		add_child(invite)
+		_invites.append(invite)
 
 
-## Kahraman ad etiketinin şeker hap kutusu: seçili olan sarı, diğerleri mavi.
-func _hero_plate(chosen: bool) -> StyleBoxFlat:
-	var fill := Color("ffc928") if chosen else Color("3fa9ff")
-	var style := Ui.padded(Ui.box(fill, Ui.INK, 20.0, 4.0), 18, 2, 18, 4)
-	style.shadow_color = Ui.INK
-	style.shadow_size = 1
-	style.shadow_offset = Vector2(0.0, 4.0)
-	return style
+## Sağ sütun: Düello ve Oda (arkadaşlarla), ganimet göstergelerinin altında.
+func _build_side_buttons() -> void:
+	_side_box = Ui.vbox(14)
+	_side_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_side_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	add_child(_side_box)
+	var duel := _side_button("Düello", "sword", ButtonSkin.Role.POSITIVE)
+	duel.name = "DuelButton"
+	duel.pressed.connect(func() -> void: _duel_modal.open())
+	_side_box.add_child(duel)
+	var join := _side_button("Oda", "party", ButtonSkin.Role.NEUTRAL)
+	join.name = "JoinButton"
+	join.pressed.connect(func() -> void: _join_modal.open())
+	_side_box.add_child(join)
 
 
-## Sağ kenarda dar av sütunu: bölüm kartı, AVA ÇIK, düello ve oda. Ortadaki
-## kahramanların önüne geçmesin diye ekranın kenarına yaslanır.
-func _build_hunt_column() -> void:
-	var column := Ui.vbox(12)
-	column.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	column.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	column.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	column.custom_minimum_size = Vector2(HUNT_WIDTH, 0)
-	add_child(column)
-	_hunt_box = column
+## Kare düğme: üstte simge, altında kısa ad.
+func _side_button(label: String, icon_name: String, role: ButtonSkin.Role) -> Button:
+	var button := Ui.button(label, role, 18)
+	button.icon = Ui.icon(icon_name)
+	button.expand_icon = true
+	button.add_theme_constant_override("icon_max_width", 40)
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	button.custom_minimum_size = SIDE_SIZE
+	Ui.set_button_margins(button, Vector4(6, 12, 6, 8))
+	return button
 
-	# Av kartı: üstte ◀ boss portresi ▶ (bölüm seçimi), altında bölüm adı.
-	var card := Ui.panel(Ui.padded(Ui.cream_card(28.0), 12, 12, 12, 12))
-	column.add_child(card)
-	var card_column := Ui.vbox(2)
-	card.add_child(card_column)
-	var top := Ui.hbox(12)
-	top.alignment = BoxContainer.ALIGNMENT_CENTER
-	card_column.add_child(top)
+
+## Sağ alt: bölüm çubuğu (◀ boss portresi, bölüm adı ▶) ve AVA ÇIK.
+func _build_play_row() -> void:
+	_play_row = Ui.hbox(14)
+	_play_row.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_play_row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_play_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(_play_row)
+
+	var card := Ui.panel(Ui.padded(Ui.cream_card(26.0), 12, 8, 12, 8))
+	card.name = "ChapterBar"
+	card.size_flags_vertical = Control.SIZE_SHRINK_END
+	_play_row.add_child(card)
+	var row := Ui.hbox(12)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	card.add_child(row)
 	_chapter_portrait = UiPortrait.new(78.0, Ui.INK, 0.28, Color("c9f2a3"))
 	for step: int in [-1, 1]:
 		var arrow := Ui.button("◀" if step < 0 else "▶", ButtonSkin.Role.NEUTRAL, 20)
@@ -509,19 +535,21 @@ func _build_hunt_column() -> void:
 		arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		arrow.pressed.connect(_change_chapter.bind(step))
 		_chapter_arrows.append(arrow)
-	top.add_child(_chapter_arrows[0])
-	top.add_child(_chapter_portrait)
-	top.add_child(_chapter_arrows[1])
+	var info := Ui.vbox(-2)
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	info.custom_minimum_size.x = 190.0
+	row.add_child(_chapter_arrows[0])
+	row.add_child(_chapter_portrait)
+	row.add_child(info)
+	row.add_child(_chapter_arrows[1])
 	var spaced := FontVariation.new()
 	spaced.base_font = Ui.FONT_BODY
 	spaced.spacing_glyph = 2
 	_chapter_label = Ui.text("", Ui.TEXT_MIN, Color("6a45c4"))
 	_chapter_label.add_theme_font_override("font", spaced)
-	_chapter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	card_column.add_child(_chapter_label)
+	info.add_child(_chapter_label)
 	_chapter_name = Ui.text("", 28, Ui.INK, true)
-	_chapter_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	card_column.add_child(_chapter_name)
+	info.add_child(_chapter_name)
 	Backend.progress_changed.connect(_on_progress)
 	if not Backend.progress.is_empty():
 		_on_progress(Backend.progress)
@@ -529,36 +557,18 @@ func _build_hunt_column() -> void:
 
 	_play_button = ShinyButton.new("AVA ÇIK", "Co-op  ·  1-%d oyuncu" % Session.MAX_PLAYERS)
 	_play_button.name = "PlayButton"
-	_play_button.custom_minimum_size = Vector2(HUNT_WIDTH, 104)
+	_play_button.custom_minimum_size = PLAY_SIZE
+	_play_button.size_flags_vertical = Control.SIZE_SHRINK_END
 	_play_button.pressed.connect(func() -> void: play_requested.emit())
-	column.add_child(_play_button)
-
-	var duel := _side_button("  Düello  ·  1v1 / 2v2", "sword", ButtonSkin.Role.POSITIVE)
-	duel.name = "DuelButton"
-	duel.pressed.connect(func() -> void: _duel_modal.open())
-	column.add_child(duel)
-
-	var join := _side_button("  Oda  ·  Arkadaşlarla", "party", ButtonSkin.Role.NEUTRAL)
-	join.name = "JoinButton"
-	join.pressed.connect(func() -> void: _join_modal.open())
-	column.add_child(join)
+	_play_row.add_child(_play_button)
 
 
-func _side_button(label: String, icon_name: String, role: ButtonSkin.Role) -> Button:
-	var button := Ui.button(label, role, 19)
-	button.icon = Ui.icon(icon_name)
-	button.expand_icon = true
-	button.add_theme_constant_override("icon_max_width", 30)
-	button.custom_minimum_size = Vector2(HUNT_WIDTH, Ui.TOUCH_MIN)
-	return button
-
-
-## Sol alt köşede sürüm (hata bildirirken hangi derleme olduğu görünsün).
+## Üst ortada küçük sürüm yazısı (hata bildirirken hangi derleme olduğu görünsün).
 func _build_version() -> void:
 	_version = Ui.text(BuildInfo.label(), 16, Color(Ui.MUTED, 0.75))
 	_version.name = "Version"
-	_version.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_version.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_version.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_version.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_version.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_version)
 
@@ -773,16 +783,18 @@ func _build_modals() -> void:
 ## Kenardaki öğeleri cihazın güvenli alanına göre yerleştirir (bkz. SafeArea).
 func apply_safe_area() -> void:
 	_profile_button.position = Vector2(SafeArea.left, SafeArea.top_margin(26.0))
-	_title_box.offset_top = SafeArea.top_margin(14.0)
 	_top_right_box.offset_right = -SafeArea.right
 	_top_right_box.offset_top = SafeArea.top_margin(30.0)
 	_menu_box.position = Vector2(SafeArea.left, SafeArea.top_margin(150.0))
-	_hunt_box.offset_right = -SafeArea.right
-	_hunt_box.offset_bottom = -SafeArea.bottom_margin(22.0)
-	_status_box.offset_bottom = -SafeArea.bottom_margin(22.0)
-	_version.offset_left = SafeArea.left + 14.0
-	_version.offset_bottom = -SafeArea.bottom_margin(6.0)
-	# Kahramanların dizilimi ortada kalan boşluğa göre daralır.
+	_feature_row.offset_left = SafeArea.left
+	_feature_row.offset_bottom = -SafeArea.bottom_margin(18.0)
+	_side_box.offset_right = -SafeArea.right
+	_side_box.offset_top = SafeArea.top_margin(128.0)
+	_play_row.offset_right = -SafeArea.right
+	_play_row.offset_bottom = -SafeArea.bottom_margin(18.0)
+	# Durum mesajı bölüm çubuğunun üstünde çıkar.
+	_status_box.offset_bottom = -SafeArea.bottom_margin(150.0)
+	_version.offset_top = SafeArea.top_margin(4.0)
 	if stage != null:
 		stage.set_selected(LocalProfile.hero, false)
 
@@ -790,11 +802,14 @@ func apply_safe_area() -> void:
 func _process(_delta: float) -> void:
 	if not is_visible_in_tree() or stage == null:
 		return
-	# Ad etiketleri sahnedeki kahramanları izler (seçim değişince yer değiştirirler).
-	for hero in _hero_tags.size():
-		var button := _hero_tags[hero]["button"] as Button
-		var anchor := stage.hero_anchor(hero)
-		button.position = anchor + Vector2(-button.size.x * 0.5, 10.0)
+	# Etiket, Kostüm düğmesi ve davet yuvaları sahnedeki kahramanı izler.
+	var hero := LocalProfile.hero
+	var head := stage.hero_head(hero)
+	_head_tag.position = head + Vector2(-_head_tag.size.x * 0.5, -_head_tag.size.y - 6.0)
+	_costume_button.position = stage.hero_anchor(hero) + Vector2(-250.0, -80.0)
+	for slot in _invites.size():
+		var invite := _invites[slot]
+		invite.position = stage.invite_anchor(slot) + Vector2(-invite.size.x * 0.5, -170.0)
 
 
 ## Hesaptaki altın; bilinmiyorsa (-1) gösterge gizlenir.
@@ -813,17 +828,12 @@ func set_busy(busy: bool) -> void:
 	_play_button.disabled = busy
 
 
-## Profil kartını ve kahraman etiketlerini kayıtlı tercihlere göre yeniler.
+## Profil kartını ve kahraman etiketini kayıtlı tercihlere göre yeniler.
 func refresh_profile() -> void:
 	var hero := LocalProfile.hero
 	_profile_portrait.set_texture(Ui.portrait(HeroCatalog.id_of(hero)))
 	_profile_name.text = LocalProfile.player_name if LocalProfile.player_name != "" else "Oyuncu"
 	_show_level()
-	for i in _hero_tags.size():
-		var chosen := i == hero
-		var label := _hero_tags[i]["name"] as Label
-		label.text = HeroCatalog.name_of(i) + (" (sen)" if chosen else "")
-		(_hero_tags[i]["plate"] as PanelContainer).add_theme_stylebox_override("panel", _hero_plate(chosen))
 	for i in _hero_cards.size():
 		var chosen := i == hero
 		(_hero_cards[i]["card"] as PanelContainer).add_theme_stylebox_override("panel", Ui.padded(

@@ -1,7 +1,8 @@
 class_name LobbyStage
 extends Node3D
-## Lobi ekranının arkasındaki 3B sahne: alacakaranlıkta karga köyü ve ortada
-## seçilebilir kahramanlar. Arenadan uzakta durur ve kendi kamerası vardır;
+## Lobi ekranının arkasındaki 3B sahne: karga köyü ve ortada büyük, tek başına
+## duran seçili kahraman. İki yanındaki boş yuvalar arkadaş davetidir (simgeleri
+## LobbyScreen çizer). Arenadan uzakta durur ve kendi kamerası vardır;
 ## oyun başlayınca tümüyle gizlenir (çizilmez, ışıkları kapanır).
 ##
 ## Yalnızca görseldir. Ekransız süreçte hiçbir şey kurmaz.
@@ -12,20 +13,16 @@ extends Node3D
 ## Sahne arenanın görüş alanına girmesin diye uzağa kurulur.
 const STAGE_ORIGIN: Vector3 = Vector3(0.0, 0.0, 300.0)
 const HERO_SCALE: float = 1.634
-## Ortadaki (seçili) kahraman öne çıkar ve biraz büyür. Yandakilerin x'i ekran
-## oranına göre ölçeklenir (bkz. `_spot`).
-const SPOTS: Array[Vector3] = [Vector3(0.0, 0.0, 1.5), Vector3(-1.0, 0.0, 0.9), Vector3(1.0, 0.0, 0.9)]
-const SPOT_SCALES: Array[float] = [1.3, 1.1, 1.1]
-## Yandaki kahramanların merkeze uzaklığı: dar (16:9) ve geniş (19.5:9) ekranda.
-const SPREAD_NARROW: float = 1.15
-const SPREAD_WIDE: float = 1.8
-## Sahnenin ortası, soldaki menü ile sağdaki av sütunu arasındaki boşluğa kayar
-## (av sütunu menüden geniş). Dar ekranda boşluk daha dar olduğundan daha çok.
-const SHIFT_NARROW: float = -0.3
-const SHIFT_WIDE: float = -0.1
-## Kamera yakın durur: lobide kahramanlar ön planda ve büyük görünür.
-const CAMERA_POSITION: Vector3 = Vector3(0.0, 2.3, 9.4)
-const CAMERA_TARGET: Vector3 = Vector3(0.0, 1.3, 0.0)
+## Seçili kahraman sahnenin önünde, ortada durur; diğerleri gizlidir.
+const HERO_SPOT: Vector3 = Vector3(0.0, 0.0, 1.5)
+const HERO_SIZE: float = 1.3
+## Kahramanın iki yanındaki arkadaş davet yuvalarının yeri (zeminde).
+const INVITE_SPOTS: Array[Vector3] = [Vector3(-1.9, 0.0, 0.9), Vector3(1.9, 0.0, 0.9)]
+## Başın üstü (ölçeklenmemiş model yüksekliği; seviye etiketi buraya konur).
+const HEAD_HEIGHT: float = 1.6
+## Kamera yakın ve hafif yukarıdan bakar: kahraman ön planda ve büyük görünür.
+const CAMERA_POSITION: Vector3 = Vector3(0.0, 2.4, 8.4)
+const CAMERA_TARGET: Vector3 = Vector3(0.0, 0.85, 0.0)
 const MOVE_SECONDS: float = 0.3
 ## Bekleme animasyonu yüzünü kapatan kahramanlar (asayı yüzünün önünde tutuyor)
 ## lobide duruş pozunda kalır ve hafifçe salınır.
@@ -95,43 +92,39 @@ func _apply_costumes() -> void:
 			CostumeLook.apply(_models[hero], _costumes[hero])
 
 
-## Seçili kahramanı ortaya alır; diğerleri iki yanına dizilir.
+## Seçili kahramanı ortada gösterir, diğerlerini gizler. Değişince yeni
+## kahraman küçük bir zıplamayla belirir.
 func set_selected(hero: int, animate: bool = true) -> void:
+	var changed := hero != _selected
 	_selected = hero
 	if not _built:
 		return
-	var side := 1
 	for i in _heroes.size():
-		var spot := 0
-		if i != hero:
-			spot = side
-			side += 1
 		var node := _heroes[i]
-		var size := Vector3.ONE * SPOT_SCALES[spot]
-		var at := _spot(spot)
-		if animate and visible:
-			var tween := create_tween().set_parallel(true)
-			tween.tween_property(node, "position", at, MOVE_SECONDS) \
-				.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			tween.tween_property(node, "scale", size, MOVE_SECONDS) \
-				.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		else:
-			node.position = at
-			node.scale = size
-		var color := Ui.GOLD if i == hero else Ui.player_color(spot)
-		(_rings[i].mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = Color(color, 0.95)
+		node.visible = i == hero
+		node.position = HERO_SPOT
+		node.scale = Vector3.ONE * HERO_SIZE
+		(_rings[i].mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = Color(Ui.GOLD, 0.95)
+	if animate and changed and visible:
+		var node := _heroes[hero]
+		node.scale = Vector3.ONE * HERO_SIZE * 0.82
+		create_tween().tween_property(node, "scale", Vector3.ONE * HERO_SIZE, MOVE_SECONDS) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## Yuvanın sahnedeki yeri. Yandaki kahramanlar geniş ekranda birbirinden uzak,
-## dar ekranda yakın durur ki menünün ve av kartının arkasında kalmasınlar.
-func _spot(spot: int) -> Vector3:
-	var screen := get_viewport().get_visible_rect().size
-	# Güvenli alan menüyü ve av kartını içeri iter; aradaki boşluk o kadar daralır.
-	var inner := screen.x - SafeArea.extra().x - SafeArea.extra().y
-	var aspect := inner / maxf(screen.y, 1.0)
-	var wide := clampf(inverse_lerp(16.0 / 9.0, 19.5 / 9.0, aspect), 0.0, 1.0)
-	var spread := lerpf(SPREAD_NARROW, SPREAD_WIDE, wide)
-	return SPOTS[spot] * Vector3(spread, 1.0, 1.0) + Vector3(lerpf(SHIFT_NARROW, SHIFT_WIDE, wide), 0.0, 0.0)
+## Kahramanın başının üstünün ekrandaki yeri (seviye ve ad etiketi için).
+func hero_head(hero: int) -> Vector2:
+	if not _built or hero < 0 or hero >= _heroes.size():
+		return Vector2.ZERO
+	var node := _heroes[hero]
+	return camera.unproject_position(node.global_position + Vector3(0.0, HEAD_HEIGHT * HERO_SIZE, 0.0))
+
+
+## Arkadaş davet yuvasının (0 sol, 1 sağ) zemindeki yerinin ekrandaki karşılığı.
+func invite_anchor(slot: int) -> Vector2:
+	if not _built:
+		return Vector2.ZERO
+	return camera.unproject_position(to_global(INVITE_SPOTS[slot]))
 
 
 ## Kahramanın ayak ucunun ekrandaki yeri (ad etiketini altına koymak için).
