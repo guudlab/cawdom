@@ -34,8 +34,11 @@ const MENU: Array[Dictionary] = [
 		"soon": "Altınla alınan eşyalar ve teklifler burada olacak."},
 ]
 ## Menü karosunun boyu (alt kalınlık dahil) ve karolar arası boşluk.
-const TILE_SIZE := Vector2(132, 118)
+const TILE_SIZE := Vector2(148, 118)
 const TILE_GAP := 16
+## Karo yazısının iki yanında bırakılan boşluk ve yazının dış çizgisi.
+const TILE_TEXT_PAD := 16.0
+const TILE_TEXT_OUTLINE := 6
 
 var stage: LobbyStage
 
@@ -225,9 +228,10 @@ func _build_menu() -> void:
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(grid)
 	_menu_box = grid
+	var label_size := _menu_label_size()
 	for entry in MENU:
 		var soon: String = entry["soon"]
-		var button := _menu_tile(entry)
+		var button := _menu_tile(entry, label_size)
 		grid.add_child(button)
 		if entry["id"] == "gear":
 			button.pressed.connect(func() -> void: _gear_modal.open_for(LocalProfile.hero))
@@ -238,7 +242,24 @@ func _build_menu() -> void:
 			button.pressed.connect(func() -> void: _open_soon(label, soon))
 
 
-func _menu_tile(entry: Dictionary) -> Button:
+## Tüm karolarda aynı yazı boyu: en uzun ad (Kahramanlar) karonun içinde
+## iki yanda boşluk kalacak şekilde sığana kadar küçülür.
+func _menu_label_size() -> int:
+	var font := Ui.font(true)
+	var room := TILE_SIZE.x - TILE_TEXT_PAD * 2.0 - TILE_TEXT_OUTLINE
+	var size := Ui.TEXT_MIN
+	while size > 16:
+		var widest := 0.0
+		for entry in MENU:
+			widest = maxf(widest, font.get_string_size(
+				entry["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+		if widest <= room:
+			break
+		size -= 1
+	return size
+
+
+func _menu_tile(entry: Dictionary, label_size: int) -> Button:
 	var button := Ui.button("", ButtonSkin.Role.NEUTRAL)
 	button.name = (entry["id"] as String).capitalize()
 	button.custom_minimum_size = TILE_SIZE
@@ -253,9 +274,9 @@ func _menu_tile(entry: Dictionary) -> Button:
 	var picture := Ui.icon_rect(entry["icon"], 46.0)
 	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(picture)
-	var label := Ui.text(entry["label"], Ui.TEXT_MIN, Color.WHITE, true)
+	var label := Ui.text(entry["label"], label_size, Color.WHITE, true)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Ui.outline(label, 7)
+	Ui.outline(label, TILE_TEXT_OUTLINE)
 	column.add_child(label)
 	# Basılınca içerik gövdeyle birlikte iner.
 	button.button_down.connect(func() -> void: column.position.y = ButtonSkin.SINK)
