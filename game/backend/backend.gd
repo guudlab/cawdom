@@ -29,6 +29,8 @@ func _ready() -> void:
 		play_as_guest.call_deferred()
 	elif TestSave.enabled():
 		refresh_gold.call_deferred()
+		# Lobi seviye ve yetenek puanını ilk açılışta da göstersin.
+		refresh_progress.call_deferred()
 
 
 ## PLACEHOLDER (TEST MODU): backend yokken ilerleme cihazdaki test kaydındadır
