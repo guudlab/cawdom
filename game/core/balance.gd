@@ -70,10 +70,7 @@ const STRIKE_GRACE_TICKS: int = 5
 
 # --- Faz 2: av döngüsü ---
 
-## Tek oyuncu için her dalgadaki düşmanlar: [kovalayan, tüküren, boss].
-## Son dalga boss dalgasıdır.
-## PLACEHOLDER: Av tanımları veri dosyalarına taşınacak.
-const HUNT_WAVES: Array[Array] = [[2, 0, 0, 0], [2, 1, 0, 0], [3, 2, 0, 1], [2, 0, 1, 1]]
+## Dalgalar bölüm verisindedir: res://data/chapters.json (bkz. HuntChapters).
 ## Oyuncu sayısına göre zorluk: ilk oyuncudan sonraki her oyuncu, dalgadaki
 ## sıradan düşman sayısını ve boss'un canını bu oranda artırır.
 const HUNT_ENEMIES_PER_EXTRA_PLAYER: float = 0.5
@@ -191,3 +188,52 @@ const METEOR_DAMAGE: int = 40
 const METEOR_RADIUS: float = 3.0
 const METEOR_RANGE: float = 9.0
 const METEOR_FALLBACK_DISTANCE: float = 5.0
+
+
+# --- Bölüm 2: Sisli Bataklık (PLACEHOLDER: ilk tahmin, telefonda denenecek) ---
+
+## Yarasa: hızlı, canı az. Uzaktan hedefe kilitlenir, yerdeki şeridi boyunca dalar.
+const BAT_MAX_HEALTH: int = 45
+const BAT_RADIUS: float = 0.45
+const BAT_SPEED: float = 4.2
+## Bu uzaklığa gelince dalışa hazırlanır.
+const BAT_ATTACK_RANGE: float = 5.0
+## Dalış şeridinin boyu (yarasa sonunda şeridin ucuna varır) ve yarı genişliği.
+const BAT_DIVE_LENGTH: float = 6.0
+const BAT_DIVE_HALF_WIDTH: float = 0.65
+const BAT_WINDUP_TICKS: int = 24
+const BAT_RECOVER_TICKS: int = 40
+const BAT_DAMAGE: int = 14
+
+## Zehir balçığı: yavaş yürür, yanına gelince şişer ve patlar (kendisi de ölür).
+const SLIME_MAX_HEALTH: int = 60
+const SLIME_RADIUS: float = 0.5
+const SLIME_SPEED: float = 2.6
+const SLIME_ATTACK_RANGE: float = 1.6
+const SLIME_BLAST_RADIUS: float = 2.4
+const SLIME_WINDUP_TICKS: int = 36
+const SLIME_RECOVER_TICKS: int = 10
+const SLIME_DAMAGE: int = 28
+
+## Sis Canavarı (bölüm 2 bossu): dokunaç darbesi, uzaktan zehir yağmuru ve
+## balçık çağırma. Can ve hız Diken Kral'dan biraz farklı.
+const FOG_BOSS_MAX_HEALTH: int = 480
+const FOG_BOSS_RADIUS: float = 1.2
+const FOG_BOSS_SPEED: float = 2.2
+const FOG_BOSS_SWEEP_ATTACK_RANGE: float = 3.0
+const FOG_BOSS_SWEEP_RANGE: float = 4.0
+const FOG_BOSS_SWEEP_HALF_ANGLE_DEG: float = 80.0
+const FOG_BOSS_SWEEP_WINDUP_TICKS: int = 30
+const FOG_BOSS_SWEEP_RECOVER_TICKS: int = 34
+const FOG_BOSS_SWEEP_DAMAGE: int = 28
+const FOG_BOSS_RAIN_ATTACK_RANGE: float = 11.0
+const FOG_BOSS_RAIN_RADIUS: float = 3.0
+const FOG_BOSS_RAIN_WINDUP_TICKS: int = 40
+const FOG_BOSS_RAIN_RECOVER_TICKS: int = 28
+const FOG_BOSS_RAIN_DAMAGE: int = 24
+## Çağırma: boss'un çevresinde kısa hazırlık, sonra bu kadar balçık doğar.
+const FOG_BOSS_SUMMON_ATTACK_RANGE: float = 14.0
+const FOG_BOSS_SUMMON_RADIUS: float = 2.2
+const FOG_BOSS_SUMMON_WINDUP_TICKS: int = 30
+const FOG_BOSS_SUMMON_RECOVER_TICKS: int = 30
+const FOG_BOSS_SUMMON_COUNT: int = 2

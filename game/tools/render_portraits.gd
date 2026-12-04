@@ -14,7 +14,8 @@ const FULL_SIZE: int = 512
 const SUPERSAMPLE: int = 3
 
 ## look: kameranın baktığı nokta (model ~1 birim boyundadır), distance: uzaklık,
-## turn: modelin kameraya göre dönüşü (derece), rest: animasyonsuz düz duruş.
+## turn: modelin kameraya göre dönüşü (derece), rest: animasyonsuz düz duruş,
+## texture: modele giydirilecek doku (isteğe bağlı).
 const SUBJECTS: Array[Dictionary] = [
 	{"name": "hero_knight", "path": "res://assets/characters/heroes/hero_knight/hero_knight.glb",
 		"look": Vector3(0.0, 0.64, 0.0), "distance": 1.5, "turn": -18.0, "full": true},
@@ -24,6 +25,9 @@ const SUBJECTS: Array[Dictionary] = [
 		"look": Vector3(0.0, 0.64, 0.0), "distance": 1.6, "turn": -16.0, "full": true, "rest": true},
 	{"name": "boss_bramble_king", "path": "res://assets/characters/bosses/boss_bramble_king/boss_bramble_king.glb",
 		"look": Vector3(0.0, 0.42, 0.0), "distance": 2.7, "turn": -14.0, "full": false},
+	{"name": "boss_fog_beast", "path": "res://assets/characters/bosses/boss_fog_beast/boss_fog_beast.fbx",
+		"texture": "res://assets/characters/bosses/boss_fog_beast/boss_fog_beast_texture.png",
+		"look": Vector3(0.0, 0.62, 0.0), "distance": 5.2, "turn": -14.0, "full": false},
 	{"name": "enemy_thornling", "path": "res://assets/characters/enemies/enemy_thornling/enemy_thornling.glb",
 		"look": Vector3(0.0, 0.4, 0.0), "distance": 2.6, "turn": -14.0, "full": false},
 	{"name": "enemy_mossback", "path": "res://assets/characters/enemies/enemy_mossback/enemy_mossback.glb",
@@ -72,6 +76,13 @@ func _render(subject: Dictionary, look: Vector3, distance: float, fov: float, si
 	var model := (load(subject["path"]) as PackedScene).instantiate() as Node3D
 	model.rotation_degrees.y = subject["turn"]
 	viewport.add_child(model)
+	if subject.has("texture"):
+		# Hazır (CC0) modellerin dokusu FBX'e gömülü değildir (bkz. AiEnemy.texture_path).
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = load(subject["texture"])
+		mat.roughness = 0.85
+		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			mesh.material_override = mat
 	var player := _find_animation_player(model)
 	# Bazı modellerin bekleme duruşunda silah yüzü kapatır; onlar düz duruşta çizilir.
 	if player != null and player.has_animation(&"idle") and not subject.get("rest", false):

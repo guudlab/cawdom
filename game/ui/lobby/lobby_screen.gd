@@ -68,6 +68,10 @@ var _title_box: VBoxContainer
 var _top_right_box: HBoxContainer
 var _menu_box: GridContainer
 var _hunt_box: VBoxContainer
+var _chapter_portrait: UiPortrait
+var _chapter_label: Label
+var _chapter_name: Label
+var _chapter_info: Label
 
 
 func _init() -> void:
@@ -90,6 +94,22 @@ func _init() -> void:
 # --- Kurulum ---
 
 ## Üstte ve altta hafif kararma: yazılar sahnenin üstünde okunur kalsın.
+## Lobide seçili av bölümünü değiştirir (döner). Seçim, açılacak odaya
+## Session üzerinden geçer.
+func _change_chapter(step: int) -> void:
+	Session.chapter = posmod(Session.chapter + step, maxi(HuntChapters.count(), 1))
+	_show_chapter()
+
+
+func _show_chapter() -> void:
+	var index := HuntChapters.clamp_index(Session.chapter)
+	_chapter_portrait.set_texture(Ui.portrait(HuntChapters.text(index, "boss_portrait", "boss_bramble_king")))
+	_chapter_label.text = "AV  ·  BÖLÜM %d/%d" % [index + 1, HuntChapters.count()]
+	_chapter_name.text = HuntChapters.display_name(index)
+	_chapter_info.text = "Boss: %s  ·  %d dalga" % [
+		HuntChapters.text(index, "boss_name", "Boss"), HuntChapters.wave_count(index)]
+
+
 func _build_shade() -> void:
 	var gradient := Gradient.new()
 	gradient.set_color(0, Color(Ui.NIGHT, 0.28))
@@ -310,21 +330,34 @@ func _build_hunt_column() -> void:
 	column.add_child(card)
 	var card_row := Ui.hbox(14)
 	card.add_child(card_row)
-	var boss := UiPortrait.new(78.0, Ui.INK, 0.28, Color("c9f2a3"))
-	boss.set_texture(Ui.portrait("boss_bramble_king"))
-	boss.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	card_row.add_child(boss)
+	_chapter_portrait = UiPortrait.new(78.0, Ui.INK, 0.28, Color("c9f2a3"))
+	_chapter_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	card_row.add_child(_chapter_portrait)
 	var info := Ui.vbox(-2)
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card_row.add_child(info)
 	var spaced := FontVariation.new()
 	spaced.base_font = Ui.FONT_BODY
 	spaced.spacing_glyph = 2
-	var chapter := Ui.text("AV  ·  BÖLÜM 1", Ui.TEXT_MIN, Color("6a45c4"))
-	chapter.add_theme_font_override("font", spaced)
-	info.add_child(chapter)
-	info.add_child(Ui.text("Dikenli Koru", 34, Ui.INK, true))
-	info.add_child(Ui.text("Boss: Diken Kral  ·  %d dalga" % Balance.HUNT_WAVES.size(), Ui.TEXT_MIN, Color("4a3c66")))
+	_chapter_label = Ui.text("", Ui.TEXT_MIN, Color("6a45c4"))
+	_chapter_label.add_theme_font_override("font", spaced)
+	info.add_child(_chapter_label)
+	_chapter_name = Ui.text("", 34, Ui.INK, true)
+	info.add_child(_chapter_name)
+	_chapter_info = Ui.text("", Ui.TEXT_MIN, Color("4a3c66"))
+	info.add_child(_chapter_info)
+	# Bölüm seçimi: kartın sağında ileri/geri okları.
+	var arrows := Ui.vbox(6)
+	arrows.alignment = BoxContainer.ALIGNMENT_CENTER
+	card_row.add_child(arrows)
+	for step: int in [-1, 1]:
+		var arrow := Ui.button("▲" if step < 0 else "▼", ButtonSkin.Role.NEUTRAL, 20)
+		arrow.name = "ChapterPrev" if step < 0 else "ChapterNext"
+		arrow.custom_minimum_size = Vector2(58, 52)
+		arrow.pressed.connect(_change_chapter.bind(step))
+		arrows.add_child(arrow)
+	_show_chapter()
 
 	_play_button = ShinyButton.new("AVA ÇIK", "Co-op  ·  1-%d oyuncu" % Session.MAX_PLAYERS)
 	_play_button.name = "PlayButton"

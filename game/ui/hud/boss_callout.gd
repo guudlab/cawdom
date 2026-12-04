@@ -63,14 +63,16 @@ func _init() -> void:
 	resized.connect(_layout)
 
 
-## Boss girişini gösterir.
-func show_intro(boss_name: String, subtitle: String) -> void:
+## Boss girişini gösterir. `portrait`: portre dosyasının adı (bkz. Ui.portrait).
+func show_intro(boss_name: String, subtitle: String, portrait: String = "boss_bramble_king") -> void:
+	_portrait.set_texture(Ui.portrait(portrait))
 	_show(Style.INTRO, boss_name.to_upper(), subtitle)
 
 
-## Boss yenilince gösterir.
-func show_defeat(boss_name: String) -> void:
-	_show(Style.DEFEAT, "%s YENİLDİ!" % boss_name.to_upper(), "Dikenli Koru kurtuldu")
+## Boss yenilince gösterir. `saved_text`: bölümün kurtulduğunu söyleyen alt yazı.
+func show_defeat(boss_name: String, saved_text: String, portrait: String = "boss_bramble_king") -> void:
+	_portrait.set_texture(Ui.portrait(portrait))
+	_show(Style.DEFEAT, "%s YENİLDİ!" % boss_name.to_upper(), saved_text)
 
 
 func _show(style: int, title: String, subtitle: String) -> void:

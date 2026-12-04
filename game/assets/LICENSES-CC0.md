@@ -16,7 +16,21 @@ Lisans: https://creativecommons.org/publicdomain/zero/1.0/
 | props/prop_barrel.glb | Barrel | Fantasy Props MegaKit (Standard) | Quaternius (quaternius.com) |
 | props/prop_crate_a.glb | Crate_Wooden | Fantasy Props MegaKit (Standard) | Quaternius |
 
-İndirme: opengameart.org/content/nature-kit, opengameart.org/content/fantasy-props-megakit
+## Bölüm 2 canavarları (assets/characters)
+
+| Dosya | Kaynak model | Paket | Yapımcı |
+|---|---|---|---|
+| enemies/enemy_bat/enemy_bat.fbx (+ _texture.png) | Bat | Cute Animated Monsters (Ağustos 2020) | Quaternius |
+| bosses/boss_fog_beast/boss_fog_beast.fbx (+ _texture.png) | Cthulhu | Cute Animated Monsters (Ağustos 2020) | Quaternius |
+| enemies/enemy_slime/enemy_slime.fbx | Slime | Animated Monster Pack | Quaternius |
+
+İndirme: opengameart.org/sites/default/files/cute_animated_monsters_-_aug_2020.zip ve
+opengameart.org/sites/default/files/Animated%20Monster%20Pack%20by%20%40Quaternius.zip
+(sayfalarında lisans CC0; 2026-12-04'te kontrol edildi). Değişiklik: doku 512 px'e
+küçültüldü; boy ve yön sahne dosyasında ayarlanır. Bossun portresi
+tools/render_portraits.gd ile modelden üretildi.
+
+İndirme (çevre ve eşyalar): opengameart.org/content/nature-kit, opengameart.org/content/fantasy-props-megakit
 (her paketin içindeki License dosyası CC0 diyor; 2026-12-03'te kontrol edildi).
 
 Değişiklikler: boy 1 birime ve pivot tabana alındı, doku 512 px'e küçültüldü,

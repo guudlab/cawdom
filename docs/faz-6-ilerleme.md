@@ -36,6 +36,27 @@ arkadaş yoksa botlarla başlanabilsin.
   odada seçebilir. `room_check.py` düelloda kısa bir maçtan sonra odaya dönüşü de dener.
 - Bilinen: oyun başladıktan sonra katılan arkadaş doğrudan oyuna girer.
 
+## İkinci av bölümü: Sisli Bataklık (2026-12-04)
+
+- Bölümler artık veri dosyasında: `game/data/chapters.json` (ad, boss türü ve adı,
+  dalgalar, zemin/sis/ışık rengi). Okuyan sınıf `core/hunt_chapters.gd` (HuntChapters).
+  `Balance.HUNT_WAVES` kaldırıldı. Yeni bölüm = JSON'a bir kayıt + düşman sahneleri.
+- Lobideki av kartında ▲/▼ ile bölüm seçilir; seçim Session.chapter ile açılan odaya geçer,
+  HuntDirector.chapter istemcilere eşitlenir. Test argümanı `--chapter=N` (1'den başlar).
+- Yeni düşmanlar (CC0, Quaternius; bkz. assets/LICENSES-CC0.md):
+  - Sis Yarasası (`bat_enemy`): önünde şerit belirir, hazırlık bitince şerit boyunca dalar
+    ve ucuna varır. Yana kaçan kurtulur. Buza zayıf.
+  - Zehir Balçığı (`slime_enemy`): yanına gelince kendi çevresinde daire belirir ve şişer,
+    sonra patlar ve kendisi de ölür. Ateşe zayıf.
+  - Sis Canavarı (`fog_boss`, BossEnemy'den): dokunaç darbesi (geniş yay), zehir yağmuru
+    (uzak daire) ve balçık çağırma (mor halka; havuzdaki boş balçıklardan 2 tane doğar).
+    Canı yarıya inince öfkelenir.
+- Bataklık görünümü: `gameplay/chapter_look.gd` zemini yeşile çeker, sis ve ışık rengini
+  bölümden alır. PLACEHOLDER: engeller ve süsler iki bölümde aynı.
+- Bilinen: hazır modellerin hazırlık klibi olmadığından yarasa ve boss hazırlanırken gövde
+  kodla şişer/basılır. Zehir havuzu (yerde kalan alan) yapılmadı. Sayılar ilk tahmin.
+- Doğrulama: `tools/hunt_check.py --chapter 2` (sunucu + 3 istemci ve `--solo`).
+
 ## Yayın kontrol listesi (bugünkü durum)
 
 | Konu | Durum |

@@ -35,6 +35,22 @@ static func melee_hits(
 	return cos_angle >= cos(deg_to_rad(half_angle_deg))
 
 
+## Hedef, `origin`den `facing` yönüne uzanan şeridin içinde mi? Hedefin
+## yarıçapı eklenir.
+static func in_strip(origin: Vector3, facing: Vector3, length: float, half_width: float,
+		target: Vector3, target_radius: float) -> bool:
+	var flat := Vector3(facing.x, 0.0, facing.z)
+	if flat.length_squared() < 0.0001:
+		return false
+	flat = flat.normalized()
+	var offset := Vector3(target.x - origin.x, 0.0, target.z - origin.z)
+	var along := offset.dot(flat)
+	if along < -target_radius or along > length + target_radius:
+		return false
+	var across := absf(offset.dot(Vector3(-flat.z, 0.0, flat.x)))
+	return across <= half_width + target_radius
+
+
 ## Hedef, merkezi `center` olan dairenin içinde mi? Hedefin yarıçapı eklenir.
 static func in_circle(center: Vector3, circle_radius: float, target: Vector3, target_radius: float) -> bool:
 	var dx := target.x - center.x

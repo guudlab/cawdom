@@ -19,6 +19,7 @@ gelmeli, düşmanlara vurmalı ve av zaferle bitmeli.
 Kullanım:
   python3 tools/hunt_check.py --godot /path/to/godot [--delay 75 --loss 2]
   python3 tools/hunt_check.py --godot /path/to/godot --solo
+  python3 tools/hunt_check.py --godot /path/to/godot --chapter 2   # Sisli Bataklık
 """
 import argparse
 import os
@@ -51,6 +52,7 @@ def run_solo(args):
     path = logs / "hunt-solo.log"
     proc = subprocess.Popen(
         [args.godot, "--headless", "--", "--solo", "--hunt-bot", "--hunt-once", "--hero=0",
+         f"--chapter={args.chapter}",
          f"--port={args.port}", f"--metrics-at={at}", f"--quit-after={at + 2}"],
         cwd=GAME, stdout=open(path, "w"), stderr=subprocess.STDOUT, env=env)
     try:
@@ -106,6 +108,7 @@ def run(args):
     client_port = server_port
     at = args.duration
     start("server", godot + ["--", "--server", "--hunt-once", f"--port={server_port}",
+                             f"--chapter={args.chapter}",
                              "--test-down",
                              f"--metrics-at={at + 1.5}", f"--quit-after={at + 4}"])
     proxy = None
@@ -249,6 +252,7 @@ def main():
     parser.add_argument("--max-correction", type=float, default=1.0)
     parser.add_argument("--logs", default=str(ROOT / "tmp-test-logs"))
     parser.add_argument("--solo", action="store_true")
+    parser.add_argument("--chapter", type=int, default=1)
     # client1 bu saniyede bağlantısını koparır ve yeniden bağlanır (0: kapalı).
     parser.add_argument("--reconnect-at", type=float, default=0.0)
     args = parser.parse_args()

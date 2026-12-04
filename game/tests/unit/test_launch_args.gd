@@ -84,3 +84,9 @@ func test_invalid_safe_area_is_ignored() -> void:
 	for value: String in ["--safe-area=108,0,108", "--safe-area=a,b,c,d", "--safe-area=10,-4,10,0", "--safe-area"]:
 		var options := LaunchArgs.parse(PackedStringArray([value]))
 		assert_eq(options["safe_area"], Vector4.ZERO, value)
+
+
+func test_chapter_is_one_based() -> void:
+	assert_eq(LaunchArgs.parse(PackedStringArray(["--chapter=2"]))["chapter"], 1)
+	assert_eq(LaunchArgs.parse(PackedStringArray(["--chapter=0"]))["chapter"], 0, "geçersiz: ilk bölüm")
+	assert_eq(LaunchArgs.parse(PackedStringArray([]))["chapter"], 0)

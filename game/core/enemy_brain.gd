@@ -10,7 +10,9 @@ extends RefCounted
 enum State { IDLE, CHASE, WINDUP, RECOVER }
 
 
-## Bir tick ilerletir. Dönen sözlük: state, state_ticks, position, facing, aim, strike.
+## Bir tick ilerletir. Dönen sözlük: state, state_ticks, position, facing, aim,
+## strike ve dash_to (dalış saldırısında vuruşla birlikte varılacak nokta; yoksa
+## şimdiki konum).
 ## `aim` hazırlık başında kilitlenen nişan noktasıdır. `speed_scale` yürüme
 ## hızının çarpanıdır (ör. üşüme). `strike` true ise bu
 ## tick'te vuruş yapılmıştır.
@@ -33,6 +35,7 @@ static func step(
 		"facing": facing,
 		"aim": aim,
 		"strike": false,
+		"dash_to": position,
 	}
 	var to_target := Vector3(target.x - position.x, 0.0, target.z - position.z)
 	var distance := to_target.length()
@@ -48,6 +51,9 @@ static func step(
 				if distance > 0.001:
 					result["facing"] = to_target / distance
 				result["aim"] = Vector3(target.x, 0.0, target.z)
+				if stats.centered or stats.shape == EnemyStats.Shape.SUMMON:
+					# Patlama ve çağırma düşmanın kendi çevresindedir.
+					result["aim"] = Vector3(position.x, 0.0, position.z)
 				_enter(result, State.WINDUP)
 			else:
 				# Önünde engel varsa çevresinden dolanır.
@@ -58,11 +64,21 @@ static func step(
 		State.WINDUP:
 			if state_ticks + 1 >= stats.windup_ticks:
 				result["strike"] = true
+				if stats.dash:
+					result["dash_to"] = dash_end(position, facing, stats)
 				_enter(result, State.RECOVER)
 		State.RECOVER:
 			if state_ticks + 1 >= stats.recover_ticks:
 				_enter(result, State.CHASE if has_target else State.IDLE)
 	return result
+
+
+## Dalışın varış noktası: şeridin ucu, haritanın içinde ve engellerin dışında.
+static func dash_end(position: Vector3, facing: Vector3, stats: EnemyStats) -> Vector3:
+	var flat := Vector3(facing.x, 0.0, facing.z)
+	if flat.length_squared() < 0.0001:
+		return position
+	return ArenaMap.resolve(position + flat.normalized() * stats.strike_range, stats.radius)
 
 
 ## En yakın hedefin dizini; hedef yoksa -1.

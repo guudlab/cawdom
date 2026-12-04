@@ -13,6 +13,8 @@ var hunt_once: bool = false
 var duel: bool = false
 ## Düelloda takım başına oyuncu (1: 1v1, 2: 2v2).
 var duel_size: int = 1
+## Av bölümü (0: ilk bölüm). Lobiden de seçilebilir.
+var chapter: int = 0
 ## Yalnızca test: düello maç süresi (saniye; 0: veri dosyasındaki).
 var duel_seconds: float = 0.0
 ## Yalnızca test: oda bekleme odası olarak açılır ve oda sahibi bu saniyede
@@ -57,6 +59,7 @@ func _enter_tree() -> void:
 	duel = options["duel"]
 	duel_seconds = options["duel_seconds"]
 	duel_size = options["duel_size"]
+	chapter = options["chapter"]
 	room_start = options["room_start"]
 	backend = options["backend"]
 	login = options["login"]

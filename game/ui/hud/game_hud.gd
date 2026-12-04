@@ -43,6 +43,8 @@ var _callout: BossCallout
 ## Son gösterilen boss anı ("intro", "win"); aynı an iki kez gösterilmez.
 var _callout_key: String = ""
 var _boss_name: Label
+var _boss_portrait: UiPortrait
+var _shown_boss_portrait: String = "boss_bramble_king"
 var _boss_bar: HudBar
 
 # Düello skor tahtası: kendi takımın, süre, rakip takım.
@@ -157,9 +159,9 @@ func _build_top_center() -> void:
 	_boss_box.visible = false
 	_boss_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	stack.add_child(_boss_box)
-	var portrait := UiPortrait.new(86.0, Ui.LIME, 0.3, Color("3b2440"))
-	portrait.set_texture(Ui.portrait("boss_bramble_king"))
-	_boss_box.add_child(portrait)
+	_boss_portrait = UiPortrait.new(86.0, Ui.LIME, 0.3, Color("3b2440"))
+	_boss_portrait.set_texture(Ui.portrait("boss_bramble_king"))
+	_boss_box.add_child(_boss_portrait)
 	var info := Ui.vbox(0)
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
 	_boss_box.add_child(info)
@@ -355,6 +357,10 @@ func _update_hunt() -> void:
 			_wave_left.text = "Boss geliyor" if hunt.is_boss_wave() else "Hazırlan"
 		_wave_trail.set_progress(hunt.wave_count(), hunt.wave, _boss_waves())
 	if boss != null:
+		var portrait := HuntChapters.text(hunt.chapter, "boss_portrait", "boss_bramble_king")
+		if portrait != _shown_boss_portrait:
+			_shown_boss_portrait = portrait
+			_boss_portrait.set_texture(Ui.portrait(portrait))
 		var enraged := boss.is_enraged()
 		_boss_name.text = boss.display_name() + ("  ·  ÖFKELİ" if enraged else "")
 		_boss_name.add_theme_color_override("font_color", Color("ff8a5c") if enraged else Ui.CREAM)
@@ -377,11 +383,11 @@ func _update_hunt() -> void:
 	elif hunt.phase == HuntRules.Phase.INTERMISSION:
 		if hunt.is_boss_wave():
 			title = "Boss geliyor"
-			sub = "Diken Kral"
+			sub = hunt.boss_name()
 			color = Ui.RED
 		elif hunt.wave == 0:
 			title = "Av başlıyor"
-			sub = "Dikenli Koru"
+			sub = hunt.chapter_name()
 		else:
 			title = "Dalga %d" % (hunt.wave + 1)
 	elif hunt.phase == HuntRules.Phase.VICTORY:
@@ -415,9 +421,11 @@ func _update_callout() -> void:
 		return
 	_callout_key = key
 	if key == "intro":
-		_callout.show_intro("Diken Kral", "Dikenli Koru'nun efendisi geliyor")
+		_callout.show_intro(hunt.boss_name(), HuntChapters.text(hunt.chapter, "boss_intro"),
+			HuntChapters.text(hunt.chapter, "boss_portrait", "boss_bramble_king"))
 	elif key == "win":
-		_callout.show_defeat("Diken Kral")
+		_callout.show_defeat(hunt.boss_name(), HuntChapters.text(hunt.chapter, "saved_text"),
+			HuntChapters.text(hunt.chapter, "boss_portrait", "boss_bramble_king"))
 
 
 ## Düello: skor tahtası ve ekran ortası bildirimi.
@@ -488,11 +496,7 @@ func _enemies_left() -> int:
 
 ## Boss'un çıktığı dalgaların sırası.
 func _boss_waves() -> Array[int]:
-	var found: Array[int] = []
-	for i in Balance.HUNT_WAVES.size():
-		if (Balance.HUNT_WAVES[i][2] as int) > 0:
-			found.append(i)
-	return found
+	return HuntChapters.boss_waves(hunt.chapter)
 
 
 ## HUD kartlarının zemini: koyu yarı saydam plaka, renkli kenar ve altında

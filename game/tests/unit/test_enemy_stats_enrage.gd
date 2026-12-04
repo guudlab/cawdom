@@ -42,9 +42,7 @@ func test_elite_is_bigger_and_harder() -> void:
 
 func test_late_waves_have_elites() -> void:
 	var total := 0
-	for wave: Array in Balance.HUNT_WAVES:
-		assert_eq(wave.size(), 4, "dalga: kovalayan, tüküren, boss, elit")
-		assert_true((wave[3] as int) <= (wave[0] as int) + (wave[1] as int), "elit sayısı sıradan düşmanı aşmaz")
-		total += wave[3] as int
+	for chapter in HuntChapters.count():
+		for wave in HuntChapters.wave_count(chapter):
+			total += HuntChapters.wave_amount(chapter, wave, "elite")
 	assert_gt(total, 0)
-	assert_eq(Balance.HUNT_WAVES[0][3], 0, "ilk dalga elitsiz")

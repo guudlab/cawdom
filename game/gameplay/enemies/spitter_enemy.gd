@@ -13,5 +13,9 @@ func display_name() -> String:
 	return "Yosunsırt"
 
 
+func kind() -> String:
+	return "spitter"
+
+
 func _lobs_projectile() -> bool:
 	return true

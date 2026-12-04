@@ -8,6 +8,8 @@ extends RefCounted
 enum Shape {
 	ARC,     ## Düşmanın önünde yay (yakın dövüş). Yön hazırlık başında kilitlenir.
 	CIRCLE,  ## Nişan alınan noktada daire (menzilli). Nokta hazırlık başında kilitlenir.
+	LINE,    ## Düşmanın önünde şerit (dalış). Yön hazırlık başında kilitlenir.
+	SUMMON,  ## Hasar yok: düşmanın çevresinde yardımcı düşman çağırır.
 }
 
 var max_health: int = 1
@@ -21,6 +23,16 @@ var shape: Shape = Shape.ARC
 ## ARC: menzil ve yarım açı. CIRCLE: yalnızca strike_range (yarıçap) kullanılır.
 var strike_range: float = 1.0
 var strike_half_angle_deg: float = 45.0
+## LINE: şeridin yarı genişliği.
+var strike_half_width: float = 0.5
+## LINE: vuruşla birlikte şeridin ucuna atılır (dalış).
+var dash: bool = false
+## CIRCLE: daire nişan yerine düşmanın kendi üstündedir (patlama).
+var centered: bool = false
+## Vuruştan sonra kendisi de ölür (patlayan balçık).
+var self_destruct: bool = false
+## SUMMON: çağırılan düşman sayısı.
+var summon_count: int = 0
 ## Elementlere karşı hasar çarpanı (Element.Kind -> çarpan). Listede olmayan 1'dir.
 ## 1'den büyük zayıflık, küçük dirençtir.
 var element_multipliers: Dictionary = {}
@@ -30,6 +42,86 @@ var chill_factor: float = Balance.CHILL_SPEED_FACTOR
 
 func element_multiplier(element: int) -> float:
 	return float(element_multipliers.get(element, 1.0))
+
+
+static func bat() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.BAT_MAX_HEALTH
+	s.radius = Balance.BAT_RADIUS
+	s.speed = Balance.BAT_SPEED
+	s.attack_range = Balance.BAT_ATTACK_RANGE
+	s.windup_ticks = Balance.BAT_WINDUP_TICKS
+	s.recover_ticks = Balance.BAT_RECOVER_TICKS
+	s.damage = Balance.BAT_DAMAGE
+	s.shape = Shape.LINE
+	s.strike_range = Balance.BAT_DIVE_LENGTH
+	s.strike_half_width = Balance.BAT_DIVE_HALF_WIDTH
+	s.dash = true
+	# Yarasa: ince kanatlı; ok ve buz onu kolay düşürür.
+	s.element_multipliers = {Element.Kind.FROST: 1.5}
+	return s
+
+
+static func slime() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.SLIME_MAX_HEALTH
+	s.radius = Balance.SLIME_RADIUS
+	s.speed = Balance.SLIME_SPEED
+	s.attack_range = Balance.SLIME_ATTACK_RANGE
+	s.windup_ticks = Balance.SLIME_WINDUP_TICKS
+	s.recover_ticks = Balance.SLIME_RECOVER_TICKS
+	s.damage = Balance.SLIME_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.SLIME_BLAST_RADIUS
+	s.centered = true
+	s.self_destruct = true
+	# Balçık: ıslak ve yapışkan; ateşte kurur.
+	s.element_multipliers = {Element.Kind.FIRE: 1.5, Element.Kind.FROST: 0.75}
+	return s
+
+
+## Sis Canavarı'nın dokunaç süpürmesi: önündeki çok geniş yay.
+static func fog_sweep() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.FOG_BOSS_MAX_HEALTH
+	s.radius = Balance.FOG_BOSS_RADIUS
+	s.speed = Balance.FOG_BOSS_SPEED
+	s.attack_range = Balance.FOG_BOSS_SWEEP_ATTACK_RANGE
+	s.windup_ticks = Balance.FOG_BOSS_SWEEP_WINDUP_TICKS
+	s.recover_ticks = Balance.FOG_BOSS_SWEEP_RECOVER_TICKS
+	s.damage = Balance.FOG_BOSS_SWEEP_DAMAGE
+	s.shape = Shape.ARC
+	s.strike_range = Balance.FOG_BOSS_SWEEP_RANGE
+	s.strike_half_angle_deg = Balance.FOG_BOSS_SWEEP_HALF_ANGLE_DEG
+	# Sis Canavarı: ateşe zayıf, buza dayanıklı.
+	s.element_multipliers = {Element.Kind.FIRE: 1.4, Element.Kind.FROST: 0.7}
+	s.chill_factor = Balance.BOSS_CHILL_SPEED_FACTOR
+	return s
+
+
+## Zehir yağmuru: uzaktaki oyuncunun bulunduğu yerde büyük daire.
+static func fog_rain() -> EnemyStats:
+	var s := fog_sweep()
+	s.attack_range = Balance.FOG_BOSS_RAIN_ATTACK_RANGE
+	s.windup_ticks = Balance.FOG_BOSS_RAIN_WINDUP_TICKS
+	s.recover_ticks = Balance.FOG_BOSS_RAIN_RECOVER_TICKS
+	s.damage = Balance.FOG_BOSS_RAIN_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.FOG_BOSS_RAIN_RADIUS
+	return s
+
+
+## Balçık çağırma: hasar yok, boss'un çevresinde balçıklar doğar.
+static func fog_summon() -> EnemyStats:
+	var s := fog_sweep()
+	s.attack_range = Balance.FOG_BOSS_SUMMON_ATTACK_RANGE
+	s.windup_ticks = Balance.FOG_BOSS_SUMMON_WINDUP_TICKS
+	s.recover_ticks = Balance.FOG_BOSS_SUMMON_RECOVER_TICKS
+	s.damage = 0
+	s.shape = Shape.SUMMON
+	s.strike_range = Balance.FOG_BOSS_SUMMON_RADIUS
+	s.summon_count = Balance.FOG_BOSS_SUMMON_COUNT
+	return s
 
 
 static func chaser() -> EnemyStats:
@@ -110,6 +202,11 @@ static func enraged(source: EnemyStats) -> EnemyStats:
 	s.shape = source.shape
 	s.strike_range = source.strike_range
 	s.strike_half_angle_deg = source.strike_half_angle_deg
+	s.strike_half_width = source.strike_half_width
+	s.dash = source.dash
+	s.centered = source.centered
+	s.self_destruct = source.self_destruct
+	s.summon_count = source.summon_count
 	s.element_multipliers = source.element_multipliers.duplicate()
 	s.chill_factor = source.chill_factor
 	return s

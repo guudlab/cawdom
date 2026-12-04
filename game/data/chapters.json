@@ -1,0 +1,39 @@
+{
+	"_note": "Av bölümleri. Dalga: düşman türü -> sayı (tek oyuncu için; kalabalıkta artar). 'boss' bölümün boss türünden doğurur, 'elite' o dalgadaki elit sayısıdır. Renkler onaltılık (hex). PLACEHOLDER: sayılar ilk tahmin.",
+	"chapters": [
+		{
+			"id": "dikenli_koru",
+			"name": "Dikenli Koru",
+			"boss_kind": "bramble_king",
+			"boss_name": "Diken Kral",
+			"boss_portrait": "boss_bramble_king",
+			"boss_intro": "Dikenli Koru'nun efendisi geliyor",
+			"saved_text": "Dikenli Koru kurtuldu",
+			"waves": [
+				{"chaser": 2},
+				{"chaser": 2, "spitter": 1},
+				{"chaser": 3, "spitter": 2, "elite": 1},
+				{"chaser": 2, "boss": 1, "elite": 1}
+			]
+		},
+		{
+			"id": "sisli_bataklik",
+			"name": "Sisli Bataklık",
+			"boss_kind": "fog_beast",
+			"boss_name": "Sis Canavarı",
+			"boss_portrait": "boss_fog_beast",
+			"boss_intro": "Bataklığın dibinden bir şey yükseliyor",
+			"saved_text": "Sisli Bataklık temizlendi",
+			"ground_tint": "8fa37a",
+			"fog_color": "9fb59a",
+			"fog_density": 0.012,
+			"light_color": "e4f0d6",
+			"waves": [
+				{"bat": 2, "slime": 1},
+				{"bat": 2, "slime": 2, "spitter": 1},
+				{"bat": 3, "slime": 2, "spitter": 1, "elite": 1},
+				{"bat": 2, "slime": 1, "boss": 1, "elite": 1}
+			]
+		}
+	]
+}

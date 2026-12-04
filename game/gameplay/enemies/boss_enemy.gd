@@ -66,6 +66,17 @@ func display_name() -> String:
 	return "Diken Kral"
 
 
+## Bölüm verisindeki boss türü (bkz. chapters.json `boss_kind`).
+func kind() -> String:
+	return "bramble_king"
+
+
+## Saldırıların arayüzdeki adları (`attacks()` sırasıyla).
+func attack_names() -> Array[String]:
+	return ATTACK_NAMES
+
+
 ## Hazırlanmakta olduğu saldırının adı.
 func attack_name() -> String:
-	return ATTACK_NAMES[posmod(attack_index, ATTACK_NAMES.size())]
+	var names := attack_names()
+	return names[posmod(attack_index, names.size())]
