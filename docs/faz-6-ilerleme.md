@@ -109,3 +109,22 @@ arkadaş yoksa botlarla başlanabilsin.
   tabakaları; tema `MapScenery.THEMES["frost"]`, yerleşim `ArenaMap.FROST_OBSTACLES`.
 - Bölüm 2'nin sonunda "Sonraki bölüm" artık Donmuş Geçit'e götürür.
 - PLACEHOLDER: sayılar ilk tahmin (Balance, "Bölüm 3"); telefonda denenecek.
+
+### Ekipman penceresi ve yeni eşyalar
+
+- Pencere üç sütun oldu, yazı yerine ikon: (1) kahraman portresi, üç yuva, Güç Puanı ve
+  takılı eşyaların toplam bonus çipleri; (2) Tümü/Silah/Zırh/Tılsım sekmeli, nadirlik
+  renkli ikon ızgarası (seviye rozeti, yan etki yıldızı, takılı tik, seçili halka) ve
+  malzeme çipleri; (3) seçili eşya kartı: ad, nadirlik, Sv x/en çok, bonus, aynı
+  yuvadaki takılı eşyaya göre ▲/▼ fark, yan etkiler, yükseltme maliyeti ikonlarla,
+  Yükselt, Erit (iki dokunuşla onay) ve Tak/Çıkar.
+- 1280x720 tuvaline sığar (eskisi alttan taşıyordu). Uzun yan etki açıklamaları kartın
+  içinde kayar. Üretim penceresi de kayar ve özelliği ikonla gösterir.
+- 12 yeni şablon (toplam 17): her kahramana 2 yeni silah, 3 yeni zırh, 3 yeni tılsım.
+- Yeni özellikler: savunma (alınan hasar azalır, en çok %40) ve element gücü (ateş/buz
+  hasarı artar). Yalnızca sunucuda hesaplanır (`Player.gear_defense`, `gear_elemental`,
+  `CombatServer.defended_damage`).
+- Yeni yan etkiler: Buz Dokunuşu (silah, her 4. isabet üşütür), Son Direniş (zırh, can
+  %30'un altındayken %30 daha az hasar), Avcı Sezgisi (tılsım, elitlere %25 fazla hasar).
+- İkonlar Quaternius Ultimate RPG Items Pack (CC0). Önizleme: `tools/gear_preview.gd`.
+- PLACEHOLDER: yeni eşyaların ve yan etkilerin sayıları ilk tahmin; telefonda denenecek.

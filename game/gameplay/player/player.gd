@@ -65,10 +65,14 @@ var gear_cooldown: float = 0.0
 var skill_area: float = 0.0
 var skill_haste: float = 0.0
 
-# --- Yalnızca sunucu: ekipman yan etkileri (perk) ---
+# --- Yalnızca sunucu: ekipmanın sunucuda uygulanan özellikleri ve yan etkileri ---
+## Savunma: alınan hasar bu oranda azalır (0.1 = %10; bkz. GearRules.MAX_DEFENSE).
+var gear_defense: float = 0.0
+## Element gücü: ateş ve buz isabetleri bu oranda fazla vurur.
+var gear_elemental: float = 0.0
 ## Takılı eşyaların yan etki kimlikleri (bkz. GearRules.perks_of).
 var perks: Array[String] = []
-## "Kor Vuruş" için isabetli saldırı sayacı.
+## "Kor Vuruş" ve "Buz Dokunuşu" için isabetli saldırı sayacı.
 var perk_hit_count: int = 0
 ## "Kanat Kalkanı": bu tick'e kadar alınan hasar yarıya iner.
 var shield_until_tick: int = -1
@@ -122,6 +126,8 @@ func assign(new_peer_id: int) -> void:
 		gear_damage = 0.0
 		gear_health = 0.0
 		gear_cooldown = 0.0
+		gear_defense = 0.0
+		gear_elemental = 0.0
 		perks.clear()
 		perk_hit_count = 0
 		shield_until_tick = -1
@@ -246,6 +252,8 @@ func set_gear(totals: Dictionary) -> void:
 	gear_damage = float(totals.get("damage", 0.0))
 	gear_health = float(totals.get("health", 0.0))
 	gear_cooldown = float(totals.get("skill_cooldown", 0.0))
+	gear_defense = float(totals.get("defense", 0.0))
+	gear_elemental = float(totals.get("elemental", 0.0))
 	var new_perks: Array[String] = []
 	new_perks.assign(totals.get("perks", []))
 	perks = new_perks
