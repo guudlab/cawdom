@@ -16,6 +16,7 @@ enum Phase { WAITING, INTERMISSION, FIGHT, VICTORY, DEFEAT }
 ##   spawn_wave: bu tick'te `wave` dalgası doğurulmalı
 ##   reset: düşmanlar temizlenmeli ve oyuncular iyileştirilmeli (av baştan)
 ##   wave_cleared, victory, defeat: bu tick'te gerçekleşen olaylar (istatistik)
+## `gate_open`: dalganın yerine bir oyuncu vardı mı (bkz. HuntChapters.gate_reached).
 static func step(
 	phase: int,
 	wave: int,
@@ -25,7 +26,8 @@ static func step(
 	enemies_alive: int,
 	wave_count: int,
 	restart_after_victory: bool,
-	players_ready: int = 0
+	players_ready: int = 0,
+	gate_open: bool = true
 ) -> Dictionary:
 	var result := {
 		"phase": phase, "wave": wave, "phase_ticks": phase_ticks + 1,
@@ -44,7 +46,8 @@ static func step(
 			_enter(result, Phase.INTERMISSION, 0)
 			result["reset"] = true
 		Phase.INTERMISSION:
-			if phase_ticks + 1 >= Balance.HUNT_WAVE_DELAY_TICKS:
+			# Büyük haritada dalga, oyuncular yerine varınca başlar (`gate_open`).
+			if phase_ticks + 1 >= Balance.HUNT_WAVE_DELAY_TICKS and gate_open:
 				_enter(result, Phase.FIGHT, wave)
 				result["spawn_wave"] = true
 		Phase.FIGHT:

@@ -354,7 +354,8 @@ func _update_hunt() -> void:
 		if fighting:
 			_wave_left.text = "%d düşman kaldı" % left
 		else:
-			_wave_left.text = "Boss geliyor" if hunt.is_boss_wave() else "Hazırlan"
+			_wave_left.text = "İlerle" if hunt.needs_advance() \
+				else ("Boss geliyor" if hunt.is_boss_wave() else "Hazırlan")
 		_wave_trail.set_progress(hunt.wave_count(), hunt.wave, _boss_waves())
 	if boss != null:
 		var portrait := HuntChapters.text(hunt.chapter, "boss_portrait", "boss_bramble_king")
@@ -381,7 +382,10 @@ func _update_hunt() -> void:
 		sub = "Takım arkadaşın yanına gelip seni kaldırabilir"
 		color = Ui.RED
 	elif hunt.phase == HuntRules.Phase.INTERMISSION:
-		if hunt.is_boss_wave():
+		if hunt.needs_advance():
+			title = "İlerle!"
+			sub = "Oku takip et, işaretli alana yürü"
+		elif hunt.is_boss_wave():
 			title = "Boss geliyor"
 			sub = hunt.boss_name()
 			color = Ui.RED
@@ -413,7 +417,7 @@ func _update_callout() -> void:
 	var key := ""
 	if LaunchOptions.training:
 		key = ""
-	elif hunt.phase == HuntRules.Phase.INTERMISSION and hunt.is_boss_wave():
+	elif hunt.phase == HuntRules.Phase.INTERMISSION and hunt.is_boss_wave() and not hunt.needs_advance():
 		key = "intro"
 	elif hunt.phase == HuntRules.Phase.VICTORY:
 		key = "win"

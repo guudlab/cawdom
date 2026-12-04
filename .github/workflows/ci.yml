@@ -52,6 +52,9 @@ jobs:
       - name: Üçüncü bölüm (Donmuş Geçit)
         run: python3 tools/hunt_check.py --godot "$GODOT" --chapter 3
 
+      - name: Dördüncü bölüm (Kor Kanyonu, uzun harita)
+        run: python3 tools/hunt_check.py --godot "$GODOT" --chapter 4 --duration 150
+
       - name: Tek başına av ve yapay zekâ takım arkadaşı
         run: python3 tools/hunt_check.py --godot "$GODOT" --solo
 

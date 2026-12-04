@@ -95,6 +95,27 @@ func is_boss_wave() -> bool:
 	return HuntChapters.is_boss_wave(chapter, wave)
 
 
+## Büyük haritada sıradaki dalga, oyuncular yerine varmayı mı bekliyor? Her
+## süreç eşitlenen konumlardan kendisi hesaplar (arayüz, işaret ve test botu için).
+func needs_advance() -> bool:
+	if phase != HuntRules.Phase.INTERMISSION or HuntChapters.wave_gate(chapter, wave) <= 0.0:
+		return false
+	var positions: Array[Vector3] = []
+	for avatar: Player in roster.avatars.values():
+		if avatar.is_targetable():
+			positions.append(avatar.position)
+	return not positions.is_empty() and not HuntChapters.gate_reached(chapter, wave, positions)
+
+
+## Sıradaki dalganın yeri ve oraya ne kadar yaklaşılması gerektiği.
+func advance_point() -> Vector3:
+	return HuntChapters.wave_anchor(chapter, wave)
+
+
+func advance_radius() -> float:
+	return HuntChapters.wave_gate(chapter, wave)
+
+
 ## Bölümün adı ve bossunun adı (arayüz için).
 func chapter_name() -> String:
 	return HuntChapters.display_name(chapter)
@@ -266,7 +287,8 @@ func _on_tick(delta: float, tick: int) -> void:
 	var before := phase
 	var result := HuntRules.step(
 		phase, wave, _phase_ticks, players.size(), alive.size(), alive_enemy_count(),
-		wave_count(), not LaunchOptions.hunt_once, ready_count)
+		wave_count(), not LaunchOptions.hunt_once, ready_count,
+		HuntChapters.gate_reached(chapter, wave, targets))
 	var changed: bool = result["phase"] != phase or result["wave"] != wave
 	phase = result["phase"]
 	wave = result["wave"]
@@ -408,18 +430,25 @@ func _spawn_wave(index: int, player_count: int) -> void:
 			if is_elite:
 				elites_left -= 1
 				elites += 1
-			pool[i].spawn_at(spawn_point(i, count, distance), 1.0, is_elite)
+			pool[i].spawn_at(_wave_point(index, i, count, distance, pool[i].radius()), 1.0, is_elite)
 		if count > 0:
 			counts.append("%s=%d" % [kind, count])
 	var boss_pool := _pool(HuntChapters.boss_kind(chapter))
 	var bosses := mini(HuntChapters.wave_amount(chapter, index, "boss"), boss_pool.size())
 	_boss_spawned = bosses > 0
 	for i in bosses:
-		boss_pool[i].spawn_at(spawn_point(i, bosses, HuntChapters.SPAWN_DISTANCE["boss"]),
+		boss_pool[i].spawn_at(_wave_point(index, i, bosses, HuntChapters.SPAWN_DISTANCE["boss"], boss_pool[i].radius()),
 			HuntRules.boss_health_scale(player_count))
 	if bosses > 0:
 		counts.append("boss=%d (%s)" % [bosses, HuntChapters.boss_kind(chapter)])
 	print("[hunt] dalga %d: oyuncu=%d %s elit=%d" % [index + 1, player_count, " ".join(counts), elites])
+
+
+## Dalganın `i`. düşmanının doğuş noktası: dalganın yerine (bkz. HuntChapters.wave_anchor)
+## göre yay, engellerin ve lavın dışına itilmiş.
+func _wave_point(wave_index: int, i: int, count: int, distance: float, radius: float) -> Vector3:
+	var point := HuntChapters.wave_anchor(chapter, wave_index) + spawn_point(i, count, distance)
+	return ArenaMap.resolve(point, radius)
 
 
 ## Çağırma saldırısı: bossun çevresine havuzdaki boştaki `kind` türünden

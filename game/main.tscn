@@ -1,4 +1,4 @@
-[gd_scene load_steps=31 format=3]
+[gd_scene load_steps=35 format=3]
 
 [ext_resource type="Script" path="res://gameplay/arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="2_player"]
@@ -28,6 +28,10 @@
 [ext_resource type="PackedScene" path="res://gameplay/enemies/skeleton_enemy.tscn" id="25_skeleton"]
 [ext_resource type="PackedScene" path="res://gameplay/enemies/ghost_enemy.tscn" id="26_ghost"]
 [ext_resource type="PackedScene" path="res://gameplay/enemies/yeti_boss.tscn" id="27_yeti"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/imp_enemy.tscn" id="28_imp"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/flame_skull_enemy.tscn" id="29_skull"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/dragon_boss.tscn" id="30_dragon"]
+[ext_resource type="Script" path="res://gameplay/fx/advance_marker.gd" id="31_advance"]
 [ext_resource type="Script" path="res://gameplay/chapter_look.gd" id="25_look"]
 
 [sub_resource type="Environment" id="env"]
@@ -55,6 +59,9 @@ directional_shadow_max_distance = 60.0
 
 [node name="Scenery" type="Node3D" parent="."]
 script = ExtResource("17_scenery")
+
+[node name="AdvanceMarker" type="Node3D" parent="."]
+script = ExtResource("31_advance")
 
 [node name="Camera" type="Camera3D" parent="."]
 fov = 30.0
@@ -147,6 +154,28 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -3)
 [node name="Ghost3" parent="Enemies" instance=ExtResource("26_ghost")]
 
 [node name="YetiBoss0" parent="Enemies" instance=ExtResource("27_yeti")]
+
+[node name="Imp0" parent="Enemies" instance=ExtResource("28_imp")]
+
+[node name="Imp1" parent="Enemies" instance=ExtResource("28_imp")]
+
+[node name="Imp2" parent="Enemies" instance=ExtResource("28_imp")]
+
+[node name="Imp3" parent="Enemies" instance=ExtResource("28_imp")]
+
+[node name="Imp4" parent="Enemies" instance=ExtResource("28_imp")]
+
+[node name="Imp5" parent="Enemies" instance=ExtResource("28_imp")]
+
+[node name="FlameSkull0" parent="Enemies" instance=ExtResource("29_skull")]
+
+[node name="FlameSkull1" parent="Enemies" instance=ExtResource("29_skull")]
+
+[node name="FlameSkull2" parent="Enemies" instance=ExtResource("29_skull")]
+
+[node name="FlameSkull3" parent="Enemies" instance=ExtResource("29_skull")]
+
+[node name="DragonBoss0" parent="Enemies" instance=ExtResource("30_dragon")]
 
 [node name="CombatServer" type="Node" parent="."]
 script = ExtResource("5_combat")

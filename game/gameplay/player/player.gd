@@ -308,12 +308,12 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 	if dodging:
 		position = MovementRules.step(
 			position, Vector2(dodge_dir.x, dodge_dir.z), Balance.DODGE_SPEED, delta,
-			Balance.ARENA_HALF_EXTENT
+			ArenaMap.NO_SQUARE_CLAMP
 		)
 		facing = dodge_dir
 	else:
 		position = MovementRules.step(
-			position, movement, Balance.PLAYER_SPEED, delta, Balance.ARENA_HALF_EXTENT
+			position, movement, Balance.PLAYER_SPEED, delta, ArenaMap.NO_SQUARE_CLAMP
 		)
 		# Saldırıdan hemen sonra karakter hedefine dönük kalır; sonra yürüdüğü
 		# yöne döner.

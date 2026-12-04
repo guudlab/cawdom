@@ -204,6 +204,85 @@ static func yeti_summon() -> EnemyStats:
 	return s
 
 
+static func imp() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.IMP_MAX_HEALTH
+	s.radius = Balance.IMP_RADIUS
+	s.speed = Balance.IMP_SPEED
+	s.attack_range = Balance.IMP_ATTACK_RANGE
+	s.windup_ticks = Balance.IMP_WINDUP_TICKS
+	s.recover_ticks = Balance.IMP_RECOVER_TICKS
+	s.damage = Balance.IMP_DAMAGE
+	s.shape = Shape.LINE
+	s.strike_range = Balance.IMP_CHARGE_LENGTH
+	s.strike_half_width = Balance.IMP_CHARGE_HALF_WIDTH
+	s.dash = true
+	# Kor iblisi: ateşten doğmuştur; ateş az işler, buz söndürür.
+	s.element_multipliers = {Element.Kind.FROST: 1.5, Element.Kind.FIRE: 0.6}
+	return s
+
+
+static func flame_skull() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.FLAME_SKULL_MAX_HEALTH
+	s.radius = Balance.FLAME_SKULL_RADIUS
+	s.speed = Balance.FLAME_SKULL_SPEED
+	s.attack_range = Balance.FLAME_SKULL_ATTACK_RANGE
+	s.windup_ticks = Balance.FLAME_SKULL_WINDUP_TICKS
+	s.recover_ticks = Balance.FLAME_SKULL_RECOVER_TICKS
+	s.damage = Balance.FLAME_SKULL_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.FLAME_SKULL_BLAST_RADIUS
+	# Alev kafatası: kemik kılıçla kırılır, ateşe dayanıklı, buza zayıf.
+	s.element_multipliers = {Element.Kind.PHYSICAL: 1.25, Element.Kind.FIRE: 0.5, Element.Kind.FROST: 1.4}
+	return s
+
+
+## Kül Ejderi'nin ateş nefesi: önünde uzun bir koni.
+static func dragon_breath() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.DRAGON_MAX_HEALTH
+	s.radius = Balance.DRAGON_RADIUS
+	s.speed = Balance.DRAGON_SPEED
+	s.attack_range = Balance.DRAGON_BREATH_ATTACK_RANGE
+	s.windup_ticks = Balance.DRAGON_BREATH_WINDUP_TICKS
+	s.recover_ticks = Balance.DRAGON_BREATH_RECOVER_TICKS
+	s.damage = Balance.DRAGON_BREATH_DAMAGE
+	s.shape = Shape.ARC
+	s.strike_range = Balance.DRAGON_BREATH_RANGE
+	s.strike_half_angle_deg = Balance.DRAGON_BREATH_HALF_ANGLE_DEG
+	# Kül Ejderi: ateşe çok dayanıklı, buza zayıf.
+	s.element_multipliers = {Element.Kind.FIRE: 0.5, Element.Kind.FROST: 1.4}
+	s.chill_factor = Balance.BOSS_CHILL_SPEED_FACTOR
+	return s
+
+
+## Lav topu: uzaktaki oyuncunun bulunduğu noktada daire.
+static func dragon_lava() -> EnemyStats:
+	var s := dragon_breath()
+	s.attack_range = Balance.DRAGON_LAVA_ATTACK_RANGE
+	s.windup_ticks = Balance.DRAGON_LAVA_WINDUP_TICKS
+	s.recover_ticks = Balance.DRAGON_LAVA_RECOVER_TICKS
+	s.damage = Balance.DRAGON_LAVA_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.DRAGON_LAVA_RADIUS
+	return s
+
+
+## İblis çağrısı: hasar yok, bossun çevresinde kor iblisleri doğar.
+static func dragon_summon() -> EnemyStats:
+	var s := dragon_breath()
+	s.attack_range = Balance.DRAGON_SUMMON_ATTACK_RANGE
+	s.windup_ticks = Balance.DRAGON_SUMMON_WINDUP_TICKS
+	s.recover_ticks = Balance.DRAGON_SUMMON_RECOVER_TICKS
+	s.damage = 0
+	s.shape = Shape.SUMMON
+	s.strike_range = Balance.DRAGON_SUMMON_RADIUS
+	s.summon_count = Balance.DRAGON_SUMMON_COUNT
+	s.summon_kind = "imp"
+	return s
+
+
 static func chaser() -> EnemyStats:
 	var s := EnemyStats.new()
 	s.max_health = Balance.CHASER_MAX_HEALTH

@@ -54,6 +54,32 @@ Değişiklik: dokular 512 px'e küçültüldü, soluklaştırılıp beyaz-maviye
 görünüm), normal haritaları atıldı. Kar ve buz zemin dokuları (ground/frost_*.png)
 tools/gen_ground.py ile üretildi.
 
+## Bölüm 4 canavarları (assets/characters)
+
+| Dosya | Kaynak model | Paket | Yapımcı |
+|---|---|---|---|
+| enemies/enemy_imp/enemy_imp.fbx (+ _texture.png) | Demon | Cute Animated Monsters (Ağustos 2020) | Quaternius |
+| enemies/enemy_flame_skull/enemy_flame_skull.fbx (+ _texture.png) | Skull | Cute Animated Monsters (Ağustos 2020) | Quaternius |
+| bosses/boss_ash_dragon/boss_ash_dragon.fbx | Dragon | Animated Monster Pack | Quaternius |
+
+İndirme ve lisans: bölüm 2 canavarlarıyla aynı paketler (CC0). Dokular 512 px'e
+küçültüldü; boy, yön ve ton sahne dosyasında ayarlanır. Bossun portresi
+tools/render_portraits.gd ile üretildi.
+
+## Bölüm 4 haritası (assets/environment/canyon)
+
+| Dosya | Kaynak model | Paket | Yapımcı |
+|---|---|---|---|
+| env_canyon_rock_tallA/B/C.glb | rock_tallA / rock_tallB / rock_tallC | Nature Kit 2.1 | Kenney |
+| env_canyon_rock_largeB.glb | rock_largeB | Nature Kit 2.1 | Kenney |
+| env_canyon_cliff_large_rock.glb, env_canyon_cliff_block_rock.glb | cliff_large_rock / cliff_block_rock | Nature Kit 2.1 | Kenney |
+| env_canyon_pebble.glb | rock_smallA | Nature Kit 2.1 | Kenney |
+| env_canyon_bridge.glb | bridge_stone | Nature Kit 2.1 | Kenney |
+
+Değişiklik: tools/glb_recolor.py ile renkleri kızıl bazalt ve kül tonlarına çekildi.
+Lav (lava.gdshader) ve kül zemin dokuları (ground/canyon_*.png) projede üretildi
+(tools/gen_ground.py canyon).
+
 ## Bölüm 2 haritası (assets/environment/marsh)
 
 | Dosya | Kaynak model | Paket | Yapımcı |

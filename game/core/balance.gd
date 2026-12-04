@@ -283,3 +283,49 @@ const YETI_SUMMON_RADIUS: float = 2.4
 const YETI_SUMMON_WINDUP_TICKS: int = 30
 const YETI_SUMMON_RECOVER_TICKS: int = 34
 const YETI_SUMMON_COUNT: int = 2
+
+# --- Bölüm 4: Kor Kanyonu (PLACEHOLDER: ilk tahmin, telefonda denenecek) ---
+
+## Kor iblisi: yakına gelince önünde kısa bir şerit belirir, hazırlık bitince
+## şerit boyunca ileri atılır (yerde koşan dalış). Yana kaçan kurtulur.
+const IMP_MAX_HEALTH: int = 70
+const IMP_RADIUS: float = 0.48
+const IMP_SPEED: float = 3.9
+const IMP_ATTACK_RANGE: float = 3.6
+const IMP_CHARGE_LENGTH: float = 4.6
+const IMP_CHARGE_HALF_WIDTH: float = 0.7
+const IMP_WINDUP_TICKS: int = 22
+const IMP_RECOVER_TICKS: int = 34
+const IMP_DAMAGE: int = 17
+
+## Alev kafatası: uzakta süzülür, oyuncunun bulunduğu noktaya ateş topu atar.
+const FLAME_SKULL_MAX_HEALTH: int = 50
+const FLAME_SKULL_RADIUS: float = 0.45
+const FLAME_SKULL_SPEED: float = 3.2
+const FLAME_SKULL_ATTACK_RANGE: float = 9.0
+const FLAME_SKULL_BLAST_RADIUS: float = 1.6
+const FLAME_SKULL_WINDUP_TICKS: int = 28
+const FLAME_SKULL_RECOVER_TICKS: int = 38
+const FLAME_SKULL_DAMAGE: int = 17
+
+## Kül Ejderi (bölüm 4 bossu): önüne ateş nefesi (uzun koni), uzaktaki oyuncunun
+## yerine lav topu ve kor iblisi çağırma.
+const DRAGON_MAX_HEALTH: int = 560
+const DRAGON_RADIUS: float = 1.3
+const DRAGON_SPEED: float = 2.4
+const DRAGON_BREATH_ATTACK_RANGE: float = 4.6
+const DRAGON_BREATH_RANGE: float = 6.2
+const DRAGON_BREATH_HALF_ANGLE_DEG: float = 32.0
+const DRAGON_BREATH_WINDUP_TICKS: int = 36
+const DRAGON_BREATH_RECOVER_TICKS: int = 30
+const DRAGON_BREATH_DAMAGE: int = 28
+const DRAGON_LAVA_ATTACK_RANGE: float = 12.0
+const DRAGON_LAVA_RADIUS: float = 2.4
+const DRAGON_LAVA_WINDUP_TICKS: int = 34
+const DRAGON_LAVA_RECOVER_TICKS: int = 28
+const DRAGON_LAVA_DAMAGE: int = 24
+const DRAGON_SUMMON_ATTACK_RANGE: float = 15.0
+const DRAGON_SUMMON_RADIUS: float = 2.4
+const DRAGON_SUMMON_WINDUP_TICKS: int = 30
+const DRAGON_SUMMON_RECOVER_TICKS: int = 34
+const DRAGON_SUMMON_COUNT: int = 2

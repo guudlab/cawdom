@@ -11,6 +11,8 @@ uniform sampler2D mask_tex : repeat_disable, filter_linear;
 uniform float tile_size = 10.0;
 // Maskenin kapladığı karenin yarı kenarı (metre); gen_ground.py ile aynı.
 uniform float mask_extent = 24.0;
+// Maskenin merkezi (x, z metre); uzun haritalarda (Kor Kanyonu) ortaya kaydırılır.
+uniform vec2 mask_center = vec2(0.0, 0.0);
 
 // Dokular ekranda görünmesi istenen renkte boyandı; güneş ve ortam ışığı üstüne
 // eklendiği için burada kısılır.
@@ -28,7 +30,7 @@ void vertex() {
 
 void fragment() {
 	vec2 tile_uv = world_position.xz / tile_size;
-	vec2 mask_uv = clamp(world_position.xz / (2.0 * mask_extent) + 0.5, 0.0, 1.0);
+	vec2 mask_uv = clamp((world_position.xz - mask_center) / (2.0 * mask_extent) + 0.5, 0.0, 1.0);
 	vec3 mask = texture(mask_tex, mask_uv).rgb;
 
 	vec3 grass = texture(grass_tex, tile_uv).rgb * grass_tint * mix(0.94, 1.08, mask.g);

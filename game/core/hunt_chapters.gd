@@ -3,14 +3,17 @@ extends RefCounted
 ## Av bölümleri (`res://data/chapters.json`): her bölümün adı, bossu ve
 ## dalgaları. Sunucu ve istemci aynı veriyi okur. Saf fonksiyonlardır.
 ##
-## Dalga: düşman türü -> sayı ("chaser", "spitter", "bat", "slime", "skeleton", "ghost"),
-## "boss" (bölümün boss türünden) ve "elite" (o dalgadaki elit sayısı).
+## Dalga: düşman türü -> sayı ("chaser", "spitter", "bat", "slime", "skeleton", "ghost",
+## "imp", "flame_skull"), "boss" (bölümün boss türünden) ve "elite" (o dalgadaki elit sayısı).
+## Büyük haritalarda dalganın yeri de verilir: "at": [x, z] (düşmanlar bu noktanın
+## kuzeyindeki yayda doğar; yoksa haritanın ortası) ve "gate": metre (dalga, bir
+## oyuncu bu noktaya bu kadar yaklaşınca başlar; yoksa hemen).
 
 ## Sıradan düşman türleri, elitlerin seçildiği sırayla.
-const KINDS: Array[String] = ["chaser", "bat", "slime", "skeleton", "spitter", "ghost"]
+const KINDS: Array[String] = ["chaser", "bat", "slime", "skeleton", "imp", "spitter", "ghost", "flame_skull"]
 ## Türün doğduğu yayın merkeze uzaklığı (öndekiler yakın, menzilliler arkada).
 const SPAWN_DISTANCE: Dictionary = {"chaser": 8.0, "bat": 9.0, "slime": 7.5, "skeleton": 8.0,
-	"spitter": 11.0, "ghost": 11.0, "boss": 10.0}
+	"imp": 7.5, "spitter": 11.0, "ghost": 11.0, "flame_skull": 10.0, "boss": 10.0}
 
 
 static func all() -> Array:
@@ -64,6 +67,37 @@ static func wave_amount(index: int, wave: int, kind: String) -> int:
 	if wave < 0 or wave >= list.size():
 		return 0
 	return int((list[wave] as Dictionary).get(kind, 0))
+
+
+## Dalganın yeri (düşmanların doğduğu yayın merkezi).
+static func wave_anchor(index: int, wave: int) -> Vector3:
+	var list := waves(index)
+	if wave < 0 or wave >= list.size():
+		return Vector3.ZERO
+	var at: Array = (list[wave] as Dictionary).get("at", [])
+	if at.size() < 2:
+		return Vector3.ZERO
+	return Vector3(float(at[0]), 0.0, float(at[1]))
+
+
+## Dalganın başlaması için bir oyuncunun yerine yaklaşması gereken mesafe (0: beklemez).
+static func wave_gate(index: int, wave: int) -> float:
+	var list := waves(index)
+	if wave < 0 or wave >= list.size():
+		return 0.0
+	return maxf(float((list[wave] as Dictionary).get("gate", 0.0)), 0.0)
+
+
+## Oyunculardan biri dalganın yerine yeterince yakın mı (kapısız dalga hep açık).
+static func gate_reached(index: int, wave: int, positions: Array[Vector3]) -> bool:
+	var gate := wave_gate(index, wave)
+	if gate <= 0.0:
+		return true
+	var anchor := wave_anchor(index, wave)
+	for p in positions:
+		if Vector2(p.x - anchor.x, p.z - anchor.z).length() <= gate:
+			return true
+	return false
 
 
 static func is_boss_wave(index: int, wave: int) -> bool:
