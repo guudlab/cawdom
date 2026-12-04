@@ -233,9 +233,9 @@ def check_hunt_reward(args, run_id, failures):
     # Bölümler sırayla açılır: açılmamış bölümün bossu sayılmaz, açık olanınki
     # sıradakini açar, eskisini tekrar yenmek geri götürmez. (Altın 0: cüzdan değişmez.)
     # Yukarıdaki gerçek av ilk bölümü zaten açmış olabilir; sayılar ona göredir.
-    start = guests[0].progress().get("chapters_cleared", 0)
-    for suffix, chapter, expected in (("skip", start + 1, start), ("open", start, start + 1),
-                                      ("again", start, start + 1), ("old", 0, start + 1)):
+    opened = guests[0].progress().get("chapters_cleared", 0)
+    for suffix, chapter, expected in (("skip", opened + 1, opened), ("open", opened, opened + 1),
+                                      ("again", opened, opened + 1), ("old", 0, opened + 1)):
         status, data = http_post(
             f"{args.backend}/v2/rpc/grant_hunt_reward?http_key={args.http_key}&unwrap",
             {"hunt_id": f"hunt-{run_id}-{suffix}-000000",
