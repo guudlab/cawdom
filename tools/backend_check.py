@@ -230,6 +230,23 @@ def check_hunt_reward(args, run_id, failures):
     if [guest.progress() for guest in guests] != progress:
         failures.append("av: yinelenen istek ilerlemeyi değiştirdi")
 
+    # Bölümler sırayla açılır: açılmamış bölümün bossu sayılmaz, açık olanınki
+    # sıradakini açar, eskisini tekrar yenmek geri götürmez. (Altın 0: cüzdan değişmez.)
+    for suffix, chapter, expected in (("skip", 1, 0), ("ch1", 0, 1), ("ch1again", 0, 1), ("ch2", 1, 2)):
+        status, data = http_post(
+            f"{args.backend}/v2/rpc/grant_hunt_reward?http_key={args.http_key}&unwrap",
+            {"hunt_id": f"hunt-{run_id}-{suffix}-000000",
+             "grants": [{"user_id": guests[0].user_id, "gold": 0, "chapter_cleared": chapter}]}, {})
+        cleared = guests[0].progress().get("chapters_cleared", 0)
+        if status != 200 or cleared != expected:
+            failures.append(f"bölüm: {suffix} sonrası açılan {cleared}, beklenen {expected} ({status} {data})")
+    status, data = http_post(
+        f"{args.backend}/v2/rpc/grant_hunt_reward?http_key={args.http_key}&unwrap",
+        {"hunt_id": f"hunt-{run_id}-badch-000000",
+         "grants": [{"user_id": guests[0].user_id, "gold": 0, "chapter_cleared": -1}]}, {})
+    if status == 200:
+        failures.append("bölüm: geçersiz bölüm sırası kabul edildi")
+
     # Bilinmeyen malzeme ve sınır dışı XP reddedilmeli.
     for bad in ({"materials": {"sahte_tas": 1}}, {"xp": 999999}, {"hero": "hero_yok"},
                 {"item": {"template": "zirh_kabuk", "rarity": "common", "level": 1, "perks": ["kor_vurus"]}},

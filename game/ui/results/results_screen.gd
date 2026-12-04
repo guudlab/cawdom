@@ -329,6 +329,8 @@ func set_reward(reward: Dictionary) -> void:
 		# PLACEHOLDER (TEST MODU): ödül yalnızca bu cihazdaki test kaydına yazıldı.
 		_gold_label.text = "Altın (test kaydı)"
 
+	if reward.has("chapter_unlocked"):
+		_info.text += "    •    Yeni bölüm açıldı: %s!" % reward["chapter_unlocked"]
 	(_xp_tile["value"] as Label).text = "+%s" % Ui.number(int(reward.get("xp", 0)))
 	var xp_label := "Deneyim"
 	if reward.get("level_known", false):

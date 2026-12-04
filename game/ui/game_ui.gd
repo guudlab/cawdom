@@ -375,6 +375,9 @@ func _apply_screen() -> void:
 		touch_controls.visible = false
 		_lobby.set_busy(false)
 		_lobby.refresh_profile()
+		# Lobi kaldığın bölümü göstersin diye ilerleme yeniden okunur.
+		if Backend.test_mode() or Backend.client.is_logged_in():
+			Backend.refresh_progress()
 	_vignette.visible = _in_game
 
 

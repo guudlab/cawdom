@@ -88,3 +88,30 @@ static func color(index: int, key: String, fallback: Color) -> Color:
 
 static func number(index: int, key: String, fallback: float) -> float:
 	return float(chapter(index).get(key, fallback))
+
+
+# --- Bölüm ilerlemesi (sırayla açılır) ---
+# İlerleme kaydında "chapters_cleared": bossu sırayla yenilen bölüm sayısı.
+# Kaydı yalnızca sunucu yazar (Nakama grant_hunt_reward; test modunda TestSave).
+
+
+## Kayıtta bossu yenilmiş bölüm sayısı (0: hiçbiri).
+static func cleared_of(progress: Dictionary) -> int:
+	return maxi(int(progress.get("chapters_cleared", 0)), 0)
+
+
+## Oynanabilecek en son bölümün sırası: yenilenlerin bir sonrası (son bölümde durur).
+static func last_unlocked(progress: Dictionary) -> int:
+	return clamp_index(cleared_of(progress))
+
+
+static func is_unlocked(progress: Dictionary, index: int) -> bool:
+	return index >= 0 and index <= last_unlocked(progress)
+
+
+## `index` bölümünün bossu yenilince yeni "yenilen bölüm" sayısı. Sıra atlanamaz:
+## henüz açılmamış bir bölüm (index > cleared) sayıyı değiştirmez.
+static func cleared_after(cleared: int, index: int) -> int:
+	if index < 0 or index > cleared or index >= count():
+		return cleared
+	return maxi(cleared, index + 1)

@@ -56,6 +56,13 @@ arkadaş yoksa botlarla başlanabilsin.
 - Bilinen: hazır modellerin hazırlık klibi olmadığından yarasa ve boss hazırlanırken gövde
   kodla şişer/basılır. Zehir havuzu (yerde kalan alan) yapılmadı. Sayılar ilk tahmin.
 - Doğrulama: `tools/hunt_check.py --chapter 2` (sunucu + 3 istemci ve `--solo`).
+- Bölümler sırayla açılır (Kaan, 2026-12-04): bir bölümün bossu yenilince sıradaki açılır.
+  İlerleme kaydında `chapters_cleared` (yenilen bölüm sayısı); yalnızca sunucu yazar
+  (Nakama `grant_hunt_reward` alanı `chapter_cleared`, test modunda TestSave). Sıra
+  atlanamaz: açılmamış bölümün bossu sayılmaz. Lobi kaldığın (en son açılan) bölümü seçer,
+  oklar yalnızca açılmış bölümler arasında gezer; sonuç ekranı "Yeni bölüm açıldı" der.
+  PLACEHOLDER: oyun sunucusu odanın bölümünün açık olup olmadığını henüz denetlemiyor
+  (lobi engelliyor); hileli istemci kilitli bölümü oynayabilir ama kilit açamaz.
 
 ## Yayın kontrol listesi (bugünkü durum)
 

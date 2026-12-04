@@ -128,6 +128,8 @@ local MAX_INVENTORY = ITEMS_DATA.max_inventory or 60
 local MAX_GOLD_PER_HUNT = 1000
 local MAX_XP_PER_HUNT = 2000
 local MAX_MATERIAL_PER_HUNT = 20
+-- Bölüm sırası için üst sınır (bkz. game/data/chapters.json).
+local MAX_CHAPTERS = 50
 
 local function empty_progress()
   return { heroes = {}, materials = {}, daily = { day = "", boss_chests = 0 },
@@ -225,7 +227,8 @@ nk.register_rpc(server_get_progress, "server_get_progress")
 -- İstek:  { "hunt_id": "...", "grants": [ { "user_id": "...", "gold": 120,
 --           "hero": "hero_knight", "xp": 250, "materials": { "diken_lifi": 3 },
 --           "boss_chest": true } ] }
---         hero, xp, materials ve boss_chest isteğe bağlıdır (eski biçim de geçerli).
+--         hero, xp, materials, boss_chest ve chapter_cleared (bossu yenilen
+--         bölümün sırası, 0'dan) isteğe bağlıdır (eski biçim de geçerli).
 -- Yanıt:  { "granted": n, "skipped": m }
 
 local function validate_grant(grant)
@@ -247,6 +250,9 @@ local function validate_grant(grant)
         error({ "geçersiz malzeme", 3 })
       end
     end
+  end
+  if grant.chapter_cleared ~= nil and not is_count(grant.chapter_cleared, MAX_CHAPTERS) then
+    error({ "geçersiz bölüm", 3 })
   end
   if grant.boss_chest ~= nil and type(grant.boss_chest) ~= "boolean" then
     error({ "geçersiz boss_chest", 3 })
@@ -290,6 +296,14 @@ local function apply_grant(hunt_id, grant)
       else
         -- PLACEHOLDER: Çanta dolu. Eritme gelince fazla eşya malzemeye dönecek.
         nk.logger_info(string.format("çanta dolu, eşya atlandı: user=%s", grant.user_id))
+      end
+    end
+    if grant.chapter_cleared ~= nil then
+      -- Bölümler sırayla açılır: yalnızca açık bir bölümün bossu sayılır
+      -- (bkz. HuntChapters.cleared_after).
+      local cleared = progress.chapters_cleared or 0
+      if grant.chapter_cleared <= cleared and grant.chapter_cleared + 1 > cleared then
+        progress.chapters_cleared = grant.chapter_cleared + 1
       end
     end
     if grant.boss_chest then

@@ -72,6 +72,10 @@ var _chapter_portrait: UiPortrait
 var _chapter_label: Label
 var _chapter_name: Label
 var _chapter_info: Label
+var _chapter_arrows: Array[Button] = []
+## Oynanabilecek en son bölüm (ilerleme kaydından; yeni oyuncuda 0).
+var _unlocked: int = 0
+var _progress_seen: bool = false
 
 
 func _init() -> void:
@@ -94,20 +98,37 @@ func _init() -> void:
 # --- Kurulum ---
 
 ## Üstte ve altta hafif kararma: yazılar sahnenin üstünde okunur kalsın.
-## Lobide seçili av bölümünü değiştirir (döner). Seçim, açılacak odaya
-## Session üzerinden geçer.
+## Lobide seçili av bölümünü değiştirir. Oklar yalnızca açılmış bölümler
+## arasında döner. Seçim, açılacak odaya Session üzerinden geçer.
 func _change_chapter(step: int) -> void:
-	Session.chapter = posmod(Session.chapter + step, maxi(HuntChapters.count(), 1))
+	Session.chapter = posmod(Session.chapter + step, _unlocked + 1)
+	_show_chapter()
+
+
+## İlerleme kaydı geldi: bölümler sırayla açılır, lobi kaldığın (en son açılan)
+## bölümü seçer. Kaydı sunucu yazar; burada yalnızca gösterilir.
+func _on_progress(progress: Dictionary) -> void:
+	var unlocked := HuntChapters.last_unlocked(progress)
+	if unlocked != _unlocked or not _progress_seen:
+		Session.chapter = unlocked
+	_progress_seen = true
+	_unlocked = unlocked
+	Session.chapter = mini(Session.chapter, _unlocked)
 	_show_chapter()
 
 
 func _show_chapter() -> void:
 	var index := HuntChapters.clamp_index(Session.chapter)
+	for arrow in _chapter_arrows:
+		arrow.visible = _unlocked > 0
 	_chapter_portrait.set_texture(Ui.portrait(HuntChapters.text(index, "boss_portrait", "boss_bramble_king")))
 	_chapter_label.text = "AV  ·  BÖLÜM %d/%d" % [index + 1, HuntChapters.count()]
 	_chapter_name.text = HuntChapters.display_name(index)
 	_chapter_info.text = "Boss: %s  ·  %d dalga" % [
 		HuntChapters.text(index, "boss_name", "Boss"), HuntChapters.wave_count(index)]
+	# Sıradaki kilitli bölüm: nasıl açılacağını söyle.
+	if index == _unlocked and _unlocked + 1 < HuntChapters.count():
+		_chapter_info.text += "\nSıradaki: %s  ·  bossu yen, açılsın" % HuntChapters.display_name(_unlocked + 1)
 
 
 func _build_shade() -> void:
@@ -357,6 +378,10 @@ func _build_hunt_column() -> void:
 		arrow.custom_minimum_size = Vector2(58, 52)
 		arrow.pressed.connect(_change_chapter.bind(step))
 		arrows.add_child(arrow)
+		_chapter_arrows.append(arrow)
+	Backend.progress_changed.connect(_on_progress)
+	if not Backend.progress.is_empty():
+		_on_progress(Backend.progress)
 	_show_chapter()
 
 	_play_button = ShinyButton.new("AVA ÇIK", "Co-op  ·  1-%d oyuncu" % Session.MAX_PLAYERS)

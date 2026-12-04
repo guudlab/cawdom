@@ -29,6 +29,16 @@ func test_disabled_in_headless_runs() -> void:
 	TestSave.force = -1
 
 
+func test_chapters_open_in_order() -> void:
+	var save := _save()
+	save.grant({"gold": 0, "chapter_cleared": 1})
+	assert_eq(HuntChapters.cleared_of(save.data), 0, "kilitli bölüm sayılmaz")
+	save.grant({"gold": 0, "chapter_cleared": 0})
+	assert_eq(HuntChapters.cleared_of(_save().data), 1, "ikinci bölüm açıldı ve kaydedildi")
+	save.grant({"gold": 0, "chapter_cleared": -1})
+	assert_eq(HuntChapters.cleared_of(save.data), 1, "bosssuz av değiştirmez")
+
+
 func test_grant_persists_across_loads() -> void:
 	var save := _save()
 	var added := save.grant({"gold": 50, "hero": "hero_knight", "xp": 120,
