@@ -120,3 +120,16 @@ func test_boss_health_scales_with_players() -> void:
 func test_last_wave_is_the_boss_wave() -> void:
 	var last := HuntChapters.wave_count(0) - 1
 	assert_true(HuntChapters.is_boss_wave(0, last))
+
+
+## Sonuç ekranında bekleyip "Sonraki bölüm"e basınca yeni av aynı tick'te başlar;
+## seçim o tick'teki eski evreye (VICTORY) göre verilmeli.
+func test_chosen_chapter_uses_phase_before_reset() -> void:
+	assert_eq(HuntRules.chosen_chapter(HuntRules.Phase.VICTORY, 1), 1)
+	assert_eq(HuntRules.chosen_chapter(HuntRules.Phase.VICTORY, -1), -1)
+	assert_eq(HuntRules.chosen_chapter(HuntRules.Phase.FIGHT, 1), -1)
+	assert_eq(HuntRules.chosen_chapter(HuntRules.Phase.INTERMISSION, 1), -1)
+	# Aynı tick'te hazır olunca adım VICTORY'den INTERMISSION'a geçer ve sıfırlar.
+	var step := HuntRules.step(HuntRules.Phase.VICTORY, 3, Balance.HUNT_RESULTS_MIN_TICKS + 10, 1, 1, 0, 4, true, 1)
+	assert_true(step["reset"])
+	assert_eq(HuntRules.chosen_chapter(HuntRules.Phase.VICTORY, 1), 1, "eski evreyle seçim korunur")

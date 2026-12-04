@@ -136,3 +136,12 @@ arkadaş yoksa botlarla başlanabilsin.
   yardımcı avın bitmesini engelleyebiliyordu: sonuç ekranı ve "Sonraki bölüm" hiç
   gelmiyor, bölüm açılmıyor, yeniden başlayınca aynı bölüm oynanıyordu (Kaan'ın
   telefonda bildirdiği). Sunucu kaydı: `[hunt] boss yenildi, kalan N düşman dağıldı`.
+
+### "Sonraki bölüm" beklendikten sonra basılınca aynı bölüm
+
+- Sonuç ekranında en kısa gösterim süresi (1,5 sn) dolduktan sonra basınca herkes
+  o tick'te hazır oluyor ve yeni av aynı tick'te başlıyordu. Seçim adımdan sonraki
+  evreye (INTERMISSION) bakıldığı için kayboluyor, aynı bölüm yeniden açılıyordu.
+  Testlerde bot hemen bastığı için görünmüyordu.
+- Düzeltme: `HuntRules.chosen_chapter` adımdan önceki evreye bakar. Test botu artık
+  gerçek oyuncu gibi kısa bir süre bekleyip basar, böylece bu yol da denenir.
