@@ -244,7 +244,8 @@ func _build_duel_actions() -> void:
 
 ## Tekrar oyna düğmesinin yazısı (kaç kişi hazır, bu oyuncu bastı mı).
 func set_duel_ready(ready: int, total: int, sent: bool) -> void:
-	_duel_again.text = "Hazır  %d/%d" % [ready, total] if sent else "Tekrar oyna"
+	_duel_again.text = "Hazır  %d/%d" % [ready, total] if sent \
+			else ("Odaya dön" if RoomGate.is_room() else "Tekrar oyna")
 	_duel_again.disabled = sent
 
 

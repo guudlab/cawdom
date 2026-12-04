@@ -14,6 +14,8 @@ static var current: RoomGate
 @export var roster: PlayerRoster
 
 # --- Eşitlenen durum ---
+## Bu oda bekleme odası olarak mı açıldı (oyun bitince odaya dönülür).
+var room_mode: bool = false
 ## Oda oyuncu topluyor mu (oyun başlamadı).
 var gathering: bool = false:
 	set(value):
@@ -27,6 +29,8 @@ var gathering: bool = false:
 ## eşitlenen durum tick dışında değişirse netfox bir sonraki tick'te geri alır.
 ## -1: istek yok, 0: botsuz, 1: botlarla.
 var _pending_start: int = -1
+## Oda sahibinin mod isteği (-1: yok, 0: av, 1-2: düello takım boyu).
+var _pending_mode: int = -1
 var _auto_start_at_ms: int = 0
 
 
@@ -53,7 +57,9 @@ func _ready() -> void:
 
 func _on_server_start() -> void:
 	gathering = Session.room_wait
+	room_mode = Session.room_wait
 	_pending_start = -1
+	_pending_mode = -1
 	_auto_start_at_ms = 0
 	if LaunchOptions.room_start > 0.0 and gathering:
 		_auto_start_at_ms = Time.get_ticks_msec() + int(LaunchOptions.room_start * 1000.0)
@@ -63,7 +69,14 @@ func _on_server_start() -> void:
 
 func _reset() -> void:
 	gathering = false
+	room_mode = false
 	_pending_start = -1
+	_pending_mode = -1
+
+
+## Bekleme odası modunda mı (bu süreçte bilinen eşitlenmiş duruma göre).
+static func is_room() -> bool:
+	return current != null and current.room_mode
 
 
 ## Odadaki gerçek oyuncu sayısı (yoldaşlar sayılmaz).
@@ -96,9 +109,39 @@ func request_start(with_bots: bool) -> void:
 	_pending_start = 1 if with_bots else 0
 
 
+## Oda sahibi modu değiştirebilir mi (0: av, 1-2: düello)? Odadaki oyuncular
+## yeni moda sığmalı.
+func can_switch_mode(team_size: int) -> bool:
+	if not gathering:
+		return false
+	if team_size <= 0:
+		return true
+	return human_count() <= DuelRules.seats(team_size)
+
+
+## Oda sahibi: bekleme odasında modu değiştirir (0: av, 1-2: düello takım boyu).
+func request_mode(team_size: int) -> void:
+	if multiplayer.is_server() and can_switch_mode(team_size):
+		_pending_mode = clampi(team_size, 0, 2)
+
+
+## Sunucu, tick içinde: oyun bitti, herkes bekleme odasına döner. Botlar çıkar;
+## oda sahibi yeniden başlatır (isterse modu değiştirip).
+func regather() -> void:
+	if not multiplayer.is_server() or not room_mode:
+		return
+	gathering = true
+	Session.room_bots = false
+	roster.sync_companions.call_deferred()
+	print("[room] oyun bitti, odaya dönüldü (%s)" % _mode_text())
+
+
 func _on_tick(_delta: float, _tick: int) -> void:
 	if not multiplayer.is_server() or not gathering:
 		return
+	if _pending_mode >= 0:
+		_apply_mode(_pending_mode)
+		_pending_mode = -1
 	# Yalnızca test (`--room-start`): oda sahibi bir süre sonra botlarla başlatır.
 	if _auto_start_at_ms > 0 and Time.get_ticks_msec() >= _auto_start_at_ms:
 		_auto_start_at_ms = 0
@@ -112,6 +155,29 @@ func _on_tick(_delta: float, _tick: int) -> void:
 	# Kadro tick dışında değişir (netfox yeniden kaydı tick içinde yapılamaz).
 	roster.sync_companions.call_deferred()
 	print("[room] oyun başladı: %d oyuncu, %s" % [human_count(), "botlarla" if with_bots else "botsuz"])
+
+
+func _apply_mode(team_size: int) -> void:
+	var duel := team_size > 0
+	Session.duel = duel
+	Session.duel_size = clampi(team_size, 1, 2)
+	if DuelDirector.current != null:
+		DuelDirector.current.team_size = Session.duel_size
+		DuelDirector.current.enabled = duel
+	# Oyuncular yeni haritada kendi doğuş noktalarına geçer.
+	var index_in_team: Array[int] = [0, 0]
+	for slot in roster.slots.size():
+		var avatar := roster.slots[slot]
+		if avatar.peer_id == 0:
+			continue
+		if duel:
+			var team := DuelRules.team_of_slot(slot)
+			avatar.spawn_point = DuelRules.spawn_point(team, index_in_team[team])
+			index_in_team[team] += 1
+		else:
+			avatar.spawn_point = PlayerRoster.spawn_position(slot)
+		avatar.restore()
+	print("[room] mod değişti: %s" % _mode_text())
 
 
 func _team_size() -> int:
