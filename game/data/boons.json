@@ -1,0 +1,123 @@
+{
+	"_not": "PLACEHOLDER: Savaş Lütufları, sayılar ilk tahmin. Yalnızca avda: her dalga temizlenince (son dalga hariç) her oyuncu 3 karttan birini seçer; av bitince hepsi silinir. Düelloda hiçbiri işlemez. stat: etkinin türü (core/boon_rules.gd), per: seviye başına değer, max: en yüksek seviye. text içinde {v} o seviyedeki toplam değerle değişir (oranlar yüzde olarak).",
+	"pick_seconds": 10,
+	"rerolls": 1,
+	"offer_size": 3,
+	"rarity_weights": {
+		"common": 60,
+		"rare": 30,
+		"epic": 10
+	},
+	"boons": [
+		{
+			"id": "keskin_celik",
+			"name": "Keskin Çelik",
+			"rarity": "common",
+			"icon": "sword",
+			"max": 3,
+			"stat": "damage",
+			"per": 0.12,
+			"text": "Hasarın %{v} artar."
+		},
+		{
+			"id": "demir_deri",
+			"name": "Demir Deri",
+			"rarity": "common",
+			"icon": "armor_metal",
+			"max": 3,
+			"stat": "health",
+			"per": 0.15,
+			"text": "En yüksek canın %{v} artar."
+		},
+		{
+			"id": "kalin_kabuk",
+			"name": "Kalın Kabuk",
+			"rarity": "common",
+			"icon": "armor_leather",
+			"max": 3,
+			"stat": "defense",
+			"per": 0.08,
+			"text": "Aldığın hasar %{v} azalır."
+		},
+		{
+			"id": "taze_nefes",
+			"name": "Taze Nefes",
+			"rarity": "common",
+			"icon": "heart",
+			"max": 3,
+			"stat": "wave_heal",
+			"per": 40,
+			"text": "Her dalga sonunda {v} can daha dolar."
+		},
+		{
+			"id": "guc_dalgasi",
+			"name": "Güç Dalgası",
+			"rarity": "rare",
+			"icon": "book_red",
+			"max": 3,
+			"stat": "skill_damage",
+			"per": 0.25,
+			"text": "Özel gücün %{v} daha sert vurur."
+		},
+		{
+			"id": "ayaz_dokunusu",
+			"name": "Ayaz Dokunuşu",
+			"rarity": "rare",
+			"icon": "snowflake",
+			"max": 1,
+			"stat": "frost_every",
+			"per": 4,
+			"text": "Her 4. vuruşun buzla çarpar, düşmanı 2 sn yavaşlatır."
+		},
+		{
+			"id": "kor_alevi",
+			"name": "Kor Alevi",
+			"rarity": "rare",
+			"icon": "staff",
+			"max": 1,
+			"stat": "fire_every",
+			"per": 3,
+			"text": "Her 3. vuruşun düşmanı tutuşturur."
+		},
+		{
+			"id": "kan_emici",
+			"name": "Kan Emici",
+			"rarity": "rare",
+			"icon": "necklace_heart",
+			"max": 3,
+			"stat": "leech",
+			"per": 0.05,
+			"text": "Verdiğin hasarın %{v} kadarı canına döner."
+		},
+		{
+			"id": "dev_avcisi",
+			"name": "Dev Avcısı",
+			"rarity": "rare",
+			"icon": "crown",
+			"max": 2,
+			"stat": "big_damage",
+			"per": 0.2,
+			"text": "Elit düşmanlara ve bosslara %{v} fazla hasar."
+		},
+		{
+			"id": "cifte_vurus",
+			"name": "Çifte Vuruş",
+			"rarity": "epic",
+			"icon": "arrow_golden",
+			"max": 2,
+			"stat": "double",
+			"per": 0.25,
+			"text": "Saldırıların %{v} ihtimalle iki kez vurur."
+		},
+		{
+			"id": "anka_tuyu",
+			"name": "Anka Tüyü",
+			"rarity": "epic",
+			"icon": "star",
+			"max": 1,
+			"stat": "phoenix",
+			"per": 0.5,
+			"text": "Yere düşeceğin an bir kez canının %{v} kadarıyla kalkarsın."
+		}
+	]
+}

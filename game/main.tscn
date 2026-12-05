@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3]
+[gd_scene load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://gameplay/arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="2_player"]
@@ -40,6 +40,7 @@
 [ext_resource type="PackedScene" path="res://gameplay/enemies/root_boss.tscn" id="37_root"]
 [ext_resource type="Script" path="res://gameplay/fx/hazard_marker.gd" id="38_hazard"]
 [ext_resource type="Script" path="res://gameplay/chapter_look.gd" id="25_look"]
+[ext_resource type="Script" path="res://server/boon_server.gd" id="41_boons"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -253,11 +254,21 @@ slot_root = NodePath("../Players")
 combat_server = NodePath("../CombatServer")
 admission = NodePath("../PlayerAdmission")
 
-[node name="HuntDirector" type="Node" parent="." node_paths=PackedStringArray("roster", "combat_server", "enemy_root")]
+[node name="BoonServer" type="Node" parent="." node_paths=PackedStringArray("roster")]
+script = ExtResource("41_boons")
+roster = NodePath("../PlayerRoster")
+
+[node name="StateSynchronizer" type="Node" parent="BoonServer" node_paths=PackedStringArray("root")]
+script = ExtResource("12_state")
+root = NodePath("..")
+properties = Array[String]([":round_id", ":round_wave", ":picking", ":deadline_tick", ":slot_boons"])
+
+[node name="HuntDirector" type="Node" parent="." node_paths=PackedStringArray("roster", "combat_server", "enemy_root", "boons")]
 script = ExtResource("11_hunt")
 roster = NodePath("../PlayerRoster")
 combat_server = NodePath("../CombatServer")
 enemy_root = NodePath("../Enemies")
+boons = NodePath("../BoonServer")
 
 [node name="StateSynchronizer" type="Node" parent="HuntDirector" node_paths=PackedStringArray("root")]
 script = ExtResource("12_state")

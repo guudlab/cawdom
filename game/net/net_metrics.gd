@@ -165,6 +165,17 @@ func print_metrics() -> void:
 			active_enemies += 1
 	print("METRIC role=%s peer=%d hunt_phase=%s wave=%d active_enemies=%d" % [
 		role, id, HuntRules.Phase.keys()[hunt.phase], hunt.wave, active_enemies])
+	# Savaş Lütufları: yuva başına seçilen lütuflar (sunucu ve istemci aynı görmeli).
+	var boon_server := BoonServer.current
+	if boon_server != null:
+		for avatar: Player in roster.slots:
+			if avatar.peer_id != 0:
+				print("METRIC role=%s peer=%d boon_slot=%d boons=%s" % [
+					role, id, avatar.slot, boon_server.slot_boons[avatar.slot] if boon_server.slot_boons[avatar.slot] != "" else "-"])
+		if multiplayer.is_server():
+			print("METRIC role=server peer=1 boon_rounds=%d boon_picks=%d boon_auto=%d boon_rerolls=%d boon_triggers=%d" % [
+				boon_server.rounds_opened, boon_server.picks_made, boon_server.auto_picks,
+				boon_server.rerolls_used, combat_server.boon_triggers])
 	var duel := DuelDirector.current
 	if duel != null and duel.enabled:
 		print("METRIC role=%s peer=%d duel_phase=%s score_0=%d score_1=%d winner=%d" % [

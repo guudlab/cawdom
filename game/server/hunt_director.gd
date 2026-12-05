@@ -17,6 +17,8 @@ static var current: HuntDirector
 @export var roster: PlayerRoster
 @export var combat_server: CombatServer
 @export var enemy_root: Node
+## Savaş Lütufları: dalga arasında kart seçimi (yalnızca av).
+@export var boons: BoonServer
 
 # --- Eşitlenen durum ---
 var phase: int = HuntRules.Phase.WAITING
@@ -293,11 +295,16 @@ func _on_tick(delta: float, tick: int) -> void:
 		_tick_heal_zones(tick, alive)
 
 	_update_ready(players)
+	# Lütuf seçimi: istekleri işler; herkes seçene kadar sıradaki dalga başlamaz.
+	var picked := true
+	if boons != null:
+		boons.server_tick(tick)
+		picked = boons.all_picked()
 	var before := phase
 	var result := HuntRules.step(
 		phase, wave, _phase_ticks, players.size(), alive.size(), alive_enemy_count(),
 		wave_count(), not LaunchOptions.hunt_once, ready_count,
-		HuntChapters.gate_reached(chapter, wave, targets))
+		HuntChapters.gate_reached(chapter, wave, targets) and picked)
 	var changed: bool = result["phase"] != phase or result["wave"] != wave
 	phase = result["phase"]
 	wave = result["wave"]
@@ -309,7 +316,7 @@ func _on_tick(delta: float, tick: int) -> void:
 	if LaunchOptions.test_down and not _test_down_done and players.size() >= 2 \
 			and phase == HuntRules.Phase.INTERMISSION and _phase_ticks == 1:
 		_test_down_done = true
-		players[0].take_damage(players[0].health)
+		players[0].take_damage(players[0].health, true)
 		print("[hunt] test: oyuncu %d yere düşürüldü (tick %d)" % [players[0].peer_id, tick])
 
 	if result["wave_cleared"]:
@@ -319,8 +326,12 @@ func _on_tick(delta: float, tick: int) -> void:
 			if avatar.is_downed():
 				avatar.revive()
 			else:
-				# Dayanıklılık: dalga arasında iki kat iyileşme.
-				avatar.heal(Balance.HUNT_WAVE_CLEAR_HEAL * (2 if avatar.has_perk("dayaniklilik") else 1))
+				# Dayanıklılık: dalga arasında iki kat iyileşme. Taze Nefes lütfu ekler.
+				avatar.heal(Balance.HUNT_WAVE_CLEAR_HEAL * (2 if avatar.has_perk("dayaniklilik") else 1)
+						+ int(avatar.boon("wave_heal")))
+		# Savaş Lütufları: son dalga değilse herkes bir kart seçer.
+		if boons != null and not result["victory"]:
+			boons.open_round(players, waves_cleared_this_hunt(), tick)
 	if result["victory"]:
 		victories += 1
 		# Av kimliği ödülün tek seferlik verilmesini sağlar (bkz. RewardService).
@@ -351,6 +362,9 @@ func _on_tick(delta: float, tick: int) -> void:
 		for enemy in _ai_enemies():
 			enemy.despawn()
 		combat_server.clear()
+		# Lütuflar yalnızca bir av sürer.
+		if boons != null:
+			boons.reset_hunt(players)
 		for avatar in players:
 			avatar.restore()
 		# Bekleme odası: av bitince yeni av yerine herkes odaya döner.
@@ -390,6 +404,11 @@ func _end_boss_wave_if_boss_down() -> void:
 			enemy.take_damage(enemy.health)
 			left += 1
 	print("[hunt] boss yenildi, kalan %d düşman dağıldı" % left)
+
+
+## Bu avda temizlenen dalga sayısı (dalga arasında sıradaki dalganın sırası).
+func waves_cleared_this_hunt() -> int:
+	return wave if phase == HuntRules.Phase.INTERMISSION else wave + 1
 
 
 ## Avın son dalgalarından birinde boss var mı.

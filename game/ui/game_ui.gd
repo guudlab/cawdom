@@ -131,6 +131,12 @@ func _build() -> void:
 	_hud.duel_leave_pressed.connect(func() -> void: _request_leave(false))
 	add_child(_hud)
 
+	# Savaş Lütfu seçimi HUD'un ve dokunmatik kontrollerin üstünde açılır.
+	var picker := BoonPicker.new()
+	picker.name = "BoonPicker"
+	picker.roster = roster
+	add_child(picker)
+
 	_build_server_panel()
 
 	_lobby = LobbyScreen.new()

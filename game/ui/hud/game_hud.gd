@@ -31,6 +31,9 @@ var _local_portrait: UiPortrait
 var _local_bar: HudBar
 var _local_heart: HudBadge
 var _mate_cards: Array[Dictionary] = []
+## Bu avda seçilen Savaş Lütufları: kartların altında küçük ikonlar.
+var _boon_row: HBoxContainer
+var _boon_key: String = ""
 
 var _wave_pill: WaveBanner
 var _wave_title: Label
@@ -116,6 +119,10 @@ func _build_cards() -> void:
 		mate_info.add_child(bar)
 		_mate_cards.append({"card": card, "portrait": portrait, "name": mate_name, "bar": bar,
 			"hero": -1, "color": Color.TRANSPARENT, "downed": false})
+
+	_boon_row = Ui.hbox(6)
+	_boon_row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	column.add_child(_boon_row)
 
 
 func _build_top_center() -> void:
@@ -337,6 +344,42 @@ func _update_cards() -> void:
 		bar.ratio = float(avatar.health) / float(avatar.max_health())
 	for i in range(index, _mate_cards.size()):
 		(_mate_cards[i]["card"] as PanelContainer).visible = false
+	_update_boons(local)
+
+
+## Seçilen lütuflar: renkli ikon, köşesinde seviye. Yalnızca av modunda.
+func _update_boons(local: Player) -> void:
+	var boons := BoonServer.current
+	var text := ""
+	if boons != null and local != null and not DuelDirector.is_on():
+		text = boons.slot_boons[local.slot]
+	if text == _boon_key:
+		return
+	_boon_key = text
+	for child in _boon_row.get_children():
+		child.queue_free()
+	var levels := BoonRules.decode(text)
+	for id: String in BoonRules.ids():
+		if not levels.has(id):
+			continue
+		var tile := Ui.panel(Ui.padded(Ui.box(BoonPicker.RARITY_TOP.get(BoonRules.rarity(id), Ui.GOLD),
+				Ui.INK, 12.0, 3.0), 3, 3, 3, 3))
+		tile.tooltip_text = BoonRules.display_name(id)
+		_boon_row.add_child(tile)
+		var icon := TextureRect.new()
+		icon.texture = ItemIcons.named(BoonRules.icon(id))
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.custom_minimum_size = Vector2(36, 36)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(icon)
+		if int(levels[id]) > 1:
+			var badge := Ui.text(str(levels[id]), 16, Ui.CREAM, true)
+			Ui.outline(badge, 5, ButtonSkin.EDGE)
+			badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			badge.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+			badge.set_anchors_preset(Control.PRESET_FULL_RECT)
+			icon.add_child(badge)
 
 
 func _update_hunt() -> void:
@@ -402,8 +445,8 @@ func _update_hunt() -> void:
 		sub = "Yeni av birazdan başlıyor"
 		color = Ui.RED
 	_update_callout()
-	if _callout.visible:
-		# Boss anı bandı gösterilirken ortadaki bildirim onunla yarışmasın.
+	if _callout.visible or (BoonServer.current != null and BoonServer.current.is_open()):
+		# Boss anı bandı ya da lütuf seçimi gösterilirken ortadaki bildirim onunla yarışmasın.
 		title = ""
 		sub = ""
 	_banner.text = title

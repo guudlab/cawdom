@@ -10,6 +10,8 @@ kontrol eder:
   - İstemciler oyuncu canlarını, konumları ve av durumunu sunucuyla aynı görüyor.
   - Yerel tahmin düzeltmeleri sınırın altında.
   - Botlar sonuç ekranında "Tekrar oyna" der; sunucu hepsini hazır sayar.
+  - Savaş Lütufları: her dalga arasında herkes bir kart seçer (botlar ilk turda
+    bir kez "Yenile" der); seçilen lütuflar istemcilerde sunucuyla aynı görünür.
   - `--reconnect-at=N` ile client1 N. saniyede kopar; sunucu yuvasını tutar ve
     client1 kendiliğinden geri bağlanıp kaldığı yerden devam eder.
 
@@ -43,6 +45,28 @@ def parse_metrics(text):
         if line.startswith("METRIC "):
             rows.append(dict(part.split("=", 1) for part in line.split()[1:] if "=" in part))
     return rows
+
+
+def boon_slots(rows):
+    """Yuva -> seçilen lütuflar ("-" ise yok)."""
+    return {r["boon_slot"]: r["boons"] for r in rows if "boon_slot" in r}
+
+
+def check_boons(check, pick, rows, players, waves, humans):
+    """Lütuf seçimi: her dalga arasında bir tur, herkes seçti, yenileme işledi."""
+    stats = pick(rows, "boon_rounds")
+    rounds = int(stats.get("boon_rounds", 0))
+    picks = int(stats.get("boon_picks", 0))
+    check(rounds >= waves - 1, f"her dalga arasında lütuf turu açıldı ({rounds} tur)")
+    check(picks == rounds * players, f"her oyuncu her turda bir lütuf seçti ({picks}/{rounds * players})")
+    check(int(stats.get("boon_auto", -1)) == 0, f"kimse süreye kalmadı (otomatik {stats.get('boon_auto')})")
+    check(int(stats.get("boon_rerolls", 0)) >= humans,
+          f"\"Yenile\" kartları değiştirdi ({stats.get('boon_rerolls')} yenileme, "
+          f"lütuf etkisi {stats.get('boon_triggers')} kez)")
+    slots = boon_slots(rows)
+    check(len(slots) == players and all(v != "-" for v in slots.values()),
+          f"herkesin lütfu var ({slots})")
+    return slots
 
 
 def run_solo(args):
@@ -87,6 +111,8 @@ def run_solo(args):
     check(hits > 0, f"takım arkadaşı düşmanlara vurdu ({hits} isabet)")
     ready = int(pick("ready_count").get("ready_count", -1))
     check(ready == 2, f"sonuç ekranında herkes hazır ({ready}/2)")
+    # Oda sahibi bot yeniler; yapay zekâ takım arkadaşı hemen seçer.
+    check_boons(check, lambda rs, key: next((r for r in rs if key in r), {}), rows, 2, WAVES, 1)
     if args.chapter < CHAPTERS:
         # Bot sonuç ekranında "Sonraki bölüm"e basar; sunucu yeni bölümü seçmeli.
         check("[hunt] sonraki bölüm seçildi" in text, "sonuç ekranından sonraki bölüme geçildi")
@@ -180,6 +206,7 @@ def run(args):
     check(int(pick(server, "hits").get("hits", 0)) > 0, "oyuncular düşmanlara hasar verdi")
     ready = int(pick(server, "ready_count").get("ready_count", -1))
     check(ready == len(heroes), f"sonuç ekranında herkes \"Tekrar oyna\" dedi ({ready}/{len(heroes)})")
+    server_boons = check_boons(check, pick, server, len(heroes), WAVES, len(heroes))
     revives = int(pick(server, "revives").get("revives", 0))
     check(revives >= 1, f"yere düşürülen oyuncuyu takım arkadaşı kaldırdı ({revives} kaldırma)")
     if revives < 1:
@@ -216,6 +243,7 @@ def run(args):
         rows = metrics[name]
         health = {r["player"]: int(r["health"]) for r in rows if "player" in r}
         check(health == server_health, f"{name}: oyuncu canları sunucuyla aynı ({health})")
+        check(boon_slots(rows) == server_boons, f"{name}: lütuflar sunucuyla aynı ({boon_slots(rows)})")
         client_hunt = pick(rows, "hunt_phase")
         check((client_hunt.get("hunt_phase"), client_hunt.get("wave"), client_hunt.get("active_enemies"))
               == (hunt.get("hunt_phase"), hunt.get("wave"), hunt.get("active_enemies")),
