@@ -172,7 +172,9 @@ func upgrade(uid: String) -> String:
 	var item := _find(uid)
 	if item.is_empty():
 		return "Eşya bulunamadı"
-	var cost := EconomyRules.upgrade_cost(item)
+	# Krallık: Demirci yükseltmenin altınını düşürür.
+	var cost := KingdomRules.discounted(EconomyRules.upgrade_cost(item),
+			KingdomRules.effect(kingdom_state(), "upgrade_discount"))
 	if cost.is_empty():
 		return "Eşya en yüksek seviyede"
 	var error := _pay(cost)
@@ -357,6 +359,65 @@ func add_quest_events(events: Dictionary, today: String = "") -> void:
 	save_file()
 
 
+# --- Krallık ---
+
+static func now_unix() -> int:
+	return int(Time.get_unix_time_from_system())
+
+
+## Krallığın durumu (bitmiş yükseltme tamamlanır ve kaydedilir).
+func kingdom_state(now: int = -1) -> Dictionary:
+	if now < 0:
+		now = now_unix()
+	var state := KingdomRules.state_of(data, now)
+	if data.get("kingdom", {}) != state:
+		data["kingdom"] = state
+		save_file()
+	return state
+
+
+## Binayı yükseltir (tek inşaatçı). Üreten binanın birikmişi önce toplanır.
+## Döner: {error, collected}.
+func kingdom_upgrade(id: String, now: int = -1) -> Dictionary:
+	if now < 0:
+		now = now_unix()
+	var state := kingdom_state(now)
+	var error := KingdomRules.upgrade_error(state, id, gold(), data["materials"], now)
+	if error != "":
+		return {"error": error}
+	var gained := KingdomRules.collect(state, id, now)
+	_add_gain(gained)
+	var cost := KingdomRules.next_cost(id, KingdomRules.level_of(state, id))
+	_pay(cost)
+	KingdomRules.start_upgrade(state, id, now)
+	data["kingdom"] = state
+	save_file()
+	return {"error": "", "collected": gained}
+
+
+## Üreten binanın deposunu toplar. Döner: {error, gold?, materials?}.
+func kingdom_collect(id: String, now: int = -1) -> Dictionary:
+	if now < 0:
+		now = now_unix()
+	var state := kingdom_state(now)
+	var gained := KingdomRules.collect(state, id, now)
+	if gained.is_empty():
+		return {"error": "Depo henüz boş"}
+	_add_gain(gained)
+	data["kingdom"] = state
+	save_file()
+	var result := gained.duplicate()
+	result["error"] = ""
+	return result
+
+
+func _add_gain(gained: Dictionary) -> void:
+	data["gold"] = gold() + int(gained.get("gold", 0))
+	var materials: Dictionary = gained.get("materials", {})
+	for id: String in materials.keys():
+		_add_material(id, int(materials[id]))
+
+
 # --- Karga Kulesi ---
 
 ## Bu haftanın kule kaydı (bkz. TowerRules.state_of).
@@ -533,6 +594,7 @@ func _normalize() -> void:
 	base["quests"] = {}
 	base["pet"] = {}
 	base["tower"] = {}
+	base["kingdom"] = {}
 	for key: String in base:
 		var value: Variant = data.get(key)
 		if (key == "gold" or key == "chapters_cleared" or key == "trophies") and (value is int or value is float):

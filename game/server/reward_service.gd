@@ -89,10 +89,19 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		if persist and user_id != "" and not known:
 			chests = LootRules.daily_boss_chests()
 		var loot := LootRules.roll(victory, boss_defeated, chests, _rng)
-		loot["gold"] = int(loot["gold"]) + int(entry["coin_gold"])
+		var hero_xp := xp
+		var coin_gold := int(entry["coin_gold"])
+		if entry["test"]:
+			# Krallık (yalnızca av): Kütüphane XP'yi, Karga Yuvası Yoldaş'ın
+			# topladığı her parayı artırır.
+			var kingdom := TestSave.shared().kingdom_state()
+			hero_xp = KingdomRules.hunt_xp(xp, kingdom)
+			var coins := coin_gold / maxi(PetRules.coin_gold(), 1)
+			coin_gold += coins * int(KingdomRules.effect(kingdom, "pet_gold"))
+		loot["gold"] = int(loot["gold"]) + coin_gold
 		var item := GearRules.roll_item(_chest_kind(victory, loot), entry["hero"],
 				GearRules.since_epic(own), _rng)
-		entry["reward"] = _reward_for(loot, xp, entry["hero"], LootRules.hero_xp(own, entry["hero"]),
+		entry["reward"] = _reward_for(loot, hero_xp, entry["hero"], LootRules.hero_xp(own, entry["hero"]),
 				chests, known)
 		entry["reward"]["item"] = item
 		var cleared := HuntChapters.cleared_of(own)
@@ -105,7 +114,7 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 			var royal := bool(SeasonRules.state_of(own, today).get("royal", false))
 			var pass_points := SeasonRules.hunt_points(victory, boss_defeated, royal)
 			entry["reward"]["pass_points"] = pass_points
-			TestSave.shared().grant({"gold": loot["gold"], "hero": entry["hero"], "xp": xp,
+			TestSave.shared().grant({"gold": loot["gold"], "hero": entry["hero"], "xp": hero_xp,
 				"materials": loot["materials"], "boss_chest": loot["boss_chest"], "item": item,
 				"chapter_cleared": chapter if chapter_won else -1, "pass_points": pass_points})
 			entry["reward"]["test_save"] = true

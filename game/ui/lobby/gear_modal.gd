@@ -456,7 +456,9 @@ func _fill_detail() -> void:
 		info.add_child(row)
 
 	# Yükseltme maliyeti: altın ve malzeme ikonları.
-	var cost := EconomyRules.upgrade_cost(item)
+	# Krallık: Demirci altın maliyetini düşürür (kayıtta krallık yoksa etkisiz).
+	var cost := KingdomRules.discounted(EconomyRules.upgrade_cost(item), KingdomRules.effect(
+			KingdomRules.state_of(_progress, int(Time.get_unix_time_from_system())), "upgrade_discount"))
 	var materials := LootRules.materials_of(_progress)
 	var cost_row := Ui.hbox(10)
 	cost_row.name = "UpgradeCost"

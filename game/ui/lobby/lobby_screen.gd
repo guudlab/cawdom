@@ -37,8 +37,7 @@ const MENU: Array[Dictionary] = [
 		"soon": "Altınla alınan eşyalar ve teklifler burada olacak."},
 	{"id": "season", "label": "Sezon Yolu", "icon": "star", "color": "ff6f9a", "soon": "",
 		"size": Vector2(196, 122)},
-	{"id": "kingdom", "label": "Krallık", "icon": "castle", "color": "9a7bff",
-		"soon": "Avlardan kazandıklarınla karga krallığını burada kuracaksın.",
+	{"id": "kingdom", "label": "Krallık", "icon": "castle", "color": "9a7bff", "soon": "",
 		"size": Vector2(150, 122)},
 ]
 ## Büyük karoların simge ve yazı boyu.
@@ -96,6 +95,7 @@ var _season_modal: SeasonModal
 var _costume_modal: CostumeModal
 var _trophy_modal: TrophyModal
 var _tower_modal: TowerModal
+var _kingdom_screen: KingdomScreen
 var _trophy_label: Label
 var _trophy_badge: PanelContainer
 var _chest_opening: ChestOpening
@@ -363,6 +363,8 @@ func _build_menu() -> void:
 			button.pressed.connect(func() -> void: _gear_modal.open_for(LocalProfile.hero))
 			_skill_badge = _count_badge(button)
 			_skill_badge_label = _skill_badge.get_child(0) as Label
+		elif entry["id"] == "kingdom":
+			button.pressed.connect(func() -> void: _kingdom_screen.open())
 		elif entry["id"] == "tower":
 			button.pressed.connect(func() -> void: _tower_modal.open())
 		elif entry["id"] == "season":
@@ -761,6 +763,8 @@ func _build_modals() -> void:
 	add_child(_gear_modal)
 	_season_modal = SeasonModal.new()
 	add_child(_season_modal)
+	_kingdom_screen = KingdomScreen.new()
+	add_child(_kingdom_screen)
 	_costume_modal = CostumeModal.new()
 	add_child(_costume_modal)
 	_trophy_modal = TrophyModal.new()
