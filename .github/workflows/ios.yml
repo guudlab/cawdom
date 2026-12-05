@@ -61,9 +61,9 @@ jobs:
         working-directory: game
         run: |
           mkdir -p ../build/ios
-          $GODOT --headless --export-release "iOS" ../build/ios/Crowzi.ipa
-          test -f ../build/ios/Crowzi.xcodeproj/project.pbxproj
-          test -f ../build/ios/Crowzi.pck
+          $GODOT --headless --export-release "iOS" ../build/ios/Cawdom.ipa
+          test -f ../build/ios/Cawdom.xcodeproj/project.pbxproj
+          test -f ../build/ios/Cawdom.pck
 
       - name: Xcode projesini paketle
         run: tar -C build -cf ios-xcode.tar ios
@@ -99,7 +99,7 @@ jobs:
           set -o pipefail
           tar -xf ios-xcode.tar
           cd ios
-          xcodebuild -project Crowzi.xcodeproj -scheme Crowzi \
+          xcodebuild -project Cawdom.xcodeproj -scheme Cawdom \
             -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/dd" \
@@ -108,18 +108,18 @@ jobs:
 
       - name: .ipa paketle
         run: |
-          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/Crowzi.app"
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/Cawdom.app"
           test -d "$APP"
           mkdir Payload
           cp -R "$APP" Payload/
-          zip -qry Crowzi-unsigned.ipa Payload
-          ls -lh Crowzi-unsigned.ipa
-          test -f "$APP/Crowzi"
-          test -f "$APP/Crowzi.pck"
+          zip -qry Cawdom-unsigned.ipa Payload
+          ls -lh Cawdom-unsigned.ipa
+          test -f "$APP/Cawdom"
+          test -f "$APP/Cawdom.pck"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Crowzi-ios-ipa
-          path: Crowzi-unsigned.ipa
+          name: Cawdom-ios-ipa
+          path: Cawdom-unsigned.ipa
           retention-days: 30
           compression-level: 0

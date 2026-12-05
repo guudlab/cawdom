@@ -140,18 +140,18 @@ jobs:
         run: |
           $GODOT --headless --import
           mkdir -p ../build/server
-          $GODOT --headless --export-release "Server" ../build/server/crowzi-server.x86_64
-          test -f ../build/server/crowzi-server.pck
+          $GODOT --headless --export-release "Server" ../build/server/cawdom-server.x86_64
+          test -f ../build/server/cawdom-server.pck
 
       - name: İmajı derle
-        run: docker build -f server-image/Dockerfile -t crowzi-server build/server
+        run: docker build -f server-image/Dockerfile -t cawdom-server build/server
 
       - name: Duman testi (konteynere bot istemci bağlanır)
         run: |
-          docker run -d --name crowzi-server -p 24565:24565/udp crowzi-server
+          docker run -d --name cawdom-server -p 24565:24565/udp cawdom-server
           sleep 3
           timeout 60 $GODOT --headless --path game -- --connect=127.0.0.1 --bot --metrics-at=8 --quit-after=10 | tee client.log
-          docker logs crowzi-server
+          docker logs cawdom-server
           grep -q "METRIC role=client .* rtt_ms=" client.log
           grep -q "METRIC role=client .* avatar=" client.log
 
