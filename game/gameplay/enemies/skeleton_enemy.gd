@@ -3,7 +3,7 @@ extends AiEnemy
 ## Kemik muhafız (bölüm 3): yavaş ama dayanıklı. Yanına gelince önünde dar ve
 ## uzun bir yay belirir, hazırlık bitince kılıcını savurur. Kılıç ve ok kemiği
 ## kırar; buzdan doğduğu için buz az işler.
-## Model: Quaternius "Animated Monster Pack" (CC0).
+## Model: Quaternius "Ultimate Monsters" (CC0), big_orc_skull.
 
 
 func _make_attacks() -> Array[EnemyStats]:
@@ -11,7 +11,7 @@ func _make_attacks() -> Array[EnemyStats]:
 
 
 func display_name() -> String:
-	return "Kemik Muhafız"
+	return "Kafatası Ork"
 
 
 func kind() -> String:
@@ -20,11 +20,15 @@ func kind() -> String:
 
 func clip_names() -> Dictionary:
 	return {
-		&"idle": &"SkeletonArmature|Skeleton_Idle",
-		&"walk": &"SkeletonArmature|Skeleton_Running",
-		&"windup": &"SkeletonArmature|Skeleton_Attack",
-		&"strike": &"SkeletonArmature|Skeleton_Attack",
-		&"recover": &"SkeletonArmature|Skeleton_Idle",
-		&"hit": &"SkeletonArmature|Skeleton_Idle",
-		&"die": &"SkeletonArmature|Skeleton_Death",
+		&"idle": &"Idle",
+		&"walk": &"Walk",
+		&"windup": &"Duck",
+		&"strike": &"Weapon",
+		&"recover": &"Idle",
+		&"hit": &"HitReact",
+		&"die": &"Death",
 	}
+
+
+func texture_path() -> String:
+	return "res://assets/characters/um/atlas_monsters.png"

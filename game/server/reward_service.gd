@@ -86,13 +86,22 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		# İlerleme okunamadıysa sınırı aşmamak için sandık azaltılmış sayılır.
 		if persist and user_id != "" and not known:
 			chests = LootRules.daily_boss_chests()
+		var cleared := HuntChapters.cleared_of(own)
+		# Daha önce bossu yenilmiş bölümü tekrar oynayan az ödül alır (bkz. LootRules.replay).
+		var replay := known and LootRules.is_replay(chapter, cleared)
 		var loot := LootRules.roll(victory, boss_defeated, chests, _rng)
 		var item := GearRules.roll_item(_chest_kind(victory, loot), entry["hero"],
 				GearRules.since_epic(own), _rng)
-		entry["reward"] = _reward_for(loot, xp, entry["hero"], LootRules.hero_xp(own, entry["hero"]),
+		var player_xp := xp
+		if replay:
+			loot = LootRules.replay(loot)
+			player_xp = LootRules.replay_xp(xp)
+			item = {}
+		entry["xp"] = player_xp
+		entry["reward"] = _reward_for(loot, player_xp, entry["hero"], LootRules.hero_xp(own, entry["hero"]),
 				chests, known)
 		entry["reward"]["item"] = item
-		var cleared := HuntChapters.cleared_of(own)
+		entry["reward"]["replay"] = replay
 		if chapter_won and known and HuntChapters.cleared_after(cleared, chapter) > cleared \
 				and chapter + 1 < HuntChapters.count():
 			entry["reward"]["chapter_unlocked"] = HuntChapters.display_name(chapter + 1)
@@ -100,15 +109,15 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 			# PLACEHOLDER (TEST MODU): backend yok; ödül cihazdaki test kaydına yazılır.
 			# Sezon Yolu puanı şimdilik yalnızca test kaydında tutulur (Nakama'da henüz yok).
 			var royal := bool(SeasonRules.state_of(own, today).get("royal", false))
-			var pass_points := SeasonRules.hunt_points(victory, boss_defeated, royal)
+			var pass_points := 0 if replay else SeasonRules.hunt_points(victory, boss_defeated, royal)
 			entry["reward"]["pass_points"] = pass_points
-			TestSave.shared().grant({"gold": loot["gold"], "hero": entry["hero"], "xp": xp,
+			TestSave.shared().grant({"gold": loot["gold"], "hero": entry["hero"], "xp": player_xp,
 				"materials": loot["materials"], "boss_chest": loot["boss_chest"], "item": item,
 				"chapter_cleared": chapter if chapter_won else -1, "pass_points": pass_points})
 			entry["reward"]["test_save"] = true
 		elif user_id != "":
 			var grant := {"user_id": user_id, "gold": loot["gold"], "hero": entry["hero"],
-				"xp": xp, "materials": loot["materials"], "boss_chest": loot["boss_chest"]}
+				"xp": player_xp, "materials": loot["materials"], "boss_chest": loot["boss_chest"]}
 			if chapter_won:
 				grant["chapter_cleared"] = chapter
 			if not item.is_empty():

@@ -4,7 +4,7 @@ extends BossEnemy
 ## büyük bir yer sarsıntısı (dairenin dışına kaçmak gerekir), uzaktaki oyuncunun
 ## noktasına buz kayası ve çevresine kemik muhafız çağırma (çağırılanları
 ## HuntDirector doğurur). Canı yarıya inince Diken Kral gibi öfkelenir.
-## Model: Quaternius "Cute Animated Monsters" (CC0). Hazırlık gövdenin
+## Model: Quaternius "Ultimate Monsters" (CC0), big_yeti.
 ## büyümesiyle gösterilir (PLACEHOLDER).
 
 const YETI_ATTACK_NAMES: Array[String] = ["YER SARSINTISI", "BUZ KAYASI", "KEMİK ÇAĞRISI"]
@@ -27,23 +27,18 @@ func attack_names() -> Array[String]:
 
 
 func texture_path() -> String:
-	return "res://assets/characters/bosses/boss_yeti/boss_yeti_texture.png"
-
-
-## Açık mavi post karın üstünde kayboluyordu; koyulaştırılır.
-func _texture_tint() -> Color:
-	return Color(0.55, 0.62, 0.9)
+	return "res://assets/characters/um/atlas_monsters.png"
 
 
 func clip_names() -> Dictionary:
 	return {
-		&"idle": &"MonsterArmature|Idle",
-		&"walk": &"MonsterArmature|Walk",
-		&"windup": &"MonsterArmature|Jump",
-		&"strike": &"MonsterArmature|Bite_InPlace",
-		&"recover": &"MonsterArmature|Idle",
-		&"hit": &"MonsterArmature|HitRecieve",
-		&"die": &"MonsterArmature|Death",
+		&"idle": &"Idle",
+		&"walk": &"Walk",
+		&"windup": &"Duck",
+		&"strike": &"Punch",
+		&"recover": &"Idle",
+		&"hit": &"HitReact",
+		&"die": &"Death",
 	}
 
 

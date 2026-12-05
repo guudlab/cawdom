@@ -3,7 +3,7 @@ extends AiEnemy
 ## Zehir balçığı (bölüm 2): yavaş yürür, oyuncunun yanına gelince kendi
 ## çevresinde mor-yeşil bir daire belirir ve şişer; hazırlık bitince patlar ve
 ## kendisi de ölür. Uzaktan öldürülürse patlamaz. Ateşe zayıftır.
-## Model: Quaternius "Animated Monster Pack" (CC0).
+## Model: Quaternius "Ultimate Monsters" (CC0), big_frog.
 
 
 func _make_attacks() -> Array[EnemyStats]:
@@ -11,7 +11,7 @@ func _make_attacks() -> Array[EnemyStats]:
 
 
 func display_name() -> String:
-	return "Zehir Balçığı"
+	return "Zehir Kurbağası"
 
 
 func kind() -> String:
@@ -20,13 +20,13 @@ func kind() -> String:
 
 func clip_names() -> Dictionary:
 	return {
-		&"idle": &"Armature|Slime_Idle",
-		&"walk": &"Armature|Slime_Walk",
-		&"windup": &"Armature|Slime_Attack",
-		&"strike": &"Armature|Slime_Attack",
-		&"recover": &"Armature|Slime_Idle",
-		&"hit": &"Armature|Slime_Idle",
-		&"die": &"Armature|Slime_Death",
+		&"idle": &"Idle",
+		&"walk": &"Walk",
+		&"windup": &"Duck",
+		&"strike": &"Punch",
+		&"recover": &"Idle",
+		&"hit": &"HitReact",
+		&"die": &"Death",
 	}
 
 
@@ -36,3 +36,7 @@ func _pose_scale(progress: float) -> Vector3:
 		return Vector3.ONE
 	var swell := 1.0 + 0.45 * progress + sin(progress * 40.0) * 0.04 * progress
 	return Vector3(swell, swell, swell)
+
+
+func texture_path() -> String:
+	return "res://assets/characters/um/atlas_monsters.png"

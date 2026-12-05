@@ -343,7 +343,7 @@ func _resolve_due_strikes(tick: int) -> void:
 			if in_area:
 				_pending_hits.append({
 					"target": player,
-					"amount": CombatRules.damage((strike["stats"] as EnemyStats).damage, 0, 0),
+					"amount": CombatRules.damage(roundi((strike["stats"] as EnemyStats).damage * _difficulty()), 0, 0),
 				})
 	_pending_strikes = remaining
 
@@ -402,6 +402,14 @@ func _apply_pending_hits(tick: int) -> void:
 	_pending_hits.clear()
 
 
+## Bölümün zorluğu: düşman vuruşları bununla çarpılır (bkz. HuntChapters.damage_difficulty;
+## can tam çarpanla, vuruş yarısı kadar artar).
+func _difficulty() -> float:
+	if HuntDirector.current == null or DuelDirector.is_on():
+		return 1.0
+	return HuntChapters.damage_difficulty(HuntDirector.current.chapter)
+
+
 ## Oyuncuya gelen hasarın ekipmanla azalmış hali: savunma ve Son Direniş
 ## (canı azken). En az 1 hasar kalır.
 func defended_damage(player: Player, amount: int) -> int:
@@ -410,4 +418,6 @@ func defended_damage(player: Player, amount: int) -> int:
 			and float(player.health) < float(player.max_health()) * PERK_LAST_STAND_BELOW:
 		perk_triggers += 1
 		scale *= PERK_LAST_STAND_FACTOR
+	# Geçici güçlendirme (Kalkan, Dev).
+	scale *= PowerupRules.taken_scale(player.buffs, NetworkTime.tick)
 	return amount if scale >= 1.0 else maxi(1, int(round(amount * scale)))

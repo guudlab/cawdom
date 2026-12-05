@@ -431,3 +431,179 @@ const OLD_ROOT_SUMMON_RADIUS: float = 2.4
 const OLD_ROOT_SUMMON_WINDUP_TICKS: int = 30
 const OLD_ROOT_SUMMON_RECOVER_TICKS: int = 34
 const OLD_ROOT_SUMMON_COUNT: int = 2
+
+
+# --- Bölüm 7-10 düşmanları ve bossları (PLACEHOLDER: dengelenecek) ---
+
+## Uzaylı Gözcü (bölüm 7).
+const ALIEN_MAX_HEALTH: int = 45
+const ALIEN_RADIUS: float = 0.5
+const ALIEN_SPEED: float = 2.9
+const ALIEN_ATTACK_RANGE: float = 8.0
+const ALIEN_BLAST_RADIUS: float = 1.7
+const ALIEN_WINDUP_TICKS: int = 28
+const ALIEN_RECOVER_TICKS: int = 40
+const ALIEN_DAMAGE: int = 13
+
+## Yıldız Mürekkepçisi (bölüm 7).
+const SQUIDLE_MAX_HEALTH: int = 35
+const SQUIDLE_RADIUS: float = 0.45
+const SQUIDLE_SPEED: float = 4.4
+const SQUIDLE_ATTACK_RANGE: float = 5.0
+const SQUIDLE_DIVE_LENGTH: float = 6.0
+const SQUIDLE_DIVE_HALF_WIDTH: float = 0.65
+const SQUIDLE_WINDUP_TICKS: int = 22
+const SQUIDLE_RECOVER_TICKS: int = 36
+const SQUIDLE_DAMAGE: int = 10
+
+## Buz İblisi (bölüm 8).
+const BLUE_DEMON_MAX_HEALTH: int = 75
+const BLUE_DEMON_RADIUS: float = 0.55
+const BLUE_DEMON_SPEED: float = 2.8
+const BLUE_DEMON_ATTACK_RANGE: float = 2.0
+const BLUE_DEMON_STRIKE_RANGE: float = 2.6
+const BLUE_DEMON_STRIKE_HALF_ANGLE_DEG: float = 45.0
+const BLUE_DEMON_WINDUP_TICKS: int = 26
+const BLUE_DEMON_RECOVER_TICKS: int = 26
+const BLUE_DEMON_DAMAGE: int = 15
+
+## Zirve Güvercini (bölüm 8).
+const PIGEON_MAX_HEALTH: int = 18
+const PIGEON_RADIUS: float = 0.38
+const PIGEON_SPEED: float = 4.8
+const PIGEON_ATTACK_RANGE: float = 2.6
+const PIGEON_CHARGE_LENGTH: float = 3.0
+const PIGEON_CHARGE_HALF_WIDTH: float = 0.5
+const PIGEON_WINDUP_TICKS: int = 14
+const PIGEON_RECOVER_TICKS: int = 24
+const PIGEON_DAMAGE: int = 6
+
+## Lanetli Tavşan (bölüm 9).
+const BUNNY_MAX_HEALTH: int = 40
+const BUNNY_RADIUS: float = 0.45
+const BUNNY_SPEED: float = 4.3
+const BUNNY_ATTACK_RANGE: float = 1.6
+const BUNNY_BURST_RADIUS: float = 2.0
+const BUNNY_WINDUP_TICKS: int = 20
+const BUNNY_RECOVER_TICKS: int = 28
+const BUNNY_DAMAGE: int = 11
+
+## Kudurmuş Gelincik (bölüm 9).
+const MONKROOSE_MAX_HEALTH: int = 60
+const MONKROOSE_RADIUS: float = 0.5
+const MONKROOSE_SPEED: float = 3.6
+const MONKROOSE_ATTACK_RANGE: float = 3.6
+const MONKROOSE_CHARGE_LENGTH: float = 4.8
+const MONKROOSE_CHARGE_HALF_WIDTH: float = 0.7
+const MONKROOSE_WINDUP_TICKS: int = 22
+const MONKROOSE_RECOVER_TICKS: int = 32
+const MONKROOSE_DAMAGE: int = 13
+
+## Gölge Ninja (bölüm 10).
+const NINJA_MAX_HEALTH: int = 60
+const NINJA_RADIUS: float = 0.48
+const NINJA_SPEED: float = 4.6
+const NINJA_ATTACK_RANGE: float = 4.5
+const NINJA_CHARGE_LENGTH: float = 6.0
+const NINJA_CHARGE_HALF_WIDTH: float = 0.6
+const NINJA_WINDUP_TICKS: int = 18
+const NINJA_RECOVER_TICKS: int = 30
+const NINJA_DAMAGE: int = 14
+
+## Fırtına Ruhu (bölüm 10).
+const HYWIRL_MAX_HEALTH: int = 45
+const HYWIRL_RADIUS: float = 0.45
+const HYWIRL_SPEED: float = 3.2
+const HYWIRL_ATTACK_RANGE: float = 9.0
+const HYWIRL_BLAST_RADIUS: float = 2.0
+const HYWIRL_WINDUP_TICKS: int = 30
+const HYWIRL_RECOVER_TICKS: int = 38
+const HYWIRL_DAMAGE: int = 13
+
+## Yıldız Kralı (boss).
+const STAR_KING_MAX_HEALTH: int = 620
+const STAR_KING_RADIUS: float = 1.3
+const STAR_KING_SPEED: float = 2.2
+const STAR_KING_RAIN_ATTACK_RANGE: float = 12.0
+const STAR_KING_RAIN_RADIUS: float = 2.6
+const STAR_KING_RAIN_WINDUP_TICKS: int = 34
+const STAR_KING_RAIN_RECOVER_TICKS: int = 26
+const STAR_KING_RAIN_DAMAGE: int = 24
+const STAR_KING_BURST_ATTACK_RANGE: float = 3.6
+const STAR_KING_BURST_RADIUS: float = 4.2
+const STAR_KING_BURST_WINDUP_TICKS: int = 38
+const STAR_KING_BURST_RECOVER_TICKS: int = 28
+const STAR_KING_BURST_DAMAGE: int = 24
+const STAR_KING_SUMMON_ATTACK_RANGE: float = 15.0
+const STAR_KING_SUMMON_RADIUS: float = 2.4
+const STAR_KING_SUMMON_WINDUP_TICKS: int = 30
+const STAR_KING_SUMMON_RECOVER_TICKS: int = 34
+const STAR_KING_SUMMON_COUNT: int = 2
+const STAR_KING_SUMMON_KIND: String = "alien"
+
+## Zirve Hükümdarı (boss).
+const GLACIER_WING_MAX_HEALTH: int = 640
+const GLACIER_WING_RADIUS: float = 1.35
+const GLACIER_WING_SPEED: float = 2.3
+const GLACIER_WING_BEAM_ATTACK_RANGE: float = 8.0
+const GLACIER_WING_BEAM_LENGTH: float = 11.0
+const GLACIER_WING_BEAM_HALF_WIDTH: float = 1.0
+const GLACIER_WING_BEAM_WINDUP_TICKS: int = 38
+const GLACIER_WING_BEAM_RECOVER_TICKS: int = 28
+const GLACIER_WING_BEAM_DAMAGE: int = 26
+const GLACIER_WING_SWEEP_ATTACK_RANGE: float = 3.8
+const GLACIER_WING_SWEEP_RANGE: float = 4.6
+const GLACIER_WING_SWEEP_HALF_ANGLE_DEG: float = 70.0
+const GLACIER_WING_SWEEP_WINDUP_TICKS: int = 34
+const GLACIER_WING_SWEEP_RECOVER_TICKS: int = 26
+const GLACIER_WING_SWEEP_DAMAGE: int = 24
+const GLACIER_WING_SUMMON_ATTACK_RANGE: float = 15.0
+const GLACIER_WING_SUMMON_RADIUS: float = 2.4
+const GLACIER_WING_SUMMON_WINDUP_TICKS: int = 30
+const GLACIER_WING_SUMMON_RECOVER_TICKS: int = 34
+const GLACIER_WING_SUMMON_COUNT: int = 3
+const GLACIER_WING_SUMMON_KIND: String = "pigeon"
+
+## Çiftlik Ağası (boss).
+const FARM_LORD_MAX_HEALTH: int = 600
+const FARM_LORD_RADIUS: float = 1.35
+const FARM_LORD_SPEED: float = 2.2
+const FARM_LORD_SWEEP_ATTACK_RANGE: float = 3.6
+const FARM_LORD_SWEEP_RANGE: float = 4.4
+const FARM_LORD_SWEEP_HALF_ANGLE_DEG: float = 65.0
+const FARM_LORD_SWEEP_WINDUP_TICKS: int = 32
+const FARM_LORD_SWEEP_RECOVER_TICKS: int = 26
+const FARM_LORD_SWEEP_DAMAGE: int = 26
+const FARM_LORD_STOMP_ATTACK_RANGE: float = 3.4
+const FARM_LORD_STOMP_RADIUS: float = 4.2
+const FARM_LORD_STOMP_WINDUP_TICKS: int = 40
+const FARM_LORD_STOMP_RECOVER_TICKS: int = 30
+const FARM_LORD_STOMP_DAMAGE: int = 24
+const FARM_LORD_SUMMON_ATTACK_RANGE: float = 15.0
+const FARM_LORD_SUMMON_RADIUS: float = 2.4
+const FARM_LORD_SUMMON_WINDUP_TICKS: int = 30
+const FARM_LORD_SUMMON_RECOVER_TICKS: int = 34
+const FARM_LORD_SUMMON_COUNT: int = 2
+const FARM_LORD_SUMMON_KIND: String = "bunny"
+
+## Altın Ejder (boss).
+const GOLD_DRAGON_MAX_HEALTH: int = 600
+const GOLD_DRAGON_RADIUS: float = 1.4
+const GOLD_DRAGON_SPEED: float = 2.4
+const GOLD_DRAGON_BREATH_ATTACK_RANGE: float = 4.8
+const GOLD_DRAGON_BREATH_RANGE: float = 6.4
+const GOLD_DRAGON_BREATH_HALF_ANGLE_DEG: float = 34.0
+const GOLD_DRAGON_BREATH_WINDUP_TICKS: int = 34
+const GOLD_DRAGON_BREATH_RECOVER_TICKS: int = 28
+const GOLD_DRAGON_BREATH_DAMAGE: int = 28
+const GOLD_DRAGON_RAIN_ATTACK_RANGE: float = 12.0
+const GOLD_DRAGON_RAIN_RADIUS: float = 2.6
+const GOLD_DRAGON_RAIN_WINDUP_TICKS: int = 32
+const GOLD_DRAGON_RAIN_RECOVER_TICKS: int = 26
+const GOLD_DRAGON_RAIN_DAMAGE: int = 26
+const GOLD_DRAGON_SUMMON_ATTACK_RANGE: float = 15.0
+const GOLD_DRAGON_SUMMON_RADIUS: float = 2.4
+const GOLD_DRAGON_SUMMON_WINDUP_TICKS: int = 30
+const GOLD_DRAGON_SUMMON_RECOVER_TICKS: int = 34
+const GOLD_DRAGON_SUMMON_COUNT: int = 1
+const GOLD_DRAGON_SUMMON_KIND: String = "ninja"

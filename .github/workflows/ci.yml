@@ -14,7 +14,7 @@ jobs:
   test:
     name: Birim testleri ve ağ doğrulaması
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
 
@@ -199,3 +199,34 @@ jobs:
         with:
           name: backend-check-logs
           path: tmp-test-logs/
+
+  late_chapters:
+    name: Bölüm 7-10 ağ doğrulaması
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot'yu indir
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot"
+          echo "GODOT=$RUNNER_TEMP/godot" >> "$GITHUB_ENV"
+
+      - name: Projeyi içe aktar
+        working-directory: game
+        run: $GODOT --headless --import
+
+      - name: Yedinci bölüm (Göktaşı Krateri, halka)
+        run: python3 tools/hunt_check.py --godot "$GODOT" --chapter 7 --duration 180
+
+      - name: Sekizinci bölüm (Buzul Zirvesi, zikzak tırmanış)
+        run: python3 tools/hunt_check.py --godot "$GODOT" --chapter 8 --duration 200
+
+      - name: Dokuzuncu bölüm (Lanetli Çiftlik, dört tarla)
+        run: python3 tools/hunt_check.py --godot "$GODOT" --chapter 9 --duration 420
+
+      - name: Onuncu bölüm (Ejder Tahtı, üç aşama)
+        run: python3 tools/hunt_check.py --godot "$GODOT" --chapter 10 --duration 420

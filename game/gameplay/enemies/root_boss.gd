@@ -1,12 +1,12 @@
 class_name RootBoss
 extends BossEnemy
-## Bölüm 6 bossu (Yaşlı Kök). Üç saldırıyı sırayla kullanır: dallarıyla önünde
+## Bölüm 6 bossu (Mantar Kral). Üç saldırıyı sırayla kullanır: dallarıyla önünde
 ## geniş bir süpürme (yayın dışına kaçmak gerekir), uzaktaki oyuncunun altından
 ## kök dikenleri ve çevresine çürük mantar çağırma (çağırılanları HuntDirector
 ## doğurur). Canı yarıya inince öfkelenir.
-## Model: Quaternius "Cute Animated Monsters" (CC0), Tree.
+## Model: Quaternius "Ultimate Monsters" (CC0), big_mushroomking.
 
-const ROOT_ATTACK_NAMES: Array[String] = ["DAL SÜPÜRMESİ", "KÖK DİKENLERİ", "MANTAR ÇAĞRISI"]
+const ROOT_ATTACK_NAMES: Array[String] = ["ŞAPKA SAVURMASI", "SPOR DİKENLERİ", "MANTAR ÇAĞRISI"]
 
 
 func _make_attacks() -> Array[EnemyStats]:
@@ -14,7 +14,7 @@ func _make_attacks() -> Array[EnemyStats]:
 
 
 func display_name() -> String:
-	return "Yaşlı Kök"
+	return "Mantar Kral"
 
 
 func kind() -> String:
@@ -26,23 +26,18 @@ func attack_names() -> Array[String]:
 
 
 func texture_path() -> String:
-	return "res://assets/characters/bosses/boss_old_root/boss_old_root_texture.png"
-
-
-## Yaprakları korunun mor ışığında fazla parlıyordu; biraz soluk ve çürük.
-func _texture_tint() -> Color:
-	return Color(0.78, 0.72, 0.82)
+	return "res://assets/characters/um/atlas_monsters.png"
 
 
 func clip_names() -> Dictionary:
 	return {
-		&"idle": &"MonsterArmature|Idle",
-		&"walk": &"MonsterArmature|Walk",
-		&"windup": &"MonsterArmature|Jump",
-		&"strike": &"MonsterArmature|Bite_Front",
-		&"recover": &"MonsterArmature|Idle",
-		&"hit": &"MonsterArmature|HitRecieve",
-		&"die": &"MonsterArmature|Death",
+		&"idle": &"Idle",
+		&"walk": &"Walk",
+		&"windup": &"Duck",
+		&"strike": &"Weapon",
+		&"recover": &"Idle",
+		&"hit": &"HitReact",
+		&"die": &"Death",
 	}
 
 

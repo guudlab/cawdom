@@ -3,7 +3,7 @@ extends AiEnemy
 ## Kum yengeci (bölüm 5): hızlı ve sert kabuklu. Yakına gelince önünde kısa bir
 ## şerit belirir; hazırlık bitince şerit boyunca atılır. Kılıç kabuğunda
 ## zorlanır, buz kabuğu çatlatır.
-## Model: Quaternius "Cute Animated Monsters" (CC0).
+## Model: Quaternius "Ultimate Monsters" (CC0), big_dino.
 
 
 func _make_attacks() -> Array[EnemyStats]:
@@ -11,7 +11,7 @@ func _make_attacks() -> Array[EnemyStats]:
 
 
 func display_name() -> String:
-	return "Kum Yengeci"
+	return "Kum Kertenkelesi"
 
 
 func kind() -> String:
@@ -19,18 +19,18 @@ func kind() -> String:
 
 
 func texture_path() -> String:
-	return "res://assets/characters/enemies/enemy_crab/enemy_crab_texture.png"
+	return "res://assets/characters/um/atlas_monsters.png"
 
 
 func clip_names() -> Dictionary:
 	return {
-		&"idle": &"MonsterArmature|Idle",
-		&"walk": &"MonsterArmature|Walk",
-		&"windup": &"MonsterArmature|Idle",
-		&"strike": &"MonsterArmature|Bite_Front",
-		&"recover": &"MonsterArmature|Idle",
-		&"hit": &"MonsterArmature|HitRecieve",
-		&"die": &"MonsterArmature|Death",
+		&"idle": &"Idle",
+		&"walk": &"Walk",
+		&"windup": &"Duck",
+		&"strike": &"Punch",
+		&"recover": &"Idle",
+		&"hit": &"HitReact",
+		&"die": &"Death",
 	}
 
 

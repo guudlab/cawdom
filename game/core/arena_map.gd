@@ -208,21 +208,130 @@ const GROVE_BLOCKS: Array[Rect2] = [
 	Rect2(2.0, -14.0, 6.0, 2.0),     # kuzey duvarı, kapının doğusu
 ]
 
+## Göktaşı Krateri (bölüm 7): 46 x 46 m. Ortada içine girilemeyen erimiş göktaşı
+## çukuru (CRATER_BLOCKS), çevresinde halka biçiminde bir yol; dalgalar halkanın
+## farklı yanlarından gelir, boss kuzeyde. Halkada kristaller ve bazalt kayalar.
+const CRATER_OBSTACLES: Array[Dictionary] = [
+	{"kind": Kind.ICE_ROCK_BIG, "x": -8.5, "z": -4.0, "radius": 1.1, "turn": 20.0},
+	{"kind": Kind.ICE_ROCK, "x": 8.0, "z": -3.0, "radius": 0.9, "turn": 140.0},
+	{"kind": Kind.ICE_ROCK_BIG, "x": 9.5, "z": -20.5, "radius": 1.1, "turn": 260.0},
+	{"kind": Kind.ICE_ROCK, "x": -9.0, "z": -21.0, "radius": 0.9, "turn": 80.0},
+	{"kind": Kind.BASALT_SPIRE, "x": -15.0, "z": -12.0, "radius": 0.8, "turn": 40.0},
+	{"kind": Kind.BASALT_SPIRE, "x": 15.5, "z": -11.0, "radius": 0.8, "turn": 200.0},
+	{"kind": Kind.BASALT_ROCK, "x": -17.0, "z": 3.0, "radius": 1.0, "turn": 110.0},
+	{"kind": Kind.BASALT_ROCK, "x": 17.5, "z": 2.0, "radius": 1.0, "turn": 300.0},
+	{"kind": Kind.BASALT_ROCK, "x": -16.5, "z": -27.0, "radius": 1.0, "turn": 15.0},
+	{"kind": Kind.BASALT_ROCK, "x": 16.0, "z": -28.0, "radius": 1.0, "turn": 230.0},
+	{"kind": Kind.ICE_ROCK, "x": -4.0, "z": 7.5, "radius": 0.8, "turn": 60.0},
+	{"kind": Kind.ICE_ROCK, "x": 5.5, "z": 8.0, "radius": 0.8, "turn": 170.0},
+	{"kind": Kind.BASALT_SPIRE, "x": -6.0, "z": -31.0, "radius": 0.8, "turn": 90.0},
+	{"kind": Kind.BASALT_SPIRE, "x": 6.5, "z": -31.5, "radius": 0.8, "turn": 10.0},
+	{"kind": Kind.ICE_ROCK_BIG, "x": 20.0, "z": -20.0, "radius": 1.1, "turn": 330.0},
+	{"kind": Kind.ICE_ROCK_BIG, "x": -20.0, "z": -19.0, "radius": 1.1, "turn": 150.0},
+]
+## Krater çukuru: içinden geçilemez (x -5..5, z -17..-7).
+const CRATER_BLOCKS: Array[Rect2] = [Rect2(-5.0, -17.0, 10.0, 10.0)]
+
+## Buzul Zirvesi (bölüm 8): 24 x 84 m zikzak tırmanış. Buz duvarları (GLACIER_BLOCKS)
+## yolu teraslara böler; her duvarın açıklığı bir öncekinin karşı yanındadır.
+## Oyuncular güneyde başlar, boss en üst terasta.
+const GLACIER_OBSTACLES: Array[Dictionary] = [
+	{"kind": Kind.FROST_PINE, "x": -9.5, "z": 2.0, "radius": 0.6, "turn": 20.0},
+	{"kind": Kind.ICE_ROCK, "x": 8.5, "z": -5.0, "radius": 0.9, "turn": 120.0},
+	{"kind": Kind.FROST_PINE_TALL, "x": -9.0, "z": -9.0, "radius": 0.6, "turn": 200.0},
+	{"kind": Kind.ICE_ROCK_BIG, "x": 4.0, "z": -22.0, "radius": 1.1, "turn": 40.0},
+	{"kind": Kind.FROST_PINE, "x": 9.5, "z": -27.5, "radius": 0.6, "turn": 300.0},
+	{"kind": Kind.ICE_ROCK, "x": -8.0, "z": -24.0, "radius": 0.9, "turn": 80.0},
+	{"kind": Kind.FROST_PINE_TALL, "x": -9.5, "z": -36.0, "radius": 0.6, "turn": 150.0},
+	{"kind": Kind.ICE_ROCK_BIG, "x": -3.0, "z": -41.0, "radius": 1.1, "turn": 250.0},
+	{"kind": Kind.FROST_PINE, "x": 9.0, "z": -44.5, "radius": 0.6, "turn": 30.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": -7.0, "z": -58.0, "radius": 0.45, "turn": 30.0},
+	{"kind": Kind.PILLAR, "x": 7.0, "z": -58.5, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": -7.5, "z": -70.0, "radius": 0.45, "turn": 200.0},
+	{"kind": Kind.PILLAR, "x": 7.5, "z": -70.5, "radius": 0.45, "turn": 120.0},
+]
+## Buz duvarları: açıklıklar sırayla sağda (x 5..12), solda (x -12..-5), sağda.
+const GLACIER_BLOCKS: Array[Rect2] = [
+	Rect2(-15.0, -14.0, 20.0, 2.0),
+	Rect2(-5.0, -32.0, 20.0, 2.0),
+	Rect2(-15.0, -50.0, 20.0, 2.0),
+]
+
+## Lanetli Çiftlik (bölüm 9): 52 x 52 m, çit ve sandık sıralarıyla dört tarlaya
+## bölünmüş (FARM_BLOCKS). Güneyde iki ağıl (başlangıç), kuzeyde iki tarla; kapılar
+## dar. Beş dalga sırayla dört tarlayı dolaşır, boss kuzeydoğu tarlasında.
+const FARM_OBSTACLES: Array[Dictionary] = [
+	{"kind": Kind.HUT, "x": -20.0, "z": 4.0, "radius": 2.3, "turn": 45.0},
+	{"kind": Kind.TREE, "x": 20.5, "z": 5.0, "radius": 0.6, "turn": 30.0},
+	{"kind": Kind.STUMP, "x": -6.0, "z": -10.0, "radius": 0.6, "turn": 0.0},
+	{"kind": Kind.BARREL, "x": 7.0, "z": -12.0, "radius": 0.4, "turn": 20.0},
+	{"kind": Kind.CRATE, "x": 8.2, "z": -12.4, "radius": 0.45, "turn": 10.0},
+	{"kind": Kind.DEAD_TREE, "x": -20.0, "z": -26.0, "radius": 0.6, "turn": 100.0},
+	{"kind": Kind.LOG, "x": -16.0, "z": -39.5, "radius": 0.75, "turn": 15.0},
+	{"kind": Kind.THORN_TREE, "x": -21.0, "z": -38.0, "radius": 0.5, "turn": 240.0},
+	{"kind": Kind.DEAD_TREE_TALL, "x": 22.0, "z": -38.0, "radius": 0.6, "turn": 300.0},
+	{"kind": Kind.TENT, "x": 21.0, "z": -24.0, "radius": 1.1, "turn": 200.0},
+	{"kind": Kind.STUMP, "x": 5.0, "z": -24.0, "radius": 0.6, "turn": 120.0},
+	{"kind": Kind.THORN_TREE, "x": 21.5, "z": -8.0, "radius": 0.5, "turn": 60.0},
+]
+## Çit sıraları: yatay duvarın kapıları x -14..-10 ve 10..14, kuzey dikey duvarın
+## kapısı z -34..-30. Güneydeki dikey çit z -4'te biter (başlangıçtan iki ağıla geçilir).
+const FARM_BLOCKS: Array[Rect2] = [
+	Rect2(-29.0, -18.0, 15.0, 2.0),
+	Rect2(-10.0, -18.0, 20.0, 2.0),
+	Rect2(14.0, -18.0, 15.0, 2.0),
+	Rect2(-1.0, -45.0, 2.0, 11.0),
+	Rect2(-1.0, -30.0, 2.0, 12.0),
+	Rect2(-1.0, -16.0, 2.0, 12.0),
+]
+
+## Ejder Tahtı (bölüm 10): 30 x 110 m, üç aşama. İki lav nehri (THRONE_BLOCKS)
+## aşamaları ayırır: ilkinde iki köprü, ikincisinde ortada tek köprü. Taht
+## salonu en kuzeyde; beş dalga.
+const THRONE_OBSTACLES: Array[Dictionary] = [
+	{"kind": Kind.PILLAR, "x": -9.0, "z": -4.0, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.PILLAR, "x": 9.0, "z": -4.0, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": -9.0, "z": -16.0, "radius": 0.45, "turn": 60.0},
+	{"kind": Kind.PILLAR, "x": 9.0, "z": -16.0, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.STATUE_HEAD, "x": -10.5, "z": -40.0, "radius": 1.4, "turn": 60.0},
+	{"kind": Kind.STATUE_HEAD, "x": 10.5, "z": -52.0, "radius": 1.4, "turn": 300.0},
+	{"kind": Kind.BASALT_SPIRE, "x": 4.0, "z": -46.0, "radius": 0.8, "turn": 30.0},
+	{"kind": Kind.BASALT_ROCK, "x": -11.0, "z": -58.0, "radius": 0.9, "turn": 120.0},
+	{"kind": Kind.PILLAR, "x": -8.0, "z": -74.0, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.PILLAR, "x": 8.0, "z": -74.0, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.PILLAR, "x": -8.0, "z": -86.0, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.PILLAR, "x": 8.0, "z": -86.0, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": -11.0, "z": -96.0, "radius": 0.45, "turn": 200.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": 11.0, "z": -96.0, "radius": 0.45, "turn": 100.0},
+]
+## Lav nehirleri: z -30..-26 (köprüler x -9..-6 ve 6..9), z -66..-62 (köprü x -2..2).
+const THRONE_BLOCKS: Array[Rect2] = [
+	Rect2(-18.0, -30.0, 9.0, 4.0),
+	Rect2(-6.0, -30.0, 12.0, 4.0),
+	Rect2(9.0, -30.0, 9.0, 4.0),
+	Rect2(-18.0, -66.0, 16.0, 4.0),
+	Rect2(2.0, -66.0, 16.0, 4.0),
+]
+
 ## Haritaların iyileştiren alanları (vaha): içinde duran ayaktaki oyuncu yavaşça
 ## iyileşir (bkz. HuntDirector). x, z ve yarıçap (metre).
 const HEALS: Dictionary = {"desert": [{"x": 11.0, "z": 11.0, "radius": 3.4}]}
 
 ## Av haritaları, bölüm verisindeki "map" adıyla.
 const LAYOUTS: Dictionary = {"forest": OBSTACLES, "marsh": MARSH_OBSTACLES, "frost": FROST_OBSTACLES,
-	"canyon": CANYON_OBSTACLES, "desert": DESERT_OBSTACLES, "grove": GROVE_OBSTACLES}
+	"canyon": CANYON_OBSTACLES, "desert": DESERT_OBSTACLES, "grove": GROVE_OBSTACLES,
+	"crater": CRATER_OBSTACLES, "glacier": GLACIER_OBSTACLES, "farm": FARM_OBSTACLES, "throne": THRONE_OBSTACLES}
 ## Haritaların yürünebilir alanı (x, z köşesi ve boyu, metre). Listede olmayan
 ## harita (ve düello) merkezde kare arenadır.
 const DEFAULT_BOUNDS: Rect2 = Rect2(-Balance.ARENA_HALF_EXTENT, -Balance.ARENA_HALF_EXTENT,
 	Balance.ARENA_HALF_EXTENT * 2.0, Balance.ARENA_HALF_EXTENT * 2.0)
 const BOUNDS: Dictionary = {"canyon": Rect2(-11.0, -62.0, 22.0, 72.0), "desert": Rect2(-22.0, -22.0, 44.0, 44.0),
-	"grove": Rect2(-24.0, -34.0, 48.0, 44.0)}
+	"grove": Rect2(-24.0, -34.0, 48.0, 44.0), "crater": Rect2(-23.0, -35.0, 46.0, 46.0),
+	"glacier": Rect2(-12.0, -76.0, 24.0, 84.0), "farm": Rect2(-26.0, -42.0, 52.0, 52.0),
+	"throne": Rect2(-15.0, -100.0, 30.0, 110.0)}
 ## Haritaların geçilemez dikdörtgenleri (lav gibi).
-const BLOCKS: Dictionary = {"canyon": CANYON_BLOCKS, "grove": GROVE_BLOCKS}
+const BLOCKS: Dictionary = {"canyon": CANYON_BLOCKS, "grove": GROVE_BLOCKS, "crater": CRATER_BLOCKS,
+	"glacier": GLACIER_BLOCKS, "farm": FARM_BLOCKS, "throne": THRONE_BLOCKS}
 ## MovementRules.step'e verilir: kare kırpma yapılmaz, haritanın sınırı (bounds) geçerlidir.
 const NO_SQUARE_CLAMP: float = INF
 
@@ -494,12 +603,17 @@ static func _steer_around_rects(position: Vector3, flat: Vector3, radius: float)
 			if exit.distance_squared_to(position) < best.distance_squared_to(position):
 				best = exit
 		var to_exit := Vector3(best.x - position.x, 0.0, best.z - position.z)
-		# Nehrin kıyısında, ucuna doğru yürür (nehre girmeden).
+		# Nehrin kıyısında, ucuna doğru yürür (nehre girmeden). Uca varınca
+		# açıklıktan (köprüden) karşıya, gitmek istediği yöne geçer.
 		if along_x:
-			to_exit.z = 0.0 if absf(to_exit.x) > 0.3 else to_exit.z
+			if absf(to_exit.x) > 0.3:
+				to_exit.z = 0.0
+			else:
+				to_exit = Vector3(to_exit.x, 0.0, signf(flat.z) if flat.z != 0.0 else 1.0)
 		else:
-			to_exit.x = 0.0 if absf(to_exit.z) > 0.3 else to_exit.x
-		if to_exit.length_squared() < 0.0001:
-			return flat
+			if absf(to_exit.z) > 0.3:
+				to_exit.x = 0.0
+			else:
+				to_exit = Vector3(signf(flat.x) if flat.x != 0.0 else 1.0, 0.0, to_exit.z)
 		return to_exit.normalized()
 	return Vector3.ZERO

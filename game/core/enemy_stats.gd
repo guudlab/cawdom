@@ -553,3 +553,304 @@ static func elite(source: EnemyStats) -> EnemyStats:
 	s.radius = source.radius * Balance.ELITE_RADIUS
 	s.damage = roundi(source.damage * Balance.ELITE_DAMAGE)
 	return s
+
+
+# --- Bölüm 7-10 ---
+
+
+static func alien() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.ALIEN_MAX_HEALTH
+	s.radius = Balance.ALIEN_RADIUS
+	s.speed = Balance.ALIEN_SPEED
+	s.attack_range = Balance.ALIEN_ATTACK_RANGE
+	s.windup_ticks = Balance.ALIEN_WINDUP_TICKS
+	s.recover_ticks = Balance.ALIEN_RECOVER_TICKS
+	s.damage = Balance.ALIEN_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.ALIEN_BLAST_RADIUS
+	s.element_multipliers = {Element.Kind.FROST: 1.3}
+	return s
+
+
+static func squidle() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.SQUIDLE_MAX_HEALTH
+	s.radius = Balance.SQUIDLE_RADIUS
+	s.speed = Balance.SQUIDLE_SPEED
+	s.attack_range = Balance.SQUIDLE_ATTACK_RANGE
+	s.windup_ticks = Balance.SQUIDLE_WINDUP_TICKS
+	s.recover_ticks = Balance.SQUIDLE_RECOVER_TICKS
+	s.damage = Balance.SQUIDLE_DAMAGE
+	s.shape = Shape.LINE
+	s.strike_range = Balance.SQUIDLE_DIVE_LENGTH
+	s.strike_half_width = Balance.SQUIDLE_DIVE_HALF_WIDTH
+	s.dash = true
+	s.element_multipliers = {Element.Kind.FIRE: 1.4}
+	return s
+
+
+static func blue_demon() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.BLUE_DEMON_MAX_HEALTH
+	s.radius = Balance.BLUE_DEMON_RADIUS
+	s.speed = Balance.BLUE_DEMON_SPEED
+	s.attack_range = Balance.BLUE_DEMON_ATTACK_RANGE
+	s.windup_ticks = Balance.BLUE_DEMON_WINDUP_TICKS
+	s.recover_ticks = Balance.BLUE_DEMON_RECOVER_TICKS
+	s.damage = Balance.BLUE_DEMON_DAMAGE
+	s.shape = Shape.ARC
+	s.strike_range = Balance.BLUE_DEMON_STRIKE_RANGE
+	s.strike_half_angle_deg = Balance.BLUE_DEMON_STRIKE_HALF_ANGLE_DEG
+	s.element_multipliers = {Element.Kind.FIRE: 1.4, Element.Kind.FROST: 0.6}
+	return s
+
+
+static func pigeon() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.PIGEON_MAX_HEALTH
+	s.radius = Balance.PIGEON_RADIUS
+	s.speed = Balance.PIGEON_SPEED
+	s.attack_range = Balance.PIGEON_ATTACK_RANGE
+	s.windup_ticks = Balance.PIGEON_WINDUP_TICKS
+	s.recover_ticks = Balance.PIGEON_RECOVER_TICKS
+	s.damage = Balance.PIGEON_DAMAGE
+	s.shape = Shape.LINE
+	s.strike_range = Balance.PIGEON_CHARGE_LENGTH
+	s.strike_half_width = Balance.PIGEON_CHARGE_HALF_WIDTH
+	s.dash = true
+	s.element_multipliers = {Element.Kind.FROST: 1.3}
+	return s
+
+
+static func bunny() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.BUNNY_MAX_HEALTH
+	s.radius = Balance.BUNNY_RADIUS
+	s.speed = Balance.BUNNY_SPEED
+	s.attack_range = Balance.BUNNY_ATTACK_RANGE
+	s.windup_ticks = Balance.BUNNY_WINDUP_TICKS
+	s.recover_ticks = Balance.BUNNY_RECOVER_TICKS
+	s.damage = Balance.BUNNY_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.BUNNY_BURST_RADIUS
+	s.centered = true
+	s.element_multipliers = {Element.Kind.FIRE: 1.3}
+	return s
+
+
+static func monkroose() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.MONKROOSE_MAX_HEALTH
+	s.radius = Balance.MONKROOSE_RADIUS
+	s.speed = Balance.MONKROOSE_SPEED
+	s.attack_range = Balance.MONKROOSE_ATTACK_RANGE
+	s.windup_ticks = Balance.MONKROOSE_WINDUP_TICKS
+	s.recover_ticks = Balance.MONKROOSE_RECOVER_TICKS
+	s.damage = Balance.MONKROOSE_DAMAGE
+	s.shape = Shape.LINE
+	s.strike_range = Balance.MONKROOSE_CHARGE_LENGTH
+	s.strike_half_width = Balance.MONKROOSE_CHARGE_HALF_WIDTH
+	s.dash = true
+	s.element_multipliers = {Element.Kind.FROST: 1.3, Element.Kind.PHYSICAL: 0.85}
+	return s
+
+
+static func ninja() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.NINJA_MAX_HEALTH
+	s.radius = Balance.NINJA_RADIUS
+	s.speed = Balance.NINJA_SPEED
+	s.attack_range = Balance.NINJA_ATTACK_RANGE
+	s.windup_ticks = Balance.NINJA_WINDUP_TICKS
+	s.recover_ticks = Balance.NINJA_RECOVER_TICKS
+	s.damage = Balance.NINJA_DAMAGE
+	s.shape = Shape.LINE
+	s.strike_range = Balance.NINJA_CHARGE_LENGTH
+	s.strike_half_width = Balance.NINJA_CHARGE_HALF_WIDTH
+	s.dash = true
+	s.element_multipliers = {Element.Kind.PHYSICAL: 0.85}
+	return s
+
+
+static func hywirl() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.HYWIRL_MAX_HEALTH
+	s.radius = Balance.HYWIRL_RADIUS
+	s.speed = Balance.HYWIRL_SPEED
+	s.attack_range = Balance.HYWIRL_ATTACK_RANGE
+	s.windup_ticks = Balance.HYWIRL_WINDUP_TICKS
+	s.recover_ticks = Balance.HYWIRL_RECOVER_TICKS
+	s.damage = Balance.HYWIRL_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.HYWIRL_BLAST_RADIUS
+	s.element_multipliers = {Element.Kind.FROST: 1.4, Element.Kind.FIRE: 0.7}
+	return s
+
+
+static func star_king_rain() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.STAR_KING_MAX_HEALTH
+	s.radius = Balance.STAR_KING_RADIUS
+	s.speed = Balance.STAR_KING_SPEED
+	s.element_multipliers = {Element.Kind.FROST: 1.25, Element.Kind.FIRE: 0.8}
+	s.chill_factor = Balance.BOSS_CHILL_SPEED_FACTOR
+	s.attack_range = Balance.STAR_KING_RAIN_ATTACK_RANGE
+	s.windup_ticks = Balance.STAR_KING_RAIN_WINDUP_TICKS
+	s.recover_ticks = Balance.STAR_KING_RAIN_RECOVER_TICKS
+	s.damage = Balance.STAR_KING_RAIN_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.STAR_KING_RAIN_RADIUS
+	s.centered = false
+	return s
+
+
+static func star_king_burst() -> EnemyStats:
+	var s := star_king_rain()
+	s.attack_range = Balance.STAR_KING_BURST_ATTACK_RANGE
+	s.windup_ticks = Balance.STAR_KING_BURST_WINDUP_TICKS
+	s.recover_ticks = Balance.STAR_KING_BURST_RECOVER_TICKS
+	s.damage = Balance.STAR_KING_BURST_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.STAR_KING_BURST_RADIUS
+	s.centered = true
+	return s
+
+
+static func star_king_summon() -> EnemyStats:
+	var s := star_king_rain()
+	s.attack_range = Balance.STAR_KING_SUMMON_ATTACK_RANGE
+	s.windup_ticks = Balance.STAR_KING_SUMMON_WINDUP_TICKS
+	s.recover_ticks = Balance.STAR_KING_SUMMON_RECOVER_TICKS
+	s.damage = 0
+	s.shape = Shape.SUMMON
+	s.strike_range = Balance.STAR_KING_SUMMON_RADIUS
+	s.summon_count = Balance.STAR_KING_SUMMON_COUNT
+	s.summon_kind = Balance.STAR_KING_SUMMON_KIND
+	return s
+
+
+static func glacier_wing_beam() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.GLACIER_WING_MAX_HEALTH
+	s.radius = Balance.GLACIER_WING_RADIUS
+	s.speed = Balance.GLACIER_WING_SPEED
+	s.element_multipliers = {Element.Kind.FIRE: 1.3, Element.Kind.FROST: 0.6}
+	s.chill_factor = Balance.BOSS_CHILL_SPEED_FACTOR
+	s.attack_range = Balance.GLACIER_WING_BEAM_ATTACK_RANGE
+	s.windup_ticks = Balance.GLACIER_WING_BEAM_WINDUP_TICKS
+	s.recover_ticks = Balance.GLACIER_WING_BEAM_RECOVER_TICKS
+	s.damage = Balance.GLACIER_WING_BEAM_DAMAGE
+	s.shape = Shape.LINE
+	s.strike_range = Balance.GLACIER_WING_BEAM_LENGTH
+	s.strike_half_width = Balance.GLACIER_WING_BEAM_HALF_WIDTH
+	return s
+
+
+static func glacier_wing_sweep() -> EnemyStats:
+	var s := glacier_wing_beam()
+	s.attack_range = Balance.GLACIER_WING_SWEEP_ATTACK_RANGE
+	s.windup_ticks = Balance.GLACIER_WING_SWEEP_WINDUP_TICKS
+	s.recover_ticks = Balance.GLACIER_WING_SWEEP_RECOVER_TICKS
+	s.damage = Balance.GLACIER_WING_SWEEP_DAMAGE
+	s.shape = Shape.ARC
+	s.strike_range = Balance.GLACIER_WING_SWEEP_RANGE
+	s.strike_half_angle_deg = Balance.GLACIER_WING_SWEEP_HALF_ANGLE_DEG
+	return s
+
+
+static func glacier_wing_summon() -> EnemyStats:
+	var s := glacier_wing_beam()
+	s.attack_range = Balance.GLACIER_WING_SUMMON_ATTACK_RANGE
+	s.windup_ticks = Balance.GLACIER_WING_SUMMON_WINDUP_TICKS
+	s.recover_ticks = Balance.GLACIER_WING_SUMMON_RECOVER_TICKS
+	s.damage = 0
+	s.shape = Shape.SUMMON
+	s.strike_range = Balance.GLACIER_WING_SUMMON_RADIUS
+	s.summon_count = Balance.GLACIER_WING_SUMMON_COUNT
+	s.summon_kind = Balance.GLACIER_WING_SUMMON_KIND
+	return s
+
+
+static func farm_lord_sweep() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.FARM_LORD_MAX_HEALTH
+	s.radius = Balance.FARM_LORD_RADIUS
+	s.speed = Balance.FARM_LORD_SPEED
+	s.element_multipliers = {Element.Kind.FIRE: 1.2}
+	s.chill_factor = Balance.BOSS_CHILL_SPEED_FACTOR
+	s.attack_range = Balance.FARM_LORD_SWEEP_ATTACK_RANGE
+	s.windup_ticks = Balance.FARM_LORD_SWEEP_WINDUP_TICKS
+	s.recover_ticks = Balance.FARM_LORD_SWEEP_RECOVER_TICKS
+	s.damage = Balance.FARM_LORD_SWEEP_DAMAGE
+	s.shape = Shape.ARC
+	s.strike_range = Balance.FARM_LORD_SWEEP_RANGE
+	s.strike_half_angle_deg = Balance.FARM_LORD_SWEEP_HALF_ANGLE_DEG
+	return s
+
+
+static func farm_lord_stomp() -> EnemyStats:
+	var s := farm_lord_sweep()
+	s.attack_range = Balance.FARM_LORD_STOMP_ATTACK_RANGE
+	s.windup_ticks = Balance.FARM_LORD_STOMP_WINDUP_TICKS
+	s.recover_ticks = Balance.FARM_LORD_STOMP_RECOVER_TICKS
+	s.damage = Balance.FARM_LORD_STOMP_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.FARM_LORD_STOMP_RADIUS
+	s.centered = true
+	return s
+
+
+static func farm_lord_summon() -> EnemyStats:
+	var s := farm_lord_sweep()
+	s.attack_range = Balance.FARM_LORD_SUMMON_ATTACK_RANGE
+	s.windup_ticks = Balance.FARM_LORD_SUMMON_WINDUP_TICKS
+	s.recover_ticks = Balance.FARM_LORD_SUMMON_RECOVER_TICKS
+	s.damage = 0
+	s.shape = Shape.SUMMON
+	s.strike_range = Balance.FARM_LORD_SUMMON_RADIUS
+	s.summon_count = Balance.FARM_LORD_SUMMON_COUNT
+	s.summon_kind = Balance.FARM_LORD_SUMMON_KIND
+	return s
+
+
+static func gold_dragon_breath() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.GOLD_DRAGON_MAX_HEALTH
+	s.radius = Balance.GOLD_DRAGON_RADIUS
+	s.speed = Balance.GOLD_DRAGON_SPEED
+	s.element_multipliers = {Element.Kind.FROST: 1.2, Element.Kind.FIRE: 0.6}
+	s.chill_factor = Balance.BOSS_CHILL_SPEED_FACTOR
+	s.attack_range = Balance.GOLD_DRAGON_BREATH_ATTACK_RANGE
+	s.windup_ticks = Balance.GOLD_DRAGON_BREATH_WINDUP_TICKS
+	s.recover_ticks = Balance.GOLD_DRAGON_BREATH_RECOVER_TICKS
+	s.damage = Balance.GOLD_DRAGON_BREATH_DAMAGE
+	s.shape = Shape.ARC
+	s.strike_range = Balance.GOLD_DRAGON_BREATH_RANGE
+	s.strike_half_angle_deg = Balance.GOLD_DRAGON_BREATH_HALF_ANGLE_DEG
+	return s
+
+
+static func gold_dragon_rain() -> EnemyStats:
+	var s := gold_dragon_breath()
+	s.attack_range = Balance.GOLD_DRAGON_RAIN_ATTACK_RANGE
+	s.windup_ticks = Balance.GOLD_DRAGON_RAIN_WINDUP_TICKS
+	s.recover_ticks = Balance.GOLD_DRAGON_RAIN_RECOVER_TICKS
+	s.damage = Balance.GOLD_DRAGON_RAIN_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.GOLD_DRAGON_RAIN_RADIUS
+	s.centered = false
+	return s
+
+
+static func gold_dragon_summon() -> EnemyStats:
+	var s := gold_dragon_breath()
+	s.attack_range = Balance.GOLD_DRAGON_SUMMON_ATTACK_RANGE
+	s.windup_ticks = Balance.GOLD_DRAGON_SUMMON_WINDUP_TICKS
+	s.recover_ticks = Balance.GOLD_DRAGON_SUMMON_RECOVER_TICKS
+	s.damage = 0
+	s.shape = Shape.SUMMON
+	s.strike_range = Balance.GOLD_DRAGON_SUMMON_RADIUS
+	s.summon_count = Balance.GOLD_DRAGON_SUMMON_COUNT
+	s.summon_kind = Balance.GOLD_DRAGON_SUMMON_KIND
+	return s

@@ -2,7 +2,7 @@ class_name BeeEnemy
 extends AiEnemy
 ## Öfkeli arı (bölüm 6): sürü hâlinde gelir; canı az, çok hızlı. Yakına gelince
 ## önünde kısa bir şerit belirir ve iğnesiyle atılır. Ok ve buz kolay düşürür.
-## Model: Quaternius "Cute Animated Monsters" (CC0).
+## Model: Quaternius "Ultimate Monsters" (CC0), flying_armabee.
 
 
 func _make_attacks() -> Array[EnemyStats]:
@@ -10,7 +10,7 @@ func _make_attacks() -> Array[EnemyStats]:
 
 
 func display_name() -> String:
-	return "Öfkeli Arı"
+	return "Zırhlı Arı"
 
 
 func kind() -> String:
@@ -18,18 +18,18 @@ func kind() -> String:
 
 
 func texture_path() -> String:
-	return "res://assets/characters/enemies/enemy_bee/enemy_bee_texture.png"
+	return "res://assets/characters/um/atlas_monsters.png"
 
 
 func clip_names() -> Dictionary:
 	return {
-		&"idle": &"MonsterArmature|Flying",
-		&"walk": &"MonsterArmature|Flying",
-		&"windup": &"MonsterArmature|Flying",
-		&"strike": &"MonsterArmature|Bite_Front",
-		&"recover": &"MonsterArmature|Flying",
-		&"hit": &"MonsterArmature|Flying",
-		&"die": &"MonsterArmature|Death",
+		&"idle": &"Flying_Idle",
+		&"walk": &"Fast_Flying",
+		&"windup": &"Flying_Idle",
+		&"strike": &"Headbutt",
+		&"recover": &"Flying_Idle",
+		&"hit": &"HitReact",
+		&"die": &"Death",
 	}
 
 

@@ -3,7 +3,7 @@ extends AiEnemy
 ## Sis yarasası (bölüm 2): hızlı ve canı az. Oyuncuya yaklaşınca yerde önünden
 ## uzanan bir şerit belirir; hazırlık bitince şerit boyunca dalar ve ucuna varır.
 ## Şeritten yana kaçan kurtulur. Ateşe değil buza zayıftır.
-## Model: Quaternius "Cute Animated Monsters" (CC0).
+## Model: Quaternius "Ultimate Monsters" (CC0), flying_glub.
 
 
 func _make_attacks() -> Array[EnemyStats]:
@@ -11,7 +11,7 @@ func _make_attacks() -> Array[EnemyStats]:
 
 
 func display_name() -> String:
-	return "Sis Yarasası"
+	return "Sis Kabarcığı"
 
 
 func kind() -> String:
@@ -19,18 +19,18 @@ func kind() -> String:
 
 
 func texture_path() -> String:
-	return "res://assets/characters/enemies/enemy_bat/enemy_bat_texture.png"
+	return "res://assets/characters/um/atlas_monsters.png"
 
 
 func clip_names() -> Dictionary:
 	return {
-		&"idle": &"MonsterArmature|Flying",
-		&"walk": &"MonsterArmature|Flying",
-		&"windup": &"MonsterArmature|Flying",
-		&"strike": &"MonsterArmature|Bite_Front",
-		&"recover": &"MonsterArmature|Flying",
-		&"hit": &"MonsterArmature|Flying",
-		&"die": &"MonsterArmature|Death",
+		&"idle": &"Flying_Idle",
+		&"walk": &"Fast_Flying",
+		&"windup": &"Flying_Idle",
+		&"strike": &"Headbutt",
+		&"recover": &"Flying_Idle",
+		&"hit": &"HitReact",
+		&"die": &"Death",
 	}
 
 

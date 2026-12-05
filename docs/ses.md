@@ -112,3 +112,13 @@ abonelik bitse de o dönemde üretilenler için hak sürer. Dikkat edilecekler:
 Kaynaklar: [Can I publish the content I generate?](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform),
 [Eleven Music terms](https://elevenlabs.io/music-terms),
 [Billing](https://elevenlabs.io/docs/overview/administration/billing). Hukuki tavsiye değildir.
+
+## Bölüm 7-10 sesleri (2026-12-05)
+
+Aynı kalıpla 12 yeni tür için `enemy_<tür>_attack/_hit/_die` (36 dosya) ve
+güçlendirme sesleri `powerup_pickup` (orb alınınca), `powerup_end` (son güçlendirme
+bitince). Müzik: `hunt_crater`, `boss_crater`, `hunt_glacier` (göktaşı/kozmik
+orkestra; buzlu tırmanış). Bu sırada ElevenLabs aylık kotası (10.000 kredi) doldu;
+`boss_glacier`, `hunt_farm`, `boss_farm`, `hunt_throne`, `boss_throne` henüz yok ve
+`MusicCatalog.BORROW` ile frost, grove ve canyon parçalarını çalar. Kota yenilenince
+üretilip BORROW'dan silinmeli.

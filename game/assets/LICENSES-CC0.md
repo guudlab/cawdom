@@ -16,30 +16,42 @@ Lisans: https://creativecommons.org/publicdomain/zero/1.0/
 | props/prop_barrel.glb | Barrel | Fantasy Props MegaKit (Standard) | Quaternius (quaternius.com) |
 | props/prop_crate_a.glb | Crate_Wooden | Fantasy Props MegaKit (Standard) | Quaternius |
 
-## Bölüm 2 canavarları (assets/characters)
+## Düşman modelleri (assets/characters/um)
 
-| Dosya | Kaynak model | Paket | Yapımcı |
-|---|---|---|---|
-| enemies/enemy_bat/enemy_bat.fbx (+ _texture.png) | Bat | Cute Animated Monsters (Ağustos 2020) | Quaternius |
-| bosses/boss_fog_beast/boss_fog_beast.fbx (+ _texture.png) | Cthulhu | Cute Animated Monsters (Ağustos 2020) | Quaternius |
-| enemies/enemy_slime/enemy_slime.fbx | Slime | Animated Monster Pack | Quaternius |
+Hepsi CC0 1.0, Quaternius "Ultimate Monsters" (50 animasyonlu canavar), quaternius.com
+üzerinden bağlanan Google Drive klasöründen glTF olarak indirildi (2026-12-05; lisans
+dosyası pakette, CC0). Değişiklik: tools/gltf_to_glb.py ile .glb'ye çevrildi ve
+ortak doku (atlas_monsters.png) ayrı dosyaya alındı; boy ve yön sahne dosyasında
+ayarlanır. Boss portreleri tools/render_portraits.gd ile modelden üretildi.
 
-İndirme: opengameart.org/sites/default/files/cute_animated_monsters_-_aug_2020.zip ve
-opengameart.org/sites/default/files/Animated%20Monster%20Pack%20by%20%40Quaternius.zip
-(sayfalarında lisans CC0; 2026-12-04'te kontrol edildi). Değişiklik: doku 512 px'e
-küçültüldü; boy ve yön sahne dosyasında ayarlanır. Bossun portresi
-tools/render_portraits.gd ile modelden üretildi.
-
-## Bölüm 3 canavarları (assets/characters)
-
-| Dosya | Kaynak model | Paket | Yapımcı |
-|---|---|---|---|
-| enemies/enemy_skeleton/enemy_skeleton.fbx | Skeleton | Animated Monster Pack | Quaternius |
-| enemies/enemy_ghost/enemy_ghost.fbx (+ _texture.png) | Ghost | Cute Animated Monsters (Ağustos 2020) | Quaternius |
-| bosses/boss_yeti/boss_yeti.fbx (+ _texture.png) | Yeti | Cute Animated Monsters (Ağustos 2020) | Quaternius |
-
-İndirme ve lisans: bölüm 2 canavarlarıyla aynı paketler (CC0). Değişiklik yok; boy ve
-yön sahne dosyasında ayarlanır. Bossun portresi tools/render_portraits.gd ile üretildi.
+| Dosya | Paketteki model | Oyundaki düşman |
+|---|---|---|
+| flying_glub.glb | Flying/Glub | Sis Kabarcığı (bölüm 2) |
+| big_frog.glb | Big/Frog | Zehir Kurbağası (bölüm 2) |
+| big_fish.glb | Big/Fish | Sis Canavarı (bölüm 2 bossu) |
+| big_orc_skull.glb | Big/Orc_Skull | Kafatası Ork (bölüm 3) |
+| flying_ghost.glb | Flying/Ghost | Buz Hayaleti (bölüm 3) |
+| big_yeti.glb | Big/Yeti | Buz Devi (bölüm 3 bossu) |
+| big_demon.glb | Big/Demon | Kor İblisi (bölüm 4) |
+| flying_ghost_skull.glb | Flying/Ghost_Skull | Alev Kafatası (bölüm 4) |
+| big_cactoro.glb | Big/Cactoro | Sombrerolu Kaktüs (bölüm 5) |
+| big_dino.glb | Big/Dino | Kum Kertenkelesi (bölüm 5) |
+| big_tribal.glb | Big/Tribal | Totem Şefi (bölüm 5 bossu) |
+| blob_mushnub_evolved.glb | Blob/Mushnub_Evolved | Dikenli Mantar (bölüm 6) |
+| flying_armabee.glb | Flying/Armabee | Zırhlı Arı (bölüm 6) |
+| big_mushroomking.glb | Big/MushroomKing | Mantar Kral (bölüm 6 bossu) |
+| big_alien.glb | Big/Alien | Uzaylı Gözcü (bölüm 7) |
+| flying_squidle.glb | Flying/Squidle | Yıldız Mürekkepçisi (bölüm 7) |
+| flying_goleling_evolved.glb | Flying/Goleling_Evolved | Yıldız Kralı (bölüm 7 bossu) |
+| big_bluedemon.glb | Big/BlueDemon | Buz İblisi (bölüm 8) |
+| flying_pigeon.glb | Flying/Pigeon | Zirve Güvercini (bölüm 8) |
+| flying_alpaking_evolved.glb | Flying/Alpaking_Evolved | Zirve Hükümdarı (bölüm 8 bossu) |
+| big_bunny.glb | Big/Bunny | Lanetli Tavşan (bölüm 9) |
+| big_monkroose.glb | Big/Monkroose | Kudurmuş Gelincik (bölüm 9) |
+| big_orc.glb | Big/Orc | Çiftlik Ağası (bölüm 9 bossu) |
+| big_ninja.glb | Big/Ninja | Gölge Ninja (bölüm 10) |
+| flying_hywirl.glb | Flying/Hywirl | Fırtına Ruhu (bölüm 10) |
+| flying_dragon_evolved.glb | Flying/Dragon_Evolved | Altın Ejder (bölüm 10 bossu) |
 
 ## Bölüm 3 haritası (assets/environment/frost)
 
@@ -54,16 +66,14 @@ Değişiklik: dokular 512 px'e küçültüldü, soluklaştırılıp beyaz-maviye
 görünüm), normal haritaları atıldı. Kar ve buz zemin dokuları (ground/frost_*.png)
 tools/gen_ground.py ile üretildi.
 
-## Bölüm 4 canavarları (assets/characters)
+## Bölüm 4 bossu (assets/characters)
 
 | Dosya | Kaynak model | Paket | Yapımcı |
 |---|---|---|---|
-| enemies/enemy_imp/enemy_imp.fbx (+ _texture.png) | Demon | Cute Animated Monsters (Ağustos 2020) | Quaternius |
-| enemies/enemy_flame_skull/enemy_flame_skull.fbx (+ _texture.png) | Skull | Cute Animated Monsters (Ağustos 2020) | Quaternius |
 | bosses/boss_ash_dragon/boss_ash_dragon.fbx | Dragon | Animated Monster Pack | Quaternius |
 
-İndirme ve lisans: bölüm 2 canavarlarıyla aynı paketler (CC0). Dokular 512 px'e
-küçültüldü; boy, yön ve ton sahne dosyasında ayarlanır. Bossun portresi
+İndirme: opengameart.org/sites/default/files/Animated%20Monster%20Pack%20by%20%40Quaternius.zip
+(CC0). Boy, yön ve ton sahne dosyasında ayarlanır. Bossun portresi
 tools/render_portraits.gd ile üretildi.
 
 ## Bölüm 4 haritası (assets/environment/canyon)
@@ -79,22 +89,6 @@ tools/render_portraits.gd ile üretildi.
 Değişiklik: tools/glb_recolor.py ile renkleri kızıl bazalt ve kül tonlarına çekildi.
 Lav (lava.gdshader) ve kül zemin dokuları (ground/canyon_*.png) projede üretildi
 (tools/gen_ground.py canyon).
-
-## Bölüm 5 ve 6 canavarları (assets/characters)
-
-Hepsi CC0 1.0, Quaternius "Cute Animated Monsters" (Ağustos 2020), indirme:
-opengameart.org/sites/default/files/cute_animated_monsters_-_aug_2020.zip (bölüm 2 ile
-aynı paket). Değişiklik: doku 512 px'e küçültüldü. Boss portreleri
-tools/render_portraits.gd ile modelden üretildi.
-
-| Dosya | Paketteki model |
-|---|---|
-| enemies/enemy_cactus/enemy_cactus.fbx (+ _texture.png) | Cactus |
-| enemies/enemy_crab/enemy_crab.fbx (+ _texture.png) | Crab |
-| enemies/enemy_mushroom/enemy_mushroom.fbx (+ _texture.png) | Mushroom |
-| enemies/enemy_bee/enemy_bee.fbx (+ _texture.png) | Bee |
-| bosses/boss_cyclops/boss_cyclops.fbx (+ _texture.png) | Cyclops |
-| bosses/boss_old_root/boss_old_root.fbx (+ _texture.png) | Tree |
 
 ## Bölüm 5 ve 6 haritaları (assets/environment/desert, grove)
 
