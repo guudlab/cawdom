@@ -8,6 +8,8 @@ const ATTACK_DISTANCE: float = 1.7
 const STOP_DISTANCE: float = 1.3
 const DANGER_MARGIN: float = 0.9
 const REVIVE_STOP_DISTANCE: float = 1.0
+## Kaldırmadan çekilen bot bu kadar tick dövüşür, sonra yeniden dener.
+const REVIVE_HOLD_TICKS: int = 45
 ## Menzilli silahla düşmandan uzak durulacak en kısa mesafe ve menzilin
 ## kullanılacak oranı.
 const RANGED_MIN_DISTANCE: float = 3.2
@@ -19,6 +21,11 @@ var _avatar: Player
 var _tree: SceneTree
 ## Bu toplamada güç kullanılıyor mu (nişanın menzili ona göre seçilir).
 var _skill_now: bool = false
+## Kaldırmadan çekildiyse bu tick'e kadar arkadaşına dönmez (yoksa -1).
+var _hold_until_tick: int = -1
+## Kaldırma kararı tick başına bir kez verilir.
+var _plan_tick: int = -1
+var _plan: Dictionary = {}
 
 
 func _init(avatar: Player, tree: SceneTree) -> void:
@@ -60,15 +67,21 @@ func _threat_center(threat: AiEnemy) -> Vector3:
 
 
 func get_movement() -> Vector2:
+	# Yerdeki takım arkadaşı her şeyden önce gelir. Yanındayken tehlikeden
+	# körü körüne kaçmaz (kaçarsa kaldırma geri akar ve döngüye girer): vuruş
+	# alanının dışında, kaldırma menzilinin içinde bir yere geçer ya da göze
+	# alabiliyorsa yerinde kalır (bkz. BotReviveRules).
+	var plan := _revive_plan()
+	if not plan.is_empty():
+		return _walk_to(plan["point"], 0.05)
 	var threat := _threat()
 	if threat != null:
 		# Tehditten uzağa kaç.
 		var away := _avatar.position - _threat_center(threat)
 		var flat_away := Vector2(away.x, away.z)
 		return flat_away.normalized() if flat_away.length() > 0.01 else Vector2(1, 0)
-	# Yerdeki takım arkadaşı her şeyden önce gelir: yanına git ve kaldır.
 	var friend := _downed_friend()
-	if friend != null:
+	if friend != null and not _revive_on_hold():
 		return _walk_to(friend.position, REVIVE_STOP_DISTANCE)
 	var enemy := _nearest()
 	if enemy == null:
@@ -103,6 +116,68 @@ func _walk_to(target: Vector3, stop_distance: float) -> Vector2:
 	return Vector2(steered.x, steered.z)
 
 
+## Arkadaşının yanındayken kaldırma kararı (bkz. BotReviveRules.plan). Boş
+## sözlük: yerde arkadaş yok, uzakta ya da bot bir süreliğine çekildi; o zaman
+## her zamanki davranış (tehlikeden kaç, dövüş) geçerlidir.
+func _revive_plan() -> Dictionary:
+	var tick := NetworkTime.tick
+	if tick == _plan_tick:
+		return _plan
+	_plan_tick = tick
+	_plan = {}
+	var friend := _downed_friend()
+	if friend == null:
+		_hold_until_tick = -1
+		return _plan
+	if _revive_on_hold():
+		return _plan
+	var apart := Vector2(friend.position.x - _avatar.position.x,
+		friend.position.z - _avatar.position.z).length()
+	if apart > BotReviveRules.ZONE_DISTANCE:
+		return _plan
+	var plan := BotReviveRules.plan(friend.position, _avatar.position, _avatar.health,
+		_avatar.max_health(), friend.revive_progress, _incoming_strikes())
+	if int(plan["action"]) == BotReviveRules.Action.RETREAT:
+		# Çekil ve bir süre dövüş; hemen geri dönüp aynı vuruşa yürüme.
+		_hold_until_tick = tick + REVIVE_HOLD_TICKS
+		return _plan
+	_plan = plan
+	return _plan
+
+
+func _revive_on_hold() -> bool:
+	var tick := NetworkTime.tick
+	# Saat geri gittiyse (yeni oda) bekleme biter.
+	return _hold_until_tick >= 0 and tick < _hold_until_tick \
+		and _hold_until_tick - tick <= REVIVE_HOLD_TICKS
+
+
+## Hazırlanan düşmanların vuruşları (bkz. BotReviveRules).
+func _incoming_strikes() -> Array[Dictionary]:
+	var strikes: Array[Dictionary] = []
+	var hunt := HuntDirector.current
+	var difficulty := HuntChapters.damage_difficulty(hunt.chapter) if hunt != null else 1.0
+	for node in _tree.get_nodes_in_group(&"enemies"):
+		var enemy := node as AiEnemy
+		if enemy == null or not enemy.is_targetable() or enemy.state != EnemyBrain.State.WINDUP:
+			continue
+		var stats := enemy.stats()
+		strikes.append({
+			"origin": enemy.position,
+			"facing": enemy.facing,
+			"aim": enemy.aim_point,
+			"stats": stats,
+			"ticks_left": enemy.windup_ticks_left(),
+			"damage": roundi(stats.damage * difficulty),
+		})
+	return strikes
+
+
+## Bot şu an tehlikeden kaçıyor mu? Arkadaşını kaldırırken kaçmaz.
+func _evading() -> bool:
+	return _revive_plan().is_empty() and _threat() != null
+
+
 func _downed_friend() -> Player:
 	for node in _tree.get_nodes_in_group(&"players"):
 		var other := node as Player
@@ -112,7 +187,7 @@ func _downed_friend() -> Player:
 
 
 func get_attack() -> bool:
-	if _threat() != null:
+	if _evading():
 		return false
 	var enemy := _nearest()
 	if enemy == null:
@@ -127,7 +202,7 @@ func get_attack() -> bool:
 
 
 func get_dodge() -> bool:
-	return _threat() != null
+	return _evading()
 
 
 ## Yakın güçte iki ya da daha fazla düşman menzildeyse, uzak güçlerde
@@ -138,7 +213,7 @@ func get_skill() -> bool:
 
 
 func _wants_skill() -> bool:
-	if _threat() != null:
+	if _evading():
 		return false
 	var skill := _avatar.skill()
 	if skill.shape != SkillStats.Shape.NOVA:

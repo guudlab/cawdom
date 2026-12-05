@@ -164,6 +164,17 @@ func windup_progress() -> float:
 	return clampf(_windup_time / seconds, 0.0, 1.0)
 
 
+## Vuruşa kaç tick kaldı (hazırlanmıyorsa 0)? Sunucuda kesindir; istemcide
+## gözlenen süreden tahmin edilir. Botlar kaçınma kararında kullanır.
+func windup_ticks_left() -> int:
+	if state != EnemyBrain.State.WINDUP:
+		return 0
+	var total := stats().windup_ticks
+	if multiplayer.is_server():
+		return maxi(total - _state_ticks, 0)
+	return maxi(total - int(_windup_time * Balance.TICKRATE), 0)
+
+
 ## Saldırısını gözle görülür bir mermiyle mi atıyor? (Yalnızca görsel.)
 func _lobs_projectile() -> bool:
 	return false
