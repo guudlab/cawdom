@@ -54,6 +54,27 @@ static func roll(victory: bool, boss_defeated: bool, boss_chests_today: int,
 	return result
 
 
+## Tekrar oynanan bölümün ödül oranı: altın ve XP bununla çarpılır; malzeme,
+## boss sandığı, eşya ve sezon puanı verilmez. PLACEHOLDER: Kaan'ın kararına
+## göre 0 (hiç ödül yok) da olabilir.
+const REPLAY_SCALE: float = 0.25
+
+
+## Bölüm daha önce temizlenmiş mi (bossu sırayla yenilen bölüm sayısı `cleared`)?
+static func is_replay(chapter: int, cleared: int) -> bool:
+	return chapter < cleared
+
+
+## Tekrar oynanan bölümün ganimeti: altın azalır, malzeme ve boss sandığı yok.
+static func replay(loot: Dictionary) -> Dictionary:
+	return {"gold": int(round(float(loot.get("gold", 0)) * REPLAY_SCALE)), "materials": {},
+		"boss_chest": false, "reduced": false}
+
+
+static func replay_xp(xp: int) -> int:
+	return int(round(float(xp) * REPLAY_SCALE))
+
+
 ## Tablodaki altın ve malzemeleri `factor` ile çarpıp sonuca ekler. Kesirli
 ## adet olasılıkla yuvarlanır (0.5 adet = %50 şansla 1), böylece azaltılmış
 ## sandık ortalamada tam olarak `factor` kadar verir.

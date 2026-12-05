@@ -3,7 +3,7 @@ extends AiEnemy
 ## Çürük mantar (bölüm 6): yanına gelince kendi çevresinde bir daire belirir;
 ## hazırlık bitince spor püskürtür ve yerde birkaç saniye kalan bir zehir
 ## bulutu bırakır (bkz. HuntDirector.clouds). Bulutun içinde kalmamak gerekir.
-## Model: Quaternius "Cute Animated Monsters" (CC0). Modelin yalnızca bekleme
+## Model: Quaternius "Ultimate Monsters" (CC0), blob_mushnub_evolved.
 ## klibi var; yürüme ve hazırlık gövdenin oynamasıyla gösterilir.
 
 
@@ -12,7 +12,7 @@ func _make_attacks() -> Array[EnemyStats]:
 
 
 func display_name() -> String:
-	return "Çürük Mantar"
+	return "Dikenli Mantar"
 
 
 func kind() -> String:
@@ -20,18 +20,18 @@ func kind() -> String:
 
 
 func texture_path() -> String:
-	return "res://assets/characters/enemies/enemy_mushroom/enemy_mushroom_texture.png"
+	return "res://assets/characters/um/atlas_monsters.png"
 
 
 func clip_names() -> Dictionary:
 	return {
-		&"idle": &"MonsterArmature|Idle",
-		&"walk": &"MonsterArmature|Idle",
-		&"windup": &"MonsterArmature|Idle",
-		&"strike": &"MonsterArmature|Idle",
-		&"recover": &"MonsterArmature|Idle",
-		&"hit": &"MonsterArmature|Idle",
-		&"die": &"MonsterArmature|Idle",
+		&"idle": &"Idle",
+		&"walk": &"Walk",
+		&"windup": &"Jump",
+		&"strike": &"Bite_Front",
+		&"recover": &"Idle",
+		&"hit": &"HitRecieve",
+		&"die": &"Death",
 	}
 
 

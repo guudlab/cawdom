@@ -30,6 +30,9 @@ var _local_card: MedalCard
 var _local_portrait: UiPortrait
 var _local_bar: HudBar
 var _local_heart: HudBadge
+## Yerel oyuncunun etkin güçlendirmeleri (renkli çip, simge ve kalan saniye).
+var _buff_row: HBoxContainer
+var _buff_chips: Array[Dictionary] = []
 var _mate_cards: Array[Dictionary] = []
 ## Bu avda seçilen Savaş Lütufları: kartların altında küçük ikonlar.
 var _boon_row: HBoxContainer
@@ -99,6 +102,17 @@ func _build_cards() -> void:
 	_local_portrait = _local_card.portrait
 	_local_bar = _local_card.bar
 	_local_heart = _local_card.heart
+	_buff_row = Ui.hbox(8)
+	_buff_row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	column.add_child(_buff_row)
+	for kind in PowerupRules.count():
+		var chip := Ui.panel(_plaque(PowerupRules.COLORS[kind], 22.0, 3.0, Vector4(12, 4, 12, 4)))
+		chip.visible = false
+		_buff_row.add_child(chip)
+		var label := Ui.text("", Ui.TEXT_MIN)
+		Ui.outline(label, 5, ButtonSkin.EDGE)
+		chip.add_child(label)
+		_buff_chips.append({"chip": chip, "label": label})
 
 	for i in Session.MAX_PLAYERS - 1:
 		var card := Ui.panel(_plaque(Ui.CYAN, 33.0, 3.0, Vector4(6, 6, 18, 7)))
@@ -315,6 +329,7 @@ func _update_cards() -> void:
 		var low := _local_bar.ratio < HEART_PULSE_BELOW and not local.is_downed()
 		_local_heart.pulse = 1.0 + 0.09 * absf(sin(Time.get_ticks_msec() / 1000.0 * TAU * 1.4)) if low else 1.0
 		_local_card.ring_color = Ui.player_color(local.slot)
+	_update_buffs(local)
 
 	var index := 0
 	for avatar in roster.slots:
@@ -380,6 +395,17 @@ func _update_boons(local: Player) -> void:
 			badge.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 			badge.set_anchors_preset(Control.PRESET_FULL_RECT)
 			icon.add_child(badge)
+
+
+func _update_buffs(local: Player) -> void:
+	var tick := NetworkTime.tick
+	for kind in _buff_chips.size():
+		var left := PowerupRules.remaining(local.buffs, kind, tick) if local != null else 0
+		var chip := _buff_chips[kind]["chip"] as PanelContainer
+		chip.visible = left > 0
+		if left > 0:
+			(_buff_chips[kind]["label"] as Label).text = "%s %s %d" % [
+				PickupMarker.GLYPHS[kind], PowerupRules.NAMES[kind], ceili(float(left) / 30.0)]
 
 
 func _update_hunt() -> void:

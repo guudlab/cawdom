@@ -319,6 +319,101 @@ const THEMES: Dictionary = {
 		"wall_models": GROVE_WALL_MODELS,
 		"block_props": true,
 	},
+	# Göktaşı Krateri: ortada erimiş göktaşı çukuru (ArenaMap.CRATER_BLOCKS),
+	# çevresinde halka yol; kenarlarda bazalt kayalıklar.
+	"crater": {
+		"ground": [
+			preload("res://assets/environment/ground/canyon_ash.png"),
+			preload("res://assets/environment/ground/canyon_path.png"),
+			preload("res://assets/environment/ground/desert_mask.png"),
+		],
+		"mask_center": Vector2(0.0, -12.0),
+		"mask_extent": 30.0,
+		"grass_tint": Color(0.86, 0.8, 1.0),
+		"decor": [
+			{"model": preload(CANYON + "env_canyon_pebble.glb"), "native": 0.19, "count": 40, "min": 0.15, "max": 0.35},
+			{"model": preload(FROST + "env_frost_pebble.gltf"), "native": 0.1, "count": 16, "min": 0.14, "max": 0.24},
+			{"model": ROCK_SMALL, "count": 16, "min": 0.3, "max": 0.5, "tint": Color(0.45, 0.4, 0.55)},
+		],
+		"outer": [],
+		"walls": true,
+		"pit": true,
+	},
+	# Buzul Zirvesi: uzun zikzak tırmanış; teraslar buz kayası ve çam sıralarıyla
+	# ayrılır (ArenaMap.GLACIER_BLOCKS).
+	"glacier": {
+		"ground": [
+			preload("res://assets/environment/ground/frost_snow.png"),
+			preload("res://assets/environment/ground/frost_ice.png"),
+			preload("res://assets/environment/ground/canyon_mask.png"),
+		],
+		"mask_center": Vector2(0.0, -34.0),
+		"mask_extent": 46.0,
+		"grass_tint": Color(0.84, 0.87, 0.93),
+		"decor": [
+			{"model": preload(FROST + "env_frost_grass.gltf"), "count": 24, "min": 0.35, "max": 0.55},
+			{"model": preload(FROST + "env_frost_pebble.gltf"), "native": 0.1, "count": 16, "min": 0.12, "max": 0.2},
+			{"model": ROCK_SMALL, "count": 12, "min": 0.3, "max": 0.5, "tint": Color(0.82, 0.88, 0.96)},
+		],
+		"outer": [],
+		"walls": true,
+		"wall_models": [
+			{"model": preload(FROST + "env_frost_rock_a.gltf"), "native": Vector3(2.3, 2.26, 2.3)},
+			{"model": preload(FROST + "env_frost_pine_a.gltf"), "native": Vector3(5.0, 7.3, 5.0)},
+			{"model": preload(FROST + "env_frost_rock_b.gltf"), "native": Vector3(2.4, 2.3, 2.4)},
+		],
+		"block_props": true,
+	},
+	# Lanetli Çiftlik: dört tarla; aralarında çalı, sandık ve fıçı sıraları
+	# (ArenaMap.FARM_BLOCKS). Solgun, lanetli renkler.
+	"farm": {
+		"ground": [GROUND_GRASS, GROUND_PATH, preload("res://assets/environment/ground/grove_mask.png")],
+		"mask_center": Vector2(0.0, -16.0),
+		"mask_extent": 30.0,
+		"grass_tint": Color(0.8, 0.82, 0.62),
+		"decor": [
+			{"model": GRASS, "count": 30, "min": 0.3, "max": 0.45, "tint": Color(0.75, 0.72, 0.45)},
+			{"model": MUSHROOMS, "count": 10, "min": 0.3, "max": 0.45},
+			{"model": ROCK_SMALL, "count": 10, "min": 0.3, "max": 0.45, "tint": Color(0.75, 0.72, 0.65)},
+			{"model": FLOWERS, "count": 8, "min": 0.35, "max": 0.5, "tint": Color(0.7, 0.6, 0.75)},
+		],
+		"outer": [],
+		"walls": true,
+		"wall_models": [
+			{"model": BUSH, "native": Vector3(1.0, 1.0, 1.0), "tint": Color(0.7, 0.72, 0.5)},
+			{"model": preload("res://assets/props/prop_crate_a.glb"), "native": Vector3(1.6, 1.6, 1.6)},
+			{"model": preload("res://assets/environment/env_tree_oak_a.glb"), "native": Vector3(0.7, 0.7, 0.7),
+				"tint": Color(0.75, 0.7, 0.55)},
+			{"model": preload("res://assets/props/prop_barrel.glb"), "native": Vector3(1.6, 1.6, 1.6)},
+			{"model": BUSH, "native": Vector3(1.0, 1.0, 1.0), "tint": Color(0.6, 0.66, 0.45)},
+		],
+		"block_props": true,
+	},
+	# Ejder Tahtı: üç aşamalı uzun salon; iki lav nehri ve köprüler
+	# (ArenaMap.THRONE_BLOCKS), altın tonlu kayalıklar.
+	"throne": {
+		"ground": [
+			preload("res://assets/environment/ground/canyon_ash.png"),
+			preload("res://assets/environment/ground/desert_paving.png"),
+			preload("res://assets/environment/ground/canyon_mask.png"),
+		],
+		"mask_center": Vector2(0.0, -45.0),
+		"mask_extent": 58.0,
+		"grass_tint": Color(1.0, 0.9, 0.78),
+		"decor": [
+			{"model": preload(CANYON + "env_canyon_pebble.glb"), "native": 0.19, "count": 50, "min": 0.15, "max": 0.35},
+			{"model": ROCK_SMALL, "count": 18, "min": 0.3, "max": 0.5, "tint": Color(0.6, 0.5, 0.35)},
+		],
+		"outer": [],
+		"walls": true,
+		"wall_models": [
+			{"model": preload(CANYON + "env_canyon_rock_tallA.glb"), "native": Vector3.ONE, "tint": Color(1.0, 0.85, 0.6)},
+			{"model": preload(CANYON + "env_canyon_cliff_large_rock.glb"), "native": Vector3.ONE,
+				"tint": Color(0.95, 0.8, 0.55)},
+			{"model": preload(CANYON + "env_canyon_rock_tallC.glb"), "native": Vector3.ONE, "tint": Color(1.0, 0.85, 0.6)},
+		],
+		"lava": true,
+	},
 }
 ## Çürük Koru'nun dış ve iç duvarlarının parçaları: model ve doğal ölçüsü (metre).
 const GROVE_WALL_MODELS: Array[Dictionary] = [
@@ -407,6 +502,8 @@ func _build_themed() -> void:
 			_build_lava()
 		if _theme.get("block_props", false):
 			_build_block_walls()
+		if _theme.get("pit", false):
+			_build_pits()
 	else:
 		_build_fence()
 		_build_outer_trees()
@@ -714,6 +811,26 @@ func _build_lava() -> void:
 			bridge.transform = Transform3D(
 				Basis(Vector3.UP, PI * 0.5).scaled(Vector3(depth + 1.0, 0.8, gap_end - gap_start + 0.5)), at)
 			_themed.add_child(bridge)
+
+
+## Göktaşı çukurları: her blok dikdörtgeni kendi boyunda kızgın bir çukurdur
+## (nehir değil, köprü yok).
+func _build_pits() -> void:
+	var lava := ShaderMaterial.new()
+	lava.shader = LAVA_SHADER
+	var crust := StandardMaterial3D.new()
+	crust.albedo_color = Color(0.14, 0.08, 0.16)
+	crust.roughness = 1.0
+	for rect in ArenaMap.blocks_of(_theme_name):
+		var center := Vector3(rect.get_center().x, 0.0, rect.get_center().y)
+		_ground_quad(center + Vector3(0.0, 0.012, 0.0), rect.size + Vector2(1.2, 1.2), crust)
+		_ground_quad(center + Vector3(0.0, 0.02, 0.0), rect.size - Vector2(0.3, 0.3), lava)
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(1.0, 0.5, 0.3)
+		glow.light_energy = 2.2
+		glow.omni_range = rect.size.length() * 0.8
+		glow.position = center + Vector3(0.0, 1.6, 0.0)
+		_themed.add_child(glow)
 
 
 func _ground_quad(at: Vector3, size: Vector2, material: Material) -> void:

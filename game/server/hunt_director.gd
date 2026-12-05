@@ -54,6 +54,14 @@ static var rule_effects: Dictionary = {}
 ## Yerdeki zehir bulutları (çürük mantar bırakır): her biri (x, bitiş tick'i, z).
 ## Sunucu hasarı verir; istemci yalnızca çizer (bkz. HazardMarker).
 var clouds: PackedVector3Array = PackedVector3Array()
+## Haritadaki güçlendirme küreleri: her biri (x, tür, z, bitiş tick'i). Sunucu
+## verir ve alınca siler; istemci çizer (bkz. PickupMarker, PowerupRules).
+var pickups: PackedVector4Array = PackedVector4Array()
+## Alınan güçlendirme sayısı (sunucu; ağ testleri için).
+var pickups_taken: int = 0
+var _drop_serial: int = 0
+## Hayattaki elitler ve son konumları: ölünce yerlerine küre düşer.
+var _elites: Dictionary = {}
 
 # --- Yalnızca sunucu ---
 var waves_cleared: int = 0
@@ -358,10 +366,15 @@ func _on_tick(delta: float, tick: int) -> void:
 			enemy.server_tick(delta, tick, targets, other_positions, other_radii)
 		_end_boss_wave_if_boss_down()
 		_tick_clouds(tick, alive)
+		_tick_elite_drops(tick)
 	elif not clouds.is_empty():
 		clouds = PackedVector3Array()
 	if phase == HuntRules.Phase.FIGHT or phase == HuntRules.Phase.INTERMISSION:
 		_tick_heal_zones(tick, alive)
+		_tick_pickups(tick, alive)
+	elif not pickups.is_empty():
+		pickups = PackedVector4Array()
+		_elites.clear()
 
 	_update_ready(players)
 	# Lütuf seçimi: istekleri işler; herkes seçene kadar sıradaki dalga başlamaz.
@@ -466,6 +479,7 @@ func _on_tick(delta: float, tick: int) -> void:
 			changed = true
 	if result["spawn_wave"]:
 		_spawn_wave(wave, players.size())
+		_drop_wave_pickup(tick)
 	if changed:
 		print("[hunt] canlar=%s" % [players.map(func(p: Player) -> int: return p.health)])
 		if tower:
@@ -539,7 +553,8 @@ func _update_ready(players: Array[Player]) -> void:
 func _spawn_wave(index: int, player_count: int) -> void:
 	var amounts := _wave_amounts(index)
 	# Kulede düşmanlar kat yükseldikçe (ve haftanın kuralıyla) dayanıklılaşır.
-	var health := TowerRules.health_scale(tower_start + index, rule_effects) if tower else 1.0
+	var health := TowerRules.health_scale(tower_start + index, rule_effects) if tower \
+			else HuntChapters.difficulty(chapter)
 	var elites_left := int(amounts.get("elite", 0))
 	var elites := 0
 	var counts: Array[String] = []
@@ -554,6 +569,8 @@ func _spawn_wave(index: int, player_count: int) -> void:
 				elites_left -= 1
 				elites += 1
 			pool[i].spawn_at(_wave_point(index, i, count, distance, pool[i].radius()), health, is_elite)
+			if is_elite:
+				_elites[pool[i]] = pool[i].position
 		if count > 0:
 			counts.append("%s=%d" % [kind, count])
 	var boss_pool := _pool(_boss_kind())
@@ -592,7 +609,7 @@ func _summon_around(enemy: AiEnemy, count: int, kind: String) -> void:
 			continue
 		var angle := TAU * float(summoned) / float(count) + 0.6
 		var point := enemy.position + Vector3(sin(angle), 0.0, cos(angle)) * distance
-		helper.spawn_at(ArenaMap.resolve(point, helper.radius()))
+		helper.spawn_at(ArenaMap.resolve(point, helper.radius()), HuntChapters.difficulty(chapter))
 		summoned += 1
 	print("[hunt] çağırma: %d %s doğdu" % [summoned, kind])
 
@@ -657,3 +674,51 @@ func _tick_heal_zones(tick: int, alive: Array[Player]) -> void:
 	for avatar in alive:
 		if ArenaMap.in_zone(avatar.position, zones) and avatar.health < avatar.max_health():
 			avatar.heal(Balance.OASIS_HEAL_AMOUNT)
+
+
+## Sunucu: haritaya bir güçlendirme küresi bırakır. Sınır doluysa en eskisi gider.
+func add_pickup(at: Vector3, kind: int, tick: int) -> void:
+	var list := pickups
+	if list.size() >= PowerupRules.MAX_PICKUPS:
+		list.remove_at(0)
+	var point := ArenaMap.resolve(at, 0.6)
+	list.append(Vector4(point.x, float(kind), point.z, float(tick + PowerupRules.PICKUP_LIFETIME_TICKS)))
+	pickups = list
+
+
+## Dalga başında dalganın geldiği yere doğru, oyuncuların önüne bir küre.
+func _drop_wave_pickup(tick: int) -> void:
+	var anchor := HuntChapters.wave_anchor(chapter, wave)
+	var toward := anchor.direction_to(Vector3(0.0, 0.0, 0.0)) if anchor.length() > 1.0 else Vector3(0.0, 0.0, 1.0)
+	add_pickup(anchor + toward * 3.0 + Vector3(1.5, 0.0, 0.0), PowerupRules.wave_kind(chapter, wave), tick)
+
+
+## Ölen elitin yerine küre düşer.
+func _tick_elite_drops(tick: int) -> void:
+	for enemy: AiEnemy in _elites.keys():
+		if enemy.is_targetable():
+			_elites[enemy] = enemy.position
+			continue
+		_elites.erase(enemy)
+		_drop_serial += 1
+		add_pickup(enemy.position, PowerupRules.drop_kind(_drop_serial), tick)
+
+
+## Süresi biten küreleri siler; değen ayaktaki oyuncu etkiyi alır.
+func _tick_pickups(tick: int, alive: Array[Player]) -> void:
+	if pickups.is_empty():
+		return
+	var list := PackedVector4Array()
+	for p in pickups:
+		if p.w > tick:
+			list.append(p)
+	for avatar in alive:
+		var i := PowerupRules.touched(list, avatar.position, tick)
+		if i < 0:
+			continue
+		avatar.grant_buff(int(list[i].y), tick)
+		pickups_taken += 1
+		print("[hunt] güçlendirme: oyuncu=%d %s" % [avatar.peer_id, PowerupRules.NAMES[int(list[i].y)]])
+		list.remove_at(i)
+	if list != pickups:
+		pickups = list

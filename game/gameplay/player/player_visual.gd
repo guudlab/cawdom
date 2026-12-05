@@ -31,6 +31,13 @@ var _skill: MeshInstance3D
 var _skill_left: float = 0.0
 var _swirl: Node3D
 var _weapon_fx: WeaponFx
+## Güçlendirme halesi (etkin güçlendirmenin renginde) ve görünen boy.
+var _aura: MeshInstance3D
+var _aura_color: Color = Color.TRANSPARENT
+var _body_scale: float = 1.0
+## Güçlendirme seslerinin takibi (bitiş anlarının toplamı; -1: henüz okunmadı).
+var _buff_sum: int = -1
+var _buff_was_active: bool = false
 
 
 func _ready() -> void:
@@ -39,6 +46,9 @@ func _ready() -> void:
 		return
 	_ring = GroundFx.node(GroundFx.ring(RING_INNER, RING_OUTER, Color.WHITE), 0.03)
 	add_child(_ring)
+	_aura = GroundFx.node(GroundFx.ring(RING_OUTER + 0.06, RING_OUTER + 0.32, Color.WHITE, 0.0, 360.0, 2), 0.04)
+	_aura.visible = false
+	add_child(_aura)
 
 	# Yere düşen oyuncunun çevresinde, kaldırmak için durulacak alanı gösterir.
 	_revive_ring = GroundFx.node(GroundFx.ring(
@@ -92,6 +102,7 @@ func _process(delta: float) -> void:
 		_shown_costume = player.costume
 		CostumeLook.apply(_model, CostumeRules.equipped_or_classic(player.costume, HeroCatalog.id_of(player.hero)))
 
+	_update_buffs(delta)
 	var downed := player.is_downed()
 	var color := Color(_ring_base(), 0.45 if downed else 0.95)
 	if color != _ring_color:
@@ -182,6 +193,50 @@ func _show_hero(hero: int) -> void:
 	_animator.player = player
 	_animator.model = _model
 	add_child(_animator)
+
+
+## Güçlendirme: karakter Dev iken yumuşakça büyür; etkin güçlendirmenin
+## renginde nabız gibi atan bir hale çıkar (birden çoksa en son alınan).
+## Yerel oyuncu güçlendirme aldığında (bitiş anı ileri gittiğinde) ve son
+## güçlendirmesi bittiğinde ses çalar.
+func _play_buff_sounds(any_active: bool) -> void:
+	var total := 0
+	for kind in PowerupRules.count():
+		total += player.buffs[kind]
+	if player.is_local():
+		if total > _buff_sum and _buff_sum >= 0:
+			Sfx.play(&"powerup_pickup")
+		elif _buff_was_active and not any_active:
+			Sfx.play(&"powerup_end")
+	_buff_sum = total
+	_buff_was_active = any_active
+
+
+func _update_buffs(delta: float) -> void:
+	var tick := NetworkTime.tick
+	var target := PowerupRules.body_scale(player.buffs, tick)
+	_body_scale = move_toward(_body_scale, target, delta * 1.5)
+	if _model != null:
+		_model.transform = Transform3D(MODEL_TRANSFORM.basis.scaled(Vector3.ONE * _body_scale), MODEL_TRANSFORM.origin)
+	var latest := -1
+	var latest_end := -1
+	for kind in PowerupRules.count():
+		if PowerupRules.is_active(player.buffs, kind, tick) and player.buffs[kind] > latest_end:
+			latest = kind
+			latest_end = player.buffs[kind]
+	_aura.visible = latest >= 0
+	_play_buff_sounds(latest >= 0)
+	if latest < 0:
+		return
+	var left := PowerupRules.remaining(player.buffs, latest, tick)
+	# Son 2 saniyede yanıp söner (bitmek üzere).
+	var alpha := 0.85 if left > 60 or int(float(Time.get_ticks_msec()) / 120.0) % 2 == 0 else 0.25
+	var color := Color(PowerupRules.COLORS[latest], alpha)
+	if color != _aura_color:
+		_aura_color = color
+		(_aura.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = color
+	var pulse := _body_scale * (1.0 + 0.05 * sin(float(Time.get_ticks_msec()) * 0.008))
+	_aura.scale = Vector3(pulse, 1.0, pulse)
 
 
 func _set_alpha(node: MeshInstance3D, alpha: float) -> void:

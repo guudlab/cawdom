@@ -1,4 +1,4 @@
-[gd_scene load_steps=46 format=3]
+[gd_scene load_steps=59 format=3]
 
 [ext_resource type="Script" path="res://gameplay/arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="2_player"]
@@ -44,6 +44,19 @@
 [ext_resource type="Script" path="res://server/quest_service.gd" id="42_quests"]
 [ext_resource type="Script" path="res://server/emote_server.gd" id="43_emotes"]
 [ext_resource type="Script" path="res://server/coin_drops.gd" id="44_coins"]
+[ext_resource type="Script" path="res://gameplay/fx/pickup_marker.gd" id="39_pickup"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/alien_enemy.tscn" id="50_alien"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/squidle_enemy.tscn" id="51_squidle"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/blue_demon_enemy.tscn" id="52_blue_demon"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/pigeon_enemy.tscn" id="53_pigeon"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/bunny_enemy.tscn" id="54_bunny"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/monkroose_enemy.tscn" id="55_monkroose"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/ninja_enemy.tscn" id="56_ninja"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/hywirl_enemy.tscn" id="57_hywirl"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/star_king_boss.tscn" id="58_star_king"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/glacier_wing_boss.tscn" id="59_glacier_wing"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/farm_lord_boss.tscn" id="60_farm_lord"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/gold_dragon_boss.tscn" id="61_gold_dragon"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -76,6 +89,9 @@ script = ExtResource("31_advance")
 
 [node name="HazardMarker" type="Node3D" parent="."]
 script = ExtResource("38_hazard")
+
+[node name="PickupMarker" type="Node3D" parent="."]
+script = ExtResource("39_pickup")
 
 [node name="Camera" type="Camera3D" parent="."]
 fov = 30.0
@@ -245,6 +261,98 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -3)
 
 [node name="RootBoss0" parent="Enemies" instance=ExtResource("37_root")]
 
+[node name="Alien0" parent="Enemies" instance=ExtResource("50_alien")]
+
+[node name="Alien1" parent="Enemies" instance=ExtResource("50_alien")]
+
+[node name="Alien2" parent="Enemies" instance=ExtResource("50_alien")]
+
+[node name="Alien3" parent="Enemies" instance=ExtResource("50_alien")]
+
+[node name="Alien4" parent="Enemies" instance=ExtResource("50_alien")]
+
+[node name="Squidle0" parent="Enemies" instance=ExtResource("51_squidle")]
+
+[node name="Squidle1" parent="Enemies" instance=ExtResource("51_squidle")]
+
+[node name="Squidle2" parent="Enemies" instance=ExtResource("51_squidle")]
+
+[node name="Squidle3" parent="Enemies" instance=ExtResource("51_squidle")]
+
+[node name="Squidle4" parent="Enemies" instance=ExtResource("51_squidle")]
+
+[node name="BlueDemon0" parent="Enemies" instance=ExtResource("52_blue_demon")]
+
+[node name="BlueDemon1" parent="Enemies" instance=ExtResource("52_blue_demon")]
+
+[node name="BlueDemon2" parent="Enemies" instance=ExtResource("52_blue_demon")]
+
+[node name="BlueDemon3" parent="Enemies" instance=ExtResource("52_blue_demon")]
+
+[node name="BlueDemon4" parent="Enemies" instance=ExtResource("52_blue_demon")]
+
+[node name="Pigeon0" parent="Enemies" instance=ExtResource("53_pigeon")]
+
+[node name="Pigeon1" parent="Enemies" instance=ExtResource("53_pigeon")]
+
+[node name="Pigeon2" parent="Enemies" instance=ExtResource("53_pigeon")]
+
+[node name="Pigeon3" parent="Enemies" instance=ExtResource("53_pigeon")]
+
+[node name="Pigeon4" parent="Enemies" instance=ExtResource("53_pigeon")]
+
+[node name="Pigeon5" parent="Enemies" instance=ExtResource("53_pigeon")]
+
+[node name="Pigeon6" parent="Enemies" instance=ExtResource("53_pigeon")]
+
+[node name="Bunny0" parent="Enemies" instance=ExtResource("54_bunny")]
+
+[node name="Bunny1" parent="Enemies" instance=ExtResource("54_bunny")]
+
+[node name="Bunny2" parent="Enemies" instance=ExtResource("54_bunny")]
+
+[node name="Bunny3" parent="Enemies" instance=ExtResource("54_bunny")]
+
+[node name="Bunny4" parent="Enemies" instance=ExtResource("54_bunny")]
+
+[node name="Monkroose0" parent="Enemies" instance=ExtResource("55_monkroose")]
+
+[node name="Monkroose1" parent="Enemies" instance=ExtResource("55_monkroose")]
+
+[node name="Monkroose2" parent="Enemies" instance=ExtResource("55_monkroose")]
+
+[node name="Monkroose3" parent="Enemies" instance=ExtResource("55_monkroose")]
+
+[node name="Monkroose4" parent="Enemies" instance=ExtResource("55_monkroose")]
+
+[node name="Ninja0" parent="Enemies" instance=ExtResource("56_ninja")]
+
+[node name="Ninja1" parent="Enemies" instance=ExtResource("56_ninja")]
+
+[node name="Ninja2" parent="Enemies" instance=ExtResource("56_ninja")]
+
+[node name="Ninja3" parent="Enemies" instance=ExtResource("56_ninja")]
+
+[node name="Ninja4" parent="Enemies" instance=ExtResource("56_ninja")]
+
+[node name="Hywirl0" parent="Enemies" instance=ExtResource("57_hywirl")]
+
+[node name="Hywirl1" parent="Enemies" instance=ExtResource("57_hywirl")]
+
+[node name="Hywirl2" parent="Enemies" instance=ExtResource("57_hywirl")]
+
+[node name="Hywirl3" parent="Enemies" instance=ExtResource("57_hywirl")]
+
+[node name="Hywirl4" parent="Enemies" instance=ExtResource("57_hywirl")]
+
+[node name="StarKingBoss0" parent="Enemies" instance=ExtResource("58_star_king")]
+
+[node name="GlacierWingBoss0" parent="Enemies" instance=ExtResource("59_glacier_wing")]
+
+[node name="FarmLordBoss0" parent="Enemies" instance=ExtResource("60_farm_lord")]
+
+[node name="GoldDragonBoss0" parent="Enemies" instance=ExtResource("61_gold_dragon")]
+
 [node name="CombatServer" type="Node" parent="."]
 script = ExtResource("5_combat")
 
@@ -276,7 +384,7 @@ boons = NodePath("../BoonServer")
 [node name="StateSynchronizer" type="Node" parent="HuntDirector" node_paths=PackedStringArray("root")]
 script = ExtResource("12_state")
 root = NodePath("..")
-properties = Array[String]([":phase", ":wave", ":ready_count", ":restart_deadline_tick", ":chapter", ":next_chapter", ":clouds", ":tower", ":tower_start", ":tower_rules", ":last_floor"])
+properties = Array[String]([":phase", ":wave", ":ready_count", ":restart_deadline_tick", ":chapter", ":next_chapter", ":clouds", ":tower", ":tower_start", ":tower_rules", ":last_floor", ":pickups"])
 
 [node name="DuelDirector" type="Node" parent="." node_paths=PackedStringArray("roster", "combat_server")]
 script = ExtResource("20_duel")

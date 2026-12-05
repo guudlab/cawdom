@@ -1,12 +1,12 @@
 class_name CyclopsBoss
 extends BossEnemy
-## Bölüm 5 bossu (Tek Göz). Üç saldırıyı sırayla kullanır: gözünden önüne uzun
+## Bölüm 5 bossu (Totem Şefi). Üç saldırıyı sırayla kullanır: gözünden önüne uzun
 ## bir ışın (şeridin dışına kaçmak gerekir), kendi çevresine yer tepmesi ve
 ## çevresine kum yengeci çağırma (çağırılanları HuntDirector doğurur). Canı
 ## yarıya inince öfkelenir.
-## Model: Quaternius "Cute Animated Monsters" (CC0).
+## Model: Quaternius "Ultimate Monsters" (CC0), big_tribal.
 
-const CYCLOPS_ATTACK_NAMES: Array[String] = ["GÖZ IŞINI", "YER TEPMESİ", "YENGEÇ ÇAĞRISI"]
+const CYCLOPS_ATTACK_NAMES: Array[String] = ["TOTEM IŞINI", "YER TEPMESİ", "KERTENKELE ÇAĞRISI"]
 
 
 func _make_attacks() -> Array[EnemyStats]:
@@ -14,7 +14,7 @@ func _make_attacks() -> Array[EnemyStats]:
 
 
 func display_name() -> String:
-	return "Tek Göz"
+	return "Totem Şefi"
 
 
 func kind() -> String:
@@ -26,18 +26,18 @@ func attack_names() -> Array[String]:
 
 
 func texture_path() -> String:
-	return "res://assets/characters/bosses/boss_cyclops/boss_cyclops_texture.png"
+	return "res://assets/characters/um/atlas_monsters.png"
 
 
 func clip_names() -> Dictionary:
 	return {
-		&"idle": &"MonsterArmature|Idle",
-		&"walk": &"MonsterArmature|Walk",
-		&"windup": &"MonsterArmature|Jump",
-		&"strike": &"MonsterArmature|Bite_InPlace",
-		&"recover": &"MonsterArmature|Idle",
-		&"hit": &"MonsterArmature|HitRecieve",
-		&"die": &"MonsterArmature|Death",
+		&"idle": &"Idle",
+		&"walk": &"Walk",
+		&"windup": &"Duck",
+		&"strike": &"Punch",
+		&"recover": &"Idle",
+		&"hit": &"HitReact",
+		&"die": &"Death",
 	}
 
 

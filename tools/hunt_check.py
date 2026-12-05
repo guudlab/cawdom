@@ -195,7 +195,7 @@ def run_tower(args):
     check('"best": 6' in record, f"rekor test kaydına yazıldı ({record.strip()})")
     check("kat 7 başında herkes yere düşürüldü" in text, "test düşürmesi kat 7'de")
     # Bot sonuç ekranında "Tekrar oyna" der; yeni koşu 6. kattan başlar.
-    check("[tower] kat 6:" in text.split("koşu bitti")[-1],
+    check("[tower] kat 6:" in text.split("koşu bitti", 1)[-1],
           "tekrar oynayınca koşu 6. kattan başladı")
     stats = next((r for r in rows if "boon_rounds" in r), {})
     check(int(stats.get("boon_rounds", 0)) >= 3, f"her kattan sonra lütuf turu ({stats.get('boon_rounds')})")

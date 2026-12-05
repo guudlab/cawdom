@@ -113,6 +113,8 @@ var revive_progress: int = 0
 
 ## Sunucuda toplam alınan hasar (doğrulama testleri için).
 var total_damage_taken: int = 0
+## Geçici güçlendirmelerin bitiş tick'leri (bkz. PowerupRules). Sunucu yazar.
+var buffs: PackedInt32Array = PowerupRules.empty()
 
 @onready var input: PlayerInput = $Input
 @onready var attack_action: RewindableAction = $AttackAction
@@ -223,6 +225,7 @@ func restore() -> void:
 		return
 	health = max_health()
 	revive_progress = 0
+	buffs = PowerupRules.empty()
 	_needs_respawn = true
 	spawn_serial += 1
 
@@ -241,7 +244,8 @@ func max_health() -> int:
 
 ## Seviye, silah ve lütuflara göre büyütülmüş hasar.
 func scaled_damage(base: int) -> int:
-	return int(round(ProgressionRules.scaled(base, level) * (1.0 + gear_damage + boon("damage"))))
+	return int(round(ProgressionRules.scaled(base, level) * (1.0 + gear_damage + boon("damage"))
+		* PowerupRules.damage_scale(buffs, NetworkTime.tick)))
 
 
 ## Lütufların `stat` etkisinin toplamı (bkz. BoonRules); Karga Kulesi'nde
@@ -280,6 +284,13 @@ func clear_boons() -> void:
 	boon_phoenix_used = false
 	boon_rerolls = BoonRules.rerolls()
 	health = mini(health, max_health())
+
+
+## Yalnızca sunucu: güçlendirmeyi verir (aynı türse süre baştan başlar).
+func grant_buff(kind: int, tick: int) -> void:
+	if not multiplayer.is_server():
+		return
+	buffs = PowerupRules.granted(buffs, kind, tick)
 
 
 ## Tılsımla kısalmış özel güç bekleme süresi.
@@ -375,7 +386,8 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		facing = dodge_dir
 	else:
 		position = MovementRules.step(
-			position, movement, Balance.PLAYER_SPEED, delta, ArenaMap.NO_SQUARE_CLAMP
+			position, movement, Balance.PLAYER_SPEED * PowerupRules.speed_scale(buffs, tick), delta,
+			ArenaMap.NO_SQUARE_CLAMP
 		)
 		# Saldırıdan hemen sonra karakter hedefine dönük kalır; sonra yürüdüğü
 		# yöne döner.

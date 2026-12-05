@@ -585,6 +585,9 @@ func set_reward(reward: Dictionary) -> void:
 	# Sezon Yolu puanı (YP) altın kartının köşesinde.
 	var pass_points := int(reward.get("pass_points", 0))
 	_set_corner(_gold_card, "+%d YP" % pass_points if pass_points > 0 else "", Color("5a3d9a"))
+	if reward.get("replay", false):
+		# Daha önce temizlenen bölüm: ödül azaltılmış (bkz. LootRules.REPLAY_SCALE).
+		_set_corner(_gold_card, "Tekrar: %%%d" % roundi(LootRules.REPLAY_SCALE * 100.0), Color("6b6b7a"))
 
 	# Deneyim ve seviye: yıldızın üstünde seviye, altında bir sonrakine çubuk.
 	var xp := int(reward.get("xp", 0))

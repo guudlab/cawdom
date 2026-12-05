@@ -4,7 +4,7 @@ extends BossEnemy
 ## yaya dokunaç darbesi, uzaktaki oyuncunun noktasına zehir yağmuru ve çevresine
 ## zehir balçığı çağırma (çağırılanları HuntDirector doğurur). Canı yarıya
 ## inince Diken Kral gibi öfkelenir.
-## Model: Quaternius "Cute Animated Monsters" (CC0). Modelin yalnızca uçma ve
+## Model: Quaternius "Ultimate Monsters" (CC0), big_fish.
 ## vurulma klibi var; hazırlık gövdenin şişmesiyle gösterilir (PLACEHOLDER).
 
 const FOG_ATTACK_NAMES: Array[String] = ["DOKUNAÇ DARBESİ", "ZEHİR YAĞMURU", "BALÇIK ÇAĞRISI"]
@@ -27,23 +27,23 @@ func attack_names() -> Array[String]:
 
 
 func texture_path() -> String:
-	return "res://assets/characters/bosses/boss_fog_beast/boss_fog_beast_texture.png"
+	return "res://assets/characters/um/atlas_monsters.png"
 
 
 func clip_names() -> Dictionary:
 	return {
-		&"idle": &"MonsterArmature|Flying",
-		&"walk": &"MonsterArmature|Flying",
-		&"windup": &"MonsterArmature|Flying",
-		&"strike": &"MonsterArmature|HitRecieve",
-		&"recover": &"MonsterArmature|Flying",
-		&"hit": &"MonsterArmature|HitRecieve",
-		&"die": &"MonsterArmature|HitRecieve",
+		&"idle": &"Idle",
+		&"walk": &"Walk",
+		&"windup": &"Duck",
+		&"strike": &"Punch",
+		&"recover": &"Idle",
+		&"hit": &"HitReact",
+		&"die": &"Death",
 	}
 
 
 func _hover_height() -> float:
-	return 0.5
+	return 0.0
 
 
 func _pose_scale(progress: float) -> Vector3:
