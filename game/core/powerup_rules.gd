@@ -40,8 +40,14 @@ static func empty() -> PackedInt32Array:
 	return list
 
 
+## Etki alındığı tick'ten sonra başlar (bitiş - süre). Başlangıç da kontrol
+## edilir: istemci ve sunucu geçmiş tick'leri yeniden hesaplarken (rollback)
+## güçlendirme alınmadan önceki tick'lere hız eklenmez, tahmin şaşmaz.
 static func is_active(buffs: PackedInt32Array, kind: int, tick: int) -> bool:
-	return kind >= 0 and kind < buffs.size() and buffs[kind] > tick
+	if kind < 0 or kind >= buffs.size():
+		return false
+	var end := buffs[kind]
+	return end > tick and end - DURATION_TICKS[kind] < tick
 
 
 ## Kalan süre (tick); etkin değilse 0.
