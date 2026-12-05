@@ -10,6 +10,8 @@ kontrol eder:
   - İstemciler oyuncu canlarını, konumları ve av durumunu sunucuyla aynı görüyor.
   - Yerel tahmin düzeltmeleri sınırın altında.
   - Botlar sonuç ekranında "Tekrar oyna" der; sunucu hepsini hazır sayar.
+  - Savaş Lütufları: her dalga arasında herkes bir kart seçer (botlar ilk turda
+    bir kez "Yenile" der); seçilen lütuflar istemcilerde sunucuyla aynı görünür.
   - `--reconnect-at=N` ile client1 N. saniyede kopar; sunucu yuvasını tutar ve
     client1 kendiliğinden geri bağlanıp kaldığı yerden devam eder.
 
@@ -20,6 +22,12 @@ Kullanım:
   python3 tools/hunt_check.py --godot /path/to/godot [--delay 75 --loss 2]
   python3 tools/hunt_check.py --godot /path/to/godot --solo
   python3 tools/hunt_check.py --godot /path/to/godot --chapter 2   # Sisli Bataklık
+  python3 tools/hunt_check.py --godot /path/to/godot --tower       # Karga Kulesi
+
+`--tower` ile tek bir cihaz Karga Kulesi'ne 4. kattan başlar; 5. kat boss
+katıdır. 7. kat başlarken sunucu herkesi yere düşürür (`--tower-fall`): koşu
+kat 6 rekoruyla bitmeli, rekor test kaydına yazılmalı, kat 5 sandığı alınabilir
+olmalı, lütuflar katlar boyunca birikmeli ve sonraki koşu 6. kattan başlamalı.
 """
 import argparse
 import os
@@ -43,6 +51,52 @@ def parse_metrics(text):
         if line.startswith("METRIC "):
             rows.append(dict(part.split("=", 1) for part in line.split()[1:] if "=" in part))
     return rows
+
+
+def boon_slots(rows):
+    """Yuva -> seçilen lütuflar ("-" ise yok)."""
+    return {r["boon_slot"]: r["boons"] for r in rows if "boon_slot" in r}
+
+
+def check_boons(check, pick, rows, players, waves, humans):
+    """Lütuf seçimi: her dalga arasında bir tur, herkes seçti, yenileme işledi."""
+    stats = pick(rows, "boon_rounds")
+    rounds = int(stats.get("boon_rounds", 0))
+    picks = int(stats.get("boon_picks", 0))
+    check(rounds >= waves - 1, f"her dalga arasında lütuf turu açıldı ({rounds} tur)")
+    check(picks == rounds * players, f"her oyuncu her turda bir lütuf seçti ({picks}/{rounds * players})")
+    check(int(stats.get("boon_auto", -1)) == 0, f"kimse süreye kalmadı (otomatik {stats.get('boon_auto')})")
+    check(int(stats.get("boon_rerolls", 0)) >= humans,
+          f"\"Yenile\" kartları değiştirdi ({stats.get('boon_rerolls')} yenileme, "
+          f"lütuf etkisi {stats.get('boon_triggers')} kez)")
+    slots = boon_slots(rows)
+    check(len(slots) == players and all(v != "-" for v in slots.values()),
+          f"herkesin lütfu var ({slots})")
+    return slots
+
+
+def check_quests(check, text, humans):
+    """Görev olayları: av sonunda her gerçek oyuncu için sayaçlar yazıldı."""
+    import re
+    lines = [l for l in text.splitlines() if l.startswith("[quest] oyuncu")]
+    kills = sum(int(m) for l in lines for m in re.findall(r'"kills": (\d+)', l))
+    check(len(lines) == humans and kills > 0,
+          f"görev sayaçları yazıldı ({len(lines)} oyuncu, toplam {kills} düşman)")
+
+
+def check_social(check, pick, rows, clients):
+    """İfadeler herkese ulaştı; Karga Yoldaş yerdeki altını topladı."""
+    stats = pick(rows, "emotes_sent")
+    sent = int(stats.get("emotes_sent", 0))
+    check(sent > 0, f"hızlı ifadeler gönderildi ({sent}, sınıra takılan {stats.get('emotes_limited')})")
+    dropped = int(stats.get("coins_dropped", 0))
+    collected = int(stats.get("coins_collected", 0))
+    check(dropped > 0 and collected > 0, f"karga yerdeki altını topladı ({collected}/{dropped})")
+    for name, client_rows in clients.items():
+        seen = pick(client_rows, "emotes_seen")
+        check(int(seen.get("emotes_seen", -1)) == sent and int(seen.get("pickups_seen", -1)) == collected,
+              f"{name}: ifadeleri ve toplamaları gördü ({seen.get('emotes_seen')}/{sent}, "
+              f"{seen.get('pickups_seen')}/{collected})")
 
 
 def run_solo(args):
@@ -87,12 +141,67 @@ def run_solo(args):
     check(hits > 0, f"takım arkadaşı düşmanlara vurdu ({hits} isabet)")
     ready = int(pick("ready_count").get("ready_count", -1))
     check(ready == 2, f"sonuç ekranında herkes hazır ({ready}/2)")
+    check_quests(check, text, 1)
+    check_social(check, lambda rs, key: next((r for r in rs if key in r), {}), rows, {})
+    # Oda sahibi bot yeniler; yapay zekâ takım arkadaşı hemen seçer.
+    check_boons(check, lambda rs, key: next((r for r in rs if key in r), {}), rows, 2, WAVES, 1)
     if args.chapter < CHAPTERS:
         # Bot sonuç ekranında "Sonraki bölüm"e basar; sunucu yeni bölümü seçmeli.
         check("[hunt] sonraki bölüm seçildi" in text, "sonuç ekranından sonraki bölüme geçildi")
     errors = text.count("SCRIPT ERROR")
     check(errors == 0, f"betik hatası yok ({errors})")
     print("SONUÇ: " + ("BAŞARISIZ" if failed else "BAŞARILI") + "  (tek başına + yapay zekâ)")
+    return 1 if failed else 0
+
+
+def run_tower(args):
+    logs = Path(args.logs)
+    logs.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env.pop("CROWZI_TICKET_SECRET", None)
+    # Kule rekoru test kaydına yazılır; geçici bir kullanıcı klasörü kullanılır.
+    env["CROWZI_TEST_SAVE"] = "1"
+    at = args.duration
+    path = logs / "hunt-tower.log"
+    proc = subprocess.Popen(
+        [args.godot, "--headless", "--", "--solo", "--hunt-bot", "--hero=0",
+         "--tower-floor=4", "--tower-fall=7",
+         f"--port={args.port}", f"--metrics-at={at}", f"--quit-after={at + 2}"],
+        cwd=GAME, stdout=open(path, "w"), stderr=subprocess.STDOUT, env=env)
+    try:
+        proc.wait(timeout=at + 40)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        print("FAIL  kule testi zamanında kapanmadı")
+        return 1
+    text = path.read_text(errors="replace")
+    rows = parse_metrics(text)
+    failed = False
+
+    def check(ok, message):
+        nonlocal failed
+        print(("ok    " if ok else "FAIL  ") + message)
+        failed = failed or not ok
+
+    check("kule modu: kat 4'den" in text, "kule 4. kattan başladı")
+    for floor in (4, 5, 6):
+        check(f"[tower] kat {floor}:" in text, f"kat {floor} doğdu")
+    boss_line = next((l for l in text.splitlines() if l.startswith("[tower] kat 5:")), "")
+    check("boss=1" in boss_line, f"5. kat boss katı ({boss_line.strip()})")
+    check("[tower] kat 5 geçildi" in text, "boss katı geçildi")
+    check("koşu bitti: kat 6'e ulaşıldı" in text, "koşu kat 6 rekoruyla bitti")
+    check("sonraki başlangıç 6" in text, "sonraki koşu 6. kattan başlar")
+    record = next((l for l in text.splitlines() if l.startswith("[tower] kayıt:")), "")
+    check('"best": 6' in record, f"rekor test kaydına yazıldı ({record.strip()})")
+    check("kat 7 başında herkes yere düşürüldü" in text, "test düşürmesi kat 7'de")
+    # Bot sonuç ekranında "Tekrar oyna" der; yeni koşu 6. kattan başlar.
+    check("[tower] kat 6:" in text.split("koşu bitti", 1)[-1],
+          "tekrar oynayınca koşu 6. kattan başladı")
+    stats = next((r for r in rows if "boon_rounds" in r), {})
+    check(int(stats.get("boon_rounds", 0)) >= 3, f"her kattan sonra lütuf turu ({stats.get('boon_rounds')})")
+    errors = text.count("SCRIPT ERROR")
+    check(errors == 0, f"betik hatası yok ({errors})")
+    print("SONUÇ: " + ("BAŞARISIZ" if failed else "BAŞARILI") + "  (Karga Kulesi)")
     return 1 if failed else 0
 
 
@@ -180,6 +289,9 @@ def run(args):
     check(int(pick(server, "hits").get("hits", 0)) > 0, "oyuncular düşmanlara hasar verdi")
     ready = int(pick(server, "ready_count").get("ready_count", -1))
     check(ready == len(heroes), f"sonuç ekranında herkes \"Tekrar oyna\" dedi ({ready}/{len(heroes)})")
+    server_boons = check_boons(check, pick, server, len(heroes), WAVES, len(heroes))
+    check_quests(check, (logs / "hunt-server.log").read_text(errors="replace"), len(heroes))
+    check_social(check, pick, server, {name: metrics[name] for name in clients})
     revives = int(pick(server, "revives").get("revives", 0))
     check(revives >= 1, f"yere düşürülen oyuncuyu takım arkadaşı kaldırdı ({revives} kaldırma)")
     if revives < 1:
@@ -216,6 +328,7 @@ def run(args):
         rows = metrics[name]
         health = {r["player"]: int(r["health"]) for r in rows if "player" in r}
         check(health == server_health, f"{name}: oyuncu canları sunucuyla aynı ({health})")
+        check(boon_slots(rows) == server_boons, f"{name}: lütuflar sunucuyla aynı ({boon_slots(rows)})")
         client_hunt = pick(rows, "hunt_phase")
         check((client_hunt.get("hunt_phase"), client_hunt.get("wave"), client_hunt.get("active_enemies"))
               == (hunt.get("hunt_phase"), hunt.get("wave"), hunt.get("active_enemies")),
@@ -260,10 +373,13 @@ def main():
     parser.add_argument("--max-correction", type=float, default=1.0)
     parser.add_argument("--logs", default=str(ROOT / "tmp-test-logs"))
     parser.add_argument("--solo", action="store_true")
+    parser.add_argument("--tower", action="store_true")
     parser.add_argument("--chapter", type=int, default=1)
     # client1 bu saniyede bağlantısını koparır ve yeniden bağlanır (0: kapalı).
     parser.add_argument("--reconnect-at", type=float, default=0.0)
     args = parser.parse_args()
+    if args.tower:
+        return run_tower(args)
     return run_solo(args) if args.solo else run(args)
 
 

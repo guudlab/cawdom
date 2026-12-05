@@ -17,6 +17,8 @@ static var current: HuntDirector
 @export var roster: PlayerRoster
 @export var combat_server: CombatServer
 @export var enemy_root: Node
+## Savaş Lütufları: dalga arasında kart seçimi (yalnızca av).
+@export var boons: BoonServer
 
 # --- Eşitlenen durum ---
 var phase: int = HuntRules.Phase.WAITING
@@ -34,6 +36,20 @@ var chapter: int = 0:
 	set(value):
 		chapter = value
 		ArenaMap.use_hunt_layout(HuntChapters.map_name(value))
+
+## Karga Kulesi: bu oda kule koşusu mu (sonsuz kat, her kat bir dalga). Sunucu
+## Session'dan alır (bkz. TowerRules).
+var tower: bool = false
+## Kulede koşunun başladığı kat (1'den). Şu anki kat: `tower_start + wave`.
+var tower_start: int = 1
+## Kulede bu haftanın kuralları (arayüz gösterir; etkiyi sunucu uygular).
+var tower_rules: PackedStringArray = PackedStringArray()
+## Kulede son koşunun geçtiği en yüksek kat (sonuç ekranı için; 0: hiçbiri).
+var last_floor: int = 0
+
+## Sunucu: kulenin haftalık kurallarının etkisi (bkz. Player.boon). Kule
+## dışında boş.
+static var rule_effects: Dictionary = {}
 
 ## Yerdeki zehir bulutları (çürük mantar bırakır): her biri (x, bitiş tick'i, z).
 ## Sunucu hasarı verir; istemci yalnızca çizer (bkz. HazardMarker).
@@ -98,19 +114,49 @@ func _ready() -> void:
 	NetworkEvents.on_server_start.connect(_on_server_start)
 
 
+## Kulede kat sınırı yoktur; dalga sayısı pratikte bitmez.
+const TOWER_FLOORS: int = 9999
+
+
 func wave_count() -> int:
-	return HuntChapters.wave_count(chapter)
+	return TOWER_FLOORS if tower else HuntChapters.wave_count(chapter)
+
+
+## Kulede şu anki kat (1'den); kule dışında 0.
+func floor_number() -> int:
+	return tower_start + wave if tower else 0
 
 
 ## Şu anki dalgada boss var mı? (Arayüz için; `wave` eşitlenir.)
 func is_boss_wave() -> bool:
+	if tower:
+		return TowerRules.is_boss_floor(floor_number())
 	return HuntChapters.is_boss_wave(chapter, wave)
+
+
+## Bossun geldiği bölüm (adı, portresi, sözleri). Kulede katın bölümü.
+func boss_chapter() -> int:
+	return TowerRules.block_chapter(floor_number()) if tower else chapter
+
+
+func _boss_kind() -> String:
+	return HuntChapters.boss_kind(boss_chapter())
+
+
+## Dalganın düşmanları: tür -> sayı, "boss", "elite" (tek oyuncu için).
+func _wave_amounts(index: int) -> Dictionary:
+	if tower:
+		return TowerRules.floor_wave(tower_start + index, rule_effects)
+	var result: Dictionary = {}
+	for kind: String in HuntChapters.KINDS + ["boss", "elite"]:
+		result[kind] = HuntChapters.wave_amount(chapter, index, kind)
+	return result
 
 
 ## Büyük haritada sıradaki dalga, oyuncular yerine varmayı mı bekliyor? Her
 ## süreç eşitlenen konumlardan kendisi hesaplar (arayüz, işaret ve test botu için).
 func needs_advance() -> bool:
-	if phase != HuntRules.Phase.INTERMISSION or HuntChapters.wave_gate(chapter, wave) <= 0.0:
+	if tower or phase != HuntRules.Phase.INTERMISSION or HuntChapters.wave_gate(chapter, wave) <= 0.0:
 		return false
 	var positions: Array[Vector3] = []
 	for avatar: Player in roster.avatars.values():
@@ -134,7 +180,7 @@ func chapter_name() -> String:
 
 
 func boss_name() -> String:
-	return HuntChapters.text(chapter, "boss_name", "Boss")
+	return HuntChapters.text(boss_chapter(), "boss_name", "Boss")
 
 
 func _pool(kind: String) -> Array[AiEnemy]:
@@ -235,7 +281,8 @@ func _bot_play_again() -> void:
 
 
 func _on_server_start() -> void:
-	chapter = HuntChapters.clamp_index(Session.chapter)
+	_apply_mode()
+	last_floor = 0
 	phase = HuntRules.Phase.WAITING
 	wave = 0
 	_phase_ticks = 0
@@ -256,7 +303,31 @@ func _on_server_start() -> void:
 		dummy.health = dummy.max_health()
 	if not Session.duel:
 		print("[hunt] %s" % ("eğitim modu: kuklalar etkin, av kapalı" if LaunchOptions.training
-				else "av modu, bölüm %d: %s" % [chapter + 1, chapter_name()]))
+				else _mode_text()))
+
+
+## Sunucu: av mı kule mi, hangi bölüm ya da kattan (Session'dan). Yeni av ya da
+## koşu başlarken çağrılır.
+func _apply_mode() -> void:
+	tower = Session.tower and not Session.duel
+	if tower:
+		tower_start = maxi(Session.tower_start, 1)
+		var week := QuestRules.week_of(LootRules.today_utc())
+		var ids := TowerRules.weekly_rule_ids(week)
+		tower_rules = PackedStringArray(ids)
+		rule_effects = TowerRules.effects(ids)
+		chapter = TowerRules.map_chapter()
+	else:
+		tower_start = 1
+		tower_rules = PackedStringArray()
+		rule_effects = {}
+		chapter = HuntChapters.clamp_index(Session.chapter)
+
+
+func _mode_text() -> String:
+	if tower:
+		return "kule modu: kat %d'den, kurallar %s" % [tower_start, ",".join(tower_rules)]
+	return "av modu, bölüm %d: %s" % [chapter + 1, chapter_name()]
 
 
 func _on_tick(delta: float, tick: int) -> void:
@@ -306,11 +377,16 @@ func _on_tick(delta: float, tick: int) -> void:
 		_elites.clear()
 
 	_update_ready(players)
+	# Lütuf seçimi: istekleri işler; herkes seçene kadar sıradaki dalga başlamaz.
+	var picked := true
+	if boons != null:
+		boons.server_tick(tick)
+		picked = boons.all_picked()
 	var before := phase
 	var result := HuntRules.step(
 		phase, wave, _phase_ticks, players.size(), alive.size(), alive_enemy_count(),
 		wave_count(), not LaunchOptions.hunt_once, ready_count,
-		HuntChapters.gate_reached(chapter, wave, targets))
+		(tower or HuntChapters.gate_reached(chapter, wave, targets)) and picked)
 	var changed: bool = result["phase"] != phase or result["wave"] != wave
 	phase = result["phase"]
 	wave = result["wave"]
@@ -322,8 +398,17 @@ func _on_tick(delta: float, tick: int) -> void:
 	if LaunchOptions.test_down and not _test_down_done and players.size() >= 2 \
 			and phase == HuntRules.Phase.INTERMISSION and _phase_ticks == 1:
 		_test_down_done = true
-		players[0].take_damage(players[0].health)
+		players[0].take_damage(players[0].health, true)
 		print("[hunt] test: oyuncu %d yere düşürüldü (tick %d)" % [players[0].peer_id, tick])
+
+	# Yalnızca test (`--tower-fall=N`): kulede N. kat başlayınca herkes yere
+	# düşer; koşu bir sonraki tick'te yenilgiyle biter (rekor ve kayıt testi).
+	if tower and LaunchOptions.tower_fall > 0 and phase == HuntRules.Phase.FIGHT \
+			and _phase_ticks == 1 and floor_number() == LaunchOptions.tower_fall:
+		for avatar in players:
+			if avatar.is_targetable():
+				avatar.take_damage(avatar.health, true)
+		print("[tower] test: kat %d başında herkes yere düşürüldü" % floor_number())
 
 	if result["wave_cleared"]:
 		waves_cleared += 1
@@ -332,14 +417,27 @@ func _on_tick(delta: float, tick: int) -> void:
 			if avatar.is_downed():
 				avatar.revive()
 			else:
-				# Dayanıklılık: dalga arasında iki kat iyileşme.
-				avatar.heal(Balance.HUNT_WAVE_CLEAR_HEAL * (2 if avatar.has_perk("dayaniklilik") else 1))
+				# Dayanıklılık: dalga arasında iki kat iyileşme. Taze Nefes lütfu ekler.
+				avatar.heal(Balance.HUNT_WAVE_CLEAR_HEAL * (2 if avatar.has_perk("dayaniklilik") else 1)
+						+ int(avatar.boon("wave_heal")))
+		if tower:
+			print("[tower] kat %d geçildi" % (tower_start + wave - (0 if result["victory"] else 1)))
+		# Savaş Lütufları: son dalga değilse herkes bir kart seçer.
+		if boons != null and not result["victory"]:
+			boons.open_round(players, waves_cleared_this_hunt(), tick)
 	if result["victory"]:
 		victories += 1
 		# Av kimliği ödülün tek seferlik verilmesini sağlar (bkz. RewardService).
 		hunt_ended.emit(_new_hunt_id(), players, true, wave_count(), has_boss())
 	if result["defeat"]:
 		defeats += 1
+		if tower:
+			# Kule yenilgiyle biter: geçilen en yüksek kat rekor olur, sonraki
+			# koşu geçilen son boss katının üstünden başlar.
+			last_floor = tower_start + wave - 1
+			Session.tower_start = maxi(Session.tower_start, TowerRules.start_floor(last_floor))
+			print("[tower] koşu bitti: kat %d'e ulaşıldı (%d kat geçildi), sonraki başlangıç %d"
+					% [last_floor, wave, Session.tower_start])
 		hunt_ended.emit(_new_hunt_id(), players, false, wave, false)
 	if result["victory"] or result["defeat"]:
 		restart_deadline_tick = tick + Balance.HUNT_RESTART_DELAY_TICKS
@@ -356,7 +454,7 @@ func _on_tick(delta: float, tick: int) -> void:
 			print("[hunt] sonraki bölüm seçildi: %s" % HuntChapters.display_name(chosen))
 	if result["reset"]:
 		# Oda sahibi bölümü odada değiştirmiş ya da "Sonraki bölüm" seçilmiş olabilir.
-		chapter = HuntChapters.clamp_index(Session.chapter)
+		_apply_mode()
 		next_chapter = -1
 		_boss_spawned = false
 		_ready_peers.clear()
@@ -364,6 +462,11 @@ func _on_tick(delta: float, tick: int) -> void:
 		for enemy in _ai_enemies():
 			enemy.despawn()
 		combat_server.clear()
+		# Lütuflar ve yerdeki altın yalnızca bir av sürer.
+		if boons != null:
+			boons.reset_hunt(players)
+		if CoinDrops.current != null:
+			CoinDrops.current.reset()
 		for avatar in players:
 			avatar.restore()
 		# Bekleme odası: av bitince yeni av yerine herkes odaya döner.
@@ -379,8 +482,11 @@ func _on_tick(delta: float, tick: int) -> void:
 		_drop_wave_pickup(tick)
 	if changed:
 		print("[hunt] canlar=%s" % [players.map(func(p: Player) -> int: return p.health)])
-		print("[hunt] durum=%s dalga=%d/%d" % [
-			HuntRules.Phase.keys()[phase], wave + 1, wave_count()])
+		if tower:
+			print("[hunt] durum=%s kat=%d" % [HuntRules.Phase.keys()[phase], floor_number()])
+		else:
+			print("[hunt] durum=%s dalga=%d/%d" % [
+				HuntRules.Phase.keys()[phase], wave + 1, wave_count()])
 
 
 func _new_hunt_id() -> String:
@@ -394,7 +500,7 @@ func _new_hunt_id() -> String:
 func _end_boss_wave_if_boss_down() -> void:
 	if not _boss_spawned or not is_boss_wave():
 		return
-	for boss in _pool(HuntChapters.boss_kind(chapter)):
+	for boss in _pool(_boss_kind()):
 		if boss.is_targetable():
 			return
 	_boss_spawned = false
@@ -406,9 +512,14 @@ func _end_boss_wave_if_boss_down() -> void:
 	print("[hunt] boss yenildi, kalan %d düşman dağıldı" % left)
 
 
+## Bu avda temizlenen dalga sayısı (dalga arasında sıradaki dalganın sırası).
+func waves_cleared_this_hunt() -> int:
+	return wave if phase == HuntRules.Phase.INTERMISSION else wave + 1
+
+
 ## Avın son dalgalarından birinde boss var mı.
 func has_boss() -> bool:
-	return HuntChapters.has_boss(chapter)
+	return not tower and HuntChapters.has_boss(chapter)
 
 
 ## Hazır isteklerini işler. Yalnızca av bitmişken ve odadaki oyunculardan
@@ -440,12 +551,16 @@ func _update_ready(players: Array[Player]) -> void:
 ## artar; sayı, hazır havuzun büyüklüğünü aşamaz. Elitler HuntChapters.KINDS
 ## sırasıyla (önce yakın dövüşçüler) seçilir.
 func _spawn_wave(index: int, player_count: int) -> void:
-	var elites_left := HuntChapters.wave_amount(chapter, index, "elite")
+	var amounts := _wave_amounts(index)
+	# Kulede düşmanlar kat yükseldikçe (ve haftanın kuralıyla) dayanıklılaşır.
+	var health := TowerRules.health_scale(tower_start + index, rule_effects) if tower \
+			else HuntChapters.difficulty(chapter)
+	var elites_left := int(amounts.get("elite", 0))
 	var elites := 0
 	var counts: Array[String] = []
 	for kind: String in HuntChapters.KINDS:
 		var pool := _pool(kind)
-		var amount := HuntChapters.wave_amount(chapter, index, kind)
+		var amount := int(amounts.get(kind, 0))
 		var count := HuntRules.scaled_count(amount, player_count, pool.size())
 		var distance: float = HuntChapters.SPAWN_DISTANCE.get(kind, 8.0)
 		for i in count:
@@ -453,27 +568,32 @@ func _spawn_wave(index: int, player_count: int) -> void:
 			if is_elite:
 				elites_left -= 1
 				elites += 1
-			pool[i].spawn_at(_wave_point(index, i, count, distance, pool[i].radius()),
-				HuntChapters.difficulty(chapter), is_elite)
+			pool[i].spawn_at(_wave_point(index, i, count, distance, pool[i].radius()), health, is_elite)
 			if is_elite:
 				_elites[pool[i]] = pool[i].position
 		if count > 0:
 			counts.append("%s=%d" % [kind, count])
-	var boss_pool := _pool(HuntChapters.boss_kind(chapter))
-	var bosses := mini(HuntChapters.wave_amount(chapter, index, "boss"), boss_pool.size())
+	var boss_pool := _pool(_boss_kind())
+	var bosses := mini(int(amounts.get("boss", 0)), boss_pool.size())
 	_boss_spawned = bosses > 0
 	for i in bosses:
 		boss_pool[i].spawn_at(_wave_point(index, i, bosses, HuntChapters.SPAWN_DISTANCE["boss"], boss_pool[i].radius()),
-			HuntRules.boss_health_scale(player_count) * HuntChapters.difficulty(chapter))
+			HuntRules.boss_health_scale(player_count) * health)
 	if bosses > 0:
-		counts.append("boss=%d (%s)" % [bosses, HuntChapters.boss_kind(chapter)])
-	print("[hunt] dalga %d: oyuncu=%d %s elit=%d" % [index + 1, player_count, " ".join(counts), elites])
+		counts.append("boss=%d (%s)" % [bosses, _boss_kind()])
+	if tower:
+		print("[tower] kat %d: oyuncu=%d %s elit=%d can x%.2f" % [tower_start + index, player_count,
+				" ".join(counts), elites, health])
+	else:
+		print("[hunt] dalga %d: oyuncu=%d %s elit=%d" % [index + 1, player_count, " ".join(counts), elites])
 
 
 ## Dalganın `i`. düşmanının doğuş noktası: dalganın yerine (bkz. HuntChapters.wave_anchor)
 ## göre yay, engellerin ve lavın dışına itilmiş.
 func _wave_point(wave_index: int, i: int, count: int, distance: float, radius: float) -> Vector3:
-	var point := HuntChapters.wave_point(chapter, wave_index, i, count, distance)
+	# Kulede düşmanlar hep haritanın ortasına göre kuzeyden gelir.
+	var point := spawn_point(i, count, distance) if tower \
+			else HuntChapters.wave_point(chapter, wave_index, i, count, distance)
 	return ArenaMap.resolve(point, radius)
 
 

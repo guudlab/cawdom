@@ -1,0 +1,66 @@
+{
+	"_note": "Krallık (taslak sayılar). Seviye 0: henüz kurulmadı. levels[i]: i+1. seviyeye çıkmanın maliyeti (altın, malzeme) ve süresi (saniye) ile o seviyedeki değer. Diğer binalar Kale'nin seviyesini geçemez. Yalnızca av ve ekonomi; düelloya etkisi yok.",
+	"builders": 1,
+	"start": {"kale": 1, "altin_madeni": 1},
+	"buildings": [
+		{"id": "kale", "name": "Kale", "icon": "castle", "roof": "7b5ce6", "body": "a98bff",
+			"text": "Krallığın kalbi. Diğer binalar Kale'nin seviyesini geçemez; Kale 4'te yeni arsa açılır.",
+			"stat": "cap", "unit": "level",
+			"levels": [
+				{"gold": 0, "seconds": 0, "value": 1},
+				{"gold": 250, "materials": {"diken_lifi": 6}, "seconds": 120, "value": 2},
+				{"gold": 600, "materials": {"diken_lifi": 10, "yosun_kabugu": 6}, "seconds": 900, "value": 3},
+				{"gold": 1200, "materials": {"diken_lifi": 16, "yosun_kabugu": 12, "bogurtlen_taci_parcasi": 1}, "seconds": 3600, "value": 4},
+				{"gold": 2400, "materials": {"diken_lifi": 24, "yosun_kabugu": 20, "bogurtlen_taci_parcasi": 3}, "seconds": 10800, "value": 5}
+			]},
+		{"id": "altin_madeni", "name": "Altın Madeni", "icon": "pouch", "roof": "e8508e", "body": "ffb347",
+			"text": "Zamanla altın üretir. Depo 8 saatte dolar; dolunca üretim durur.",
+			"stat": "gold_per_hour", "unit": "per_hour", "store_hours": 8,
+			"levels": [
+				{"gold": 50, "seconds": 0, "value": 20},
+				{"gold": 150, "materials": {"diken_lifi": 4}, "seconds": 300, "value": 35},
+				{"gold": 400, "materials": {"diken_lifi": 8, "yosun_kabugu": 4}, "seconds": 1800, "value": 55},
+				{"gold": 900, "materials": {"diken_lifi": 12, "yosun_kabugu": 8}, "seconds": 5400, "value": 80},
+				{"gold": 1800, "materials": {"diken_lifi": 18, "yosun_kabugu": 14, "bogurtlen_taci_parcasi": 1}, "seconds": 14400, "value": 110}
+			]},
+		{"id": "avci_kampi", "name": "Avcı Kampı", "icon": "backpack", "roof": "38b44a", "body": "6fdc7c",
+			"text": "Avcılar düşman malzemesi toplar (Diken Lifi ve Yosun Kabuğu). Depo 8 saatte dolar.",
+			"stat": "materials_per_hour", "unit": "per_hour", "store_hours": 8,
+			"materials": ["diken_lifi", "yosun_kabugu"],
+			"levels": [
+				{"gold": 120, "seconds": 60, "value": 1},
+				{"gold": 300, "materials": {"diken_lifi": 4}, "seconds": 600, "value": 2},
+				{"gold": 700, "materials": {"diken_lifi": 8, "yosun_kabugu": 6}, "seconds": 2700, "value": 3},
+				{"gold": 1400, "materials": {"diken_lifi": 14, "yosun_kabugu": 10, "bogurtlen_taci_parcasi": 1}, "seconds": 7200, "value": 4},
+				{"gold": 2600, "materials": {"diken_lifi": 20, "yosun_kabugu": 16, "bogurtlen_taci_parcasi": 2}, "seconds": 18000, "value": 6}
+			]},
+		{"id": "demirci", "name": "Demirci", "icon": "axe", "roof": "2f86e0", "body": "5bb4ff",
+			"text": "Eşya yükseltmeleri burada ucuzlar: yükseltmenin altın maliyeti azalır.",
+			"stat": "upgrade_discount", "unit": "percent",
+			"levels": [
+				{"gold": 150, "seconds": 60, "value": 0.05},
+				{"gold": 350, "materials": {"yosun_kabugu": 4}, "seconds": 600, "value": 0.10},
+				{"gold": 800, "materials": {"diken_lifi": 6, "yosun_kabugu": 8}, "seconds": 2700, "value": 0.15},
+				{"gold": 1500, "materials": {"diken_lifi": 10, "yosun_kabugu": 14, "bogurtlen_taci_parcasi": 1}, "seconds": 7200, "value": 0.20},
+				{"gold": 2800, "materials": {"diken_lifi": 16, "yosun_kabugu": 20, "bogurtlen_taci_parcasi": 2}, "seconds": 18000, "value": 0.25}
+			]},
+		{"id": "kutuphane", "name": "Kütüphane", "icon": "book_red", "roof": "f0962e", "body": "ff8fb7",
+			"text": "Kahramanların avdan daha çok deneyim (XP) kazanır. Düelloda etkisi yok.",
+			"stat": "hunt_xp", "unit": "percent",
+			"levels": [
+				{"gold": 200, "seconds": 120, "value": 0.05},
+				{"gold": 450, "materials": {"diken_lifi": 6}, "seconds": 900, "value": 0.10},
+				{"gold": 950, "materials": {"diken_lifi": 10, "yosun_kabugu": 6}, "seconds": 3600, "value": 0.15},
+				{"gold": 1700, "materials": {"diken_lifi": 14, "yosun_kabugu": 12, "bogurtlen_taci_parcasi": 1}, "seconds": 9000, "value": 0.20},
+				{"gold": 3000, "materials": {"diken_lifi": 20, "yosun_kabugu": 18, "bogurtlen_taci_parcasi": 2}, "seconds": 21600, "value": 0.25}
+			]},
+		{"id": "karga_yuvasi", "name": "Karga Yuvası", "icon": "crow", "roof": "3d3a6b", "body": "8b86c9",
+			"text": "Karga Yoldaş'ın avda topladığı her altın parası daha değerli olur.",
+			"stat": "pet_gold", "unit": "flat", "needs_kale": 4,
+			"levels": [
+				{"gold": 1000, "materials": {"diken_lifi": 10, "yosun_kabugu": 10}, "seconds": 1800, "value": 1},
+				{"gold": 2000, "materials": {"diken_lifi": 16, "yosun_kabugu": 16, "bogurtlen_taci_parcasi": 1}, "seconds": 7200, "value": 2},
+				{"gold": 3500, "materials": {"diken_lifi": 24, "yosun_kabugu": 24, "bogurtlen_taci_parcasi": 2}, "seconds": 18000, "value": 3}
+			]}
+	]
+}

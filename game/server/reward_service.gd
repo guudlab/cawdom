@@ -50,7 +50,9 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 			continue
 		entries.append({"peer_id": player.peer_id, "user_id": admission.user_id_of(player.peer_id),
 			"hero": HeroCatalog.id_of(player.hero),
-			"test": TestSave.applies_to(player.peer_id, multiplayer.get_unique_id())})
+			"test": TestSave.applies_to(player.peer_id, multiplayer.get_unique_id()),
+			# Karga Yoldaş'ın avda topladığı altın (bkz. CoinDrops).
+			"coin_gold": CoinDrops.current.gold_of(player.peer_id) if CoinDrops.current != null else 0})
 	if entries.is_empty():
 		return
 	# Bossu yenilen bölüm, sıradakinin kilidini açar (bkz. HuntChapters.cleared_after).
@@ -88,17 +90,27 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 			chests = LootRules.daily_boss_chests()
 		var cleared := HuntChapters.cleared_of(own)
 		# Daha önce bossu yenilmiş bölümü tekrar oynayan az ödül alır (bkz. LootRules.replay).
-		var replay := known and LootRules.is_replay(chapter, cleared)
+		# Kulede bölüm yalnızca haritadır; tekrar indirimi uygulanmaz.
+		var replay := known and not hunt.tower and LootRules.is_replay(chapter, cleared)
 		var loot := LootRules.roll(victory, boss_defeated, chests, _rng)
+		var hero_xp := xp
+		var coin_gold := int(entry["coin_gold"])
+		if entry["test"]:
+			# Krallık (yalnızca av): Kütüphane XP'yi, Karga Yuvası Yoldaş'ın
+			# topladığı her parayı artırır.
+			var kingdom := TestSave.shared().kingdom_state()
+			hero_xp = KingdomRules.hunt_xp(xp, kingdom)
+			var coins := coin_gold / maxi(PetRules.coin_gold(), 1)
+			coin_gold += coins * int(KingdomRules.effect(kingdom, "pet_gold"))
+		loot["gold"] = int(loot["gold"]) + coin_gold
 		var item := GearRules.roll_item(_chest_kind(victory, loot), entry["hero"],
 				GearRules.since_epic(own), _rng)
-		var player_xp := xp
 		if replay:
 			loot = LootRules.replay(loot)
-			player_xp = LootRules.replay_xp(xp)
+			hero_xp = LootRules.replay_xp(hero_xp)
 			item = {}
-		entry["xp"] = player_xp
-		entry["reward"] = _reward_for(loot, player_xp, entry["hero"], LootRules.hero_xp(own, entry["hero"]),
+		entry["xp"] = hero_xp
+		entry["reward"] = _reward_for(loot, hero_xp, entry["hero"], LootRules.hero_xp(own, entry["hero"]),
 				chests, known)
 		entry["reward"]["item"] = item
 		entry["reward"]["replay"] = replay
@@ -111,13 +123,13 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 			var royal := bool(SeasonRules.state_of(own, today).get("royal", false))
 			var pass_points := 0 if replay else SeasonRules.hunt_points(victory, boss_defeated, royal)
 			entry["reward"]["pass_points"] = pass_points
-			TestSave.shared().grant({"gold": loot["gold"], "hero": entry["hero"], "xp": player_xp,
+			TestSave.shared().grant({"gold": loot["gold"], "hero": entry["hero"], "xp": hero_xp,
 				"materials": loot["materials"], "boss_chest": loot["boss_chest"], "item": item,
 				"chapter_cleared": chapter if chapter_won else -1, "pass_points": pass_points})
 			entry["reward"]["test_save"] = true
 		elif user_id != "":
 			var grant := {"user_id": user_id, "gold": loot["gold"], "hero": entry["hero"],
-				"xp": player_xp, "materials": loot["materials"], "boss_chest": loot["boss_chest"]}
+				"xp": hero_xp, "materials": loot["materials"], "boss_chest": loot["boss_chest"]}
 			if chapter_won:
 				grant["chapter_cleared"] = chapter
 			if not item.is_empty():

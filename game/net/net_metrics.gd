@@ -165,6 +165,26 @@ func print_metrics() -> void:
 			active_enemies += 1
 	print("METRIC role=%s peer=%d hunt_phase=%s wave=%d active_enemies=%d" % [
 		role, id, HuntRules.Phase.keys()[hunt.phase], hunt.wave, active_enemies])
+	# Savaş Lütufları: yuva başına seçilen lütuflar (sunucu ve istemci aynı görmeli).
+	var boon_server := BoonServer.current
+	if boon_server != null:
+		for avatar: Player in roster.slots:
+			if avatar.peer_id != 0:
+				print("METRIC role=%s peer=%d boon_slot=%d boons=%s" % [
+					role, id, avatar.slot, boon_server.slot_boons[avatar.slot] if boon_server.slot_boons[avatar.slot] != "" else "-"])
+		if multiplayer.is_server():
+			print("METRIC role=server peer=1 boon_rounds=%d boon_picks=%d boon_auto=%d boon_rerolls=%d boon_triggers=%d" % [
+				boon_server.rounds_opened, boon_server.picks_made, boon_server.auto_picks,
+				boon_server.rerolls_used, combat_server.boon_triggers])
+	# Hızlı ifadeler ve Karga Yoldaş'ın topladığı altın.
+	if EmoteServer.current != null:
+		print("METRIC role=%s peer=%d emotes_seen=%d pickups_seen=%d" % [
+			role, id, EmoteServer.current.emotes_seen,
+			CoinDrops.current.pickups_seen if CoinDrops.current != null else 0])
+		if multiplayer.is_server():
+			print("METRIC role=server peer=1 emotes_sent=%d emotes_limited=%d coins_dropped=%d coins_collected=%d" % [
+				EmoteServer.current.emotes_sent, EmoteServer.current.emotes_limited,
+				CoinDrops.current.coins_dropped, CoinDrops.current.coins_collected])
 	var duel := DuelDirector.current
 	if duel != null and duel.enabled:
 		print("METRIC role=%s peer=%d duel_phase=%s score_0=%d score_1=%d winner=%d" % [

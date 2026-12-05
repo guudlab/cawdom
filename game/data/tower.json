@@ -1,0 +1,28 @@
+{
+	"_note": "Karga Kulesi (taslak sayılar). Her kat bir dalga; her 5. kat boss + sandık. Haftalık 2 kural pazartesi değişir.",
+	"map_chapter": 2,
+	"boss_every": 5,
+	"weekly_rules": 2,
+	"health_per_floor": 0.07,
+	"count_per_cycle": 0.25,
+	"elite_every": 10,
+	"chests": [[5, "wood"], [15, "gold"], [25, "platinum"], [50, "diamond"]],
+	"rules": [
+		{"id": "buz_cagi", "name": "Buz Çağı", "icon": "snowflake", "color": "ff9fd0",
+			"text": "Her isabet düşmanı yavaşlatır.", "effects": {"frost_every": 1}},
+		{"id": "kor_yagmuru", "name": "Kor Yağmuru", "icon": "staff", "color": "ffb35c",
+			"text": "Her 2. isabet düşmanı yakar.", "effects": {"fire_every": 2}},
+		{"id": "dev_dusmanlar", "name": "Dev Düşmanlar", "icon": "armor_black", "color": "c7a2ff",
+			"text": "Düşmanların canı %40 fazla.", "effects": {"enemy_health": 0.4}},
+		{"id": "kalabalik", "name": "Kalabalık", "icon": "backpack", "color": "8fd3ff",
+			"text": "Her katta %50 daha çok düşman.", "effects": {"enemy_count": 0.5}},
+		{"id": "elit_gece", "name": "Elit Gece", "icon": "crown", "color": "ffd76a",
+			"text": "Her katta 2 elit daha.", "effects": {"elites": 2}},
+		{"id": "cam_top", "name": "Cam Top", "icon": "sword", "color": "ff8a8a",
+			"text": "%40 daha çok hasar verirsin ama %40 daha çok alırsın.", "effects": {"damage": 0.4, "defense": -0.4}},
+		{"id": "kan_bagi", "name": "Kan Bağı", "icon": "necklace_heart", "color": "ff7a9c",
+			"text": "Verdiğin hasarın %6'sı can olarak döner.", "effects": {"leech": 0.06}},
+		{"id": "sifali_ruzgar", "name": "Şifalı Rüzgâr", "icon": "heart", "color": "7be08f",
+			"text": "Kat bitince 60 can daha iyileşirsin.", "effects": {"wave_heal": 60}}
+	]
+}

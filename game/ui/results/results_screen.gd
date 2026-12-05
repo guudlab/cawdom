@@ -410,8 +410,10 @@ static func _reward_texture(icon_name: String) -> Texture2D:
 func show_summary(summary: Dictionary, local_slot: int) -> void:
 	var victory: bool = summary["victory"]
 	var rows: Array[Dictionary] = summary["rows"]
-	_title.text = "AV TAMAMLANDI" if victory else "AV BAŞARISIZ"
-	_title.add_theme_color_override("font_color", Ui.GOLD if victory else Color("ff8d7d"))
+	var tower_floor := int(summary.get("tower_floor", 0))
+	var in_tower := HuntDirector.current != null and HuntDirector.current.tower
+	_title.text = ("KAT %d" % tower_floor) if in_tower else ("AV TAMAMLANDI" if victory else "AV BAŞARISIZ")
+	_title.add_theme_color_override("font_color", Ui.GOLD if victory or in_tower else Color("ff8d7d"))
 	_set_mood(victory)
 	for i in _stars.size():
 		var earned := i < (summary["stars"] as int)
@@ -420,6 +422,9 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 	var chapter := HuntDirector.current.chapter if HuntDirector.current != null else 0
 	_info.text = "%s  ·  Bölüm %d    •    Süre %s" % [
 		HuntChapters.display_name(chapter), chapter + 1, Ui.clock(summary["ticks"])]
+	if in_tower:
+		_info.text = "Karga Kulesi  ·  %s ulaştın    •    Süre %s" % [TowerRules.to_floor(tower_floor),
+				Ui.clock(summary["ticks"])]
 
 	_clear_reward()
 

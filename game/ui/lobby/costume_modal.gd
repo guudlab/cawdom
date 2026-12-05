@@ -10,6 +10,8 @@ const WIDTH: float = 1120.0
 const TILE: Vector2 = Vector2(150, 168)
 const PREVIEW: float = 250.0
 
+## Sekme sırası: kahramanlar, sonra Karga.
+const PET_TAB: int = 99
 var _hero: int = 0
 var _selected: String = ""
 var _progress: Dictionary = {}
@@ -67,6 +69,14 @@ func _init() -> void:
 			_selected = CostumeRules.equipped_of(_progress, HeroCatalog.id_of(hero))
 			show_for(hero, _progress))
 		_tabs.add_child(tab)
+	# Karga Yoldaş görünüşleri ayrı sekmede.
+	var pet_tab := Ui.button("Karga", ButtonSkin.Role.QUIET, 22)
+	pet_tab.name = "PetTab"
+	pet_tab.custom_minimum_size = Vector2(130, Ui.TOUCH_MIN - 8)
+	pet_tab.pressed.connect(func() -> void:
+		_selected = PetRules.equipped(_progress, LootRules.today_utc())
+		show_for(PET_TAB, _progress))
+	_tabs.add_child(pet_tab)
 	_grid = GridContainer.new()
 	_grid.name = "Grid"
 	_grid.columns = 4
@@ -113,6 +123,9 @@ func open_for(hero: int) -> void:
 
 
 func show_for(hero: int, progress: Dictionary) -> void:
+	if hero == PET_TAB:
+		_show_pets(progress)
+		return
 	_hero = hero
 	_progress = progress
 	var hero_id := HeroCatalog.id_of(hero)
@@ -227,7 +240,97 @@ static func _source_text(id: String) -> String:
 
 
 func _wear_selected() -> void:
+	if _hero == PET_TAB:
+		await _act("equip_pet", {"pet": _selected})
+		return
 	await _act("equip_costume", {"hero": HeroCatalog.id_of(_hero), "costume": _selected})
+
+
+## Karga sekmesi: görünüşler, hangisinin açık olduğu ve giyilen.
+func _show_pets(progress: Dictionary) -> void:
+	_hero = PET_TAB
+	_progress = progress
+	var today := LootRules.today_utc()
+	var owned := PetRules.owned(progress, today)
+	var worn := PetRules.equipped(progress, today)
+	if not PetRules.ids().has(_selected):
+		_selected = worn
+	for i in _tabs.get_child_count():
+		Ui.set_button_role(_tabs.get_child(i) as Button,
+			ButtonSkin.Role.PRIMARY if i == HeroCatalog.count() else ButtonSkin.Role.QUIET)
+	for child in _grid.get_children():
+		child.queue_free()
+	for id in PetRules.ids():
+		_grid.add_child(_pet_tile(id, owned.has(id), id == worn))
+	_preview.texture = _pet_texture(_selected)
+	_preview.material = null
+	_name.text = PetRules.display_name(_selected)
+	_rarity.text = "Karga Yoldaş"
+	_rarity.add_theme_color_override("font_color", Ui.MUTED)
+	_shards.text = "Kostüm parçası %d" % int(CostumeRules.state_of(progress)["shards"])
+	var have := owned.has(_selected)
+	_wear.visible = have
+	_wear.disabled = _selected == worn
+	_wear.text = "Seçili" if _selected == worn else "Seç"
+	_craft.visible = false
+	if not have:
+		_status.text = "Sezon Yolu'nda %d. basamağa ulaşınca açılır." % PetRules.unlock_tier(_selected)
+	elif not Backend.test_mode():
+		_status.text = "Karga görünüşü şimdilik yalnızca test modunda kaydedilir."
+	else:
+		_status.text = "Karga avda yere düşen altını toplar."
+
+
+static func _pet_texture(id: String) -> Texture2D:
+	var path := "res://assets/ui/pets/crow_%s.png" % id
+	return load(path) if ResourceLoader.exists(path) else null
+
+
+func _pet_tile(id: String, have: bool, worn: bool) -> Control:
+	var button := Button.new()
+	button.name = "Pet_" + id
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = TILE
+	var style := Ui.box(Color("d9efff"), Ui.INK, 18.0, 4.0)
+	style.shadow_color = Ui.INK
+	style.shadow_size = 1
+	style.shadow_offset = Vector2(0, 4)
+	if id == _selected:
+		style.border_color = Color("ffffff")
+		style.shadow_color = Ui.GOLD
+		style.shadow_size = 7
+		style.shadow_offset = Vector2.ZERO
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		button.add_theme_stylebox_override(state, style)
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	button.pressed.connect(func() -> void:
+		_selected = id
+		_show_pets(_progress))
+	PressFeel.attach(button, &"ui_tap")
+	var column := Ui.vbox(2)
+	column.set_anchors_preset(Control.PRESET_FULL_RECT)
+	column.offset_top = 6
+	column.offset_bottom = -6
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(column)
+	var picture := TextureRect.new()
+	picture.texture = _pet_texture(id)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.custom_minimum_size = Vector2(0, 112)
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not have:
+		picture.modulate = Color(0.35, 0.35, 0.42)
+	column.add_child(picture)
+	var label := Ui.text(PetRules.display_name(id), 18, Ui.INK, true)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.clip_text = true
+	column.add_child(label)
+	if worn:
+		button.add_child(_badge("check", Color("7ee0a1"), Vector2(TILE.x - 38, 4)))
+	elif not have:
+		button.add_child(_badge("lock", Ui.INK, Vector2(TILE.x - 38, 4)))
+	return button
 
 
 func _craft_selected() -> void:

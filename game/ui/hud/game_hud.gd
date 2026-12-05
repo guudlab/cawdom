@@ -34,6 +34,9 @@ var _local_heart: HudBadge
 var _buff_row: HBoxContainer
 var _buff_chips: Array[Dictionary] = []
 var _mate_cards: Array[Dictionary] = []
+## Bu avda seçilen Savaş Lütufları: kartların altında küçük ikonlar.
+var _boon_row: HBoxContainer
+var _boon_key: String = ""
 
 var _wave_pill: WaveBanner
 var _wave_title: Label
@@ -130,6 +133,10 @@ func _build_cards() -> void:
 		mate_info.add_child(bar)
 		_mate_cards.append({"card": card, "portrait": portrait, "name": mate_name, "bar": bar,
 			"hero": -1, "color": Color.TRANSPARENT, "downed": false})
+
+	_boon_row = Ui.hbox(6)
+	_boon_row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	column.add_child(_boon_row)
 
 
 func _build_top_center() -> void:
@@ -352,6 +359,42 @@ func _update_cards() -> void:
 		bar.ratio = float(avatar.health) / float(avatar.max_health())
 	for i in range(index, _mate_cards.size()):
 		(_mate_cards[i]["card"] as PanelContainer).visible = false
+	_update_boons(local)
+
+
+## Seçilen lütuflar: renkli ikon, köşesinde seviye. Yalnızca av modunda.
+func _update_boons(local: Player) -> void:
+	var boons := BoonServer.current
+	var text := ""
+	if boons != null and local != null and not DuelDirector.is_on():
+		text = boons.slot_boons[local.slot]
+	if text == _boon_key:
+		return
+	_boon_key = text
+	for child in _boon_row.get_children():
+		child.queue_free()
+	var levels := BoonRules.decode(text)
+	for id: String in BoonRules.ids():
+		if not levels.has(id):
+			continue
+		var tile := Ui.panel(Ui.padded(Ui.box(BoonPicker.RARITY_TOP.get(BoonRules.rarity(id), Ui.GOLD),
+				Ui.INK, 12.0, 3.0), 3, 3, 3, 3))
+		tile.tooltip_text = BoonRules.display_name(id)
+		_boon_row.add_child(tile)
+		var icon := TextureRect.new()
+		icon.texture = ItemIcons.named(BoonRules.icon(id))
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.custom_minimum_size = Vector2(36, 36)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(icon)
+		if int(levels[id]) > 1:
+			var badge := Ui.text(str(levels[id]), 16, Ui.CREAM, true)
+			Ui.outline(badge, 5, ButtonSkin.EDGE)
+			badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			badge.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+			badge.set_anchors_preset(Control.PRESET_FULL_RECT)
+			icon.add_child(badge)
 
 
 func _update_buffs(local: Player) -> void:
@@ -374,17 +417,25 @@ func _update_hunt() -> void:
 	_boss_box.visible = boss != null and fighting
 	_wave_pill.visible = hunting and not _boss_box.visible and not LaunchOptions.training
 	if _wave_pill.visible:
-		_wave_title.text = "Dalga %d/%d" % [hunt.wave + 1, hunt.wave_count()]
+		_wave_title.text = ("Kat %d" % hunt.floor_number()) if hunt.tower \
+				else "Dalga %d/%d" % [hunt.wave + 1, hunt.wave_count()]
 		var left := _enemies_left()
 		_wave_skull.visible = fighting
 		if fighting:
-			_wave_left.text = "%d düşman kaldı" % left
+			# Kulede şerit bir durak uzun: yazı kısa kalır.
+			_wave_left.text = ("%d kaldı" if hunt.tower else "%d düşman kaldı") % left
 		else:
 			_wave_left.text = "İlerle" if hunt.needs_advance() \
 				else ("Boss geliyor" if hunt.is_boss_wave() else "Hazırlan")
-		_wave_trail.set_progress(hunt.wave_count(), hunt.wave, _boss_waves())
+		if hunt.tower:
+			# Kulede şerit beş katlık bloğu gösterir; son durak boss katı.
+			var block := TowerRules.boss_every()
+			var bosses: Array[int] = [block - 1]
+			_wave_trail.set_progress(block, (hunt.floor_number() - 1) % block, bosses)
+		else:
+			_wave_trail.set_progress(hunt.wave_count(), hunt.wave, _boss_waves())
 	if boss != null:
-		var portrait := HuntChapters.text(hunt.chapter, "boss_portrait", "boss_bramble_king")
+		var portrait := HuntChapters.text(hunt.boss_chapter(), "boss_portrait", "boss_bramble_king")
 		if portrait != _shown_boss_portrait:
 			_shown_boss_portrait = portrait
 			_boss_portrait.set_texture(Ui.portrait(portrait))
@@ -415,6 +466,9 @@ func _update_hunt() -> void:
 			title = "Boss geliyor"
 			sub = hunt.boss_name()
 			color = Ui.RED
+		elif hunt.tower:
+			title = "Kat %d" % hunt.floor_number()
+			sub = "Karga Kulesi" if hunt.wave == 0 else "Bir üst kata çıktın"
 		elif hunt.wave == 0:
 			title = "Av başlıyor"
 			sub = hunt.chapter_name()
@@ -423,13 +477,17 @@ func _update_hunt() -> void:
 	elif hunt.phase == HuntRules.Phase.VICTORY:
 		title = "Av tamamlandı!"
 		sub = "Yeni av birazdan başlıyor"
+	elif hunt.phase == HuntRules.Phase.DEFEAT and hunt.tower:
+		title = "Kule koşusu bitti"
+		sub = "%s ulaştın" % TowerRules.to_floor(hunt.last_floor)
+		color = Ui.RED
 	elif hunt.phase == HuntRules.Phase.DEFEAT:
 		title = "Av başarısız"
 		sub = "Yeni av birazdan başlıyor"
 		color = Ui.RED
 	_update_callout()
-	if _callout.visible:
-		# Boss anı bandı gösterilirken ortadaki bildirim onunla yarışmasın.
+	if _callout.visible or (BoonServer.current != null and BoonServer.current.is_open()):
+		# Boss anı bandı ya da lütuf seçimi gösterilirken ortadaki bildirim onunla yarışmasın.
 		title = ""
 		sub = ""
 	_banner.text = title
@@ -451,8 +509,8 @@ func _update_callout() -> void:
 		return
 	_callout_key = key
 	if key == "intro":
-		_callout.show_intro(hunt.boss_name(), HuntChapters.text(hunt.chapter, "boss_intro"),
-			HuntChapters.text(hunt.chapter, "boss_portrait", "boss_bramble_king"))
+		_callout.show_intro(hunt.boss_name(), HuntChapters.text(hunt.boss_chapter(), "boss_intro"),
+			HuntChapters.text(hunt.boss_chapter(), "boss_portrait", "boss_bramble_king"))
 	elif key == "win":
 		_callout.show_defeat(hunt.boss_name(), HuntChapters.text(hunt.chapter, "saved_text"),
 			HuntChapters.text(hunt.chapter, "boss_portrait", "boss_bramble_king"))

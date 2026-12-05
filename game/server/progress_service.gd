@@ -130,6 +130,7 @@ func apply_levels() -> void:
 			avatar.set_skills(skills_of(user_id, avatar.hero, avatar.level))
 			roster.set_costume(roster.slot_of(avatar.peer_id),
 				CostumeRules.equipped_of(progress_of(user_id), HeroCatalog.id_of(avatar.hero)))
+			avatar.pet_skin = PetRules.index_of(PetRules.equipped(progress_of(user_id), LootRules.today_utc()))
 			if [avatar.level, avatar.max_health(), avatar.gear_damage, avatar.perks, _skill_state(avatar)] != before:
 				print("[progress] oyuncu=%d kahraman=%s seviye=%d can=%d silah=%.3f tılsım=%.3f perk=%s yetenek=%s" % [
 					avatar.peer_id, HeroCatalog.id_of(avatar.hero), avatar.level, avatar.max_health(),
@@ -138,6 +139,7 @@ func apply_levels() -> void:
 	for avatar in roster.slots:
 		if avatar.peer_id == 0 or CompanionRules.is_companion(avatar.peer_id):
 			roster.set_costume(roster.slots.find(avatar), "")
+			avatar.pet_skin = -1
 		if CompanionRules.is_companion(avatar.peer_id):
 			avatar.set_level(top)
 		elif avatar.peer_id == 0:

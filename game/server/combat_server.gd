@@ -5,6 +5,8 @@ extends Node
 
 ## Sunucu: bir oyuncu bir düşmandan `amount` can götürdü (av özeti için).
 signal enemy_damaged(attacker_peer: int, amount: int)
+## Sunucu: bir oyuncunun vuruşu (ya da yakması) bir düşmanı yere serdi (görev sayaçları için).
+signal enemy_killed(attacker_peer: int, boss: bool, at: Vector3)
 ## Sunucu: bir oyuncu `amount` can kaybetti; bu vuruşla yere düştüyse `downed`.
 signal player_damaged(peer_id: int, amount: int, downed: bool)
 
@@ -33,6 +35,11 @@ var skill_branch_triggers: int = 0
 ## boşa gidenler.
 var pvp_hits: int = 0
 var pvp_blocked: int = 0
+## Savaş Lütuflarının devreye girdiği sayı (çifte vuruş, element, can çalma...).
+var boon_triggers: int = 0
+
+## Çifte Vuruş zarı (yalnızca sunucu).
+var _rng := RandomNumberGenerator.new()
 
 ## Kor Vuruş: kaçıncı isabetli saldırı yakar.
 const PERK_EMBER_EVERY: int = 3
@@ -119,10 +126,43 @@ func resolve_attack(attacker: Player) -> void:
 		elif attacker.has_perk("buz_dokunusu") and attacker.perk_hit_count % PERK_FROST_EVERY == 0:
 			element = Element.Kind.FROST
 			perk_triggers += 1
+	# Savaş Lütufları (yalnızca av): Kor Alevi her 3., Ayaz Dokunuşu her 4.
+	# isabetli saldırıda elementi değiştirir (ekipmanın etkisi önce gelir).
+	if not hit.is_empty() and (attacker.boon("fire_every") > 0.0 or attacker.boon("frost_every") > 0.0):
+		attacker.boon_hit_count += 1
+		var fire_every := int(attacker.boon("fire_every"))
+		var frost_every := int(attacker.boon("frost_every"))
+		if element == weapon.element:
+			if fire_every > 0 and attacker.boon_hit_count % fire_every == 0:
+				element = Element.Kind.FIRE
+				boon_triggers += 1
+			elif frost_every > 0 and attacker.boon_hit_count % frost_every == 0:
+				element = Element.Kind.FROST
+				boon_triggers += 1
+	# Çifte Vuruş: saldırı bu ihtimalle aynı hedeflere bir kez daha vurur.
+	var strikes := 1
+	if not hit.is_empty() and attacker.boon("double") > 0.0 and _rng.randf() < attacker.boon("double"):
+		strikes = 2
+		boon_triggers += 1
+	var dealt := 0
 	for target in hit:
-		_queue_hit(target, _perk_damage(attacker, target, attacker.scaled_damage(weapon.damage), element),
-				element, attacker.peer_id)
+		var amount := _perk_damage(attacker, target, attacker.scaled_damage(weapon.damage), element)
+		for i in strikes:
+			_queue_hit(target, amount, element, attacker.peer_id)
+			dealt += amount
 		weapon_hits[weapon.id] = int(weapon_hits.get(weapon.id, 0)) + 1
+	_boon_leech(attacker, dealt)
+
+
+## Kan Emici lütfu: verilen hasarın bir kısmı saldırana can olarak döner.
+func _boon_leech(attacker: Player, dealt: int) -> void:
+	var leech := attacker.boon("leech")
+	if leech <= 0.0 or dealt <= 0:
+		return
+	var amount := int(round(dealt * leech))
+	if amount > 0 and attacker.health < attacker.max_health():
+		attacker.heal(amount)
+		boon_triggers += 1
 
 
 ## Büyünün ve meteorun düştüğü nokta: elle nişanda oyuncunun seçtiği nokta,
@@ -158,6 +198,11 @@ func _perk_damage(attacker: Player, enemy: Node3D, amount: int, element: int) ->
 	if enemy is AiEnemy and (enemy as AiEnemy).elite and attacker.has_perk("avci_sezgisi"):
 		perk_triggers += 1
 		scale *= PERK_HUNTER_FACTOR
+	# Dev Avcısı lütfu: elitlere ve bosslara.
+	var big := attacker.boon("big_damage")
+	if big > 0.0 and (enemy is BossEnemy or (enemy is AiEnemy and (enemy as AiEnemy).elite)):
+		boon_triggers += 1
+		scale *= 1.0 + big
 	return amount if scale == 1.0 else int(round(amount * scale))
 
 
@@ -234,7 +279,7 @@ func resolve_skill(attacker: Player) -> void:
 				if CombatRules.in_circle(point, skill.radius * attacker.skill_area_scale(), positions[i], radii[i]):
 					hits.append(i)
 	# Yetenek dalları: güç (hasar), can çalma ve güçten sonra koruma.
-	var base := int(round(skill.damage * (1.0 + attacker.skill_power)))
+	var base := int(round(skill.damage * (1.0 + attacker.skill_power + attacker.boon("skill_damage"))))
 	var dealt := 0
 	for i in hits:
 		var amount := _perk_damage(attacker, enemies[i], attacker.scaled_damage(base), skill.element)
@@ -244,6 +289,7 @@ func resolve_skill(attacker: Player) -> void:
 	if attacker.skill_leech > 0.0 and dealt > 0:
 		attacker.heal(int(round(dealt * attacker.skill_leech)))
 		skill_branch_triggers += 1
+	_boon_leech(attacker, dealt)
 	if attacker.skill_guard > 0.0:
 		attacker.guard_until_tick = NetworkTime.tick + SkillRules.guard_ticks()
 
@@ -377,6 +423,8 @@ func _apply_pending_hits(tick: int) -> void:
 						chills_applied += 1
 					enemy.apply_element(element, tick, int(hit.get("by", 0)))
 				enemy_damaged.emit(int(hit.get("by", 0)), before - enemy.health)
+				if before > 0 and not enemy.is_targetable():
+					enemy_killed.emit(int(hit.get("by", 0)), enemy is BossEnemy, enemy.position)
 		elif target is Player:
 			var player := target as Player
 			if hit.get("pvp", false) and not _pvp_lands(player, tick):
@@ -414,10 +462,16 @@ func _difficulty() -> float:
 ## (canı azken). En az 1 hasar kalır.
 func defended_damage(player: Player, amount: int) -> int:
 	var scale := 1.0 - clampf(player.gear_defense, 0.0, GearRules.MAX_DEFENSE)
+	# Kalın Kabuk lütfu: ekipmanla birlikte en çok BoonRules.MAX_DEFENSE.
+	# Kulenin Cam Top kuralı savunmayı eksiye düşürebilir: hasar artar.
+	var boon_defense := player.boon("defense")
+	if boon_defense != 0.0:
+		scale = 1.0 - clampf(player.gear_defense + boon_defense, -1.0, BoonRules.MAX_DEFENSE)
+		boon_triggers += 1
 	if player.has_perk("son_direnis") \
 			and float(player.health) < float(player.max_health()) * PERK_LAST_STAND_BELOW:
 		perk_triggers += 1
 		scale *= PERK_LAST_STAND_FACTOR
 	# Geçici güçlendirme (Kalkan, Dev).
 	scale *= PowerupRules.taken_scale(player.buffs, NetworkTime.tick)
-	return amount if scale >= 1.0 else maxi(1, int(round(amount * scale)))
+	return amount if scale == 1.0 else maxi(1, int(round(amount * scale)))

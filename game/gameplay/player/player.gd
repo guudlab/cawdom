@@ -35,6 +35,9 @@ var display_name: String = ""
 ## Giyilen kostüm (CostumeRules; "" klasik). Yalnızca görünüş, kuralları
 ## etkilemez. Sunucu kayıttan okur (ProgressService) ve PlayerRoster bildirir.
 var costume: String = ""
+## Karga Yoldaş görünüşü (PetRules sırası; -1: karga yok, ör. yapay zekâ takım
+## arkadaşı). Yalnızca görünüş. Sunucu kayıttan seçer (ProgressService), eşitlenir.
+var pet_skin: int = -1
 
 const DEFAULT_FACING: Vector3 = Vector3(0.0, 0.0, -1.0)
 
@@ -87,6 +90,18 @@ var skill_guard: float = 0.0
 ## Güçten sonraki koruma: bu tick'e kadar hasar `skill_guard` kadar azalır.
 var guard_until_tick: int = -1
 
+# --- Savaş Lütufları (yalnızca av; bkz. BoonRules, BoonServer) ---
+## Lütufların en yüksek cana eklediği oran. Eşitlenir: istemci can çubuğunu doğru çizsin.
+var boon_health: float = 0.0
+## Yalnızca sunucu: bu avda seçilen lütuflar {id: seviye}.
+var boons: Dictionary = {}
+## Yalnızca sunucu: Ayaz Dokunuşu / Kor Alevi için isabetli saldırı sayacı.
+var boon_hit_count: int = 0
+## Yalnızca sunucu: Anka Tüyü bu avda kullanıldı mı.
+var boon_phoenix_used: bool = false
+## Yalnızca sunucu: bu avda kalan "Yenile" hakkı.
+var boon_rerolls: int = 0
+
 ## Düello: doğduktan sonra bu tick'e kadar hasar almaz. Yalnızca sunucu.
 var spawn_guard_until_tick: int = -1
 ## Sunucu karakteri doğuş noktasına her taşıdığında artar (eşitlenir). Yerel
@@ -137,6 +152,7 @@ func assign(new_peer_id: int) -> void:
 		perk_hit_count = 0
 		shield_until_tick = -1
 		set_skills({})
+		clear_boons()
 		health = max_health()
 		revive_progress = 0
 	visible = new_peer_id != 0
@@ -189,13 +205,18 @@ func is_targetable() -> bool:
 	return peer_id != 0 and health > 0
 
 
-## Yalnızca sunucu çağırır.
-func take_damage(amount: int) -> void:
+## Yalnızca sunucu çağırır. Anka Tüyü lütfu varsa ilk düşüşte oyuncu yerine
+## canının bir kısmıyla ayakta kalır (`ignore_boons`: testin bilerek düşürmesi).
+func take_damage(amount: int, ignore_boons: bool = false) -> void:
 	if not multiplayer.is_server() or not is_targetable() or amount <= 0:
 		return
 	health = maxi(0, health - amount)
 	total_damage_taken += amount
 	revive_progress = 0
+	if health == 0 and not ignore_boons and not boon_phoenix_used and boon("phoenix") > 0.0:
+		boon_phoenix_used = true
+		health = maxi(1, int(round(max_health() * boon("phoenix"))))
+		print("[boon] Anka Tüyü: oyuncu %d yere düşmedi" % peer_id)
 
 
 ## Yalnızca sunucu çağırır: canı doldurur ve doğuş noktasına döndürür (av baştan).
@@ -216,15 +237,53 @@ func heal(amount: int) -> void:
 	health = mini(max_health(), health + amount)
 
 
-## Seviye ve zırha göre en yüksek can.
+## Seviye, zırh ve lütuflara göre en yüksek can.
 func max_health() -> int:
-	return int(round(ProgressionRules.scaled(Balance.PLAYER_MAX_HEALTH, level) * (1.0 + gear_health)))
+	return int(round(ProgressionRules.scaled(Balance.PLAYER_MAX_HEALTH, level) * (1.0 + gear_health + boon_health)))
 
 
-## Seviye ve silaha göre büyütülmüş hasar.
+## Seviye, silah ve lütuflara göre büyütülmüş hasar.
 func scaled_damage(base: int) -> int:
-	return int(round(ProgressionRules.scaled(base, level) * (1.0 + gear_damage)
+	return int(round(ProgressionRules.scaled(base, level) * (1.0 + gear_damage + boon("damage"))
 		* PowerupRules.damage_scale(buffs, NetworkTime.tick)))
+
+
+## Lütufların `stat` etkisinin toplamı (bkz. BoonRules); Karga Kulesi'nde
+## haftanın kuralları da eklenir (bkz. TowerRules.combine). Düelloda hep 0: av
+## dışında lütuf gücü yoktur.
+func boon(stat: String) -> float:
+	if DuelDirector.is_on():
+		return 0.0
+	var own := 0.0 if boons.is_empty() else BoonRules.value(boons, stat)
+	if HuntDirector.rule_effects.is_empty():
+		return own
+	return TowerRules.combine(stat, own, float(HuntDirector.rule_effects.get(stat, 0.0)))
+
+
+## Yalnızca sunucu: lütufları ayarlar. En yüksek can artarsa aradaki fark da
+## doldurulur (yeni can, boş değil dolu gelir).
+func set_boons(levels: Dictionary) -> void:
+	if not multiplayer.is_server():
+		return
+	var before := max_health()
+	boons = levels.duplicate()
+	boon_health = BoonRules.value(boons, "health")
+	var gained := max_health() - before
+	if gained > 0 and is_targetable():
+		health += gained
+	health = mini(health, max_health())
+
+
+## Yalnızca sunucu: lütufları ve sayaçlarını siler (yeni av, yuva boşaldı).
+func clear_boons() -> void:
+	if not multiplayer.is_server():
+		return
+	boons = {}
+	boon_health = 0.0
+	boon_hit_count = 0
+	boon_phoenix_used = false
+	boon_rerolls = BoonRules.rerolls()
+	health = mini(health, max_health())
 
 
 ## Yalnızca sunucu: güçlendirmeyi verir (aynı türse süre baştan başlar).

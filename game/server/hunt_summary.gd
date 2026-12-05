@@ -27,6 +27,7 @@ var _start_tick: int = 0
 
 func _ready() -> void:
 	combat_server.enemy_damaged.connect(_on_enemy_damaged)
+	combat_server.enemy_killed.connect(_on_enemy_killed)
 	combat_server.player_damaged.connect(_on_player_damaged)
 	revive_server.revived.connect(_on_revived)
 	NetworkTime.after_tick.connect(_after_tick)
@@ -42,8 +43,22 @@ func _reset() -> void:
 
 func _entry(peer_id: int) -> Dictionary:
 	if not _stats.has(peer_id):
-		_stats[peer_id] = {"damage": 0, "taken": 0, "revives": 0, "downs": 0}
+		_stats[peer_id] = {"damage": 0, "taken": 0, "revives": 0, "downs": 0, "kills": 0, "boss_kills": 0}
 	return _stats[peer_id]
+
+
+## Sunucu: oyuncunun bu avdaki sayaçları (görevler için; bkz. QuestService).
+func stats_of(peer_id: int) -> Dictionary:
+	return _entry(peer_id).duplicate()
+
+
+func _on_enemy_killed(attacker_peer: int, boss: bool, _at: Vector3) -> void:
+	if attacker_peer == 0 or DuelDirector.is_on():
+		return
+	var entry := _entry(attacker_peer)
+	entry["kills"] += 1
+	if boss:
+		entry["boss_kills"] += 1
 
 
 func _on_enemy_damaged(attacker_peer: int, amount: int) -> void:
@@ -98,6 +113,8 @@ func _send(victory: bool, ticks: int) -> void:
 			"revives": entry["revives"], "downs": entry["downs"],
 		})
 	var stars := HuntScore.stars(victory, total_downs, rows.size())
+	# Karga Kulesi: ulaşılan kat (sonuç ekranı başlığı için; av için 0).
+	var floor_number := hunt.last_floor if hunt.tower else 0
 	summaries_sent += 1
 	print("[summary] zafer=%s süre=%d tick yıldız=%d oyuncu=%d" % [victory, ticks, stars, rows.size()])
 	for avatar in roster.slots:
@@ -106,22 +123,24 @@ func _send(victory: bool, ticks: int) -> void:
 			continue
 		# Oda sahibi kendi sürecindedir; RPC yerine doğrudan bildir.
 		if peer_id == multiplayer.get_unique_id():
-			summary_received.emit(_summary(victory, ticks, stars, rows))
+			summary_received.emit(_summary(victory, ticks, stars, rows, floor_number))
 		elif multiplayer.get_peers().has(peer_id):
-			_client_summary.rpc_id(peer_id, victory, ticks, stars, rows)
+			_client_summary.rpc_id(peer_id, victory, ticks, stars, rows, floor_number)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _client_summary(victory: bool, ticks: int, stars: int, rows: Array) -> void:
+func _client_summary(victory: bool, ticks: int, stars: int, rows: Array, floor_number: int) -> void:
 	var clean: Array[Dictionary] = []
 	for row: Variant in rows:
 		if row is Dictionary and clean.size() < Session.MAX_PLAYERS:
 			clean.append(row as Dictionary)
-	summary_received.emit(_summary(victory, ticks, stars, clean))
+	summary_received.emit(_summary(victory, ticks, stars, clean, floor_number))
 
 
-static func _summary(victory: bool, ticks: int, stars: int, rows: Array[Dictionary]) -> Dictionary:
+static func _summary(victory: bool, ticks: int, stars: int, rows: Array[Dictionary],
+		floor_number: int = 0) -> Dictionary:
 	return {
+		"tower_floor": maxi(floor_number, 0),
 		"victory": victory,
 		"ticks": maxi(ticks, 0),
 		"stars": clampi(stars, 0, HuntScore.MAX_STARS),

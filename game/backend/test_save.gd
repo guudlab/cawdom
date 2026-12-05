@@ -172,7 +172,9 @@ func upgrade(uid: String) -> String:
 	var item := _find(uid)
 	if item.is_empty():
 		return "Eşya bulunamadı"
-	var cost := EconomyRules.upgrade_cost(item)
+	# Krallık: Demirci yükseltmenin altınını düşürür.
+	var cost := KingdomRules.discounted(EconomyRules.upgrade_cost(item),
+			KingdomRules.effect(kingdom_state(), "upgrade_discount"))
 	if cost.is_empty():
 		return "Eşya en yüksek seviyede"
 	var error := _pay(cost)
@@ -326,6 +328,176 @@ func add_duel_result(trophy_delta: int, pass_points: int) -> void:
 	save_file()
 
 
+## Karga Yoldaş görünüşünü seçer (açık olmalı). Giyilen görünüş kayıtta kalır.
+func equip_pet(id: String, today: String = "") -> String:
+	if today == "":
+		today = LootRules.today_utc()
+	if not PetRules.owned(data, today).has(id):
+		return "Bu görünüş henüz açılmadı"
+	var pet: Dictionary = data["pet"]
+	var owned: Array = pet.get("owned", []) if pet.get("owned") is Array else []
+	if not owned.has(id):
+		owned.append(id)
+	pet["owned"] = owned
+	pet["equipped"] = id
+	data["pet"] = pet
+	save_file()
+	return ""
+
+
+# --- Görevler ---
+
+## Bugüne göre görev kaydı (bkz. QuestRules.state_of).
+func quest_state(today: String = "") -> Dictionary:
+	return QuestRules.state_of(data, today if today != "" else LootRules.today_utc())
+
+
+## Av ya da düello sonunda sayılan olayları görevlere ekler (bkz. QuestRules.STATS).
+func add_quest_events(events: Dictionary, today: String = "") -> void:
+	var state := quest_state(today)
+	data["quests"] = QuestRules.add_events(state, events)
+	save_file()
+
+
+# --- Krallık ---
+
+static func now_unix() -> int:
+	return int(Time.get_unix_time_from_system())
+
+
+## Krallığın durumu (bitmiş yükseltme tamamlanır ve kaydedilir).
+func kingdom_state(now: int = -1) -> Dictionary:
+	if now < 0:
+		now = now_unix()
+	var state := KingdomRules.state_of(data, now)
+	if data.get("kingdom", {}) != state:
+		data["kingdom"] = state
+		save_file()
+	return state
+
+
+## Binayı yükseltir (tek inşaatçı). Üreten binanın birikmişi önce toplanır.
+## Döner: {error, collected}.
+func kingdom_upgrade(id: String, now: int = -1) -> Dictionary:
+	if now < 0:
+		now = now_unix()
+	var state := kingdom_state(now)
+	var error := KingdomRules.upgrade_error(state, id, gold(), data["materials"], now)
+	if error != "":
+		return {"error": error}
+	var gained := KingdomRules.collect(state, id, now)
+	_add_gain(gained)
+	var cost := KingdomRules.next_cost(id, KingdomRules.level_of(state, id))
+	_pay(cost)
+	KingdomRules.start_upgrade(state, id, now)
+	data["kingdom"] = state
+	save_file()
+	return {"error": "", "collected": gained}
+
+
+## Üreten binanın deposunu toplar. Döner: {error, gold?, materials?}.
+func kingdom_collect(id: String, now: int = -1) -> Dictionary:
+	if now < 0:
+		now = now_unix()
+	var state := kingdom_state(now)
+	var gained := KingdomRules.collect(state, id, now)
+	if gained.is_empty():
+		return {"error": "Depo henüz boş"}
+	_add_gain(gained)
+	data["kingdom"] = state
+	save_file()
+	var result := gained.duplicate()
+	result["error"] = ""
+	return result
+
+
+func _add_gain(gained: Dictionary) -> void:
+	data["gold"] = gold() + int(gained.get("gold", 0))
+	var materials: Dictionary = gained.get("materials", {})
+	for id: String in materials.keys():
+		_add_material(id, int(materials[id]))
+
+
+# --- Karga Kulesi ---
+
+## Bu haftanın kule kaydı (bkz. TowerRules.state_of).
+func tower_state(today: String = "") -> Dictionary:
+	return TowerRules.state_of(data, today if today != "" else LootRules.today_utc())
+
+
+## Kule koşusu bitti: `reached` geçilen en yüksek kat.
+func record_tower(reached: int, today: String = "") -> Dictionary:
+	var state := TowerRules.record(tower_state(today), reached)
+	data["tower"] = state
+	save_file()
+	return state
+
+
+## Kule katının sandığını açar. Döner: {error, reward, cards, chest}.
+func claim_tower(floor_number: int, hero_id: String, today: String = "") -> Dictionary:
+	var state := tower_state(today)
+	var chest := TowerRules.claim(state, floor_number)
+	if chest == "":
+		return {"error": "Bu kat sandığı şimdi alınamaz"}
+	data["tower"] = state
+	var result := _quest_reward({"chest": chest}, hero_id)
+	save_file()
+	return result
+
+
+## Görevin ödülünü alır. Döner: {error, reward, cards, chest}.
+func claim_quest(kind: String, id: String, hero_id: String, today: String = "") -> Dictionary:
+	if today == "":
+		today = LootRules.today_utc()
+	var state := quest_state(today)
+	var reward := QuestRules.claim(state, kind, id, today)
+	if reward.is_empty():
+		return {"error": "Bu görev şimdi alınamaz"}
+	data["quests"] = state
+	var result := _quest_reward(reward, hero_id)
+	save_file()
+	return result
+
+
+## Günün sandığını açar (dört günlük görev bitince). Döner: {error, reward, cards, chest, streak}.
+func claim_daily_chest(hero_id: String, today: String = "") -> Dictionary:
+	if today == "":
+		today = LootRules.today_utc()
+	var state := quest_state(today)
+	var opened := QuestRules.claim_chest(state, today)
+	if opened.is_empty():
+		return {"error": "Günün sandığı için dört görevi de bitir"}
+	data["quests"] = state
+	var result := _quest_reward({"chest": opened["chest"]}, hero_id)
+	var bonus := int(opened.get("gold", 0))
+	if bonus > 0:
+		data["gold"] = gold() + bonus
+		(result["cards"] as Array).append({"type": "gold", "amount": bonus})
+	result["streak"] = int(state["streak"])
+	save_file()
+	return result
+
+
+## Görev ödülünü kayda işler: YP, altın ya da sandık.
+func _quest_reward(reward: Dictionary, hero_id: String) -> Dictionary:
+	var cards: Array[Dictionary] = []
+	var pass_points := int(reward.get("pass_points", 0))
+	if pass_points > 0:
+		var season := season_state()
+		season["points"] = int(season["points"]) + pass_points
+		data["season"] = season
+	var gold_amount := int(reward.get("gold", 0))
+	if gold_amount > 0:
+		data["gold"] = gold() + gold_amount
+		cards.append({"type": "gold", "amount": gold_amount})
+	var chest := str(reward.get("chest", ""))
+	if chest != "":
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		cards.append_array(_apply_cards(reward_cards({"type": "chest", "chest": chest}, hero_id, rng)))
+	return {"error": "", "reward": reward, "cards": cards, "chest": chest}
+
+
 ## Lig ödülünü alır. Döner: {error, cards, chest}.
 func claim_league(id: String, hero_id: String) -> Dictionary:
 	if not TrophyRules.can_claim(data, id):
@@ -419,6 +591,10 @@ func _normalize() -> void:
 	base["costumes"] = {}
 	base["trophies"] = 0
 	base["league_claimed"] = []
+	base["quests"] = {}
+	base["pet"] = {}
+	base["tower"] = {}
+	base["kingdom"] = {}
 	for key: String in base:
 		var value: Variant = data.get(key)
 		if (key == "gold" or key == "chapters_cleared" or key == "trophies") and (value is int or value is float):

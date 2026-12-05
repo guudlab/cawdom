@@ -1,0 +1,16 @@
+{
+	"_not": "PLACEHOLDER: Karga Yoldaş görünüşleri ve yerdeki altın, sayılar ilk tahmin. Karga yalnızca görünüştür, güç vermez; avda düşmanların düşürdüğü altını toplar (düelloda yok). tier: bu Sezon Yolu basamağına ulaşınca açılır (0: baştan açık); bir kez giyilen görünüş kalır. body/wing/beak/crown: renkler.",
+	"coin_chance": 0.35,
+	"boss_coins": 5,
+	"coin_gold": 3,
+	"pickup_range": 5.0,
+	"coin_seconds": 20,
+	"max_coins": 14,
+	"skins": [
+		{"id": "kara", "name": "Kara Karga", "tier": 0, "body": "2b2440", "wing": "3b3358", "beak": "f2ad33", "crown": "f2ad33"},
+		{"id": "kar", "name": "Kar Kargası", "tier": 5, "body": "eef3ff", "wing": "c9d6f2", "beak": "f2ad33", "crown": "8fd3ff"},
+		{"id": "kor", "name": "Kor Kargası", "tier": 12, "body": "5a1f2a", "wing": "c8402f", "beak": "ffc758", "crown": "ff7a3d"},
+		{"id": "altin", "name": "Altın Karga", "tier": 25, "body": "d88f1c", "wing": "ffc758", "beak": "fff1c2", "crown": "ffffff"},
+		{"id": "gece", "name": "Gece Kargası", "tier": 35, "body": "1d2350", "wing": "6650e2", "beak": "b6d94c", "crown": "9c88ff"}
+	]
+}
