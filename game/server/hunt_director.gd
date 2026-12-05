@@ -111,6 +111,7 @@ func _ready() -> void:
 				"Bölümün boss havuzu eksik")
 	NetworkTime.on_tick.connect(_on_tick)
 	roster.peer_rebound.connect(_on_peer_rebound)
+	roster.peer_admitting.connect(_on_peer_admitting)
 	NetworkEvents.on_server_start.connect(_on_server_start)
 
 
@@ -248,6 +249,20 @@ func _play_again() -> void:
 
 
 ## Kopan oyuncu geri geldi: "Tekrar oyna" oyu yeni bağlantısına geçer.
+## Katılan oyuncuya bölümü (dolayısıyla haritanın duvarlarını) hemen ve
+## güvenilir biçimde bildirir; yuva bildiriminden önce varır. Eşitleme bölümü
+## yalnızca tam durumlarda gönderdiği için istemci bazen birkaç saniye orman
+## haritasıyla (duvarsız) yürüyüp sunucuyla ayrışıyordu (bölüm 6'da batı
+## duvarından geçip 2-3 m düzeltme).
+func _on_peer_admitting(peer_id: int) -> void:
+	_client_chapter.rpc_id(peer_id, chapter)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _client_chapter(value: int) -> void:
+	chapter = value
+
+
 func _on_peer_rebound(old_peer_id: int, new_peer_id: int) -> void:
 	if _ready_peers.erase(old_peer_id):
 		_ready_peers[new_peer_id] = true
@@ -322,6 +337,9 @@ func _apply_mode() -> void:
 		tower_rules = PackedStringArray()
 		rule_effects = {}
 		chapter = HuntChapters.clamp_index(Session.chapter)
+	# Bölüm değiştiyse ("Sonraki bölüm") herkese hemen ve güvenilir bildir.
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server() and not multiplayer.get_peers().is_empty():
+		_client_chapter.rpc(chapter)
 
 
 func _mode_text() -> String:

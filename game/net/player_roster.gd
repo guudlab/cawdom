@@ -15,6 +15,9 @@ signal avatar_released(peer_id: int)
 signal profile_changed(avatar: Player)
 ## Sunucu: kopan oyuncu geri geldi; yuvası `old_peer_id`den `new_peer_id`ye geçti.
 signal peer_rebound(old_peer_id: int, new_peer_id: int)
+## Sunucu: oyuncu kabul edildi, yuvası bildirilmeden hemen önce. Dinleyen,
+## oyuncuya güvenilir (reliable) bilgi gönderirse bu yuva bildiriminden önce varır.
+signal peer_admitting(peer_id: int)
 
 @export var slot_root: Node
 @export var combat_server: CombatServer
@@ -89,6 +92,7 @@ func _on_server_start() -> void:
 
 
 func _on_peer_admitted(peer_id: int, user_id: String) -> void:
+	peer_admitting.emit(peer_id)
 	if _held.has(user_id):
 		_resume(peer_id, user_id)
 		return
