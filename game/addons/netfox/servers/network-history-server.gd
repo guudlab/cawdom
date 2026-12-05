@@ -172,7 +172,9 @@ func _record_rollback_state(tick: int) -> void:
 
 func _record_sync_state(tick: int) -> void:
 	_record(tick, _sync_history, _sync_state_snapshots, _sync_state_properties, true, func(subject: Node):
-		return subject.is_multiplayer_authority()
+		# Crowzi: "netfox_sync_paused" meta'sı olan düğüm (havuzda bekleyen
+		# düşman) kaydedilmez ve gönderilmez; istemci son değeri tutar.
+		return subject.is_multiplayer_authority() and not subject.has_meta(&"netfox_sync_paused")
 	)
 
 func _restore_rollback_input(tick: int) -> bool:

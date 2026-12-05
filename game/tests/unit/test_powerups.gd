@@ -76,3 +76,10 @@ func test_buff_is_not_active_before_it_was_granted() -> void:
 	assert_false(PowerupRules.is_active(buffs, PowerupRules.Kind.WIND, 1000), "alındığı tick'te henüz yok")
 	assert_true(PowerupRules.is_active(buffs, PowerupRules.Kind.WIND, 1001))
 	assert_eq(PowerupRules.speed_scale(buffs, 990), 1.0, "geçmiş tick yeniden hesaplanınca hız eklenmez")
+
+
+func test_regrant_keeps_the_buff_active_in_between() -> void:
+	var buffs := PowerupRules.granted(PowerupRules.empty(), PowerupRules.Kind.WIND, 1000)
+	buffs = PowerupRules.granted(buffs, PowerupRules.Kind.WIND, 1100)
+	assert_true(PowerupRules.is_active(buffs, PowerupRules.Kind.WIND, 1050), "yeniden alınınca aradaki tick'ler de etkin")
+	assert_eq(PowerupRules.remaining(buffs, PowerupRules.Kind.WIND, 1100), PowerupRules.DURATION_TICKS[PowerupRules.Kind.WIND])

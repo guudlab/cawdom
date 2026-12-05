@@ -33,21 +33,21 @@ static func count() -> int:
 	return NAMES.size()
 
 
+## Liste: önce türlerin bitiş tick'leri, sonra başlangıç tick'leri (2 x tür sayısı).
 static func empty() -> PackedInt32Array:
 	var list := PackedInt32Array()
-	list.resize(count())
+	list.resize(count() * 2)
 	list.fill(-1)
 	return list
 
 
-## Etki alındığı tick'ten sonra başlar (bitiş - süre). Başlangıç da kontrol
-## edilir: istemci ve sunucu geçmiş tick'leri yeniden hesaplarken (rollback)
+## Etki alındığı tick'ten sonra başlar ve bitişe kadar sürer. Başlangıç da
+## saklanır: istemci ve sunucu geçmiş tick'leri yeniden hesaplarken (rollback)
 ## güçlendirme alınmadan önceki tick'lere hız eklenmez, tahmin şaşmaz.
 static func is_active(buffs: PackedInt32Array, kind: int, tick: int) -> bool:
-	if kind < 0 or kind >= buffs.size():
+	if kind < 0 or kind >= count() or buffs.size() < count() * 2:
 		return false
-	var end := buffs[kind]
-	return end > tick and end - DURATION_TICKS[kind] < tick
+	return buffs[kind] > tick and buffs[count() + kind] < tick
 
 
 ## Kalan süre (tick); etkin değilse 0.
@@ -56,8 +56,11 @@ static func remaining(buffs: PackedInt32Array, kind: int, tick: int) -> int:
 
 
 ## Etkiyi verir; aynı tür etkin ise süre baştan başlar (üst üste eklenmez).
+## Etkinken yeniden alınırsa başlangıç değişmez: arada kesinti olmamıştır.
 static func granted(buffs: PackedInt32Array, kind: int, tick: int) -> PackedInt32Array:
-	var list := buffs.duplicate() if buffs.size() == count() else empty()
+	var list := buffs.duplicate() if buffs.size() == count() * 2 else empty()
+	if not is_active(list, kind, tick):
+		list[count() + kind] = tick
 	list[kind] = tick + DURATION_TICKS[kind]
 	return list
 
