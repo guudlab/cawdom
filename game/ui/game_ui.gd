@@ -47,6 +47,8 @@ var _stats: Label
 var _fps := FpsMeter.new()
 var _fade: ColorRect
 var _fade_tween: Tween
+## Açılış (stüdyo logosu) sürerken dolu; bitince kendini siler.
+var _intro: StudioIntro
 var _watch: CombatWatch
 var _feedback: CombatFeedback
 var _fx: FxDirector
@@ -92,6 +94,10 @@ func _ready() -> void:
 
 	_in_game = Session.is_active()
 	_apply_screen()
+	if not _in_game and StudioIntro.wanted(LaunchOptions.mode, DisplayServer.get_name() == "headless"):
+		# En üstte durur; bitince kendini siler ve lobi görünür.
+		_intro = StudioIntro.new()
+		add_child(_intro)
 
 
 # --- Kurulum ---
@@ -339,8 +345,12 @@ func _process(delta: float) -> void:
 		_safe_area_check_left = SAFE_AREA_CHECK_SECONDS
 		_refresh_safe_area()
 
-	Music.play(MusicCatalog.track_for(_in_game, hunt.phase, hunt.is_boss_wave(), _results.visible,
-			HuntChapters.map_name(hunt.chapter)))
+	if is_instance_valid(_intro) and _intro.is_playing():
+		# Lobi müziği açılış bitince başlar; stüdyo tınısı temiz duyulsun.
+		Music.play(MusicCatalog.NONE)
+	else:
+		Music.play(MusicCatalog.track_for(_in_game, hunt.phase, hunt.is_boss_wave(), _results.visible,
+				HuntChapters.map_name(hunt.chapter)))
 
 	if not _in_game:
 		return

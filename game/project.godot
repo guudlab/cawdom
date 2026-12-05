@@ -10,8 +10,8 @@ config/name="Cawdom"
 config/description="Cawdom: Build Your Kingdom. Rule the Battle."
 run/main_scene="res://main.tscn"
 config/icon="res://assets/brand/cawdom_icon.png"
-boot_splash/bg_color=Color(0.168627, 0.101961, 0.333333, 1)
-boot_splash/image="res://assets/brand/cawdom_splash.png"
+boot_splash/bg_color=Color(0.956863, 0.964706, 0.945098, 1)
+boot_splash/image="res://assets/brand/guudlab/guudlab_splash.png"
 boot_splash/stretch_mode=1
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
