@@ -8,6 +8,7 @@ extends SceneTree
 ##       --solo --touch --hunt-bot --shots=4,9 --shot-dir=/tmp/shots
 ##
 ## Ek argümanlar:
+##   --intro                Açılış animasyonunu (stüdyo logosu) atlama.
 ##   --shots=4,9            Bu saniyelerde görüntü al (dosya: shot_<saniye>.png).
 ##   --shot-dir=<klasör>    Görüntülerin yazılacağı klasör.
 ##   --do=<sn>:press:<yol>  O saniyede, yolu verilen düğmeye basılmış gibi yap.
@@ -25,6 +26,7 @@ var _busy: bool = false
 
 
 func _initialize() -> void:
+	var show_intro := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
 			for part in arg.substr(8).split(",", false):
@@ -36,7 +38,12 @@ func _initialize() -> void:
 			if parts.size() >= 3:
 				_actions.append({"at": float(parts[0]), "kind": parts[1], "path": parts[2],
 					"method": parts[3] if parts.size() > 3 else ""})
+		elif arg == "--intro":
+			show_intro = true
 	_shots.sort()
+	# Açılış animasyonu (stüdyo logosu) olağan çekimlerde lobiyi örtmesin.
+	# (Ad yerine yükleme: bu betik derlenirken autoload'lar henüz tanımlı değildir.)
+	(load("res://ui/studio_intro.gd") as Script).set("skip", not show_intro)
 	DirAccess.make_dir_recursive_absolute(_dir)
 	# Sahne hemen eklenir: oturum açılış olayları ilk karede yayılır ve sahnenin
 	# o sırada hazır olması gerekir (oyunun normal açılışındaki sıra).

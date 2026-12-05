@@ -25,6 +25,8 @@ const SOUNDS: Dictionary = {
 	&"ui_open": [-12.0, 0.0, 80],
 	&"ui_close": [-12.0, 0.0, 80],
 	&"ui_toggle": [-9.0, 0.02, 40],
+	# Açılıştaki stüdyo logosu tınısı (kendi sentezimiz, bkz. docs/marka.md).
+	&"studio_sting": [-7.0, 0.0, 2000],
 	# Dövüş
 	&"swing": [-12.0, 0.08, 90],
 	&"skill": [-6.0, 0.04, 200],
