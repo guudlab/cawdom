@@ -47,3 +47,15 @@ func test_layers_exist_and_stay_inside_logo() -> void:
 
 func test_intro_is_short() -> void:
 	assert_lt(StudioIntro.total_seconds(), 4.0)
+
+
+func test_ios_launch_screen_scales_logo_like_boot_splash() -> void:
+	# iOS açılış ekranı (storyboard) "Same as Logo" ayarında logoyu ölçeklemeden
+	# ortalar; telefonda logo önce küçük görünüp sonra büyür. "Scale to Fit" (2)
+	# motorun boot splash'i ve StudioIntro ile aynı boyutu verir.
+	var presets := ConfigFile.new()
+	assert_eq(presets.load("res://export_presets.cfg"), OK)
+	assert_eq(presets.get_value("preset.0", "platform"), "iOS")
+	assert_eq(presets.get_value("preset.0.options", "storyboard/image_scale_mode"), 2)
+	# Boot splash oranı koruyarak sığdırır (Keep).
+	assert_eq(ProjectSettings.get_setting("application/boot_splash/stretch_mode"), 1)
