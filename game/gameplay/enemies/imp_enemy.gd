@@ -4,7 +4,7 @@ extends AiEnemy
 ## uzanan bir şerit belirir; hazırlık bitince şerit boyunca ileri atılır ve
 ## ucuna varır. Şeritten yana kaçan kurtulur. Ateşten doğmuştur: ateş az
 ## işler, buz söndürür.
-## Model: Quaternius "Cute Animated Monsters" (CC0).
+## Model: Quaternius "Ultimate Monsters" (CC0), big_demon.
 
 
 func _make_attacks() -> Array[EnemyStats]:
@@ -20,18 +20,18 @@ func kind() -> String:
 
 
 func texture_path() -> String:
-	return "res://assets/characters/enemies/enemy_imp/enemy_imp_texture.png"
+	return "res://assets/characters/um/atlas_monsters.png"
 
 
 func clip_names() -> Dictionary:
 	return {
-		&"idle": &"MonsterArmature|Idle",
-		&"walk": &"MonsterArmature|Walk",
-		&"windup": &"MonsterArmature|Idle",
-		&"strike": &"MonsterArmature|Bite_Front",
-		&"recover": &"MonsterArmature|Idle",
-		&"hit": &"MonsterArmature|HitRecieve",
-		&"die": &"MonsterArmature|Death",
+		&"idle": &"Idle",
+		&"walk": &"Walk",
+		&"windup": &"Duck",
+		&"strike": &"Weapon",
+		&"recover": &"Idle",
+		&"hit": &"HitReact",
+		&"die": &"Death",
 	}
 
 

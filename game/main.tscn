@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3]
+[gd_scene load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://gameplay/arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="2_player"]
@@ -40,6 +40,7 @@
 [ext_resource type="PackedScene" path="res://gameplay/enemies/root_boss.tscn" id="37_root"]
 [ext_resource type="Script" path="res://gameplay/fx/hazard_marker.gd" id="38_hazard"]
 [ext_resource type="Script" path="res://gameplay/chapter_look.gd" id="25_look"]
+[ext_resource type="Script" path="res://gameplay/fx/pickup_marker.gd" id="39_pickup"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -72,6 +73,9 @@ script = ExtResource("31_advance")
 
 [node name="HazardMarker" type="Node3D" parent="."]
 script = ExtResource("38_hazard")
+
+[node name="PickupMarker" type="Node3D" parent="."]
+script = ExtResource("39_pickup")
 
 [node name="Camera" type="Camera3D" parent="."]
 fov = 30.0
@@ -262,7 +266,7 @@ enemy_root = NodePath("../Enemies")
 [node name="StateSynchronizer" type="Node" parent="HuntDirector" node_paths=PackedStringArray("root")]
 script = ExtResource("12_state")
 root = NodePath("..")
-properties = Array[String]([":phase", ":wave", ":ready_count", ":restart_deadline_tick", ":chapter", ":next_chapter", ":clouds"])
+properties = Array[String]([":phase", ":wave", ":ready_count", ":restart_deadline_tick", ":chapter", ":next_chapter", ":clouds", ":pickups"])
 
 [node name="DuelDirector" type="Node" parent="." node_paths=PackedStringArray("roster", "combat_server")]
 script = ExtResource("20_duel")

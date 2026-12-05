@@ -3,7 +3,7 @@ extends AiEnemy
 ## Dikenli kaktüs (bölüm 5): yavaş ve dayanıklı. Yanına gelince kendi çevresinde
 ## bir daire belirir ve şişer; hazırlık bitince çevresine diken saçar. Dairenin
 ## dışına çıkan kurtulur. Ateşte iyi yanar.
-## Model: Quaternius "Cute Animated Monsters" (CC0).
+## Model: Quaternius "Ultimate Monsters" (CC0), big_cactoro.
 
 
 func _make_attacks() -> Array[EnemyStats]:
@@ -11,7 +11,7 @@ func _make_attacks() -> Array[EnemyStats]:
 
 
 func display_name() -> String:
-	return "Dikenli Kaktüs"
+	return "Sombrerolu Kaktüs"
 
 
 func kind() -> String:
@@ -19,18 +19,18 @@ func kind() -> String:
 
 
 func texture_path() -> String:
-	return "res://assets/characters/enemies/enemy_cactus/enemy_cactus_texture.png"
+	return "res://assets/characters/um/atlas_monsters.png"
 
 
 func clip_names() -> Dictionary:
 	return {
-		&"idle": &"MonsterArmature|Idle",
-		&"walk": &"MonsterArmature|Walk",
-		&"windup": &"MonsterArmature|Jump",
-		&"strike": &"MonsterArmature|Bite_InPlace",
-		&"recover": &"MonsterArmature|Idle",
-		&"hit": &"MonsterArmature|HitRecieve",
-		&"die": &"MonsterArmature|Death",
+		&"idle": &"Idle",
+		&"walk": &"Walk",
+		&"windup": &"Duck",
+		&"strike": &"Punch",
+		&"recover": &"Idle",
+		&"hit": &"HitReact",
+		&"die": &"Death",
 	}
 
 

@@ -52,6 +52,12 @@ static func map_name(index: int) -> String:
 	return text(index, "map", "forest")
 
 
+## Zorluk çarpanı: düşmanların canı ve vuruşu bununla çarpılır (bölüm verisinde
+## "difficulty"; yoksa 1).
+static func difficulty(index: int) -> float:
+	return float(chapter(index).get("difficulty", 1.0))
+
+
 static func boss_kind(index: int) -> String:
 	return text(index, "boss_kind", "bramble_king")
 
