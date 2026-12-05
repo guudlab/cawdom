@@ -43,10 +43,16 @@ func test_bar_text_is_readable() -> void:
 func test_wave_trail_fits_every_wave() -> void:
 	var trail := WaveTrail.new()
 	add_child_autofree(trail)
-	var bosses: Array[int] = [3]
-	trail.set_progress(4, 1, bosses)
-	assert_eq(trail.custom_minimum_size.x, WaveTrail.width_for(4))
-	assert_gt(WaveTrail.width_for(5), WaveTrail.width_for(4))
+	var bosses: Array[int] = [4]
+	trail.set_progress(5, 1, bosses, 0.4)
+	assert_eq(trail.fill, 0.4)
+	# Bütün dilimler çubuğun içinde kalır ve birbirine binmez.
+	for i in 5:
+		var rect := trail.segment_rect(i)
+		assert_gte(rect.position.x, WaveTrail.EDGE)
+		assert_lte(rect.end.x, WaveTrail.WIDTH - WaveTrail.EDGE + 0.01)
+		if i > 0:
+			assert_gt(rect.position.x, trail.segment_rect(i - 1).end.x)
 
 
 func test_medal_card_shows_name_and_ring() -> void:
@@ -64,6 +70,64 @@ func test_medal_card_shows_name_and_ring() -> void:
 func test_wave_banner_parts_are_readable() -> void:
 	var banner := WaveBanner.new()
 	add_child_autofree(banner)
-	assert_gte(banner.title.get_theme_font_size("font_size"), Ui.TEXT_MIN)
+	banner.set_number(2, "DALGA")
+	assert_eq(banner.title.text, "2")
+	assert_eq(banner.unit.text, "DALGA")
 	assert_gte(banner.left_label.get_theme_font_size("font_size"), Ui.TEXT_MIN)
 	assert_not_null(banner.trail)
+	# Çubuk ve yazı rozet ile boss portresinin arasında kalır.
+	assert_gte(banner.trail.position.x, WaveBanner.BADGE - WaveBanner.BADGE_OUT)
+	assert_lte(banner.trail.position.x + WaveTrail.WIDTH, banner.portrait.position.x)
+	# Oda kodu çipine girmesin: kart bundan geniş olmamalı.
+	assert_lte(banner.custom_minimum_size.x, 390.0)
+
+
+func test_wave_banner_shrinks_long_floor_numbers() -> void:
+	var banner := WaveBanner.new()
+	add_child_autofree(banner)
+	banner.set_number(7, "KAT")
+	var one := banner.title.get_theme_font_size("font_size")
+	banner.set_number(125, "KAT")
+	assert_lt(banner.title.get_theme_font_size("font_size"), one)
+
+
+func test_wave_banner_turns_hot_before_the_boss() -> void:
+	var banner := WaveBanner.new()
+	add_child_autofree(banner)
+	assert_false(banner.hot)
+	banner.set_hot(true)
+	assert_true(banner.hot)
+	assert_eq(banner.left_label.get_theme_color("font_color"), WaveBanner.HOT_TEXT)
+	banner.set_hot(false)
+	assert_eq(banner.left_label.get_theme_color("font_color"), Ui.INK)
+	assert_eq(banner.portrait.rotation, 0.0)
+
+
+func test_wave_fill_follows_the_kills() -> void:
+	var banner := WaveBanner.new()
+	add_child_autofree(banner)
+	assert_eq(banner.wave_fill(0, 0, false), 0.0, "arada dolgu yok")
+	assert_eq(banner.wave_fill(0, 4, true), 0.0)
+	assert_almost_eq(banner.wave_fill(0, 3, true), 0.25, 0.0001)
+	assert_almost_eq(banner.wave_fill(0, 1, true), 0.75, 0.0001)
+	# Sonradan düşman eklenirse dolgu geri gitmez.
+	assert_almost_eq(banner.wave_fill(0, 2, true), 0.75, 0.0001)
+	assert_eq(banner.wave_fill(0, 0, true), 1.0)
+	# Yeni dalgada sayım baştan başlar.
+	assert_eq(banner.wave_fill(1, 0, false), 0.0)
+	assert_eq(banner.wave_fill(1, 5, true), 0.0)
+
+
+func test_boss_callout_shows_intro_and_defeat() -> void:
+	var callout := BossCallout.new()
+	add_child_autofree(callout)
+	callout.show_intro("Sis Canavarı", "Bataklığın dibinden bir şey yükseliyor", "boss_fog_beast")
+	assert_true(callout.visible)
+	assert_eq(callout.shown_style, BossCallout.Style.INTRO)
+	assert_eq(callout.shown_texts()[0], "BOSS GELİYOR")
+	assert_eq(callout.shown_texts()[1], "Sis Canavarı")
+	callout.show_defeat("Sis Canavarı", "Sisli Bataklık temizlendi", "boss_fog_beast")
+	assert_eq(callout.shown_style, BossCallout.Style.DEFEAT)
+	assert_eq(callout.shown_texts()[0], "BOSS YENİLDİ")
+	assert_eq(callout.shown_count, 2)
+	assert_eq(callout.mouse_filter, Control.MOUSE_FILTER_IGNORE)
