@@ -9,7 +9,23 @@ signal damaged(amount: int, health_left: int)
 var health: int = 0
 ## Etkin olmayan düşman sahnede durur ama görünmez ve hedef alınamaz.
 ## Düşmanlar çalışma anında oluşturulmaz; hazır havuzdan etkinleştirilir.
-var active: bool = false
+var active: bool = false:
+	set(value):
+		active = value
+		if value:
+			_inactive_ticks = 0
+			if has_meta(SYNC_PAUSED):
+				remove_meta(SYNC_PAUSED)
+
+## Sunucuda bu kadar tick boyunca etkin olmayan düşman durum eşitlemesinden
+## çıkar (bkz. NetworkHistoryServer._record_sync_state). Havuzdaki onlarca pasif
+## düşmanı her tick kaydedip göndermek sunucu süresinin üçte birini yiyordu.
+## Bekleme, istemcilerin "active = false" değerini birkaç tam durumla
+## (her 24 tick) kesin almasını sağlar; düşman yeniden doğunca hemen geri döner
+## ve tüm özellikleri gönderilir.
+const SYNC_PAUSE_TICKS := 90
+const SYNC_PAUSED := &"netfox_sync_paused"
+var _inactive_ticks: int = 0
 
 ## Eşitlenen durum etkileri (Element.FLAG_*). Yalnızca görsel içindir; etkinin
 ## kendisini sunucu yürütür.
@@ -27,10 +43,19 @@ var chill_until: int = -100000
 
 func _ready() -> void:
 	add_to_group(&"enemies")
+	NetworkTime.on_tick.connect(_update_sync_pause)
 	if DisplayServer.get_name() != "headless":
 		var fx := StatusFx.new()
 		fx.enemy = self
 		add_child(fx)
+
+
+func _update_sync_pause(_delta: float, _tick: int) -> void:
+	if active or not multiplayer.is_server() or has_meta(SYNC_PAUSED):
+		return
+	_inactive_ticks += 1
+	if _inactive_ticks >= SYNC_PAUSE_TICKS:
+		set_meta(SYNC_PAUSED, true)
 
 
 func max_health() -> int:
