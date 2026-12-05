@@ -16,7 +16,8 @@ extends RefCounted
 ## Yeni türler sona eklenir; mevcut sayısal değerler değişmesin.
 enum Kind { ROCK, TREE, HUT, CHEST, PINE, THORN_TREE, STUMP, LOG, TENT, PILLAR, PILLAR_BROKEN, BARREL, CRATE,
 	DEAD_TREE, DEAD_TREE_TALL, MARSH_ROCK, MARSH_ROCK_FLAT, FROST_PINE, FROST_PINE_TALL, ICE_ROCK, ICE_ROCK_BIG,
-	BASALT_ROCK, BASALT_SPIRE, CHARRED_TREE }
+	BASALT_ROCK, BASALT_SPIRE, CHARRED_TREE, STATUE_HEAD, RUIN_WALL, CACTUS_PLANT, DESERT_ROCK, PALM,
+	GIANT_MUSHROOM, TWISTED_TREE, GROVE_ROCK }
 
 ## Engeller: tür, merkez (x, z), çarpışma yarıçapı (metre), görselin dönüşü (derece).
 const OBSTACLES: Array[Dictionary] = [
@@ -122,16 +123,106 @@ const CANYON_BLOCKS: Array[Rect2] = [
 	Rect2(1.8, -42.0, 12.2, 4.0),    # x: 1.8 .. 14
 ]
 
+## Kum Harabeleri (bölüm 5): 44 x 44 m açık alan. Ortada yıkık sütun halkalı
+## meydan, kuzeybatıda dev heykel başlı ikinci harabe, güneydoğuda vaha
+## (iyileştirir, bkz. HEALS). Düşmanlar farklı yanlardan gelir.
+const DESERT_OBSTACLES: Array[Dictionary] = [
+	# Orta meydanın sütun halkası (kapılar açık).
+	{"kind": Kind.PILLAR, "x": 2.3, "z": 7.1, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.PILLAR, "x": 7.5, "z": 0.0, "radius": 0.45, "turn": 80.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": 6.1, "z": -4.4, "radius": 0.45, "turn": 120.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": -2.3, "z": -7.1, "radius": 0.45, "turn": 200.0},
+	{"kind": Kind.PILLAR, "x": -6.1, "z": -4.4, "radius": 0.45, "turn": 240.0},
+	{"kind": Kind.PILLAR, "x": -6.1, "z": 4.4, "radius": 0.45, "turn": 320.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": -2.3, "z": 7.1, "radius": 0.45, "turn": 360.0},
+	# Kuzeybatı harabesi: heykel başı ve sütunlar.
+	{"kind": Kind.STATUE_HEAD, "x": -14.0, "z": -14.0, "radius": 1.40, "turn": 30.0},
+	{"kind": Kind.PILLAR, "x": -12.0, "z": -10.5, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": -10.0, "z": -14.0, "radius": 0.45, "turn": 55.0},
+	{"kind": Kind.PILLAR, "x": -12.0, "z": -17.5, "radius": 0.45, "turn": 110.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": -16.0, "z": -17.5, "radius": 0.45, "turn": 165.0},
+	{"kind": Kind.PILLAR, "x": -18.0, "z": -14.0, "radius": 0.45, "turn": 220.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": -16.0, "z": -10.5, "radius": 0.45, "turn": 275.0},
+	# Yıkık duvar parçaları.
+	{"kind": Kind.RUIN_WALL, "x": 14.0, "z": -12.0, "radius": 1.00, "turn": 0.0},
+	{"kind": Kind.RUIN_WALL, "x": 16.5, "z": -8.5, "radius": 1.00, "turn": 90.0},
+	{"kind": Kind.RUIN_WALL, "x": -16.0, "z": 10.0, "radius": 1.00, "turn": 30.0},
+	{"kind": Kind.RUIN_WALL, "x": -11.5, "z": 15.5, "radius": 1.00, "turn": 120.0},
+	{"kind": Kind.RUIN_WALL, "x": 4.0, "z": -19.0, "radius": 1.00, "turn": 0.0},
+	{"kind": Kind.RUIN_WALL, "x": -19.5, "z": -2.0, "radius": 1.00, "turn": 90.0},
+	# Kaktüsler ve kayalar.
+	{"kind": Kind.CACTUS_PLANT, "x": -6.0, "z": -15.0, "radius": 0.40, "turn": 333.0},
+	{"kind": Kind.CACTUS_PLANT, "x": 8.0, "z": -16.0, "radius": 0.40, "turn": 120.0},
+	{"kind": Kind.CACTUS_PLANT, "x": 19.0, "z": 6.0, "radius": 0.40, "turn": 49.0},
+	{"kind": Kind.CACTUS_PLANT, "x": -20.0, "z": -9.0, "radius": 0.40, "turn": 241.0},
+	{"kind": Kind.CACTUS_PLANT, "x": -6.0, "z": 17.0, "radius": 0.40, "turn": 325.0},
+	{"kind": Kind.CACTUS_PLANT, "x": 17.0, "z": -18.0, "radius": 0.40, "turn": 71.0},
+	{"kind": Kind.CACTUS_PLANT, "x": 3.0, "z": 13.0, "radius": 0.40, "turn": 254.0},
+	{"kind": Kind.CACTUS_PLANT, "x": -18.0, "z": 18.0, "radius": 0.40, "turn": 252.0},
+	{"kind": Kind.DESERT_ROCK, "x": 9.5, "z": -11.5, "radius": 0.90, "turn": 244.5},
+	{"kind": Kind.DESERT_ROCK, "x": -9.5, "z": -6.0, "radius": 0.90, "turn": 174.5},
+	{"kind": Kind.DESERT_ROCK, "x": 20.0, "z": -14.0, "radius": 0.90, "turn": 242.0},
+	{"kind": Kind.DESERT_ROCK, "x": -12.0, "z": 4.0, "radius": 0.90, "turn": 112.0},
+	{"kind": Kind.DESERT_ROCK, "x": -3.0, "z": -19.5, "radius": 0.90, "turn": 64.5},
+	{"kind": Kind.DESERT_ROCK, "x": 19.5, "z": 16.0, "radius": 0.90, "turn": 65.5},
+	{"kind": Kind.DESERT_ROCK, "x": -20.5, "z": 14.0, "radius": 0.90, "turn": 91.5},
+	# Vahanın palmiyeleri.
+	{"kind": Kind.PALM, "x": 12.5, "z": 15.2, "radius": 0.40, "turn": 0.0},
+	{"kind": Kind.PALM, "x": 15.9, "z": 12.0, "radius": 0.40, "turn": 61.0},
+	{"kind": Kind.PALM, "x": 14.4, "z": 7.8, "radius": 0.40, "turn": 122.0},
+	{"kind": Kind.PALM, "x": 9.5, "z": 6.8, "radius": 0.40, "turn": 183.0},
+	{"kind": Kind.PALM, "x": 6.1, "z": 10.0, "radius": 0.40, "turn": 244.0},
+	{"kind": Kind.PALM, "x": 7.6, "z": 14.2, "radius": 0.40, "turn": 305.0},
+]
+
+## Çürük Koru (bölüm 6): ortada merkez, batıda ve doğuda iki oda, kuzeyde boss
+## odası. Odalar mantar ve çürük ağaç duvarlarıyla ayrılır (GROVE_BLOCKS);
+## aradaki kapılardan geçilir.
+const GROVE_OBSTACLES: Array[Dictionary] = [
+	{"kind": Kind.GIANT_MUSHROOM, "x": -5.0, "z": 6.5, "radius": 0.80, "turn": 239.5},
+	{"kind": Kind.GIANT_MUSHROOM, "x": 5.5, "z": -8.5, "radius": 0.80, "turn": 115.0},
+	{"kind": Kind.TWISTED_TREE, "x": 6.0, "z": 7.0, "radius": 0.60, "turn": 337.0},
+	{"kind": Kind.GIANT_MUSHROOM, "x": -20.0, "z": -14.0, "radius": 0.80, "turn": 78.0},
+	{"kind": Kind.TWISTED_TREE, "x": -15.0, "z": -22.0, "radius": 0.60, "turn": 179.0},
+	{"kind": Kind.GROVE_ROCK, "x": -21.0, "z": 4.0, "radius": 0.80, "turn": 271.0},
+	{"kind": Kind.GIANT_MUSHROOM, "x": -14.0, "z": 7.0, "radius": 0.80, "turn": 237.0},
+	{"kind": Kind.GIANT_MUSHROOM, "x": 20.0, "z": -14.0, "radius": 0.80, "turn": 278.0},
+	{"kind": Kind.TWISTED_TREE, "x": 15.0, "z": -22.0, "radius": 0.60, "turn": 329.0},
+	{"kind": Kind.GROVE_ROCK, "x": 21.0, "z": 4.0, "radius": 0.80, "turn": 193.0},
+	{"kind": Kind.GIANT_MUSHROOM, "x": 14.0, "z": 7.0, "radius": 0.80, "turn": 305.0},
+	{"kind": Kind.TWISTED_TREE, "x": -5.5, "z": -18.0, "radius": 0.60, "turn": 260.5},
+	{"kind": Kind.TWISTED_TREE, "x": 5.5, "z": -18.0, "radius": 0.60, "turn": 351.5},
+	{"kind": Kind.GIANT_MUSHROOM, "x": -6.0, "z": -31.0, "radius": 0.80, "turn": 71.0},
+	{"kind": Kind.GIANT_MUSHROOM, "x": 6.0, "z": -31.0, "radius": 0.80, "turn": 203.0},
+]
+
+## Çürük Koru'nun duvarları (mantar ve ağaç sırası; içinden geçilmez). Batı ve
+## doğu duvarındaki kapı z = -4 .. 0, kuzey duvarındaki kapı x = -2 .. 2. Duvarlar
+## haritanın dışına taşar; içinde kalan biri hep odaya doğru itilir.
+const GROVE_BLOCKS: Array[Rect2] = [
+	Rect2(-10.0, -37.0, 2.0, 33.0),  # batı duvarı, kapının kuzeyi
+	Rect2(-10.0, 0.0, 2.0, 13.0),    # batı duvarı, kapının güneyi
+	Rect2(8.0, -37.0, 2.0, 33.0),    # doğu duvarı, kapının kuzeyi
+	Rect2(8.0, 0.0, 2.0, 13.0),      # doğu duvarı, kapının güneyi
+	Rect2(-8.0, -14.0, 6.0, 2.0),    # kuzey duvarı, kapının batısı
+	Rect2(2.0, -14.0, 6.0, 2.0),     # kuzey duvarı, kapının doğusu
+]
+
+## Haritaların iyileştiren alanları (vaha): içinde duran ayaktaki oyuncu yavaşça
+## iyileşir (bkz. HuntDirector). x, z ve yarıçap (metre).
+const HEALS: Dictionary = {"desert": [{"x": 11.0, "z": 11.0, "radius": 3.4}]}
+
 ## Av haritaları, bölüm verisindeki "map" adıyla.
 const LAYOUTS: Dictionary = {"forest": OBSTACLES, "marsh": MARSH_OBSTACLES, "frost": FROST_OBSTACLES,
-	"canyon": CANYON_OBSTACLES}
+	"canyon": CANYON_OBSTACLES, "desert": DESERT_OBSTACLES, "grove": GROVE_OBSTACLES}
 ## Haritaların yürünebilir alanı (x, z köşesi ve boyu, metre). Listede olmayan
 ## harita (ve düello) merkezde kare arenadır.
 const DEFAULT_BOUNDS: Rect2 = Rect2(-Balance.ARENA_HALF_EXTENT, -Balance.ARENA_HALF_EXTENT,
 	Balance.ARENA_HALF_EXTENT * 2.0, Balance.ARENA_HALF_EXTENT * 2.0)
-const BOUNDS: Dictionary = {"canyon": Rect2(-11.0, -62.0, 22.0, 72.0)}
+const BOUNDS: Dictionary = {"canyon": Rect2(-11.0, -62.0, 22.0, 72.0), "desert": Rect2(-22.0, -22.0, 44.0, 44.0),
+	"grove": Rect2(-24.0, -34.0, 48.0, 44.0)}
 ## Haritaların geçilemez dikdörtgenleri (lav gibi).
-const BLOCKS: Dictionary = {"canyon": CANYON_BLOCKS}
+const BLOCKS: Dictionary = {"canyon": CANYON_BLOCKS, "grove": GROVE_BLOCKS}
 ## MovementRules.step'e verilir: kare kırpma yapılmaz, haritanın sınırı (bounds) geçerlidir.
 const NO_SQUARE_CLAMP: float = INF
 
@@ -216,6 +307,22 @@ static func blocks_of(layout_name: String) -> Array[Rect2]:
 	var result: Array[Rect2] = []
 	result.assign(BLOCKS.get(layout_name, []))
 	return result
+
+
+## Haritanın iyileştiren alanları (yoksa boş).
+static func heal_zones(layout_name: String) -> Array:
+	return HEALS.get(layout_name, [])
+
+
+## Nokta, alanlardan birinin içinde mi?
+static func in_zone(position: Vector3, zones: Array) -> bool:
+	for zone: Dictionary in zones:
+		var dx: float = position.x - (zone["x"] as float)
+		var dz: float = position.z - (zone["z"] as float)
+		var r: float = zone["radius"]
+		if dx * dx + dz * dz <= r * r:
+			return true
+	return false
 
 
 static func is_duel() -> bool:
@@ -374,6 +481,12 @@ static func _steer_around_rects(position: Vector3, flat: Vector3, radius: float)
 				exits.append(Vector3(cx, 0.0, rect.position.y - margin))
 			if bounds.end.y - rect.end.y > margin * 2.0:
 				exits.append(Vector3(cx, 0.0, rect.end.y + margin))
+		# Başka bir duvarın içine düşen uç çıkış değildir (duvarların birleştiği köşe).
+		for e in range(exits.size() - 1, -1, -1):
+			for other in blocks:
+				if other != rect and other.grow(radius).has_point(Vector2(exits[e].x, exits[e].z)):
+					exits.remove_at(e)
+					break
 		if exits.is_empty():
 			continue
 		var best := exits[0]

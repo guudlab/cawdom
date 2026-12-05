@@ -4,16 +4,19 @@ extends RefCounted
 ## dalgaları. Sunucu ve istemci aynı veriyi okur. Saf fonksiyonlardır.
 ##
 ## Dalga: düşman türü -> sayı ("chaser", "spitter", "bat", "slime", "skeleton", "ghost",
-## "imp", "flame_skull"), "boss" (bölümün boss türünden) ve "elite" (o dalgadaki elit sayısı).
+## "imp", "flame_skull", "cactus", "crab", "mushroom", "bee"), "boss" (bölümün boss türünden) ve "elite" (o dalgadaki elit sayısı).
 ## Büyük haritalarda dalganın yeri de verilir: "at": [x, z] (düşmanlar bu noktanın
-## kuzeyindeki yayda doğar; yoksa haritanın ortası) ve "gate": metre (dalga, bir
+## haritanın ortasından uzak yanındaki yayda doğar, ortadaysa kuzeyinde; yoksa
+## haritanın ortası) ve "gate": metre (dalga, bir
 ## oyuncu bu noktaya bu kadar yaklaşınca başlar; yoksa hemen).
 
 ## Sıradan düşman türleri, elitlerin seçildiği sırayla.
-const KINDS: Array[String] = ["chaser", "bat", "slime", "skeleton", "imp", "spitter", "ghost", "flame_skull"]
+const KINDS: Array[String] = ["chaser", "bat", "slime", "skeleton", "imp", "spitter", "ghost", "flame_skull",
+	"cactus", "crab", "mushroom", "bee"]
 ## Türün doğduğu yayın merkeze uzaklığı (öndekiler yakın, menzilliler arkada).
 const SPAWN_DISTANCE: Dictionary = {"chaser": 8.0, "bat": 9.0, "slime": 7.5, "skeleton": 8.0,
-	"imp": 7.5, "spitter": 11.0, "ghost": 11.0, "flame_skull": 10.0, "boss": 10.0}
+	"imp": 7.5, "spitter": 11.0, "ghost": 11.0, "flame_skull": 10.0, "cactus": 7.0, "crab": 8.0,
+	"mushroom": 7.5, "bee": 7.0, "boss": 10.0}
 
 
 static func all() -> Array:
@@ -98,6 +101,19 @@ static func gate_reached(index: int, wave: int, positions: Array[Vector3]) -> bo
 		if Vector2(p.x - anchor.x, p.z - anchor.z).length() <= gate:
 			return true
 	return false
+
+
+## `count` düşmanın `i`. sırasındakinin doğum noktası: dalganın yerinden
+## `distance` uzakta, ±0,9 radyanlık bir yay. Yer haritanın orta hattındaysa
+## (|x| <= 1) yay kuzeye (-z) bakar; yanlardaysa ortadan uzağa. Böylece
+## dalgalar farklı yanlardan gelir.
+static func wave_point(index: int, wave: int, i: int, count: int, distance: float) -> Vector3:
+	var anchor := wave_anchor(index, wave)
+	var t := 0.5 if count <= 1 else float(i) / float(count - 1)
+	var angle := lerpf(-0.9, 0.9, t)
+	if absf(anchor.x) > 1.0:
+		angle += atan2(anchor.x, -anchor.z)
+	return anchor + Vector3(sin(angle) * distance, 0.0, -cos(angle) * distance)
 
 
 static func is_boss_wave(index: int, wave: int) -> bool:

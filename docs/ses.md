@@ -13,7 +13,9 @@ sesinden alınmadı.
 | Ayarlar | `user://profile.cfg` | `LocalProfile.sound`, `LocalProfile.music`; lobide ve oyun içi menüde "Ses" ve "Müzik" düğmeleri |
 
 Müzik kuralı (`MusicCatalog.track_for`): lobide **lobby**, avda **hunt**, boss dalgasında
-(uyarıdan itibaren) **boss**, av bitince ve sonuç ekranında **results**. Parçalar arasında
+(uyarıdan itibaren) **boss**, av bitince ve sonuç ekranında **results**. Bölüm 2-6'nın
+her haritasının kendi av ve boss parçası vardır (`hunt_<harita>`, `boss_<harita>`;
+`MusicCatalog.for_map`); ormanda (bölüm 1) eski **hunt** ve **boss** çalar. Parçalar arasında
 1,2 saniyelik yumuşak geçiş vardır.
 
 ## İşleme adımları
@@ -66,6 +68,33 @@ Müzik (hepsi `force_instrumental`, `generation_mode: loop`):
 | hunt | 90 s | Büyülü ormanda enerjik macera; 128 BPM, orkestra vurmalıları, staccato yaylılar, oyuncu bakır, hafif Kelt havası |
 | boss | 75 s | Dev dikenli ağaç kral (Bramble King) savaşı; 140 BPM, taiko/timpani, acil yaylı ostinato, bakır, sözsüz koro |
 | results | 30 s | Av sonrası huzurlu ödül anı; 90 BPM, arp, müzik kutusu, yumuşak yaylılar, flüt |
+
+## Bölüm müzikleri ve düşman sesleri (2026-12-05)
+
+ElevenLabs'e Composio üzerinden istek atıldı (`ELEVENLABS_COMPOSE_MUSIC`, `music_v1`,
+`force_instrumental`, loop; `ELEVENLABS_GENERATE_SOUND_EFFECTS`). Toplam yaklaşık 2,5 $
+(müzik 0,15 $/dk, efekt 0,12 $/dk). İşleme adımları yukarıdakiyle aynı.
+
+| Parça | Süre | İstem özeti |
+| --- | --- | --- |
+| hunt_marsh / boss_marsh | 90 / 75 s | Sisli bataklık: alçak klarnet ve bas yaylılar, kabarcıklı vurmalılar; boss'ta ağır davul ve koro |
+| hunt_frost / boss_frost | 90 / 75 s | Donmuş geçit: celesta, buzlu çanlar, soğuk yaylılar; boss'ta timpani ve bakır |
+| hunt_canyon / boss_canyon | 90 / 75 s | Kor kanyonu: tribal davullar, kızgın bakır, alçak yaylı ostinato |
+| hunt_desert / boss_desert | 90 / 75 s | Kum harabeleri: ud, darbuka, ney; boss'ta hızlı darbuka ve orkestra |
+| hunt_grove / boss_grove | 90 / 75 s | Çürük koru: tekinsiz müzik kutusu, koyu tahta üflemeliler; boss'ta gıcırdayan tahta vurmalılar ve koro |
+
+Düşman sesleri: her tür için `enemy_<tür>_attack`, `_hit`, `_die` (18 tür, 54 dosya).
+İstem kalıbı (`<kim>`, `<malzeme>` türe göre değişir; örn. kaktüs "walking desert cactus
+creature" / "prickly woody"):
+
+- attack (0,8 s; boss 1,4 s): `<kim> attacking: short aggressive growl (boss: roar) and <malzeme> attack whoosh`
+- hit (0,5 s): `<kim> getting hit: short <malzeme> impact thwack with a tiny pained squeak`
+- die (1 s; boss 2,2 s): `<kim> defeated: cute squeaky pop and poof (boss: long dramatic collapse with fading cry and rumble), <malzeme> debris`
+- Hepsinin sonu: `cute cartoon fantasy mobile game, punchy, clean, no music, no reverb tail`
+
+Kod: `SfxCatalog.enemy_sound(tür, olay)` türün kendi sesini, yoksa ortak sesi (hit,
+enemy_die) verir. Saldırı sesi düşman hazırlanmaya (windup) başladığında çalar
+(`CombatWatch.enemy_attacked`).
 
 ## Lisans notu
 

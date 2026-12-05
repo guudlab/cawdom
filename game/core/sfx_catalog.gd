@@ -48,6 +48,62 @@ const SOUNDS: Dictionary = {
 	&"victory": [-3.0, 0.0, 2000],
 	&"defeat": [-4.0, 0.0, 2000],
 	&"coin": [-6.0, 0.0, 200],
+	# Düşmanlar: her türün kendi saldırı (hazırlık), vuruş ve ölüm sesi.
+	&"enemy_chaser_attack": [-13.0, 0.08, 250],
+	&"enemy_chaser_hit": [-9.0, 0.08, 60],
+	&"enemy_chaser_die": [-8.0, 0.08, 80],
+	&"enemy_spitter_attack": [-13.0, 0.08, 250],
+	&"enemy_spitter_hit": [-9.0, 0.08, 60],
+	&"enemy_spitter_die": [-8.0, 0.08, 80],
+	&"enemy_bat_attack": [-13.0, 0.08, 250],
+	&"enemy_bat_hit": [-9.0, 0.08, 60],
+	&"enemy_bat_die": [-8.0, 0.08, 80],
+	&"enemy_slime_attack": [-13.0, 0.08, 250],
+	&"enemy_slime_hit": [-9.0, 0.08, 60],
+	&"enemy_slime_die": [-8.0, 0.08, 80],
+	&"enemy_skeleton_attack": [-13.0, 0.08, 250],
+	&"enemy_skeleton_hit": [-9.0, 0.08, 60],
+	&"enemy_skeleton_die": [-8.0, 0.08, 80],
+	&"enemy_ghost_attack": [-13.0, 0.08, 250],
+	&"enemy_ghost_hit": [-9.0, 0.08, 60],
+	&"enemy_ghost_die": [-8.0, 0.08, 80],
+	&"enemy_imp_attack": [-13.0, 0.08, 250],
+	&"enemy_imp_hit": [-9.0, 0.08, 60],
+	&"enemy_imp_die": [-8.0, 0.08, 80],
+	&"enemy_flame_skull_attack": [-13.0, 0.08, 250],
+	&"enemy_flame_skull_hit": [-9.0, 0.08, 60],
+	&"enemy_flame_skull_die": [-8.0, 0.08, 80],
+	&"enemy_cactus_attack": [-13.0, 0.08, 250],
+	&"enemy_cactus_hit": [-9.0, 0.08, 60],
+	&"enemy_cactus_die": [-8.0, 0.08, 80],
+	&"enemy_crab_attack": [-13.0, 0.08, 250],
+	&"enemy_crab_hit": [-9.0, 0.08, 60],
+	&"enemy_crab_die": [-8.0, 0.08, 80],
+	&"enemy_mushroom_attack": [-13.0, 0.08, 250],
+	&"enemy_mushroom_hit": [-9.0, 0.08, 60],
+	&"enemy_mushroom_die": [-8.0, 0.08, 80],
+	&"enemy_bee_attack": [-13.0, 0.08, 250],
+	&"enemy_bee_hit": [-9.0, 0.08, 60],
+	&"enemy_bee_die": [-8.0, 0.08, 80],
+	# Bosslar
+	&"enemy_bramble_king_attack": [-5.0, 0.03, 600],
+	&"enemy_bramble_king_hit": [-9.0, 0.06, 90],
+	&"enemy_bramble_king_die": [-2.0, 0.0, 2000],
+	&"enemy_fog_beast_attack": [-5.0, 0.03, 600],
+	&"enemy_fog_beast_hit": [-9.0, 0.06, 90],
+	&"enemy_fog_beast_die": [-2.0, 0.0, 2000],
+	&"enemy_frost_giant_attack": [-5.0, 0.03, 600],
+	&"enemy_frost_giant_hit": [-9.0, 0.06, 90],
+	&"enemy_frost_giant_die": [-2.0, 0.0, 2000],
+	&"enemy_ash_dragon_attack": [-5.0, 0.03, 600],
+	&"enemy_ash_dragon_hit": [-9.0, 0.06, 90],
+	&"enemy_ash_dragon_die": [-2.0, 0.0, 2000],
+	&"enemy_cyclops_attack": [-5.0, 0.03, 600],
+	&"enemy_cyclops_hit": [-9.0, 0.06, 90],
+	&"enemy_cyclops_die": [-2.0, 0.0, 2000],
+	&"enemy_old_root_attack": [-5.0, 0.03, 600],
+	&"enemy_old_root_hit": [-9.0, 0.06, 90],
+	&"enemy_old_root_die": [-2.0, 0.0, 2000],
 }
 
 
@@ -69,6 +125,20 @@ static func skill_sound(skill_id: String) -> StringName:
 		"meteor":
 			return &"meteor"
 	return &"skill"
+
+
+## Düşman türüne göre olay sesi: `event` "attack", "hit" ya da "die". O türün
+## kendi sesi yoksa genel ses (saldırıda hiç ses yok) döner.
+static func enemy_sound(kind: String, event: String) -> StringName:
+	var own := StringName("enemy_%s_%s" % [kind, event])
+	if SOUNDS.has(own):
+		return own
+	match event:
+		"hit":
+			return &"hit"
+		"die":
+			return &"enemy_die"
+	return &""
 
 
 static func names() -> Array[StringName]:

@@ -125,14 +125,15 @@ func test_every_wave_spawns_clear_of_obstacles_and_lava() -> void:
 		var rects := ArenaMap.blocks_of(map)
 		var area := ArenaMap.bounds_of(map)
 		for wave in HuntChapters.waves(chapter).size():
-			var anchor := HuntChapters.wave_anchor(chapter, wave)
 			for kind: String in HuntChapters.SPAWN_DISTANCE:
 				if HuntChapters.wave_amount(chapter, wave, kind) <= 0:
 					continue
 				var distance: float = HuntChapters.SPAWN_DISTANCE[kind]
 				var radius := 1.3 if kind == "boss" else 0.5
-				for i in 3:
-					var point := anchor + HuntDirector.spawn_point(i, 3, distance)
+				# Boss tektir ve yayın ortasında doğar; diğerleri yayın boyunca.
+				var n := 1 if kind == "boss" else 3
+				for i in n:
+					var point := HuntChapters.wave_point(chapter, wave, i, n, distance)
 					assert_false(ArenaMap.is_blocked(point, radius, layout, rects),
 						"%s dalga %d: %s doğuşu açık: %s" % [map, wave + 1, kind, point])
 					assert_true(area.grow(-radius).has_point(Vector2(point.x, point.z)),

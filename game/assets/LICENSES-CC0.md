@@ -80,6 +80,31 @@ Değişiklik: tools/glb_recolor.py ile renkleri kızıl bazalt ve kül tonların
 Lav (lava.gdshader) ve kül zemin dokuları (ground/canyon_*.png) projede üretildi
 (tools/gen_ground.py canyon).
 
+## Bölüm 5 ve 6 canavarları (assets/characters)
+
+Hepsi CC0 1.0, Quaternius "Cute Animated Monsters" (Ağustos 2020), indirme:
+opengameart.org/sites/default/files/cute_animated_monsters_-_aug_2020.zip (bölüm 2 ile
+aynı paket). Değişiklik: doku 512 px'e küçültüldü. Boss portreleri
+tools/render_portraits.gd ile modelden üretildi.
+
+| Dosya | Paketteki model |
+|---|---|
+| enemies/enemy_cactus/enemy_cactus.fbx (+ _texture.png) | Cactus |
+| enemies/enemy_crab/enemy_crab.fbx (+ _texture.png) | Crab |
+| enemies/enemy_mushroom/enemy_mushroom.fbx (+ _texture.png) | Mushroom |
+| enemies/enemy_bee/enemy_bee.fbx (+ _texture.png) | Bee |
+| bosses/boss_cyclops/boss_cyclops.fbx (+ _texture.png) | Cyclops |
+| bosses/boss_old_root/boss_old_root.fbx (+ _texture.png) | Tree |
+
+## Bölüm 5 ve 6 haritaları (assets/environment/desert, grove)
+
+Kenney Nature Kit 2.1 (CC0 1.0), renkleri tools/glb_recolor.py ile kum ve mor tonlarına
+çekildi: env_desert_palm_a/b/c, cactus_tall/short, statue_head, wall, rock_a, cliff_a-d,
+pebble; env_grove_mushroom_a/b/c/group, stone_a/b, rock. Koru duvarlarında ve dev
+mantarlarda bataklığın Quaternius Stylized Nature MegaKit mantarları da kullanılır.
+Zemin dokuları (ground/desert_*.png, ground/grove_*.png) tools/gen_ground.py desert ile
+üretildi.
+
 ## Bölüm 2 haritası (assets/environment/marsh)
 
 | Dosya | Kaynak model | Paket | Yapımcı |

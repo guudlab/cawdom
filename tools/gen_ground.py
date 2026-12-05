@@ -20,7 +20,11 @@ Bölüm 2 (Sisli Bataklık) için ayrıca:
                     (0, -26) merkezli ve 42 m yarı kenarlıdır (CANYON_*)
 
 Sonuç her çalıştırmada aynıdır (sabit tohum). Gereken: numpy, Pillow.
-Kullanım: python3 tools/gen_ground.py [canyon]   (canyon: yalnızca bölüm 4 dokuları)
+  desert_*.png      Kum Harabeleri (bölüm 5): kum, taş döşeme, boya
+  grove_*.png       Çürük Koru (bölüm 6): yosun, taş patika, boya
+
+Kullanım: python3 tools/gen_ground.py [canyon | desert]   (yalnızca o bölümün dokuları;
+desert hem bölüm 5'i hem 6'yı üretir)
 """
 from pathlib import Path
 
@@ -504,10 +508,148 @@ def make_canyon():
         print(name, (OUT / name).stat().st_size)
 
 
+# --- Bölüm 5 (Kum Harabeleri) ve 6 (Çürük Koru) ---
+
+DESERT_CENTER = (0.0, 0.0)
+DESERT_EXTENT = 28.0
+DESERT_X = (-22.0, 22.0)
+DESERT_Z = (-22.0, 22.0)
+GROVE_CENTER = (0.0, -12.0)
+GROVE_EXTENT = 30.0
+GROVE_X = (-24.0, 24.0)
+GROVE_Z = (-34.0, 10.0)
+
+
+def make_tile(rng, dark, light, fine_amp, specks):
+    """Döşenebilir taban: iki renk arasında yumuşak lekeler ve küçük benekler.
+    `specks`: (adet, renk, en küçük yarıçap, en büyük yarıçap) listesi."""
+    base = periodic_noise(TILE, rng, [(2, 1.0), (5, 0.6), (9, 0.3)])
+    fine = periodic_noise(TILE, rng, [(15, 1.0), (27, 0.6)])
+    img = lerp_color(dark, light, smoothstep(0.38, 0.66, base))
+    img += (fine[..., None] - 0.5) * fine_amp
+    canvas = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
+    scale = 2
+    layer = Image.new("RGBA", (TILE * scale, TILE * scale), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    big = TILE * scale
+    for count, color, rmin, rmax in specks:
+        def speck(x, y, color=color, rmin=rmin, rmax=rmax):
+            r = rng.uniform(rmin, rmax)
+            draw.ellipse([x - r, y - r * 0.7, x + r, y + r * 0.7], fill=color)
+        for _ in range(count):
+            x, y = rng.uniform(0, big, 2)
+            wrapped(speck, big, x, y)
+    layer = layer.resize((TILE, TILE), Image.LANCZOS)
+    canvas.paste(layer, (0, 0), layer)
+    return canvas
+
+
+def make_paving(rng, mortar, stone_dark, stone_light):
+    """Döşenebilir yıkık taş döşeme: düzensiz kare taşlar, aralarında harç."""
+    big = TILE * 2
+    layer = Image.new("RGB", (big, big), mortar)
+    draw = ImageDraw.Draw(layer)
+    cell = big // 12
+    for gy in range(12):
+        for gx in range(12):
+            if rng.uniform() < 0.12:
+                continue
+            x0 = gx * cell + rng.uniform(4, 10)
+            y0 = gy * cell + rng.uniform(4, 10)
+            x1 = (gx + 1) * cell - rng.uniform(4, 10)
+            y1 = (gy + 1) * cell - rng.uniform(4, 10)
+            t = rng.uniform()
+            c = tuple(int(a + (b - a) * t) for a, b in zip(stone_dark, stone_light))
+            draw.rounded_rectangle([x0, y0, x1, y1], radius=10, fill=c)
+    img = layer.resize((TILE, TILE), Image.LANCZOS)
+    fine = periodic_noise(TILE, rng, [(17, 1.0), (31, 0.6)])
+    arr = np.asarray(img, dtype=float) + (fine[..., None] - 0.5) * 14.0
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB")
+
+
+def make_region_mask(rng, center, extent, xr, zr, paint):
+    """Haritanın boyası: `paint(blob, trail, rect)` yolları çizer. B kanalı
+    yürünebilir alanın dışını koyulaştırır."""
+    cx0, cz0 = center
+    px_per_m = MASK / (2 * extent)
+    scale = 4
+    path = Image.new("L", (MASK * scale, MASK * scale), 0)
+    draw = ImageDraw.Draw(path)
+
+    def to_mask(x, z):
+        return ((x - cx0 + extent) * px_per_m, (z - cz0 + extent) * px_per_m)
+
+    def blob(x, z, radius):
+        cx, cy = to_mask(x, z)
+        r = radius * px_per_m
+        draw.ellipse([(cx - r) * scale, (cy - r) * scale, (cx + r) * scale, (cy + r) * scale], fill=255)
+
+    def trail(points, radius, wobble=0.3):
+        for (x0, z0), (x1, z1) in zip(points, points[1:]):
+            steps = int(max(abs(x1 - x0), abs(z1 - z0)) * 3) + 1
+            for i in range(steps + 1):
+                t = i / steps
+                blob(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, radius * (1 + rng.uniform(-wobble, wobble)))
+
+    paint(blob, trail)
+    path = path.resize((MASK, MASK), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3.0))
+    patches = smoothstep(0.5, 0.62, periodic_noise(MASK, rng, [(3, 1.0), (6, 0.6), (11, 0.3)]))
+    ys, xs = np.mgrid[0:MASK, 0:MASK]
+    wx = xs / px_per_m - extent + cx0
+    wz = ys / px_per_m - extent + cz0
+    outside = np.maximum(np.maximum(xr[0] - wx, wx - xr[1]), np.maximum(zr[0] - wz, wz - zr[1]))
+    shade = smoothstep(0.0, 5.0, outside + 0.7)
+    rgb = np.stack([np.asarray(path, dtype=float), patches * 255.0, shade * 255.0], axis=-1)
+    return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB")
+
+
+def paint_desert(blob, trail):
+    # Orta meydan, harabelere ve vahaya giden taş yollar.
+    blob(0, 0, 7.0)
+    trail([(0, 0), (-5, -6), (-10, -11), (-14, -14)], 1.6)
+    trail([(0, 0), (6, 5), (10, 9)], 1.5)
+    trail([(0, 0), (0, -10), (0, -20)], 1.5)
+    trail([(0, 0), (10, -1), (20, -2)], 1.4)
+    blob(-14, -14, 5.2)
+
+
+def paint_grove(blob, trail):
+    # Odaları birleştiren taş patikalar ve odaların ortası.
+    blob(0, 0, 5.0)
+    trail([(0, 2), (-9, -2), (-16, -4)], 1.4)
+    trail([(0, 2), (9, -2), (16, -4)], 1.4)
+    trail([(0, 2), (0, -13), (0, -24)], 1.4)
+    blob(-16, -4, 3.5)
+    blob(16, -4, 3.5)
+    blob(0, -24, 6.0)
+
+
+def make_desert_grove():
+    desert = np.random.default_rng(20261207)
+    make_tile(desert, (196, 156, 104), (222, 186, 132), 12.0,
+              [(70, (176, 136, 90, 255), 4, 9), (40, (232, 204, 156, 255), 3, 7)]).save(OUT / "desert_sand.png", optimize=True)
+    make_paving(desert, (150, 118, 84), (186, 152, 112), (214, 182, 138)).save(OUT / "desert_paving.png", optimize=True)
+    make_region_mask(desert, DESERT_CENTER, DESERT_EXTENT, DESERT_X, DESERT_Z, paint_desert).save(
+        OUT / "desert_mask.png", optimize=True)
+    grove = np.random.default_rng(20261208)
+    make_tile(grove, (52, 44, 62), (74, 64, 84), 12.0,
+              [(60, (40, 34, 48, 255), 4, 9), (50, (96, 150, 120, 220), 2, 4), (30, (120, 90, 150, 220), 2, 5)]).save(
+        OUT / "grove_moss.png", optimize=True)
+    make_paving(grove, (48, 42, 56), (72, 66, 82), (90, 84, 102)).save(OUT / "grove_stone.png", optimize=True)
+    make_region_mask(grove, GROVE_CENTER, GROVE_EXTENT, GROVE_X, GROVE_Z, paint_grove).save(
+        OUT / "grove_mask.png", optimize=True)
+    for name in ("desert_sand.png", "desert_paving.png", "desert_mask.png",
+                 "grove_moss.png", "grove_stone.png", "grove_mask.png"):
+        print(name, (OUT / name).stat().st_size)
+
+
 def main():
     import sys
     if "canyon" in sys.argv[1:]:
         make_canyon()
+        return
+    if "desert" in sys.argv[1:] or "grove" in sys.argv[1:]:
+        make_desert_grove()
         return
     OUT.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(20261202)
@@ -527,6 +669,7 @@ def main():
                  "frost_snow.png", "frost_ice.png", "frost_mask.png"):
         print(name, (OUT / name).stat().st_size)
     make_canyon()
+    make_desert_grove()
 
 
 if __name__ == "__main__":

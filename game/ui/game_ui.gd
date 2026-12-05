@@ -314,7 +314,8 @@ func _process(delta: float) -> void:
 		_safe_area_check_left = SAFE_AREA_CHECK_SECONDS
 		_refresh_safe_area()
 
-	Music.play(MusicCatalog.track_for(_in_game, hunt.phase, hunt.is_boss_wave(), _results.visible))
+	Music.play(MusicCatalog.track_for(_in_game, hunt.phase, hunt.is_boss_wave(), _results.visible,
+			HuntChapters.map_name(hunt.chapter)))
 
 	if not _in_game:
 		return
@@ -535,7 +536,8 @@ func _refresh_menu() -> void:
 
 
 func _on_summary(data: Dictionary) -> void:
-	Music.play(MusicCatalog.track_for(_in_game, hunt.phase, hunt.is_boss_wave(), _results.visible))
+	Music.play(MusicCatalog.track_for(_in_game, hunt.phase, hunt.is_boss_wave(), _results.visible,
+			HuntChapters.map_name(hunt.chapter)))
 
 	if not _in_game:
 		return

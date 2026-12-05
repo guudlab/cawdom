@@ -31,6 +31,9 @@ var dash: bool = false
 var centered: bool = false
 ## Vuruştan sonra kendisi de ölür (patlayan balçık).
 var self_destruct: bool = false
+## Vuruştan sonra vuruş alanında zehir bulutu kalır (çürük mantar; bkz.
+## HuntDirector.clouds).
+var leaves_cloud: bool = false
 ## SUMMON: çağırılan düşman sayısı ve türü (havuz türü, bkz. HuntChapters.KINDS).
 var summon_count: int = 0
 var summon_kind: String = "slime"
@@ -283,6 +286,168 @@ static func dragon_summon() -> EnemyStats:
 	return s
 
 
+static func cactus() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.CACTUS_MAX_HEALTH
+	s.radius = Balance.CACTUS_RADIUS
+	s.speed = Balance.CACTUS_SPEED
+	s.attack_range = Balance.CACTUS_ATTACK_RANGE
+	s.windup_ticks = Balance.CACTUS_WINDUP_TICKS
+	s.recover_ticks = Balance.CACTUS_RECOVER_TICKS
+	s.damage = Balance.CACTUS_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.CACTUS_BURST_RADIUS
+	s.centered = true
+	# Kaktüs: kuru ve odunsu; ateşte iyi yanar, kılıç dikenlere takılır.
+	s.element_multipliers = {Element.Kind.FIRE: 1.5, Element.Kind.PHYSICAL: 0.85}
+	return s
+
+
+static func crab() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.CRAB_MAX_HEALTH
+	s.radius = Balance.CRAB_RADIUS
+	s.speed = Balance.CRAB_SPEED
+	s.attack_range = Balance.CRAB_ATTACK_RANGE
+	s.windup_ticks = Balance.CRAB_WINDUP_TICKS
+	s.recover_ticks = Balance.CRAB_RECOVER_TICKS
+	s.damage = Balance.CRAB_DAMAGE
+	s.shape = Shape.LINE
+	s.strike_range = Balance.CRAB_CHARGE_LENGTH
+	s.strike_half_width = Balance.CRAB_CHARGE_HALF_WIDTH
+	s.dash = true
+	# Yengeç: sert kabuk kılıcı yumuşatır; buz kabuğu çatlatır.
+	s.element_multipliers = {Element.Kind.PHYSICAL: 0.75, Element.Kind.FROST: 1.3}
+	return s
+
+
+## Tek Göz'ün göz ışını: önünde uzun bir şerit (dalış yok, yerinde durur).
+static func cyclops_beam() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.CYCLOPS_MAX_HEALTH
+	s.radius = Balance.CYCLOPS_RADIUS
+	s.speed = Balance.CYCLOPS_SPEED
+	s.attack_range = Balance.CYCLOPS_BEAM_ATTACK_RANGE
+	s.windup_ticks = Balance.CYCLOPS_BEAM_WINDUP_TICKS
+	s.recover_ticks = Balance.CYCLOPS_BEAM_RECOVER_TICKS
+	s.damage = Balance.CYCLOPS_BEAM_DAMAGE
+	s.shape = Shape.LINE
+	s.strike_range = Balance.CYCLOPS_BEAM_LENGTH
+	s.strike_half_width = Balance.CYCLOPS_BEAM_HALF_WIDTH
+	# Tek Göz: taş gibi deri; buza dayanıklı, ateşe biraz zayıf.
+	s.element_multipliers = {Element.Kind.FIRE: 1.25, Element.Kind.FROST: 0.8}
+	s.chill_factor = Balance.BOSS_CHILL_SPEED_FACTOR
+	return s
+
+
+## Yer tepmesi: kendi çevresinde büyük daire.
+static func cyclops_stomp() -> EnemyStats:
+	var s := cyclops_beam()
+	s.attack_range = Balance.CYCLOPS_STOMP_ATTACK_RANGE
+	s.windup_ticks = Balance.CYCLOPS_STOMP_WINDUP_TICKS
+	s.recover_ticks = Balance.CYCLOPS_STOMP_RECOVER_TICKS
+	s.damage = Balance.CYCLOPS_STOMP_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.CYCLOPS_STOMP_RADIUS
+	s.centered = true
+	return s
+
+
+## Yengeç çağrısı: hasar yok, bossun çevresinde kum yengeçleri doğar.
+static func cyclops_summon() -> EnemyStats:
+	var s := cyclops_beam()
+	s.attack_range = Balance.CYCLOPS_SUMMON_ATTACK_RANGE
+	s.windup_ticks = Balance.CYCLOPS_SUMMON_WINDUP_TICKS
+	s.recover_ticks = Balance.CYCLOPS_SUMMON_RECOVER_TICKS
+	s.damage = 0
+	s.shape = Shape.SUMMON
+	s.strike_range = Balance.CYCLOPS_SUMMON_RADIUS
+	s.summon_count = Balance.CYCLOPS_SUMMON_COUNT
+	s.summon_kind = "crab"
+	return s
+
+
+static func mushroom() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.MUSHROOM_MAX_HEALTH
+	s.radius = Balance.MUSHROOM_RADIUS
+	s.speed = Balance.MUSHROOM_SPEED
+	s.attack_range = Balance.MUSHROOM_ATTACK_RANGE
+	s.windup_ticks = Balance.MUSHROOM_WINDUP_TICKS
+	s.recover_ticks = Balance.MUSHROOM_RECOVER_TICKS
+	s.damage = Balance.MUSHROOM_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.MUSHROOM_BURST_RADIUS
+	s.centered = true
+	s.leaves_cloud = true
+	# Çürük mantar: süngerimsi ve nemli; ateşte kurur, buz az işler.
+	s.element_multipliers = {Element.Kind.FIRE: 1.5, Element.Kind.FROST: 0.8}
+	return s
+
+
+static func bee() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.BEE_MAX_HEALTH
+	s.radius = Balance.BEE_RADIUS
+	s.speed = Balance.BEE_SPEED
+	s.attack_range = Balance.BEE_ATTACK_RANGE
+	s.windup_ticks = Balance.BEE_WINDUP_TICKS
+	s.recover_ticks = Balance.BEE_RECOVER_TICKS
+	s.damage = Balance.BEE_DAMAGE
+	s.shape = Shape.LINE
+	s.strike_range = Balance.BEE_CHARGE_LENGTH
+	s.strike_half_width = Balance.BEE_CHARGE_HALF_WIDTH
+	s.dash = true
+	# Arı: ince kanatlı; ok ve buz kolay düşürür.
+	s.element_multipliers = {Element.Kind.FROST: 1.5}
+	return s
+
+
+## Yaşlı Kök'ün dal süpürmesi: önündeki geniş yay.
+static func old_root_sweep() -> EnemyStats:
+	var s := EnemyStats.new()
+	s.max_health = Balance.OLD_ROOT_MAX_HEALTH
+	s.radius = Balance.OLD_ROOT_RADIUS
+	s.speed = Balance.OLD_ROOT_SPEED
+	s.attack_range = Balance.OLD_ROOT_SWEEP_ATTACK_RANGE
+	s.windup_ticks = Balance.OLD_ROOT_SWEEP_WINDUP_TICKS
+	s.recover_ticks = Balance.OLD_ROOT_SWEEP_RECOVER_TICKS
+	s.damage = Balance.OLD_ROOT_SWEEP_DAMAGE
+	s.shape = Shape.ARC
+	s.strike_range = Balance.OLD_ROOT_SWEEP_RANGE
+	s.strike_half_angle_deg = Balance.OLD_ROOT_SWEEP_HALF_ANGLE_DEG
+	# Yaşlı Kök: çürük odun; ateşte çok iyi yanar, kılıç az işler.
+	s.element_multipliers = {Element.Kind.FIRE: 1.5, Element.Kind.PHYSICAL: 0.85}
+	s.chill_factor = Balance.BOSS_CHILL_SPEED_FACTOR
+	return s
+
+
+## Kök dikenleri: uzaktaki oyuncunun altında daire.
+static func old_root_spikes() -> EnemyStats:
+	var s := old_root_sweep()
+	s.attack_range = Balance.OLD_ROOT_SPIKES_ATTACK_RANGE
+	s.windup_ticks = Balance.OLD_ROOT_SPIKES_WINDUP_TICKS
+	s.recover_ticks = Balance.OLD_ROOT_SPIKES_RECOVER_TICKS
+	s.damage = Balance.OLD_ROOT_SPIKES_DAMAGE
+	s.shape = Shape.CIRCLE
+	s.strike_range = Balance.OLD_ROOT_SPIKES_RADIUS
+	return s
+
+
+## Mantar çağrısı: hasar yok, bossun çevresinde çürük mantarlar doğar.
+static func old_root_summon() -> EnemyStats:
+	var s := old_root_sweep()
+	s.attack_range = Balance.OLD_ROOT_SUMMON_ATTACK_RANGE
+	s.windup_ticks = Balance.OLD_ROOT_SUMMON_WINDUP_TICKS
+	s.recover_ticks = Balance.OLD_ROOT_SUMMON_RECOVER_TICKS
+	s.damage = 0
+	s.shape = Shape.SUMMON
+	s.strike_range = Balance.OLD_ROOT_SUMMON_RADIUS
+	s.summon_count = Balance.OLD_ROOT_SUMMON_COUNT
+	s.summon_kind = "mushroom"
+	return s
+
+
 static func chaser() -> EnemyStats:
 	var s := EnemyStats.new()
 	s.max_health = Balance.CHASER_MAX_HEALTH
@@ -365,6 +530,7 @@ static func enraged(source: EnemyStats) -> EnemyStats:
 	s.dash = source.dash
 	s.centered = source.centered
 	s.self_destruct = source.self_destruct
+	s.leaves_cloud = source.leaves_cloud
 	s.summon_count = source.summon_count
 	s.summon_kind = source.summon_kind
 	s.element_multipliers = source.element_multipliers.duplicate()
