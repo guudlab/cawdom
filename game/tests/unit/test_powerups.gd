@@ -68,3 +68,11 @@ func test_replay_gives_reduced_rewards() -> void:
 	assert_true((loot["materials"] as Dictionary).is_empty(), "tekrarda malzeme yok")
 	assert_false(loot["boss_chest"], "tekrarda boss sandığı yok")
 	assert_eq(LootRules.replay_xp(40), roundi(40.0 * LootRules.REPLAY_SCALE))
+
+
+func test_buff_is_not_active_before_it_was_granted() -> void:
+	var buffs := PowerupRules.granted(PowerupRules.empty(), PowerupRules.Kind.WIND, 1000)
+	assert_false(PowerupRules.is_active(buffs, PowerupRules.Kind.WIND, 999), "alınmadan önceki tick'te yok")
+	assert_false(PowerupRules.is_active(buffs, PowerupRules.Kind.WIND, 1000), "alındığı tick'te henüz yok")
+	assert_true(PowerupRules.is_active(buffs, PowerupRules.Kind.WIND, 1001))
+	assert_eq(PowerupRules.speed_scale(buffs, 990), 1.0, "geçmiş tick yeniden hesaplanınca hız eklenmez")
