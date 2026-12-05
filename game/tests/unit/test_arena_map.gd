@@ -138,3 +138,18 @@ func test_every_wave_spawns_clear_of_obstacles_and_lava() -> void:
 						"%s dalga %d: %s doğuşu açık: %s" % [map, wave + 1, kind, point])
 					assert_true(area.grow(-radius).has_point(Vector2(point.x, point.z)),
 						"%s dalga %d: %s doğuşu harita içinde: %s" % [map, wave + 1, kind, point])
+
+
+## Krater çukurunun batı yüzüne dayanmış bot, doğudaki dalga noktasına ileri
+## geri salınmadan köşeden dolanarak varır (CI'da bölüm 7'yi kilitliyordu).
+func test_bot_walks_around_the_crater_pit() -> void:
+	ArenaMap.use_hunt_layout("crater")
+	var target := Vector3(8.0, 0.0, -12.0)
+	var p := Vector3(-5.75, 0.0, -12.19)
+	var ticks := 0
+	while ticks < 300 and p.distance_to(target) > 1.0:
+		var d := ArenaMap.steer(p, target - p, Balance.PLAYER_RADIUS)
+		p = ArenaMap.resolve(p + d * Balance.PLAYER_SPEED / 30.0, Balance.PLAYER_RADIUS)
+		ticks += 1
+	ArenaMap.use_hunt_layout("forest")
+	assert_lt(p.distance_to(target), 1.0, "çukurun öbür yanına vardı (%s)" % p)
