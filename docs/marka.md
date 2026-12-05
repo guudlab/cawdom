@@ -32,6 +32,15 @@ Toplam yaklaşık 3,5 saniye; ekrana dokunmak açılışı kısaltır. Sunucuda,
 ekransız süreçte ve doğrudan oyuna giren test açılışlarında (`--solo`,
 `--connect`) gösterilmez.
 
+## iOS açılış ekranı
+
+Logo üç aşamada da aynı boyutta durmalıdır: iOS açılış ekranı (storyboard),
+motorun boot splash'i ve `StudioIntro`. `export_presets.cfg` içindeki
+`storyboard/image_scale_mode=2` (Scale to Fit) bunu sağlar. Varsayılan
+"Same as Logo" ayarında Godot 4.7 storyboard'a `center` yazar (eski
+`boot_splash/fullsize` ayarına bakar); logo telefonda önce küçük görünür,
+motor devralınca büyür.
+
 ## Görmek için
 
 ```
