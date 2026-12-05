@@ -12,11 +12,12 @@ extends RefCounted
 
 ## Sıradan düşman türleri, elitlerin seçildiği sırayla.
 const KINDS: Array[String] = ["chaser", "bat", "slime", "skeleton", "imp", "spitter", "ghost", "flame_skull",
-	"cactus", "crab", "mushroom", "bee"]
+	"cactus", "crab", "mushroom", "bee", "alien", "squidle", "blue_demon", "pigeon", "bunny", "monkroose", "ninja",
+	"hywirl"]
 ## Türün doğduğu yayın merkeze uzaklığı (öndekiler yakın, menzilliler arkada).
 const SPAWN_DISTANCE: Dictionary = {"chaser": 8.0, "bat": 9.0, "slime": 7.5, "skeleton": 8.0,
 	"imp": 7.5, "spitter": 11.0, "ghost": 11.0, "flame_skull": 10.0, "cactus": 7.0, "crab": 8.0,
-	"mushroom": 7.5, "bee": 7.0, "boss": 10.0}
+	"mushroom": 7.5, "bee": 7.0, "alien": 11.0, "squidle": 9.0, "blue_demon": 8.0, "pigeon": 7.0, "bunny": 7.5, "monkroose": 8.0, "ninja": 8.0, "hywirl": 11.0, "boss": 10.0}
 
 
 static func all() -> Array:
@@ -56,6 +57,12 @@ static func map_name(index: int) -> String:
 ## "difficulty"; yoksa 1).
 static func difficulty(index: int) -> float:
 	return float(chapter(index).get("difficulty", 1.0))
+
+
+## Düşman vuruşlarının çarpanı: zorluğun %40ı kadar artar (x2,25 zorlukta x1,5).
+## Böylece geç bölümler daha uzun sürer ama tek vuruşta öldürmez. PLACEHOLDER.
+static func damage_difficulty(index: int) -> float:
+	return 1.0 + (difficulty(index) - 1.0) * 0.4
 
 
 static func boss_kind(index: int) -> String:

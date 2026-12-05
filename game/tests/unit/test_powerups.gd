@@ -58,3 +58,13 @@ func test_chapters_get_harder() -> void:
 		assert_gt(d, last, "bölüm %d öncekinden zor" % (i + 1))
 		last = d
 	assert_eq(HuntChapters.difficulty(0), 1.0, "ilk bölüm temel değerler")
+
+
+func test_replay_gives_reduced_rewards() -> void:
+	assert_true(LootRules.is_replay(0, 1), "temizlenmiş bölüm tekrar sayılır")
+	assert_false(LootRules.is_replay(1, 1), "sıradaki yeni bölüm tekrar değil")
+	var loot := LootRules.replay({"gold": 100, "materials": {"diken_lifi": 2}, "boss_chest": true, "reduced": false})
+	assert_eq(loot["gold"], roundi(100.0 * LootRules.REPLAY_SCALE))
+	assert_true((loot["materials"] as Dictionary).is_empty(), "tekrarda malzeme yok")
+	assert_false(loot["boss_chest"], "tekrarda boss sandığı yok")
+	assert_eq(LootRules.replay_xp(40), roundi(40.0 * LootRules.REPLAY_SCALE))

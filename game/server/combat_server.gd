@@ -402,11 +402,12 @@ func _apply_pending_hits(tick: int) -> void:
 	_pending_hits.clear()
 
 
-## Bölümün zorluğu: düşman vuruşları bununla çarpılır (bkz. HuntChapters.difficulty).
+## Bölümün zorluğu: düşman vuruşları bununla çarpılır (bkz. HuntChapters.damage_difficulty;
+## can tam çarpanla, vuruş yarısı kadar artar).
 func _difficulty() -> float:
 	if HuntDirector.current == null or DuelDirector.is_on():
 		return 1.0
-	return HuntChapters.difficulty(HuntDirector.current.chapter)
+	return HuntChapters.damage_difficulty(HuntDirector.current.chapter)
 
 
 ## Oyuncuya gelen hasarın ekipmanla azalmış hali: savunma ve Son Direniş

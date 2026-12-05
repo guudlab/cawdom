@@ -261,6 +261,250 @@
 			],
 			"map": "grove",
 			"difficulty": 1.66
+		},
+		{
+			"id": "goktasi_krateri",
+			"name": "Göktaşı Krateri",
+			"boss_kind": "star_king",
+			"boss_name": "Yıldız Kralı",
+			"boss_portrait": "boss_star_king",
+			"boss_intro": "Kraterin dibinden bir yıldız yükseliyor",
+			"saved_text": "Göktaşı Krateri söndü",
+			"fog_color": "3a2f5c",
+			"fog_density": 0.007,
+			"light_color": "e6d8ff",
+			"waves": [
+				{
+					"alien": 2,
+					"squidle": 2,
+					"at": [
+						-6,
+						0
+					],
+					"gate": 8
+				},
+				{
+					"squidle": 3,
+					"alien": 2,
+					"elite": 1,
+					"at": [
+						8,
+						-12
+					],
+					"gate": 8
+				},
+				{
+					"alien": 3,
+					"squidle": 3,
+					"elite": 1,
+					"at": [
+						-8,
+						-18
+					],
+					"gate": 8
+				},
+				{
+					"squidle": 2,
+					"alien": 1,
+					"boss": 1,
+					"elite": 1,
+					"at": [
+						0,
+						-20
+					],
+					"gate": 8
+				}
+			],
+			"map": "crater",
+			"difficulty": 1.8
+		},
+		{
+			"id": "buzul_zirvesi",
+			"name": "Buzul Zirvesi",
+			"boss_kind": "glacier_wing",
+			"boss_name": "Zirve Hükümdarı",
+			"boss_portrait": "boss_glacier_wing",
+			"boss_intro": "Zirvede buz kanatlar açılıyor",
+			"saved_text": "Buzul Zirvesi'nde fırtına dindi",
+			"fog_color": "b8cde6",
+			"fog_density": 0.008,
+			"light_color": "eaf3ff",
+			"waves": [
+				{
+					"blue_demon": 2,
+					"pigeon": 3,
+					"at": [
+						0,
+						0
+					]
+				},
+				{
+					"blue_demon": 2,
+					"pigeon": 4,
+					"elite": 1,
+					"at": [
+						0,
+						-16
+					],
+					"gate": 8
+				},
+				{
+					"blue_demon": 3,
+					"pigeon": 5,
+					"elite": 1,
+					"at": [
+						0,
+						-34
+					],
+					"gate": 8
+				},
+				{
+					"blue_demon": 2,
+					"pigeon": 3,
+					"boss": 1,
+					"elite": 1,
+					"at": [
+						0,
+						-58
+					],
+					"gate": 8
+				}
+			],
+			"map": "glacier",
+			"difficulty": 1.95
+		},
+		{
+			"id": "lanetli_ciftlik",
+			"name": "Lanetli Çiftlik",
+			"boss_kind": "farm_lord",
+			"boss_name": "Çiftlik Ağası",
+			"boss_portrait": "boss_farm_lord",
+			"boss_intro": "Ağa tarlasına dönüyor",
+			"saved_text": "Lanetli Çiftlik'in laneti kalktı",
+			"fog_color": "6b6a4a",
+			"fog_density": 0.01,
+			"light_color": "f0e6c8",
+			"waves": [
+				{
+					"bunny": 3,
+					"monkroose": 1,
+					"at": [
+						-12,
+						-8
+					],
+					"gate": 9
+				},
+				{
+					"bunny": 3,
+					"monkroose": 2,
+					"elite": 1,
+					"at": [
+						12,
+						-8
+					],
+					"gate": 9
+				},
+				{
+					"monkroose": 2,
+					"bunny": 3,
+					"elite": 1,
+					"at": [
+						-12,
+						-28
+					],
+					"gate": 8
+				},
+				{
+					"bunny": 3,
+					"monkroose": 2,
+					"elite": 1,
+					"at": [
+						16,
+						-22
+					],
+					"gate": 8
+				},
+				{
+					"monkroose": 1,
+					"bunny": 2,
+					"boss": 1,
+					"elite": 0,
+					"at": [
+						10,
+						-24
+					],
+					"gate": 7
+				}
+			],
+			"map": "farm",
+			"difficulty": 2.1
+		},
+		{
+			"id": "ejder_tahti",
+			"name": "Ejder Tahtı",
+			"boss_kind": "gold_dragon",
+			"boss_name": "Altın Ejder",
+			"boss_portrait": "boss_gold_dragon",
+			"boss_intro": "Altın Ejder tahtından kalkıyor",
+			"saved_text": "Ejder Tahtı artık senin",
+			"fog_color": "5a3a1e",
+			"fog_density": 0.006,
+			"light_color": "ffe2b0",
+			"waves": [
+				{
+					"ninja": 2,
+					"hywirl": 1,
+					"at": [
+						0,
+						-6
+					]
+				},
+				{
+					"ninja": 2,
+					"hywirl": 2,
+					"elite": 1,
+					"at": [
+						0,
+						-14
+					],
+					"gate": 8
+				},
+				{
+					"hywirl": 2,
+					"ninja": 2,
+					"blue_demon": 1,
+					"elite": 1,
+					"at": [
+						0,
+						-36
+					],
+					"gate": 8
+				},
+				{
+					"ninja": 3,
+					"hywirl": 2,
+					"monkroose": 1,
+					"elite": 1,
+					"at": [
+						0,
+						-50
+					],
+					"gate": 7
+				},
+				{
+					"ninja": 1,
+					"hywirl": 1,
+					"boss": 1,
+					"elite": 1,
+					"at": [
+						0,
+						-84
+					],
+					"gate": 8
+				}
+			],
+			"map": "throne",
+			"difficulty": 2.25
 		}
 	]
 }

@@ -35,6 +35,9 @@ var _weapon_fx: WeaponFx
 var _aura: MeshInstance3D
 var _aura_color: Color = Color.TRANSPARENT
 var _body_scale: float = 1.0
+## Güçlendirme seslerinin takibi (bitiş anlarının toplamı; -1: henüz okunmadı).
+var _buff_sum: int = -1
+var _buff_was_active: bool = false
 
 
 func _ready() -> void:
@@ -194,6 +197,21 @@ func _show_hero(hero: int) -> void:
 
 ## Güçlendirme: karakter Dev iken yumuşakça büyür; etkin güçlendirmenin
 ## renginde nabız gibi atan bir hale çıkar (birden çoksa en son alınan).
+## Yerel oyuncu güçlendirme aldığında (bitiş anı ileri gittiğinde) ve son
+## güçlendirmesi bittiğinde ses çalar.
+func _play_buff_sounds(any_active: bool) -> void:
+	var total := 0
+	for kind in PowerupRules.count():
+		total += player.buffs[kind]
+	if player.is_local():
+		if total > _buff_sum and _buff_sum >= 0:
+			Sfx.play(&"powerup_pickup")
+		elif _buff_was_active and not any_active:
+			Sfx.play(&"powerup_end")
+	_buff_sum = total
+	_buff_was_active = any_active
+
+
 func _update_buffs(delta: float) -> void:
 	var tick := NetworkTime.tick
 	var target := PowerupRules.body_scale(player.buffs, tick)
@@ -207,6 +225,7 @@ func _update_buffs(delta: float) -> void:
 			latest = kind
 			latest_end = player.buffs[kind]
 	_aura.visible = latest >= 0
+	_play_buff_sounds(latest >= 0)
 	if latest < 0:
 		return
 	var left := PowerupRules.remaining(player.buffs, latest, tick)

@@ -32,6 +32,18 @@ const TRACKS: Dictionary = {
 	&"boss_desert": -10.0,
 	&"hunt_grove": -11.0,
 	&"boss_grove": -10.0,
+	&"hunt_crater": -11.0,
+	&"boss_crater": -10.0,
+	&"hunt_glacier": -11.0,
+}
+## Kendi parçası henüz olmayan haritalar başka bir haritanın parçasını çalar
+## (ElevenLabs kotası dolduğu için; parça gelince buradan silinir).
+const BORROW: Dictionary = {
+	&"boss_glacier": &"boss_frost",
+	&"hunt_farm": &"hunt_grove",
+	&"boss_farm": &"boss_grove",
+	&"hunt_throne": &"hunt_canyon",
+	&"boss_throne": &"boss_canyon",
 }
 
 
@@ -75,4 +87,6 @@ static func track_for(in_game: bool, phase: int, boss_wave: bool, results: bool,
 ## Genel parçanın (HUNT ya da BOSS) bu haritaya özel sürümü; yoksa kendisi.
 static func for_map(track: StringName, map_name: String) -> StringName:
 	var themed := StringName("%s_%s" % [track, map_name])
-	return themed if TRACKS.has(themed) else track
+	if TRACKS.has(themed):
+		return themed
+	return BORROW.get(themed, track)
