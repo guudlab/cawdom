@@ -326,6 +326,73 @@ func add_duel_result(trophy_delta: int, pass_points: int) -> void:
 	save_file()
 
 
+# --- Görevler ---
+
+## Bugüne göre görev kaydı (bkz. QuestRules.state_of).
+func quest_state(today: String = "") -> Dictionary:
+	return QuestRules.state_of(data, today if today != "" else LootRules.today_utc())
+
+
+## Av ya da düello sonunda sayılan olayları görevlere ekler (bkz. QuestRules.STATS).
+func add_quest_events(events: Dictionary, today: String = "") -> void:
+	var state := quest_state(today)
+	data["quests"] = QuestRules.add_events(state, events)
+	save_file()
+
+
+## Görevin ödülünü alır. Döner: {error, reward, cards, chest}.
+func claim_quest(kind: String, id: String, hero_id: String, today: String = "") -> Dictionary:
+	if today == "":
+		today = LootRules.today_utc()
+	var state := quest_state(today)
+	var reward := QuestRules.claim(state, kind, id, today)
+	if reward.is_empty():
+		return {"error": "Bu görev şimdi alınamaz"}
+	data["quests"] = state
+	var result := _quest_reward(reward, hero_id)
+	save_file()
+	return result
+
+
+## Günün sandığını açar (dört günlük görev bitince). Döner: {error, reward, cards, chest, streak}.
+func claim_daily_chest(hero_id: String, today: String = "") -> Dictionary:
+	if today == "":
+		today = LootRules.today_utc()
+	var state := quest_state(today)
+	var opened := QuestRules.claim_chest(state, today)
+	if opened.is_empty():
+		return {"error": "Günün sandığı için dört görevi de bitir"}
+	data["quests"] = state
+	var result := _quest_reward({"chest": opened["chest"]}, hero_id)
+	var bonus := int(opened.get("gold", 0))
+	if bonus > 0:
+		data["gold"] = gold() + bonus
+		(result["cards"] as Array).append({"type": "gold", "amount": bonus})
+	result["streak"] = int(state["streak"])
+	save_file()
+	return result
+
+
+## Görev ödülünü kayda işler: YP, altın ya da sandık.
+func _quest_reward(reward: Dictionary, hero_id: String) -> Dictionary:
+	var cards: Array[Dictionary] = []
+	var pass_points := int(reward.get("pass_points", 0))
+	if pass_points > 0:
+		var season := season_state()
+		season["points"] = int(season["points"]) + pass_points
+		data["season"] = season
+	var gold_amount := int(reward.get("gold", 0))
+	if gold_amount > 0:
+		data["gold"] = gold() + gold_amount
+		cards.append({"type": "gold", "amount": gold_amount})
+	var chest := str(reward.get("chest", ""))
+	if chest != "":
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		cards.append_array(_apply_cards(reward_cards({"type": "chest", "chest": chest}, hero_id, rng)))
+	return {"error": "", "reward": reward, "cards": cards, "chest": chest}
+
+
 ## Lig ödülünü alır. Döner: {error, cards, chest}.
 func claim_league(id: String, hero_id: String) -> Dictionary:
 	if not TrophyRules.can_claim(data, id):
@@ -419,6 +486,7 @@ func _normalize() -> void:
 	base["costumes"] = {}
 	base["trophies"] = 0
 	base["league_claimed"] = []
+	base["quests"] = {}
 	for key: String in base:
 		var value: Variant = data.get(key)
 		if (key == "gold" or key == "chapters_cleared" or key == "trophies") and (value is int or value is float):

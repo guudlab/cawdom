@@ -1,0 +1,35 @@
+{
+	"_not": "PLACEHOLDER: Görevler, sayılar ilk tahmin. Günlük görevler her gün (UTC gece yarısı) havuzdan günün tarihine göre seçilir; haftalıklar her pazartesi yenilenir; başarımlar hesap ömrü boyunca bir kez alınır. stat: sayılan olay (core/quest_rules.gd STATS), goal: hedef, reward: pass_points (YP), gold ya da chest (data/chests.json). go: 'Git' düğmesinin götürdüğü yer (hunt, duel). Sayaçlar sunucunun av ve düello sonu verisinden gelir.",
+	"daily_count": 4,
+	"daily_chest": "gold",
+	"streak_bonus_gold": 20,
+	"streak_bonus_max_days": 7,
+	"daily": [
+		{"id": "d_kills", "text": "{n} düşman yen", "stat": "kills", "goal": 30, "icon": "skull_fill", "color": "mint", "go": "hunt", "reward": {"pass_points": 60}},
+		{"id": "d_friend", "text": "Bir arkadaşınla ava çık", "stat": "friend_hunts", "goal": 1, "icon": "party", "color": "cyan", "go": "hunt", "reward": {"chest": "wood"}},
+		{"id": "d_knockdowns", "text": "Düelloda {n} kez yere ser", "stat": "knockdowns", "goal": 5, "icon": "sword", "color": "pink", "go": "duel", "reward": {"pass_points": 80}},
+		{"id": "d_revive", "text": "Bir takım arkadaşını canlandır", "stat": "revives", "goal": 1, "icon": "heart_fill", "color": "gold", "go": "hunt", "reward": {"gold": 150}},
+		{"id": "d_hunts", "text": "{n} av bitir", "stat": "hunts", "goal": 3, "icon": "castle", "color": "cyan", "go": "hunt", "reward": {"pass_points": 60}},
+		{"id": "d_wins", "text": "{n} avı zaferle bitir", "stat": "hunt_wins", "goal": 2, "icon": "star", "color": "gold", "go": "hunt", "reward": {"gold": 120}},
+		{"id": "d_waves", "text": "{n} dalga temizle", "stat": "waves", "goal": 8, "icon": "skull", "color": "mint", "go": "hunt", "reward": {"pass_points": 50}},
+		{"id": "d_boons", "text": "{n} Savaş Lütfu seç", "stat": "boons", "goal": 6, "icon": "spin", "color": "pink", "go": "hunt", "reward": {"pass_points": 50}},
+		{"id": "d_duels", "text": "{n} düello oyna", "stat": "duels", "goal": 2, "icon": "sword", "color": "pink", "go": "duel", "reward": {"gold": 100}},
+		{"id": "d_boss", "text": "Bir boss yen", "stat": "boss_kills", "goal": 1, "icon": "skull_fill", "color": "gold", "go": "hunt", "reward": {"pass_points": 80}}
+	],
+	"weekly": [
+		{"id": "w_kills", "text": "{n} düşman yen", "stat": "kills", "goal": 400, "icon": "skull_fill", "color": "mint", "go": "hunt", "reward": {"pass_points": 250}},
+		{"id": "w_bosses", "text": "{n} boss yen", "stat": "boss_kills", "goal": 8, "icon": "skull_fill", "color": "gold", "go": "hunt", "reward": {"chest": "gold"}},
+		{"id": "w_duel_wins", "text": "{n} düello kazan", "stat": "duel_wins", "goal": 5, "icon": "sword", "color": "pink", "go": "duel", "reward": {"pass_points": 250}},
+		{"id": "w_friend", "text": "Arkadaşlarınla {n} ava çık", "stat": "friend_hunts", "goal": 5, "icon": "party", "color": "cyan", "go": "hunt", "reward": {"gold": 500}},
+		{"id": "w_clean", "text": "Hiç yere düşmeden {n} av kazan", "stat": "clean_wins", "goal": 3, "icon": "heart_fill", "color": "gold", "go": "hunt", "reward": {"pass_points": 200}}
+	],
+	"achievements": [
+		{"id": "a_kills_100", "text": "Toplam {n} düşman yen", "stat": "kills", "goal": 100, "icon": "skull_fill", "color": "mint", "go": "hunt", "reward": {"gold": 200}},
+		{"id": "a_kills_1000", "text": "Toplam {n} düşman yen", "stat": "kills", "goal": 1000, "icon": "skull_fill", "color": "mint", "go": "hunt", "reward": {"chest": "gold"}},
+		{"id": "a_first_boss", "text": "İlk bossunu yen", "stat": "boss_kills", "goal": 1, "icon": "skull_fill", "color": "gold", "go": "hunt", "reward": {"chest": "wood"}},
+		{"id": "a_chapters", "text": "{n} bölümün bossunu yen", "stat": "chapters", "goal": 6, "icon": "castle", "color": "gold", "go": "hunt", "reward": {"chest": "platinum"}},
+		{"id": "a_revives", "text": "Toplam {n} kez arkadaşını kaldır", "stat": "revives", "goal": 25, "icon": "heart_fill", "color": "gold", "go": "hunt", "reward": {"pass_points": 300}},
+		{"id": "a_duel_wins", "text": "Toplam {n} düello kazan", "stat": "duel_wins", "goal": 20, "icon": "sword", "color": "pink", "go": "duel", "reward": {"chest": "gold"}},
+		{"id": "a_streak", "text": "{n} gün üst üste günün sandığını aç", "stat": "best_streak", "goal": 7, "icon": "star", "color": "gold", "go": "", "reward": {"chest": "diamond"}}
+	]
+}

@@ -305,4 +305,6 @@ func _grant_test_rewards(players: Array[Player]) -> void:
 		local_pass_points = SeasonRules.duel_points(result > 0, royal)
 		local_reward_shown = true
 		save.add_duel_result(local_trophy_delta, local_pass_points)
+		# Görevler: oynanan düello, galibiyet ve takımın yere serdiği rakip sayısı.
+		save.add_quest_events(QuestService.duel_events(result > 0, score_of(team)))
 		print("[duel] test kaydı: kupa %+d, YP +%d" % [local_trophy_delta, local_pass_points])

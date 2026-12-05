@@ -5,6 +5,8 @@ extends Node
 
 ## Sunucu: bir oyuncu bir düşmandan `amount` can götürdü (av özeti için).
 signal enemy_damaged(attacker_peer: int, amount: int)
+## Sunucu: bir oyuncunun vuruşu (ya da yakması) bir düşmanı yere serdi (görev sayaçları için).
+signal enemy_killed(attacker_peer: int, boss: bool)
 ## Sunucu: bir oyuncu `amount` can kaybetti; bu vuruşla yere düştüyse `downed`.
 signal player_damaged(peer_id: int, amount: int, downed: bool)
 
@@ -421,6 +423,8 @@ func _apply_pending_hits(tick: int) -> void:
 						chills_applied += 1
 					enemy.apply_element(element, tick, int(hit.get("by", 0)))
 				enemy_damaged.emit(int(hit.get("by", 0)), before - enemy.health)
+				if before > 0 and not enemy.is_targetable():
+					enemy_killed.emit(int(hit.get("by", 0)), enemy is BossEnemy)
 		elif target is Player:
 			var player := target as Player
 			if hit.get("pvp", false) and not _pvp_lands(player, tick):

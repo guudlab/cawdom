@@ -150,7 +150,7 @@ func economy(rpc_name: String, payload: Dictionary) -> String:
 
 ## Sezon Yolu, sandık ve kostüm işlemleri: "claim_tier" {track, tier, hero},
 ## "unlock_royal", "equip_costume" {hero, costume}, "craft_costume" {costume},
-## "claim_league" {league, hero}.
+## "claim_league" {league, hero}, "claim_quest" {kind, id, hero}, "claim_daily_chest" {hero}.
 ## Döner: {error, ...} (claim_tier'da ayrıca cards, reward, chest).
 ##
 ## PLACEHOLDER: Bu kayıtlar şimdilik yalnızca test modunda (cihazdaki kayıt)
@@ -172,6 +172,11 @@ func season(action: String, payload: Dictionary = {}) -> Dictionary:
 			result = save.claim_league(str(payload.get("league", "")), str(payload.get("hero", "")))
 		"craft_costume":
 			result = {"error": save.craft_costume(str(payload.get("costume", "")))}
+		"claim_quest":
+			result = save.claim_quest(str(payload.get("kind", "")), str(payload.get("id", "")),
+				str(payload.get("hero", "")))
+		"claim_daily_chest":
+			result = save.claim_daily_chest(str(payload.get("hero", "")))
 		_:
 			result = {"error": "Bilinmeyen işlem"}
 	refresh_gold()

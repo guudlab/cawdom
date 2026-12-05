@@ -183,7 +183,9 @@ func _show_level() -> void:
 			- SkillRules.spent(SkillRules.allocation(progress, hero_id)))
 	_skill_badge.visible = free > 0
 	_skill_badge_label.text = str(free)
-	var claimable := SeasonRules.claimable_count(SeasonRules.state_of(progress, LootRules.today_utc()))
+	# Rozet: alınabilir Sezon Yolu basamakları + bitmiş görevler ve günün sandığı.
+	var claimable := SeasonRules.claimable_count(SeasonRules.state_of(progress, LootRules.today_utc())) \
+			+ QuestRules.claimable_count(progress, LootRules.today_utc())
 	_season_badge.visible = claimable > 0
 	_season_badge_label.text = str(claimable)
 	_trophy_label.text = Ui.number(TrophyRules.trophies_of(progress))
@@ -774,6 +776,12 @@ func _build_modals() -> void:
 	add_child(_chest_opening)
 	_season_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
+	# Görevlerdeki "Git": av ya da düello seçimi.
+	_season_modal.go_requested.connect(func(target: String) -> void:
+		if target == "duel":
+			_duel_modal.open()
+		elif target == "hunt":
+			play_requested.emit())
 	_trophy_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
 

@@ -69,6 +69,15 @@ def check_boons(check, pick, rows, players, waves, humans):
     return slots
 
 
+def check_quests(check, text, humans):
+    """Görev olayları: av sonunda her gerçek oyuncu için sayaçlar yazıldı."""
+    import re
+    lines = [l for l in text.splitlines() if l.startswith("[quest] oyuncu")]
+    kills = sum(int(m) for l in lines for m in re.findall(r'"kills": (\d+)', l))
+    check(len(lines) == humans and kills > 0,
+          f"görev sayaçları yazıldı ({len(lines)} oyuncu, toplam {kills} düşman)")
+
+
 def run_solo(args):
     logs = Path(args.logs)
     logs.mkdir(parents=True, exist_ok=True)
@@ -111,6 +120,7 @@ def run_solo(args):
     check(hits > 0, f"takım arkadaşı düşmanlara vurdu ({hits} isabet)")
     ready = int(pick("ready_count").get("ready_count", -1))
     check(ready == 2, f"sonuç ekranında herkes hazır ({ready}/2)")
+    check_quests(check, text, 1)
     # Oda sahibi bot yeniler; yapay zekâ takım arkadaşı hemen seçer.
     check_boons(check, lambda rs, key: next((r for r in rs if key in r), {}), rows, 2, WAVES, 1)
     if args.chapter < CHAPTERS:
@@ -207,6 +217,7 @@ def run(args):
     ready = int(pick(server, "ready_count").get("ready_count", -1))
     check(ready == len(heroes), f"sonuç ekranında herkes \"Tekrar oyna\" dedi ({ready}/{len(heroes)})")
     server_boons = check_boons(check, pick, server, len(heroes), WAVES, len(heroes))
+    check_quests(check, (logs / "hunt-server.log").read_text(errors="replace"), len(heroes))
     revives = int(pick(server, "revives").get("revives", 0))
     check(revives >= 1, f"yere düşürülen oyuncuyu takım arkadaşı kaldırdı ({revives} kaldırma)")
     if revives < 1:

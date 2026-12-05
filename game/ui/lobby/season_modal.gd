@@ -15,6 +15,8 @@ extends Control
 
 signal chest_opened(title: String, chest_id: String, cards: Array)
 signal closed()
+## Görevler sekmesinde "Git": ilgili moda gidilsin ("hunt" ya da "duel").
+signal go_requested(target: String)
 
 const ROYAL_CARD: Vector2 = Vector2(176, 246)
 const FREE_CARD: Vector2 = Vector2(140, 170)
@@ -42,7 +44,7 @@ var _gold_label: Label
 var _scroll: ScrollContainer
 var _strip: Control
 var _rewards: Control
-var _quests: Control
+var _quests: QuestPanel
 var _tabs: Array[Button] = []
 var _season_card: PanelContainer
 var _hero_art: TextureRect
@@ -259,20 +261,16 @@ func _build_strip() -> void:
 	_scroll.add_child(_strip)
 
 
-## Görevler sekmesi. PLACEHOLDER: günlük ve haftalık görevler sonraki işte.
+## Görevler sekmesi: günlük, haftalık, başarımlar ve günün sandığı (bkz. QuestPanel).
 func _build_quests() -> void:
-	var card := Ui.panel(Ui.padded(Ui.cream_card(24.0), 28, 22, 28, 22))
-	card.name = "Quests"
-	card.visible = false
-	_body.add_child(card)
-	_quests = card
-	var column := Ui.vbox(10)
-	card.add_child(column)
-	column.add_child(Ui.text("Görevler yakında", 30, Ui.INK, true))
-	var note := Ui.text("Günlük ve haftalık görevler Yol Puanı (YP) verecek. Şimdilik YP avdan ve düellodan geliyor.",
-		20, Ui.INK, false, true)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(note)
+	_quests = QuestPanel.new()
+	_quests.visible = false
+	_body.add_child(_quests)
+	_quests.claimed.connect(func(title: String, chest_id: String, cards: Array) -> void:
+		chest_opened.emit(title, chest_id, cards))
+	_quests.go_requested.connect(func(target: String) -> void:
+		close()
+		go_requested.emit(target))
 
 
 func _layout() -> void:
@@ -290,14 +288,16 @@ func _layout() -> void:
 	var strip_left := SEASON_CARD.x * card_scale + 24.0
 	_rewards.position = Vector2(strip_left, 0)
 	_rewards.size = Vector2(_body.size.x - strip_left + right, _body.size.y)
-	_quests.position = _rewards.position
-	_quests.size = Vector2(_body.size.x - strip_left, 180)
+	# Görevler sekmesi bütün genişliği kullanır (sezon kartı gizlenir).
+	_quests.position = Vector2.ZERO
+	_quests.size = Vector2(_body.size.x, _body.size.y)
 
 
-func open() -> void:
+## `tab`: 0 Ödüller, 1 Görevler.
+func open(tab: int = 0) -> void:
 	show_progress(Backend.progress)
 	_gold_label.text = Ui.number(maxi(Backend.gold, 0))
-	_show_tab(0)
+	_show_tab(tab)
 	visible = true
 	_layout()
 	Sfx.play(&"ui_open")
@@ -323,6 +323,7 @@ func _show_tab(index: int) -> void:
 	for i in _tabs.size():
 		Ui.set_button_role(_tabs[i], ButtonSkin.Role.PRIMARY if i == index else ButtonSkin.Role.QUIET)
 	_rewards.visible = index == 0
+	_season_card.visible = index == 0
 	_quests.visible = index == 1
 
 
@@ -349,6 +350,7 @@ func show_progress(progress: Dictionary, today: String = "") -> void:
 	_costume_sub.text = "sezon kostümü + %d ödül" % (SeasonRules.tier_count() - 1)
 	_royal_button.text = "AÇIK" if royal else "AÇ (TEST)"
 	_royal_button.disabled = royal or not Backend.test_mode()
+	_quests.show_progress(progress, today)
 	Ui.set_button_role(_royal_button, ButtonSkin.Role.POSITIVE if royal else ButtonSkin.Role.PRIMARY)
 	_rebuild(reached)
 

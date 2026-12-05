@@ -1,4 +1,4 @@
-[gd_scene load_steps=43 format=3]
+[gd_scene load_steps=44 format=3]
 
 [ext_resource type="Script" path="res://gameplay/arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="2_player"]
@@ -41,6 +41,7 @@
 [ext_resource type="Script" path="res://gameplay/fx/hazard_marker.gd" id="38_hazard"]
 [ext_resource type="Script" path="res://gameplay/chapter_look.gd" id="25_look"]
 [ext_resource type="Script" path="res://server/boon_server.gd" id="41_boons"]
+[ext_resource type="Script" path="res://server/quest_service.gd" id="42_quests"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -326,6 +327,11 @@ hunt = NodePath("../HuntDirector")
 combat_server = NodePath("../CombatServer")
 revive_server = NodePath("../ReviveServer")
 roster = NodePath("../PlayerRoster")
+
+[node name="QuestService" type="Node" parent="." node_paths=PackedStringArray("hunt", "summary")]
+script = ExtResource("42_quests")
+hunt = NodePath("../HuntDirector")
+summary = NodePath("../HuntSummary")
 
 [node name="HUD" type="CanvasLayer" parent="." node_paths=PackedStringArray("metrics", "admission", "roster", "hunt", "rewards", "summary", "lobby_stage", "arena_camera", "arena_light")]
 script = ExtResource("7_hud")

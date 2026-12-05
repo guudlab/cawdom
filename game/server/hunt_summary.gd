@@ -27,6 +27,7 @@ var _start_tick: int = 0
 
 func _ready() -> void:
 	combat_server.enemy_damaged.connect(_on_enemy_damaged)
+	combat_server.enemy_killed.connect(_on_enemy_killed)
 	combat_server.player_damaged.connect(_on_player_damaged)
 	revive_server.revived.connect(_on_revived)
 	NetworkTime.after_tick.connect(_after_tick)
@@ -42,8 +43,22 @@ func _reset() -> void:
 
 func _entry(peer_id: int) -> Dictionary:
 	if not _stats.has(peer_id):
-		_stats[peer_id] = {"damage": 0, "taken": 0, "revives": 0, "downs": 0}
+		_stats[peer_id] = {"damage": 0, "taken": 0, "revives": 0, "downs": 0, "kills": 0, "boss_kills": 0}
 	return _stats[peer_id]
+
+
+## Sunucu: oyuncunun bu avdaki sayaçları (görevler için; bkz. QuestService).
+func stats_of(peer_id: int) -> Dictionary:
+	return _entry(peer_id).duplicate()
+
+
+func _on_enemy_killed(attacker_peer: int, boss: bool) -> void:
+	if attacker_peer == 0 or DuelDirector.is_on():
+		return
+	var entry := _entry(attacker_peer)
+	entry["kills"] += 1
+	if boss:
+		entry["boss_kills"] += 1
 
 
 func _on_enemy_damaged(attacker_peer: int, amount: int) -> void:
