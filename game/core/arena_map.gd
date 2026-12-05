@@ -534,7 +534,7 @@ static func steer(
 		return Vector3.ZERO
 	flat = flat.normalized()
 	if uses_current and not blocks.is_empty():
-		var around := _steer_around_rects(position, flat, radius)
+		var around := _steer_around_rects(position, flat, radius, position + Vector3(direction.x, 0.0, direction.z))
 		if around != Vector3.ZERO:
 			return around
 	var best_weight := 0.0
@@ -566,15 +566,87 @@ static func steer(
 	return steered.normalized()
 
 
+## Kareye yakın engel (krater çukuru): köprü yoktur, köşelerinden dolanılır.
+## Nehir mantığı (uca git, karşıya geç) hedef engelin yanındayken ileri geri
+## salınıp botu kilitliyordu.
+const SQUARE_BLOCK_RATIO: float = 1.3
+
+
+## Engelin dışındaki dört köşe ve hedeften küçük bir görünürlük ağı kurar,
+## hedefe en kısa yolun ilk adımına yürür. Köşeler büyütülmüş dikdörtgenin
+## biraz dışındadır; iki nokta arasındaki doğru engele girmiyorsa görünür sayılır.
+static func _steer_around_square(position: Vector3, grown: Rect2, target: Vector3) -> Vector3:
+	var out := 0.3
+	var start := Vector2(position.x, position.z)
+	var goal := Vector2(target.x, target.z)
+	var nodes: Array[Vector2] = [start,
+		Vector2(grown.position.x - out, grown.position.y - out), Vector2(grown.end.x + out, grown.position.y - out),
+		Vector2(grown.end.x + out, grown.end.y + out), Vector2(grown.position.x - out, grown.end.y + out),
+		goal]
+	var solid := grown.grow(-0.02)
+	var dist: Array[float] = []
+	var first: Array[int] = []
+	var done: Array[bool] = []
+	for n in nodes.size():
+		dist.append(INF)
+		first.append(-1)
+		done.append(false)
+	dist[0] = 0.0
+	for _step in nodes.size():
+		var u := -1
+		for n in nodes.size():
+			if not done[n] and dist[n] < INF and (u < 0 or dist[n] < dist[u]):
+				u = n
+		if u < 0 or u == nodes.size() - 1:
+			break
+		done[u] = true
+		for v in nodes.size():
+			if done[v] or nodes[u].distance_to(nodes[v]) < 0.2 or _segment_hits_rect(nodes[u], nodes[v], solid):
+				continue
+			var d := dist[u] + nodes[u].distance_to(nodes[v])
+			if d < dist[v]:
+				dist[v] = d
+				first[v] = v if u == 0 else first[u]
+	var hop := first[nodes.size() - 1]
+	if hop < 0:
+		return Vector3.ZERO
+	var to_hop := nodes[hop] - start
+	return Vector3(to_hop.x, 0.0, to_hop.y).normalized()
+
+
+## a-b doğru parçası dikdörtgenin içinden geçiyor mu (Liang-Barsky).
+static func _segment_hits_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
+	var d := b - a
+	var t0 := 0.0
+	var t1 := 1.0
+	var checks: Array[Vector2] = [Vector2(-d.x, a.x - rect.position.x), Vector2(d.x, rect.end.x - a.x),
+		Vector2(-d.y, a.y - rect.position.y), Vector2(d.y, rect.end.y - a.y)]
+	for c in checks:
+		if absf(c.x) < 0.000001:
+			if c.y < 0.0:
+				return false
+			continue
+		var t := c.y / c.x
+		if c.x < 0.0:
+			t0 = maxf(t0, t)
+		else:
+			t1 = minf(t1, t)
+		if t0 > t1:
+			return false
+	return true
+
+
 ## Önünde geçilemez bir dikdörtgen (lav) varsa onun açık ucuna (köprü ya da
 ## boşluk) doğru yön döner; yoksa Vector3.ZERO. Uzun kenarı boyunca dolanılır;
 ## sınıra (kanyon duvarına) dayanan uç kapalı sayılır.
-static func _steer_around_rects(position: Vector3, flat: Vector3, radius: float) -> Vector3:
+static func _steer_around_rects(position: Vector3, flat: Vector3, radius: float, target: Vector3) -> Vector3:
 	var ahead := position + flat * (radius + STEER_LOOKAHEAD)
 	for rect in blocks:
 		var grown := rect.grow(radius + 0.05)
 		if not grown.has_point(Vector2(ahead.x, ahead.z)) or grown.has_point(Vector2(position.x, position.z)):
 			continue
+		if maxf(rect.size.x, rect.size.y) < minf(rect.size.x, rect.size.y) * SQUARE_BLOCK_RATIO:
+			return _steer_around_square(position, grown, target)
 		var along_x := rect.size.x >= rect.size.y
 		var exits: Array[Vector3] = []
 		var margin := radius + 0.35
