@@ -14,6 +14,8 @@ extends Node
 
 ## Doğrulama testleri için: yazılan son olaylar.
 var last_events: Dictionary = {}
+## Doğrulama testleri için: kuleye yazılan son kayıt.
+var last_tower: Dictionary = {}
 
 
 func _ready() -> void:
@@ -62,3 +64,7 @@ func _on_hunt_ended(_hunt_id: String, players: Array[Player], victory: bool,
 		if TestSave.applies_to(player.peer_id, multiplayer.get_unique_id()):
 			last_events = events
 			TestSave.shared().add_quest_events(events)
+			# Karga Kulesi: geçilen en yüksek kat bu haftanın rekoruna yazılır.
+			if hunt.tower:
+				last_tower = TestSave.shared().record_tower(hunt.last_floor)
+				print("[tower] kayıt: %s" % last_tower)

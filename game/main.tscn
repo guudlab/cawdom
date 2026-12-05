@@ -276,7 +276,7 @@ boons = NodePath("../BoonServer")
 [node name="StateSynchronizer" type="Node" parent="HuntDirector" node_paths=PackedStringArray("root")]
 script = ExtResource("12_state")
 root = NodePath("..")
-properties = Array[String]([":phase", ":wave", ":ready_count", ":restart_deadline_tick", ":chapter", ":next_chapter", ":clouds"])
+properties = Array[String]([":phase", ":wave", ":ready_count", ":restart_deadline_tick", ":chapter", ":next_chapter", ":clouds", ":tower", ":tower_start", ":tower_rules", ":last_floor"])
 
 [node name="DuelDirector" type="Node" parent="." node_paths=PackedStringArray("roster", "combat_server")]
 script = ExtResource("20_duel")

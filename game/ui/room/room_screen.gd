@@ -156,7 +156,13 @@ func dismiss() -> void:
 ## Her karede çağrılabilir.
 func show_room(is_host: bool, code: String, duel: bool, team_size: int, seats: Array[Dictionary],
 		can_start: bool, bots_would_join: bool, modes_allowed: Array[bool], my_hero: int) -> void:
-	set_title(("Düello Odası  %dv%d" % [team_size, team_size]) if duel else "Av Odası  ·  %s" % _chapter_name())
+	var hunt := HuntDirector.current
+	if duel:
+		set_title("Düello Odası  %dv%d" % [team_size, team_size])
+	elif hunt != null and hunt.tower:
+		set_title("Kule Odası  ·  %s" % TowerRules.from_floor(hunt.tower_start))
+	else:
+		set_title("Av Odası  ·  %s" % _chapter_name())
 	_code.text = code if code != "" else "----"
 	if is_host:
 		_code_note.text = "Arkadaşın lobide \"Arkadaşlarla oyna\"ya basıp bu kodu yazsın. Aynı Wi-Fi'da olmalısınız." \

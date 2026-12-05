@@ -22,6 +22,12 @@ Kullanım:
   python3 tools/hunt_check.py --godot /path/to/godot [--delay 75 --loss 2]
   python3 tools/hunt_check.py --godot /path/to/godot --solo
   python3 tools/hunt_check.py --godot /path/to/godot --chapter 2   # Sisli Bataklık
+  python3 tools/hunt_check.py --godot /path/to/godot --tower       # Karga Kulesi
+
+`--tower` ile tek bir cihaz Karga Kulesi'ne 4. kattan başlar; 5. kat boss
+katıdır. 7. kat başlarken sunucu herkesi yere düşürür (`--tower-fall`): koşu
+kat 6 rekoruyla bitmeli, rekor test kaydına yazılmalı, kat 5 sandığı alınabilir
+olmalı, lütuflar katlar boyunca birikmeli ve sonraki koşu 6. kattan başlamalı.
 """
 import argparse
 import os
@@ -145,6 +151,57 @@ def run_solo(args):
     errors = text.count("SCRIPT ERROR")
     check(errors == 0, f"betik hatası yok ({errors})")
     print("SONUÇ: " + ("BAŞARISIZ" if failed else "BAŞARILI") + "  (tek başına + yapay zekâ)")
+    return 1 if failed else 0
+
+
+def run_tower(args):
+    logs = Path(args.logs)
+    logs.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env.pop("CROWZI_TICKET_SECRET", None)
+    # Kule rekoru test kaydına yazılır; geçici bir kullanıcı klasörü kullanılır.
+    env["CROWZI_TEST_SAVE"] = "1"
+    at = args.duration
+    path = logs / "hunt-tower.log"
+    proc = subprocess.Popen(
+        [args.godot, "--headless", "--", "--solo", "--hunt-bot", "--hero=0",
+         "--tower-floor=4", "--tower-fall=7",
+         f"--port={args.port}", f"--metrics-at={at}", f"--quit-after={at + 2}"],
+        cwd=GAME, stdout=open(path, "w"), stderr=subprocess.STDOUT, env=env)
+    try:
+        proc.wait(timeout=at + 40)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        print("FAIL  kule testi zamanında kapanmadı")
+        return 1
+    text = path.read_text(errors="replace")
+    rows = parse_metrics(text)
+    failed = False
+
+    def check(ok, message):
+        nonlocal failed
+        print(("ok    " if ok else "FAIL  ") + message)
+        failed = failed or not ok
+
+    check("kule modu: kat 4'den" in text, "kule 4. kattan başladı")
+    for floor in (4, 5, 6):
+        check(f"[tower] kat {floor}:" in text, f"kat {floor} doğdu")
+    boss_line = next((l for l in text.splitlines() if l.startswith("[tower] kat 5:")), "")
+    check("boss=1" in boss_line, f"5. kat boss katı ({boss_line.strip()})")
+    check("[tower] kat 5 geçildi" in text, "boss katı geçildi")
+    check("koşu bitti: kat 6'e ulaşıldı" in text, "koşu kat 6 rekoruyla bitti")
+    check("sonraki başlangıç 6" in text, "sonraki koşu 6. kattan başlar")
+    record = next((l for l in text.splitlines() if l.startswith("[tower] kayıt:")), "")
+    check('"best": 6' in record, f"rekor test kaydına yazıldı ({record.strip()})")
+    check("kat 7 başında herkes yere düşürüldü" in text, "test düşürmesi kat 7'de")
+    # Bot sonuç ekranında "Tekrar oyna" der; yeni koşu 6. kattan başlar.
+    check("[tower] kat 6:" in text.split("koşu bitti")[-1],
+          "tekrar oynayınca koşu 6. kattan başladı")
+    stats = next((r for r in rows if "boon_rounds" in r), {})
+    check(int(stats.get("boon_rounds", 0)) >= 3, f"her kattan sonra lütuf turu ({stats.get('boon_rounds')})")
+    errors = text.count("SCRIPT ERROR")
+    check(errors == 0, f"betik hatası yok ({errors})")
+    print("SONUÇ: " + ("BAŞARISIZ" if failed else "BAŞARILI") + "  (Karga Kulesi)")
     return 1 if failed else 0
 
 
@@ -316,10 +373,13 @@ def main():
     parser.add_argument("--max-correction", type=float, default=1.0)
     parser.add_argument("--logs", default=str(ROOT / "tmp-test-logs"))
     parser.add_argument("--solo", action="store_true")
+    parser.add_argument("--tower", action="store_true")
     parser.add_argument("--chapter", type=int, default=1)
     # client1 bu saniyede bağlantısını koparır ve yeniden bağlanır (0: kapalı).
     parser.add_argument("--reconnect-at", type=float, default=0.0)
     args = parser.parse_args()
+    if args.tower:
+        return run_tower(args)
     return run_solo(args) if args.solo else run(args)
 
 

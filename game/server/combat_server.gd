@@ -455,12 +455,13 @@ func _apply_pending_hits(tick: int) -> void:
 func defended_damage(player: Player, amount: int) -> int:
 	var scale := 1.0 - clampf(player.gear_defense, 0.0, GearRules.MAX_DEFENSE)
 	# Kalın Kabuk lütfu: ekipmanla birlikte en çok BoonRules.MAX_DEFENSE.
+	# Kulenin Cam Top kuralı savunmayı eksiye düşürebilir: hasar artar.
 	var boon_defense := player.boon("defense")
-	if boon_defense > 0.0:
-		scale = 1.0 - clampf(player.gear_defense + boon_defense, 0.0, BoonRules.MAX_DEFENSE)
+	if boon_defense != 0.0:
+		scale = 1.0 - clampf(player.gear_defense + boon_defense, -1.0, BoonRules.MAX_DEFENSE)
 		boon_triggers += 1
 	if player.has_perk("son_direnis") \
 			and float(player.health) < float(player.max_health()) * PERK_LAST_STAND_BELOW:
 		perk_triggers += 1
 		scale *= PERK_LAST_STAND_FACTOR
-	return amount if scale >= 1.0 else maxi(1, int(round(amount * scale)))
+	return amount if scale == 1.0 else maxi(1, int(round(amount * scale)))

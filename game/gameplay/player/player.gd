@@ -244,12 +244,16 @@ func scaled_damage(base: int) -> int:
 	return int(round(ProgressionRules.scaled(base, level) * (1.0 + gear_damage + boon("damage"))))
 
 
-## Lütufların `stat` etkisinin toplamı (bkz. BoonRules). Düelloda hep 0: av
+## Lütufların `stat` etkisinin toplamı (bkz. BoonRules); Karga Kulesi'nde
+## haftanın kuralları da eklenir (bkz. TowerRules.combine). Düelloda hep 0: av
 ## dışında lütuf gücü yoktur.
 func boon(stat: String) -> float:
-	if boons.is_empty() or DuelDirector.is_on():
+	if DuelDirector.is_on():
 		return 0.0
-	return BoonRules.value(boons, stat)
+	var own := 0.0 if boons.is_empty() else BoonRules.value(boons, stat)
+	if HuntDirector.rule_effects.is_empty():
+		return own
+	return TowerRules.combine(stat, own, float(HuntDirector.rule_effects.get(stat, 0.0)))
 
 
 ## Yalnızca sunucu: lütufları ayarlar. En yüksek can artarsa aradaki fark da

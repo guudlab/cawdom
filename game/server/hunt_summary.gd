@@ -113,6 +113,8 @@ func _send(victory: bool, ticks: int) -> void:
 			"revives": entry["revives"], "downs": entry["downs"],
 		})
 	var stars := HuntScore.stars(victory, total_downs, rows.size())
+	# Karga Kulesi: ulaşılan kat (sonuç ekranı başlığı için; av için 0).
+	var floor_number := hunt.last_floor if hunt.tower else 0
 	summaries_sent += 1
 	print("[summary] zafer=%s süre=%d tick yıldız=%d oyuncu=%d" % [victory, ticks, stars, rows.size()])
 	for avatar in roster.slots:
@@ -121,22 +123,24 @@ func _send(victory: bool, ticks: int) -> void:
 			continue
 		# Oda sahibi kendi sürecindedir; RPC yerine doğrudan bildir.
 		if peer_id == multiplayer.get_unique_id():
-			summary_received.emit(_summary(victory, ticks, stars, rows))
+			summary_received.emit(_summary(victory, ticks, stars, rows, floor_number))
 		elif multiplayer.get_peers().has(peer_id):
-			_client_summary.rpc_id(peer_id, victory, ticks, stars, rows)
+			_client_summary.rpc_id(peer_id, victory, ticks, stars, rows, floor_number)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _client_summary(victory: bool, ticks: int, stars: int, rows: Array) -> void:
+func _client_summary(victory: bool, ticks: int, stars: int, rows: Array, floor_number: int) -> void:
 	var clean: Array[Dictionary] = []
 	for row: Variant in rows:
 		if row is Dictionary and clean.size() < Session.MAX_PLAYERS:
 			clean.append(row as Dictionary)
-	summary_received.emit(_summary(victory, ticks, stars, clean))
+	summary_received.emit(_summary(victory, ticks, stars, clean, floor_number))
 
 
-static func _summary(victory: bool, ticks: int, stars: int, rows: Array[Dictionary]) -> Dictionary:
+static func _summary(victory: bool, ticks: int, stars: int, rows: Array[Dictionary],
+		floor_number: int = 0) -> Dictionary:
 	return {
+		"tower_floor": maxi(floor_number, 0),
 		"victory": victory,
 		"ticks": maxi(ticks, 0),
 		"stars": clampi(stars, 0, HuntScore.MAX_STARS),

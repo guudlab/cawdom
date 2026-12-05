@@ -37,6 +37,12 @@ var duel_size: int = 1
 ## ayarlanır (lobi ya da `--chapter`); istemciler HuntDirector'dan öğrenir.
 var chapter: int = 0
 
+## Sunucu: bu odada Karga Kulesi oynanır (bkz. TowerRules). Lobi ya da `--tower`.
+var tower: bool = false
+## Sunucu: kule koşusunun başladığı kat (1'den). Koşu bitince geçilen son boss
+## katının üstüne çıkar (HuntDirector).
+var tower_start: int = 1
+
 ## Sunucu: oda "Oda oluştur" ile açıldı; oyun oda sahibi başlatana kadar
 ## bekler (bkz. RoomGate). Tek başına "Ava çık" ve düelloda false'tur.
 var room_wait: bool = false
@@ -63,6 +69,8 @@ func _ready() -> void:
 	duel = LaunchOptions.duel
 	duel_size = LaunchOptions.duel_size
 	chapter = LaunchOptions.chapter
+	tower = LaunchOptions.tower_floor > 0
+	tower_start = maxi(LaunchOptions.tower_floor, 1)
 	room_wait = LaunchOptions.room_start > 0.0
 	guest_token = Crypto.new().generate_random_bytes(16).hex_encode()
 	multiplayer.connected_to_server.connect(_on_connected)

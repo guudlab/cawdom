@@ -34,6 +34,8 @@ static func defaults() -> Dictionary:
 		"duel_seconds": 0.0,
 		"duel_size": 1,
 		"chapter": 0,
+		"tower_floor": 0,
+		"tower_fall": 0,
 		"room_start": 0.0,
 		"backend": "",
 		"login": false,
@@ -94,6 +96,17 @@ static func parse(args: PackedStringArray) -> Dictionary:
 				# Sunucu (ya da tek başına): av bölümü, 1'den başlar (1: Dikenli Koru).
 				if value.is_valid_int() and int(value) >= 1:
 					options["chapter"] = int(value) - 1
+			"--tower":
+				# Sunucu (ya da tek başına): Karga Kulesi, 1. kattan.
+				options["tower_floor"] = maxi(options["tower_floor"], 1)
+			"--tower-floor":
+				# Test içindir: kule koşusu bu kattan başlar (1'den).
+				if value.is_valid_int() and int(value) >= 1:
+					options["tower_floor"] = int(value)
+			"--tower-fall":
+				# Test içindir: kulede bu kat başlarken herkes yere düşer (koşu biter).
+				if value.is_valid_int() and int(value) >= 1:
+					options["tower_fall"] = int(value)
 			"--duel-seconds":
 				# Test içindir: maç süresi (saniye) veri dosyası yerine bu olur.
 				if value.is_valid_float() and float(value) > 0.0:

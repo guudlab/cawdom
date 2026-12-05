@@ -357,6 +357,33 @@ func add_quest_events(events: Dictionary, today: String = "") -> void:
 	save_file()
 
 
+# --- Karga Kulesi ---
+
+## Bu haftanın kule kaydı (bkz. TowerRules.state_of).
+func tower_state(today: String = "") -> Dictionary:
+	return TowerRules.state_of(data, today if today != "" else LootRules.today_utc())
+
+
+## Kule koşusu bitti: `reached` geçilen en yüksek kat.
+func record_tower(reached: int, today: String = "") -> Dictionary:
+	var state := TowerRules.record(tower_state(today), reached)
+	data["tower"] = state
+	save_file()
+	return state
+
+
+## Kule katının sandığını açar. Döner: {error, reward, cards, chest}.
+func claim_tower(floor_number: int, hero_id: String, today: String = "") -> Dictionary:
+	var state := tower_state(today)
+	var chest := TowerRules.claim(state, floor_number)
+	if chest == "":
+		return {"error": "Bu kat sandığı şimdi alınamaz"}
+	data["tower"] = state
+	var result := _quest_reward({"chest": chest}, hero_id)
+	save_file()
+	return result
+
+
 ## Görevin ödülünü alır. Döner: {error, reward, cards, chest}.
 func claim_quest(kind: String, id: String, hero_id: String, today: String = "") -> Dictionary:
 	if today == "":
@@ -505,6 +532,7 @@ func _normalize() -> void:
 	base["league_claimed"] = []
 	base["quests"] = {}
 	base["pet"] = {}
+	base["tower"] = {}
 	for key: String in base:
 		var value: Variant = data.get(key)
 		if (key == "gold" or key == "chapters_cleared" or key == "trophies") and (value is int or value is float):

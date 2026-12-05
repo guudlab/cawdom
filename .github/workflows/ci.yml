@@ -64,6 +64,9 @@ jobs:
       - name: Tek başına av ve yapay zekâ takım arkadaşı
         run: python3 tools/hunt_check.py --godot "$GODOT" --solo
 
+      - name: Karga Kulesi (tek başına, 4. kattan, boss katı ve rekor)
+        run: python3 tools/hunt_check.py --godot "$GODOT" --tower --duration 110
+
       - name: Bağlantı kopup geri gelme (150 ms ping, %2 paket kaybı)
         run: python3 tools/hunt_check.py --godot "$GODOT" --reconnect-at 15 --delay 75 --loss 2
 

@@ -20,6 +20,8 @@ signal duel_requested(team_size: int)
 signal join_requested(address: String)
 ## Bekleme odası kur: 0 av, 1-2 düello (takım başına oyuncu).
 signal room_requested(team_size: int)
+## Karga Kulesi: tek başına (`team` false) ya da kule odası kurarak.
+signal tower_requested(team: bool)
 signal guest_requested(backend_address: String)
 signal host_only_requested()
 signal hero_selected(hero: int)
@@ -30,6 +32,7 @@ signal profile_changed()
 const MENU: Array[Dictionary] = [
 	{"id": "heroes", "label": "Kahramanlar", "icon": "heroes", "color": "3fa9ff", "soon": ""},
 	{"id": "gear", "label": "Ekipman", "icon": "sword", "color": "ff8a3d", "soon": ""},
+	{"id": "tower", "label": "Kule", "icon": "tower", "color": "7b6cff", "soon": ""},
 	{"id": "shop", "label": "Dükkân", "icon": "shop", "color": "2fbfa8",
 		"soon": "Altınla alınan eşyalar ve teklifler burada olacak."},
 	{"id": "season", "label": "Sezon Yolu", "icon": "star", "color": "ff6f9a", "soon": "",
@@ -92,6 +95,7 @@ var _gear_modal: GearModal
 var _season_modal: SeasonModal
 var _costume_modal: CostumeModal
 var _trophy_modal: TrophyModal
+var _tower_modal: TowerModal
 var _trophy_label: Label
 var _trophy_badge: PanelContainer
 var _chest_opening: ChestOpening
@@ -359,6 +363,8 @@ func _build_menu() -> void:
 			button.pressed.connect(func() -> void: _gear_modal.open_for(LocalProfile.hero))
 			_skill_badge = _count_badge(button)
 			_skill_badge_label = _skill_badge.get_child(0) as Label
+		elif entry["id"] == "tower":
+			button.pressed.connect(func() -> void: _tower_modal.open())
 		elif entry["id"] == "season":
 			button.pressed.connect(func() -> void: _season_modal.open())
 			_season_badge = _count_badge(button)
@@ -759,6 +765,10 @@ func _build_modals() -> void:
 	add_child(_costume_modal)
 	_trophy_modal = TrophyModal.new()
 	add_child(_trophy_modal)
+	_tower_modal = TowerModal.new()
+	add_child(_tower_modal)
+	_tower_modal.climb_requested.connect(func() -> void: tower_requested.emit(false))
+	_tower_modal.team_requested.connect(func() -> void: tower_requested.emit(true))
 
 	# Henüz olmayan bölümler.
 	_soon_modal = UiModal.new("Yakında", 600.0)
@@ -783,6 +793,8 @@ func _build_modals() -> void:
 		elif target == "hunt":
 			play_requested.emit())
 	_trophy_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
+		_chest_opening.show_cards(title, chest_id, cards))
+	_tower_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
 
 

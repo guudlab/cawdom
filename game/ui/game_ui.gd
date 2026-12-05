@@ -163,6 +163,7 @@ func _build() -> void:
 	_lobby.play_requested.connect(_on_play)
 	_lobby.duel_requested.connect(_on_duel)
 	_lobby.room_requested.connect(_on_room)
+	_lobby.tower_requested.connect(_on_tower)
 	_lobby.join_requested.connect(_on_join)
 	_lobby.guest_requested.connect(_on_guest)
 	_lobby.host_only_requested.connect(_on_host_only)
@@ -455,6 +456,7 @@ func _refresh_safe_area() -> void:
 
 ## Bu cihaz oda kurar ve oynar. Aynı Wi-Fi'daki arkadaşlar adresle katılabilir.
 func _on_play() -> void:
+	Session.tower = false
 	Session.duel = false
 	Session.room_wait = false
 	Session.start_host_and_play(LaunchOptions.port)
@@ -463,6 +465,7 @@ func _on_play() -> void:
 ## Dost Düellosu odası kurar (1v1 ya da 2v2): boş yerlere bot gelir, aynı
 ## Wi-Fi'daki arkadaşın oda koduyla katılırsa bir bot ona yer açar.
 func _on_duel(team_size: int) -> void:
+	Session.tower = false
 	Session.duel = true
 	Session.duel_size = clampi(team_size, 1, 2)
 	Session.room_wait = false
@@ -473,10 +476,21 @@ func _on_duel(team_size: int) -> void:
 ## arkadaşlar katılır. Oda sahibi "Başla" ya da "Botlarla başla" der.
 ## `team_size` 0 ise av, 1-2 ise düello.
 func _on_room(team_size: int) -> void:
+	Session.tower = false
 	Session.duel = team_size > 0
 	Session.duel_size = clampi(team_size, 1, 2)
 	Session.room_wait = true
 	Session.room_bots = false
+	Session.start_host_and_play(LaunchOptions.port)
+
+
+## Karga Kulesi: başlangıç katı (Session.tower_start) kule penceresinde ayarlandı.
+## Tek başına hemen başlar (Yoldaş katılır); takımla kule odası kurulur.
+func _on_tower(team: bool) -> void:
+	Session.duel = false
+	Session.room_wait = team
+	Session.room_bots = false
+	Session.tower = true
 	Session.start_host_and_play(LaunchOptions.port)
 
 
