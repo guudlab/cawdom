@@ -1,4 +1,4 @@
-[gd_scene load_steps=44 format=3]
+[gd_scene load_steps=46 format=3]
 
 [ext_resource type="Script" path="res://gameplay/arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="2_player"]
@@ -42,6 +42,8 @@
 [ext_resource type="Script" path="res://gameplay/chapter_look.gd" id="25_look"]
 [ext_resource type="Script" path="res://server/boon_server.gd" id="41_boons"]
 [ext_resource type="Script" path="res://server/quest_service.gd" id="42_quests"]
+[ext_resource type="Script" path="res://server/emote_server.gd" id="43_emotes"]
+[ext_resource type="Script" path="res://server/coin_drops.gd" id="44_coins"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -327,6 +329,20 @@ hunt = NodePath("../HuntDirector")
 combat_server = NodePath("../CombatServer")
 revive_server = NodePath("../ReviveServer")
 roster = NodePath("../PlayerRoster")
+
+[node name="EmoteServer" type="Node" parent="." node_paths=PackedStringArray("roster")]
+script = ExtResource("43_emotes")
+roster = NodePath("../PlayerRoster")
+
+[node name="CoinDrops" type="Node" parent="." node_paths=PackedStringArray("roster", "combat_server")]
+script = ExtResource("44_coins")
+roster = NodePath("../PlayerRoster")
+combat_server = NodePath("../CombatServer")
+
+[node name="StateSynchronizer" type="Node" parent="CoinDrops" node_paths=PackedStringArray("root")]
+script = ExtResource("12_state")
+root = NodePath("..")
+properties = Array[String]([":coins"])
 
 [node name="QuestService" type="Node" parent="." node_paths=PackedStringArray("hunt", "summary")]
 script = ExtResource("42_quests")

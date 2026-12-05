@@ -326,6 +326,23 @@ func add_duel_result(trophy_delta: int, pass_points: int) -> void:
 	save_file()
 
 
+## Karga Yoldaş görünüşünü seçer (açık olmalı). Giyilen görünüş kayıtta kalır.
+func equip_pet(id: String, today: String = "") -> String:
+	if today == "":
+		today = LootRules.today_utc()
+	if not PetRules.owned(data, today).has(id):
+		return "Bu görünüş henüz açılmadı"
+	var pet: Dictionary = data["pet"]
+	var owned: Array = pet.get("owned", []) if pet.get("owned") is Array else []
+	if not owned.has(id):
+		owned.append(id)
+	pet["owned"] = owned
+	pet["equipped"] = id
+	data["pet"] = pet
+	save_file()
+	return ""
+
+
 # --- Görevler ---
 
 ## Bugüne göre görev kaydı (bkz. QuestRules.state_of).
@@ -487,6 +504,7 @@ func _normalize() -> void:
 	base["trophies"] = 0
 	base["league_claimed"] = []
 	base["quests"] = {}
+	base["pet"] = {}
 	for key: String in base:
 		var value: Variant = data.get(key)
 		if (key == "gold" or key == "chapters_cleared" or key == "trophies") and (value is int or value is float):

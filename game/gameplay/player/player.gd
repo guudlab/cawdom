@@ -35,6 +35,9 @@ var display_name: String = ""
 ## Giyilen kostüm (CostumeRules; "" klasik). Yalnızca görünüş, kuralları
 ## etkilemez. Sunucu kayıttan okur (ProgressService) ve PlayerRoster bildirir.
 var costume: String = ""
+## Karga Yoldaş görünüşü (PetRules sırası; -1: karga yok, ör. yapay zekâ takım
+## arkadaşı). Yalnızca görünüş. Sunucu kayıttan seçer (ProgressService), eşitlenir.
+var pet_skin: int = -1
 
 const DEFAULT_FACING: Vector3 = Vector3(0.0, 0.0, -1.0)
 

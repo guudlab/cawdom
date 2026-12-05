@@ -52,7 +52,7 @@ func stats_of(peer_id: int) -> Dictionary:
 	return _entry(peer_id).duplicate()
 
 
-func _on_enemy_killed(attacker_peer: int, boss: bool) -> void:
+func _on_enemy_killed(attacker_peer: int, boss: bool, _at: Vector3) -> void:
 	if attacker_peer == 0 or DuelDirector.is_on():
 		return
 	var entry := _entry(attacker_peer)

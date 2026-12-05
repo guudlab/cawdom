@@ -118,9 +118,20 @@ func _build() -> void:
 	_fx.name = "CombatFx"
 	arena_camera.get_parent().add_child.call_deferred(_fx)
 	_fx.listen(_watch)
+	# Karga Yoldaşlar ve yerdeki altın da 3B dünyadadır.
+	var pets := PetDirector.new()
+	pets.name = "Pets"
+	pets.roster = roster
+	arena_camera.get_parent().add_child.call_deferred(pets)
+	# İfade balonları ve yer işaretleri ad/can katmanının üstünde.
+	var emote_layer := EmoteLayer.new()
+	emote_layer.name = "Emotes"
+	emote_layer.roster = roster
+	add_child(emote_layer)
 	# Sahnede hazır duran dokunmatik kontroller bu ikisinin üstünde kalır.
 	move_child(_vignette, 0)
 	move_child(_overlay, 1)
+	move_child(emote_layer, 2)
 
 	_hud = GameHud.new()
 	_hud.name = "Hud"
@@ -130,6 +141,13 @@ func _build() -> void:
 	_hud.duel_again_pressed.connect(_on_duel_again)
 	_hud.duel_leave_pressed.connect(func() -> void: _request_leave(false))
 	add_child(_hud)
+
+	# İfade tekerleği aksiyon düğmelerinin üstünde.
+	var wheel := EmoteWheel.new()
+	wheel.name = "EmoteWheel"
+	wheel.roster = roster
+	wheel.touch_controls = touch_controls
+	add_child(wheel)
 
 	# Savaş Lütfu seçimi HUD'un ve dokunmatik kontrollerin üstünde açılır.
 	var picker := BoonPicker.new()

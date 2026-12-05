@@ -78,6 +78,21 @@ def check_quests(check, text, humans):
           f"görev sayaçları yazıldı ({len(lines)} oyuncu, toplam {kills} düşman)")
 
 
+def check_social(check, pick, rows, clients):
+    """İfadeler herkese ulaştı; Karga Yoldaş yerdeki altını topladı."""
+    stats = pick(rows, "emotes_sent")
+    sent = int(stats.get("emotes_sent", 0))
+    check(sent > 0, f"hızlı ifadeler gönderildi ({sent}, sınıra takılan {stats.get('emotes_limited')})")
+    dropped = int(stats.get("coins_dropped", 0))
+    collected = int(stats.get("coins_collected", 0))
+    check(dropped > 0 and collected > 0, f"karga yerdeki altını topladı ({collected}/{dropped})")
+    for name, client_rows in clients.items():
+        seen = pick(client_rows, "emotes_seen")
+        check(int(seen.get("emotes_seen", -1)) == sent and int(seen.get("pickups_seen", -1)) == collected,
+              f"{name}: ifadeleri ve toplamaları gördü ({seen.get('emotes_seen')}/{sent}, "
+              f"{seen.get('pickups_seen')}/{collected})")
+
+
 def run_solo(args):
     logs = Path(args.logs)
     logs.mkdir(parents=True, exist_ok=True)
@@ -121,6 +136,7 @@ def run_solo(args):
     ready = int(pick("ready_count").get("ready_count", -1))
     check(ready == 2, f"sonuç ekranında herkes hazır ({ready}/2)")
     check_quests(check, text, 1)
+    check_social(check, lambda rs, key: next((r for r in rs if key in r), {}), rows, {})
     # Oda sahibi bot yeniler; yapay zekâ takım arkadaşı hemen seçer.
     check_boons(check, lambda rs, key: next((r for r in rs if key in r), {}), rows, 2, WAVES, 1)
     if args.chapter < CHAPTERS:
@@ -218,6 +234,7 @@ def run(args):
     check(ready == len(heroes), f"sonuç ekranında herkes \"Tekrar oyna\" dedi ({ready}/{len(heroes)})")
     server_boons = check_boons(check, pick, server, len(heroes), WAVES, len(heroes))
     check_quests(check, (logs / "hunt-server.log").read_text(errors="replace"), len(heroes))
+    check_social(check, pick, server, {name: metrics[name] for name in clients})
     revives = int(pick(server, "revives").get("revives", 0))
     check(revives >= 1, f"yere düşürülen oyuncuyu takım arkadaşı kaldırdı ({revives} kaldırma)")
     if revives < 1:

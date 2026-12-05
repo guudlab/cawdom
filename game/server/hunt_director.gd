@@ -362,9 +362,11 @@ func _on_tick(delta: float, tick: int) -> void:
 		for enemy in _ai_enemies():
 			enemy.despawn()
 		combat_server.clear()
-		# Lütuflar yalnızca bir av sürer.
+		# Lütuflar ve yerdeki altın yalnızca bir av sürer.
 		if boons != null:
 			boons.reset_hunt(players)
+		if CoinDrops.current != null:
+			CoinDrops.current.reset()
 		for avatar in players:
 			avatar.restore()
 		# Bekleme odası: av bitince yeni av yerine herkes odaya döner.

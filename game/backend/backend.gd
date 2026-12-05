@@ -150,7 +150,7 @@ func economy(rpc_name: String, payload: Dictionary) -> String:
 
 ## Sezon Yolu, sandık ve kostüm işlemleri: "claim_tier" {track, tier, hero},
 ## "unlock_royal", "equip_costume" {hero, costume}, "craft_costume" {costume},
-## "claim_league" {league, hero}, "claim_quest" {kind, id, hero}, "claim_daily_chest" {hero}.
+## "claim_league" {league, hero}, "claim_quest" {kind, id, hero}, "claim_daily_chest" {hero}, "equip_pet" {pet}.
 ## Döner: {error, ...} (claim_tier'da ayrıca cards, reward, chest).
 ##
 ## PLACEHOLDER: Bu kayıtlar şimdilik yalnızca test modunda (cihazdaki kayıt)
@@ -172,6 +172,8 @@ func season(action: String, payload: Dictionary = {}) -> Dictionary:
 			result = save.claim_league(str(payload.get("league", "")), str(payload.get("hero", "")))
 		"craft_costume":
 			result = {"error": save.craft_costume(str(payload.get("costume", "")))}
+		"equip_pet":
+			result = {"error": save.equip_pet(str(payload.get("pet", "")))}
 		"claim_quest":
 			result = save.claim_quest(str(payload.get("kind", "")), str(payload.get("id", "")),
 				str(payload.get("hero", "")))

@@ -50,7 +50,9 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 			continue
 		entries.append({"peer_id": player.peer_id, "user_id": admission.user_id_of(player.peer_id),
 			"hero": HeroCatalog.id_of(player.hero),
-			"test": TestSave.applies_to(player.peer_id, multiplayer.get_unique_id())})
+			"test": TestSave.applies_to(player.peer_id, multiplayer.get_unique_id()),
+			# Karga Yoldaş'ın avda topladığı altın (bkz. CoinDrops).
+			"coin_gold": CoinDrops.current.gold_of(player.peer_id) if CoinDrops.current != null else 0})
 	if entries.is_empty():
 		return
 	# Bossu yenilen bölüm, sıradakinin kilidini açar (bkz. HuntChapters.cleared_after).
@@ -87,6 +89,7 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		if persist and user_id != "" and not known:
 			chests = LootRules.daily_boss_chests()
 		var loot := LootRules.roll(victory, boss_defeated, chests, _rng)
+		loot["gold"] = int(loot["gold"]) + int(entry["coin_gold"])
 		var item := GearRules.roll_item(_chest_kind(victory, loot), entry["hero"],
 				GearRules.since_epic(own), _rng)
 		entry["reward"] = _reward_for(loot, xp, entry["hero"], LootRules.hero_xp(own, entry["hero"]),
