@@ -149,6 +149,112 @@
 				}
 			],
 			"map": "canyon"
+		},
+		{
+			"id": "kum_harabeleri",
+			"name": "Kum Harabeleri",
+			"boss_kind": "cyclops",
+			"boss_name": "Tek Göz",
+			"boss_portrait": "boss_cyclops",
+			"boss_intro": "Kumların altından dev bir göz açılıyor",
+			"saved_text": "Kum Harabeleri kurtuldu",
+			"fog_color": "d9b989",
+			"fog_density": 0.004,
+			"light_color": "fff0d2",
+			"waves": [
+				{
+					"cactus": 2,
+					"crab": 2,
+					"at": [
+						0,
+						-6
+					]
+				},
+				{
+					"crab": 3,
+					"cactus": 1,
+					"elite": 1,
+					"at": [
+						10,
+						-2
+					]
+				},
+				{
+					"cactus": 2,
+					"crab": 3,
+					"elite": 1,
+					"at": [
+						-10,
+						4
+					]
+				},
+				{
+					"crab": 2,
+					"cactus": 1,
+					"boss": 1,
+					"elite": 1,
+					"at": [
+						0,
+						-8
+					]
+				}
+			],
+			"map": "desert"
+		},
+		{
+			"id": "curuk_koru",
+			"name": "Çürük Koru",
+			"boss_kind": "old_root",
+			"boss_name": "Yaşlı Kök",
+			"boss_portrait": "boss_old_root",
+			"boss_intro": "Koru'nun kalbinde yaşlı bir kök uyanıyor",
+			"saved_text": "Çürük Koru yeniden yeşerdi",
+			"fog_color": "3b2d52",
+			"fog_density": 0.009,
+			"light_color": "d8d0ff",
+			"waves": [
+				{
+					"mushroom": 2,
+					"bee": 3,
+					"at": [
+						-14,
+						-4
+					],
+					"gate": 8
+				},
+				{
+					"mushroom": 2,
+					"bee": 4,
+					"elite": 1,
+					"at": [
+						14,
+						-4
+					],
+					"gate": 8
+				},
+				{
+					"mushroom": 3,
+					"bee": 4,
+					"elite": 1,
+					"at": [
+						0,
+						-2
+					],
+					"gate": 6
+				},
+				{
+					"bee": 3,
+					"mushroom": 1,
+					"boss": 1,
+					"elite": 1,
+					"at": [
+						0,
+						-20
+					],
+					"gate": 7
+				}
+			],
+			"map": "grove"
 		}
 	]
 }

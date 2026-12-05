@@ -4,8 +4,8 @@ extends Node3D
 ## kaya ile çarpılan kaya hep aynı yerdedir. Çit ve dış ağaçlar yalnızca süstür.
 ## Oyun kuralı içermez; ekransız (headless) sunucuda hiçbir şey kurmaz.
 ##
-## Üç tema var: orman (bölüm 1, düello), bataklık (bölüm 2) ve karlı geçit
-## (bölüm 3). Tema bölüm
+## Temalar: orman (bölüm 1, düello), bataklık (2), karlı geçit (3), kanyon (4),
+## çöl harabeleri (5) ve çürük koru (6). Tema bölüm
 ## verisindeki "map" alanından gelir; ChapterLook değişince `set_theme` çağırır
 ## ve sahne baştan kurulur. Engeller ArenaMap'in o temadaki yerleşimidir.
 ##
@@ -41,6 +41,16 @@ const MODELS: Dictionary = {
 	ArenaMap.Kind.BASALT_ROCK: preload("res://assets/environment/marsh/env_marsh_rock_a.gltf"),
 	ArenaMap.Kind.BASALT_SPIRE: preload(CANYON + "env_canyon_rock_tallB.glb"),
 	ArenaMap.Kind.CHARRED_TREE: preload("res://assets/environment/marsh/env_marsh_deadtree_a.gltf"),
+	# Kum Harabeleri (Kenney Nature Kit, CC0; kum rengine boyandı).
+	ArenaMap.Kind.STATUE_HEAD: preload(DESERT + "env_desert_statue_head.glb"),
+	ArenaMap.Kind.RUIN_WALL: preload(DESERT + "env_desert_wall.glb"),
+	ArenaMap.Kind.CACTUS_PLANT: preload(DESERT + "env_desert_cactus_tall.glb"),
+	ArenaMap.Kind.DESERT_ROCK: preload(DESERT + "env_desert_cliff_a.glb"),
+	ArenaMap.Kind.PALM: preload(DESERT + "env_desert_palm_a.glb"),
+	# Çürük Koru (Kenney Nature Kit ve Quaternius, CC0; mor tonlara boyandı).
+	ArenaMap.Kind.GIANT_MUSHROOM: preload(MARSH + "env_marsh_mushroom.gltf"),
+	ArenaMap.Kind.TWISTED_TREE: preload("res://assets/environment/marsh/env_marsh_deadtree_b.gltf"),
+	ArenaMap.Kind.GROVE_ROCK: preload(GROVE + "env_grove_stone_a.glb"),
 }
 ## Gerçek boyutlu (metre) gelen modellerin doğal ölçüsü: boy ya da yarıçap bu
 ## sayıya bölünerek ölçek bulunur. Listede olmayanlar ~1 birimdir.
@@ -56,6 +66,11 @@ const NATIVE_SIZE: Dictionary = {
 	ArenaMap.Kind.BASALT_ROCK: 1.6,
 	ArenaMap.Kind.BASALT_SPIRE: 0.88,
 	ArenaMap.Kind.CHARRED_TREE: 9.5,
+	ArenaMap.Kind.CACTUS_PLANT: 0.75,
+	ArenaMap.Kind.PALM: 1.51,
+	ArenaMap.Kind.GIANT_MUSHROOM: 0.46,
+	ArenaMap.Kind.TWISTED_TREE: 13.3,
+	ArenaMap.Kind.GROVE_ROCK: 0.77,
 }
 const FENCE: PackedScene = preload("res://assets/environment/env_fence_wood_a.glb")
 const FENCE_BROKEN: PackedScene = preload("res://assets/environment/env_fence_broken_a.glb")
@@ -77,6 +92,9 @@ const SCALE_PER_RADIUS: Dictionary = {
 	ArenaMap.Kind.ICE_ROCK: 1.2,
 	ArenaMap.Kind.ICE_ROCK_BIG: 1.2,
 	ArenaMap.Kind.BASALT_ROCK: 1.3,
+	ArenaMap.Kind.STATUE_HEAD: 2.0,
+	ArenaMap.Kind.DESERT_ROCK: 2.0,
+	ArenaMap.Kind.GROVE_ROCK: 2.2,
 }
 const HEIGHT: Dictionary = {
 	ArenaMap.Kind.TREE: 3.6,
@@ -95,6 +113,11 @@ const HEIGHT: Dictionary = {
 	ArenaMap.Kind.FROST_PINE_TALL: 6.0,
 	ArenaMap.Kind.BASALT_SPIRE: 2.6,
 	ArenaMap.Kind.CHARRED_TREE: 3.8,
+	ArenaMap.Kind.RUIN_WALL: 1.5,
+	ArenaMap.Kind.CACTUS_PLANT: 2.0,
+	ArenaMap.Kind.PALM: 4.2,
+	ArenaMap.Kind.GIANT_MUSHROOM: 3.0,
+	ArenaMap.Kind.TWISTED_TREE: 5.0,
 }
 ## Yürünebilir süsler: model, adet, boy aralığı (metre). Konumlar sabit bir
 ## formülden gelir; engellerin üstüne düşenler atlanır.
@@ -127,6 +150,10 @@ const TINT: Dictionary = {
 	ArenaMap.Kind.MARSH_ROCK_FLAT: Color(0.66, 0.7, 0.62),
 	ArenaMap.Kind.BASALT_ROCK: Color(0.6, 0.38, 0.32),
 	ArenaMap.Kind.CHARRED_TREE: Color(0.3, 0.22, 0.2),
+	ArenaMap.Kind.TWISTED_TREE: Color(0.5, 0.4, 0.58),
+	ArenaMap.Kind.GIANT_MUSHROOM: Color(0.78, 0.6, 0.9),
+	ArenaMap.Kind.PILLAR: Color(1.0, 0.92, 0.78),
+	ArenaMap.Kind.PILLAR_BROKEN: Color(1.0, 0.92, 0.78),
 }
 const FENCE_SCALE: float = 1.7
 ## Çit, karakterlerin yürüyebildiği sınırın bu kadar dışındadır (metre).
@@ -156,11 +183,16 @@ const GROUND_MASK: Texture2D = preload("res://assets/environment/ground/ground_m
 const MARSH: String = "res://assets/environment/marsh/"
 const CANYON: String = "res://assets/environment/canyon/"
 const FROST: String = "res://assets/environment/frost/"
+const DESERT: String = "res://assets/environment/desert/"
+const GROVE: String = "res://assets/environment/grove/"
 ## Tema: zemin dokuları, süsler, dış halka ağaçları, çit rengi ve tema
 ## parçaları. Süslerde "native": modelin doğal boyu (metre; yoksa 1).
 ## "grass_tint": zeminin renk ayarı (ChapterLook bölüm renk ayarıyla çarpar).
 ## "pools": yürünür birikintiler (x, z, yarıçap x, yarıçap z), "pool_color"
 ## rengi, "lilies" üstlerinde nilüfer olup olmadığı. "camp": kırık çit ve kamp.
+## "walls": çit yerine sınır duvarı, modelleri "wall_models" (yoksa kanyon
+## kayaları); "lava": blok dikdörtgenleri lav nehri; "block_props": blok
+## dikdörtgenleri mantar ve taş sırası.
 const THEMES: Dictionary = {
 	"forest": {
 		"ground": [GROUND_GRASS, GROUND_PATH, GROUND_MASK],
@@ -231,8 +263,75 @@ const THEMES: Dictionary = {
 		],
 		"outer": [],
 		"walls": true,
+		"lava": true,
+	},
+	# Kum Harabeleri: açık çöl. Kenarlarda kumtaşı kayalıklar, ortada taş
+	# döşeli meydan, güneydoğuda vaha (iyileştirir; bkz. ArenaMap.HEALS).
+	"desert": {
+		"ground": [
+			preload("res://assets/environment/ground/desert_sand.png"),
+			preload("res://assets/environment/ground/desert_paving.png"),
+			preload("res://assets/environment/ground/desert_mask.png"),
+		],
+		"mask_center": Vector2(0.0, 0.0),
+		"mask_extent": 28.0,
+		"grass_tint": Color(1.0, 0.95, 0.86),
+		"decor": [
+			{"model": preload(DESERT + "env_desert_pebble.glb"), "native": 0.19, "count": 40, "min": 0.15, "max": 0.32},
+			{"model": preload(DESERT + "env_desert_cactus_short.glb"), "native": 0.53, "count": 12, "min": 0.5, "max": 0.8},
+			{"model": ROCK_SMALL, "count": 14, "min": 0.3, "max": 0.5, "tint": Color(0.95, 0.8, 0.6)},
+			{"model": GRASS, "count": 24, "min": 0.3, "max": 0.45, "tint": Color(0.9, 0.78, 0.45)},
+		],
+		"outer": [],
+		"walls": true,
+		"wall_models": [
+			{"model": preload(DESERT + "env_desert_cliff_a.glb"), "native": Vector3(0.98, 1.0, 0.68)},
+			{"model": preload(DESERT + "env_desert_cliff_b.glb"), "native": Vector3(0.46, 0.78, 0.44)},
+			{"model": preload(DESERT + "env_desert_cliff_d.glb"), "native": Vector3(0.77, 0.43, 1.0)},
+			{"model": preload(DESERT + "env_desert_palm_b.glb"), "native": Vector3(0.94, 1.38, 1.0)},
+			{"model": preload(DESERT + "env_desert_cliff_a.glb"), "native": Vector3(0.98, 1.0, 0.68)},
+		],
+		"pools": DESERT_POOLS,
+		"pool_color": Color(0.2, 0.62, 0.66, 0.82),
+		"lilies": true,
+	},
+	# Çürük Koru: merkez + iki yan oda + boss odası. Odaların arası dev mantar
+	# ve taş sıralarıyla örülü (ArenaMap.GROVE_BLOCKS); kapılar açık kalır.
+	"grove": {
+		"ground": [
+			preload("res://assets/environment/ground/grove_moss.png"),
+			preload("res://assets/environment/ground/grove_stone.png"),
+			preload("res://assets/environment/ground/grove_mask.png"),
+		],
+		"mask_center": Vector2(0.0, -12.0),
+		"mask_extent": 30.0,
+		"grass_tint": Color(0.86, 0.82, 0.96),
+		"decor": [
+			{"model": preload(GROVE + "env_grove_mushroom_b.glb"), "native": 0.25, "count": 20, "min": 0.3, "max": 0.6},
+			{"model": preload(GROVE + "env_grove_mushroom_c.glb"), "native": 0.2, "count": 14, "min": 0.3, "max": 0.5},
+			{"model": preload(GROVE + "env_grove_mushroom_group.glb"), "native": 0.25, "count": 10, "min": 0.4, "max": 0.6},
+			{"model": preload(MARSH + "env_marsh_fern.gltf"), "native": 0.84, "count": 14, "min": 0.45, "max": 0.7,
+				"tint": Color(0.55, 0.45, 0.62)},
+			{"model": GRASS, "count": 22, "min": 0.3, "max": 0.45, "tint": Color(0.5, 0.44, 0.6)},
+		],
+		"outer": [],
+		"walls": true,
+		"wall_models": GROVE_WALL_MODELS,
+		"block_props": true,
 	},
 }
+## Çürük Koru'nun dış ve iç duvarlarının parçaları: model ve doğal ölçüsü (metre).
+const GROVE_WALL_MODELS: Array[Dictionary] = [
+	{"model": preload(GROVE + "env_grove_stone_a.glb"), "native": Vector3(0.77, 0.88, 0.77)},
+	{"model": preload(MARSH + "env_marsh_mushroom.gltf"), "native": Vector3(0.56, 0.46, 0.78),
+		"tint": Color(0.78, 0.6, 0.9)},
+	{"model": preload(GROVE + "env_grove_stone_a.glb"), "native": Vector3(0.77, 0.88, 0.77),
+		"tint": Color(0.75, 0.7, 0.85)},
+	{"model": preload(MARSH + "env_marsh_shelf_mushroom.gltf"), "native": Vector3(1.37, 0.77, 1.1),
+		"tint": Color(0.7, 0.6, 0.85)},
+	{"model": preload(MARSH + "env_marsh_mushroom.gltf"), "native": Vector3(0.56, 0.46, 0.78),
+		"tint": Color(0.62, 0.78, 0.9)},
+]
 ## Bataklıktaki sığ su birikintileri (yürünür, yalnızca görsel): x, z, yarıçap x, yarıçap z.
 const MARSH_POOLS: Array[Vector4] = [
 	Vector4(-6.0, -2.5, 2.2, 1.5), Vector4(7.5, 2.5, 1.8, 1.3), Vector4(-2.0, 9.0, 1.6, 1.1),
@@ -243,6 +342,8 @@ const FROST_POOLS: Array[Vector4] = [
 	Vector4(-3.5, -5.5, 2.0, 1.3), Vector4(8.5, -6.5, 1.5, 1.1), Vector4(-8.0, 7.5, 1.7, 1.2),
 	Vector4(9.0, 7.5, 1.3, 1.0),
 ]
+## Kum Harabeleri'ndeki vaha gölü (iyileştiren halkanın ortasında).
+const DESERT_POOLS: Array[Vector4] = [Vector4(11.0, 11.0, 2.4, 1.9)]
 const LILY: PackedScene = preload(MARSH + "env_marsh_plant.gltf")
 ## Kanyon duvarının kayaları (Kenney Nature Kit, bazalt rengine boyandı).
 const CANYON_WALL_MODELS: Array[PackedScene] = [
@@ -266,6 +367,8 @@ var _theme: Dictionary = THEMES["forest"]
 var _themed: Node3D
 ## Kanyon duvarı kurulurken: model başına dönüşümler ve sıra sayacı.
 var _wall_transforms: Array = []
+## Duvarın modelleri: {"model", "native": doğal ölçü (x, y, z metre)}.
+var _wall_models: Array = []
 var _wall_n: int = 0
 
 func _ready() -> void:
@@ -300,7 +403,10 @@ func _build_themed() -> void:
 	_build_ground()
 	if _theme.get("walls", false):
 		_build_canyon_walls()
-		_build_lava()
+		if _theme.get("lava", false):
+			_build_lava()
+		if _theme.get("block_props", false):
+			_build_block_walls()
 	else:
 		_build_fence()
 		_build_outer_trees()
@@ -477,8 +583,9 @@ func _build_decor() -> void:
 ## gelir; her model tek MultiMesh ile çizilir.
 func _build_canyon_walls() -> void:
 	var area := ArenaMap.bounds_of(_theme_name)
+	_wall_models = _wall_model_list()
 	_wall_transforms.clear()
-	for model in CANYON_WALL_MODELS:
+	for entry in _wall_models:
 		_wall_transforms.append([] as Array[Transform3D])
 	_wall_n = 0
 	# İki yan duvar: üç sıra, dışa doğru yükselir.
@@ -505,20 +612,68 @@ func _build_canyon_walls() -> void:
 		_wall_rock(Vector3(sx, 0.0, area.end.y + 0.6 + _hash(_wall_n * 7 + 1) * 0.8),
 			lerpf(0.5, 0.9, _hash(_wall_n * 7 + 2)), Vector3(0.0, 0.0, 1.0))
 		sx += 1.8
-	for i in CANYON_WALL_MODELS.size():
+	_flush_walls()
+
+
+func _wall_model_list() -> Array:
+	if _theme.has("wall_models"):
+		return _theme["wall_models"]
+	var list: Array = []
+	for model in CANYON_WALL_MODELS:
+		list.append({"model": model, "native": Vector3.ONE})
+	return list
+
+
+func _flush_walls() -> void:
+	for i in _wall_models.size():
 		var transforms: Array[Transform3D] = _wall_transforms[i]
-		_add_multimesh(CANYON_WALL_MODELS[i], transforms)
+		if not transforms.is_empty():
+			_add_multimesh(_wall_models[i]["model"], transforms, _wall_models[i].get("tint", Color.WHITE))
+		_wall_transforms[i] = [] as Array[Transform3D]
+
+
+## Odaları ayıran blok dikdörtgenlerini (ArenaMap blokları) iki sıra mantar ve
+## taşla doldurur. Haritanın dışında kalan kısımlar atlanır.
+func _build_block_walls() -> void:
+	var area := ArenaMap.bounds_of(_theme_name).grow(1.0)
+	_wall_models = _wall_model_list()
+	_wall_transforms.clear()
+	for entry in _wall_models:
+		_wall_transforms.append([] as Array[Transform3D])
+	for rect in ArenaMap.blocks_of(_theme_name):
+		var clipped := rect.intersection(area)
+		if clipped.has_area() == false:
+			continue
+		var along_x := clipped.size.x >= clipped.size.y
+		var length := clipped.size.x if along_x else clipped.size.y
+		var count := maxi(1, ceili(length / 1.3))
+		for i in count:
+			for row in 2:
+				var t := (float(i) + 0.5 + float(row) * 0.5) / float(count)
+				if t > 1.0:
+					continue
+				var across := (float(row) - 0.5) * 0.9
+				var at := Vector3(clipped.get_center().x + across, 0.0, clipped.position.y + clipped.size.y * t)
+				if along_x:
+					at = Vector3(clipped.position.x + clipped.size.x * t, 0.0, clipped.get_center().y + across)
+				_wall_n += 1
+				# Alçak tutulur: kamera güneyden bakar, yüksek duvar karakterleri örter.
+				var height := lerpf(1.3, 2.1, _hash(_wall_n * 7 + 2)) - float(row) * 0.3
+				_wall_rock(at, height, Vector3.ZERO)
+	_flush_walls()
 
 
 ## Kayayı `at` noktasından `outward` yönünde yarı genişliği kadar dışarı koyar;
 ## böylece iç kenarı yürünebilir alana taşmaz. Model ~1 birimdir.
 func _wall_rock(at: Vector3, height: float, outward: Vector3) -> void:
 	_wall_n += 1
-	var pick := int(_hash(_wall_n * 7 + 3) * CANYON_WALL_MODELS.size()) % CANYON_WALL_MODELS.size()
+	var pick := int(_hash(_wall_n * 7 + 3) * _wall_models.size()) % _wall_models.size()
 	var width := minf(height * lerpf(0.8, 1.2, _hash(_wall_n * 7 + 4)), 4.5)
 	# Döndürülmüş kare taban en çok köşegeni kadar yer kaplar.
 	at += outward * width * 0.72
-	var basis := Basis(Vector3.UP, _hash(_wall_n * 7 + 5) * TAU).scaled(Vector3(width, height, width))
+	var native: Vector3 = _wall_models[pick]["native"]
+	var basis := Basis(Vector3.UP, _hash(_wall_n * 7 + 5) * TAU).scaled(
+		Vector3(width / native.x, height / native.y, width / native.z))
 	(_wall_transforms[pick] as Array[Transform3D]).append(Transform3D(basis, at))
 
 

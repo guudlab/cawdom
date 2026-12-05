@@ -329,3 +329,105 @@ const DRAGON_SUMMON_RADIUS: float = 2.4
 const DRAGON_SUMMON_WINDUP_TICKS: int = 30
 const DRAGON_SUMMON_RECOVER_TICKS: int = 34
 const DRAGON_SUMMON_COUNT: int = 2
+
+# --- Bölüm 5: Kum Harabeleri (PLACEHOLDER: ilk tahmin, telefonda denenecek) ---
+
+## Dikenli kaktüs: yavaş ve dayanıklı. Yanına gelince kendi çevresine diken
+## saçar (daire); dairenin dışına çıkan kurtulur.
+const CACTUS_MAX_HEALTH: int = 90
+const CACTUS_RADIUS: float = 0.5
+const CACTUS_SPEED: float = 2.2
+const CACTUS_ATTACK_RANGE: float = 1.8
+const CACTUS_BURST_RADIUS: float = 2.3
+const CACTUS_WINDUP_TICKS: int = 30
+const CACTUS_RECOVER_TICKS: int = 30
+const CACTUS_DAMAGE: int = 16
+
+## Kum yengeci: hızlı, sert kabuklu. Kısa bir şerit boyunca yana atılır.
+const CRAB_MAX_HEALTH: int = 55
+const CRAB_RADIUS: float = 0.45
+const CRAB_SPEED: float = 3.6
+const CRAB_ATTACK_RANGE: float = 2.8
+const CRAB_CHARGE_LENGTH: float = 3.4
+const CRAB_CHARGE_HALF_WIDTH: float = 0.6
+const CRAB_WINDUP_TICKS: int = 18
+const CRAB_RECOVER_TICKS: int = 30
+const CRAB_DAMAGE: int = 13
+
+## Tek Göz (bölüm 5 bossu): gözünden uzun bir ışın (şerit), çevresine yer
+## tepmesi (daire) ve kum yengeci çağırma.
+const CYCLOPS_MAX_HEALTH: int = 620
+const CYCLOPS_RADIUS: float = 1.3
+const CYCLOPS_SPEED: float = 2.3
+const CYCLOPS_BEAM_ATTACK_RANGE: float = 8.0
+const CYCLOPS_BEAM_LENGTH: float = 11.0
+const CYCLOPS_BEAM_HALF_WIDTH: float = 0.9
+const CYCLOPS_BEAM_WINDUP_TICKS: int = 40
+const CYCLOPS_BEAM_RECOVER_TICKS: int = 30
+const CYCLOPS_BEAM_DAMAGE: int = 30
+const CYCLOPS_STOMP_ATTACK_RANGE: float = 3.4
+const CYCLOPS_STOMP_RADIUS: float = 4.0
+const CYCLOPS_STOMP_WINDUP_TICKS: int = 40
+const CYCLOPS_STOMP_RECOVER_TICKS: int = 30
+const CYCLOPS_STOMP_DAMAGE: int = 26
+const CYCLOPS_SUMMON_ATTACK_RANGE: float = 15.0
+const CYCLOPS_SUMMON_RADIUS: float = 2.4
+const CYCLOPS_SUMMON_WINDUP_TICKS: int = 30
+const CYCLOPS_SUMMON_RECOVER_TICKS: int = 34
+const CYCLOPS_SUMMON_COUNT: int = 2
+
+## Vaha: içinde duran ayaktaki oyuncu her saniye biraz iyileşir.
+const OASIS_HEAL_INTERVAL_TICKS: int = 30
+const OASIS_HEAL_AMOUNT: int = 5
+
+# --- Bölüm 6: Çürük Koru (PLACEHOLDER: ilk tahmin, telefonda denenecek) ---
+
+## Çürük mantar: yanına gelince spor püskürtür (kendi çevresinde daire) ve
+## yerde birkaç saniye kalan zehir bulutu bırakır. Bulutun içinde kalan her
+## yarım saniyede hasar alır.
+const MUSHROOM_MAX_HEALTH: int = 60
+const MUSHROOM_RADIUS: float = 0.5
+const MUSHROOM_SPEED: float = 2.4
+const MUSHROOM_ATTACK_RANGE: float = 1.7
+const MUSHROOM_BURST_RADIUS: float = 2.0
+const MUSHROOM_WINDUP_TICKS: int = 34
+const MUSHROOM_RECOVER_TICKS: int = 40
+const MUSHROOM_DAMAGE: int = 12
+const POISON_CLOUD_TICKS: int = 120
+const POISON_CLOUD_INTERVAL_TICKS: int = 15
+const POISON_CLOUD_DAMAGE: int = 4
+## Aynı anda yerde en çok bu kadar bulut olur (eskisi silinir).
+const POISON_CLOUD_MAX: int = 6
+
+## Öfkeli arı: sürü hâlinde gelir. Canı az, çok hızlı; kısa bir iğne atılışı.
+const BEE_MAX_HEALTH: int = 22
+const BEE_RADIUS: float = 0.35
+const BEE_SPEED: float = 4.4
+const BEE_ATTACK_RANGE: float = 2.4
+const BEE_CHARGE_LENGTH: float = 2.8
+const BEE_CHARGE_HALF_WIDTH: float = 0.45
+const BEE_WINDUP_TICKS: int = 14
+const BEE_RECOVER_TICKS: int = 26
+const BEE_DAMAGE: int = 7
+
+## Yaşlı Kök (bölüm 6 bossu): dallarıyla önünde geniş süpürme (yay), uzaktaki
+## oyuncunun altından kök dikenleri (daire) ve çürük mantar çağırma.
+const OLD_ROOT_MAX_HEALTH: int = 680
+const OLD_ROOT_RADIUS: float = 1.4
+const OLD_ROOT_SPEED: float = 2.0
+const OLD_ROOT_SWEEP_ATTACK_RANGE: float = 3.6
+const OLD_ROOT_SWEEP_RANGE: float = 5.0
+const OLD_ROOT_SWEEP_HALF_ANGLE_DEG: float = 70.0
+const OLD_ROOT_SWEEP_WINDUP_TICKS: int = 36
+const OLD_ROOT_SWEEP_RECOVER_TICKS: int = 30
+const OLD_ROOT_SWEEP_DAMAGE: int = 26
+const OLD_ROOT_SPIKES_ATTACK_RANGE: float = 12.0
+const OLD_ROOT_SPIKES_RADIUS: float = 2.4
+const OLD_ROOT_SPIKES_WINDUP_TICKS: int = 34
+const OLD_ROOT_SPIKES_RECOVER_TICKS: int = 28
+const OLD_ROOT_SPIKES_DAMAGE: int = 24
+const OLD_ROOT_SUMMON_ATTACK_RANGE: float = 15.0
+const OLD_ROOT_SUMMON_RADIUS: float = 2.4
+const OLD_ROOT_SUMMON_WINDUP_TICKS: int = 30
+const OLD_ROOT_SUMMON_RECOVER_TICKS: int = 34
+const OLD_ROOT_SUMMON_COUNT: int = 2

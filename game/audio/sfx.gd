@@ -11,7 +11,7 @@ extends Node
 ## Bir ses gerçekten çalmaya başladığında yayılır (test ve araçlar için).
 signal played(sound: StringName)
 
-const POOL_SIZE: int = 10
+const POOL_SIZE: int = 14
 
 var _streams: Dictionary[StringName, AudioStream] = {}
 var _players: Array[AudioStreamPlayer] = []

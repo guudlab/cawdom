@@ -23,7 +23,10 @@ var _phase: int = -1
 
 func listen(watch: CombatWatch) -> void:
 	watch.enemy_damaged.connect(_on_enemy_damaged)
-	watch.enemy_died.connect(func(_enemy: Enemy) -> void: Sfx.play(&"enemy_die"))
+	watch.enemy_died.connect(func(enemy: Enemy) -> void:
+		Sfx.play(SfxCatalog.enemy_sound(_kind(enemy), "die")))
+	watch.enemy_attacked.connect(func(enemy: Enemy) -> void:
+		Sfx.play(SfxCatalog.enemy_sound(_kind(enemy), "attack")))
 	watch.player_damaged.connect(_on_player_damaged)
 	watch.player_downed.connect(_on_player_downed)
 	watch.player_revived.connect(_on_player_revived)
@@ -66,7 +69,11 @@ func _process(_delta: float) -> void:
 
 
 func _on_enemy_damaged(enemy: Enemy, amount: int) -> void:
+	# Vuruşun kendisi (silahın sesi) ve düşmanın kendi tepkisi birlikte duyulur.
 	Sfx.play(&"hit_strong" if amount >= Balance.SKILL_DAMAGE else &"hit")
+	var own := SfxCatalog.enemy_sound(_kind(enemy), "hit")
+	if own != &"hit":
+		Sfx.play(own)
 	if _is_own_hit(enemy):
 		Haptics.bump()
 
@@ -108,6 +115,11 @@ func _on_player_dodged(player: Player) -> void:
 	Sfx.play(&"dodge", _gain(player))
 	if player.is_local():
 		Haptics.tap()
+
+
+func _kind(enemy: Enemy) -> String:
+	var ai := enemy as AiEnemy
+	return ai.kind() if ai != null else ""
 
 
 func _gain(player: Player) -> float:

@@ -10,6 +10,8 @@ extends Node
 
 signal enemy_damaged(enemy: Enemy, amount: int)
 signal enemy_died(enemy: Enemy)
+## Düşman saldırısına hazırlanmaya başladı (yerde uyarı belirdi).
+signal enemy_attacked(enemy: Enemy)
 ## Düşmana yeni bir durum bindi (yanma, üşüme). `gained` yalnızca yeni açılan
 ## bitleri taşır (Element.FLAG_*).
 signal enemy_status_gained(enemy: Enemy, gained: int)
@@ -30,6 +32,8 @@ var _health: Dictionary[int, int] = {}
 var _dodge_tick: Dictionary[int, int] = {}
 ## Düşman (instance id) -> son görülen durum bitleri.
 var _status: Dictionary[int, int] = {}
+## Düşman (instance id) -> son görülen beyin durumu (EnemyBrain.State).
+var _brain: Dictionary[int, int] = {}
 var _connected: Dictionary[int, bool] = {}
 var _settle_left: float = SETTLE_SECONDS
 
@@ -39,6 +43,7 @@ func reset() -> void:
 	_health.clear()
 	_dodge_tick.clear()
 	_status.clear()
+	_brain.clear()
 	_settle_left = SETTLE_SECONDS
 
 
@@ -66,6 +71,13 @@ func _watch_enemy(enemy: Enemy, quiet: bool) -> void:
 	_status[id] = flags
 	if not quiet and gained != 0:
 		enemy_status_gained.emit(enemy, gained)
+	var ai := enemy as AiEnemy
+	if ai != null:
+		var state := ai.state if health > 0 else EnemyBrain.State.IDLE
+		var state_before: int = _brain.get(id, state)
+		_brain[id] = state
+		if not quiet and state == EnemyBrain.State.WINDUP and state_before != EnemyBrain.State.WINDUP:
+			enemy_attacked.emit(enemy)
 	if quiet or before <= 0 or health < 0 or health >= before:
 		return
 	enemy_damaged.emit(enemy, before - health)

@@ -35,6 +35,10 @@ var chapter: int = 0:
 		chapter = value
 		ArenaMap.use_hunt_layout(HuntChapters.map_name(value))
 
+## Yerdeki zehir bulutları (çürük mantar bırakır): her biri (x, bitiş tick'i, z).
+## Sunucu hasarı verir; istemci yalnızca çizer (bkz. HazardMarker).
+var clouds: PackedVector3Array = PackedVector3Array()
+
 # --- Yalnızca sunucu ---
 var waves_cleared: int = 0
 var victories: int = 0
@@ -282,6 +286,11 @@ func _on_tick(delta: float, tick: int) -> void:
 					other_radii.append(other.radius())
 			enemy.server_tick(delta, tick, targets, other_positions, other_radii)
 		_end_boss_wave_if_boss_down()
+		_tick_clouds(tick, alive)
+	elif not clouds.is_empty():
+		clouds = PackedVector3Array()
+	if phase == HuntRules.Phase.FIGHT or phase == HuntRules.Phase.INTERMISSION:
+		_tick_heal_zones(tick, alive)
 
 	_update_ready(players)
 	var before := phase
@@ -447,7 +456,7 @@ func _spawn_wave(index: int, player_count: int) -> void:
 ## Dalganın `i`. düşmanının doğuş noktası: dalganın yerine (bkz. HuntChapters.wave_anchor)
 ## göre yay, engellerin ve lavın dışına itilmiş.
 func _wave_point(wave_index: int, i: int, count: int, distance: float, radius: float) -> Vector3:
-	var point := HuntChapters.wave_anchor(chapter, wave_index) + spawn_point(i, count, distance)
+	var point := HuntChapters.wave_point(chapter, wave_index, i, count, distance)
 	return ArenaMap.resolve(point, radius)
 
 
@@ -477,3 +486,54 @@ func _on_enemy_struck(enemy: AiEnemy, tick: int) -> void:
 		_summon_around(enemy, strike.summon_count, strike.summon_kind)
 		return
 	combat_server.queue_enemy_strike(enemy, tick, players)
+	if strike.leaves_cloud:
+		add_cloud(enemy.aim_point, tick + Balance.POISON_CLOUD_TICKS)
+
+
+## Sunucu: yere zehir bulutu bırakır. En eski bulut, sınır dolunca silinir.
+func add_cloud(at: Vector3, end_tick: int) -> void:
+	var list := clouds
+	if list.size() >= Balance.POISON_CLOUD_MAX:
+		list.remove_at(0)
+	list.append(Vector3(at.x, float(end_tick), at.z))
+	clouds = list
+
+
+## Sunucu: süresi biten bulutları siler; bulutun içindeki ayaktaki oyuncular
+## her POISON_CLOUD_INTERVAL_TICKS'te hasar alır.
+func _tick_clouds(tick: int, alive: Array[Player]) -> void:
+	if clouds.is_empty():
+		return
+	var kept := PackedVector3Array()
+	for cloud in clouds:
+		if int(cloud.y) > tick:
+			kept.append(cloud)
+	if kept.size() != clouds.size():
+		clouds = kept
+	if tick % Balance.POISON_CLOUD_INTERVAL_TICKS != 0:
+		return
+	for avatar in alive:
+		if in_cloud(avatar.position, clouds, tick):
+			avatar.take_damage(Balance.POISON_CLOUD_DAMAGE)
+
+
+## Nokta, süresi dolmamış bir bulutun içinde mi?
+static func in_cloud(point: Vector3, list: PackedVector3Array, tick: int) -> bool:
+	for cloud in list:
+		if int(cloud.y) > tick and Vector2(point.x - cloud.x, point.z - cloud.z).length() \
+				<= Balance.MUSHROOM_BURST_RADIUS + Balance.PLAYER_RADIUS * 0.5:
+			return true
+	return false
+
+
+## Sunucu: haritanın iyileştiren alanında (vaha) duran ayaktaki oyuncular
+## her OASIS_HEAL_INTERVAL_TICKS'te biraz iyileşir.
+func _tick_heal_zones(tick: int, alive: Array[Player]) -> void:
+	if tick % Balance.OASIS_HEAL_INTERVAL_TICKS != 0:
+		return
+	var zones := ArenaMap.heal_zones(HuntChapters.map_name(chapter))
+	if zones.is_empty():
+		return
+	for avatar in alive:
+		if ArenaMap.in_zone(avatar.position, zones) and avatar.health < avatar.max_health():
+			avatar.heal(Balance.OASIS_HEAL_AMOUNT)
