@@ -1,27 +1,33 @@
 class_name BossCallout
 extends Control
-## Boss anları: boss dalgası başlarken ekranı yatay kesen koyu bant, sağdan
-## kayan boss portresi ve büyük adı ("giriş"); boss yenilince altın bant ve
-## "YENİLDİ" yazısı ("zafer"). Yaklaşık 2,6 saniye görünür ve kendiliğinden
-## kaybolur.
+## Boss anları: boss dalgası başlarken ekranın ortasına hafif eğik bir krem
+## poster kartı atlar; üstünde "BOSS GELİYOR" kurdelesi, içinde boss portresi,
+## adı ve giriş sözü ("giriş"). Boss yenilince aynı kart altın "BOSS YENİLDİ"
+## kurdelesi ve soluk portreyle gelir ("zafer"). Yaklaşık 2,6 saniye görünür
+## ve kendiliğinden kaybolur.
 ##
 ## Yalnızca gösterir: hiçbir oyun durumunu değiştirmez, dokunuşları engellemez.
-## "Efektleri azalt" açıkken kayma ve büyüme olmadan yalnızca belirip kaybolur.
+## "Efektleri azalt" açıkken atlama olmadan yalnızca belirip kaybolur.
 
 enum Style { INTRO, DEFEAT }
 
-const BAND_HEIGHT: float = 176.0
 const SHOW_SECONDS: float = 2.6
-const SLIDE_SECONDS: float = 0.35
+const POP_SECONDS: float = 0.35
 const FADE_SECONDS: float = 0.35
 const PORTRAIT_SIZE: float = 150.0
+const TEXT_WIDTH: float = 300.0
+const TILT_DEGREES: float = -2.0
+const RIBBON_HEIGHT: float = 46.0
+const SUB_COLOR: Color = Color("6b5a80")
 
-var _band: Panel
-var _band_style: StyleBoxFlat
-var _row: HBoxContainer
+var _poster: Control
+var _card: PanelContainer
 var _portrait: UiPortrait
 var _title: Label
 var _sub: Label
+var _ribbon: PanelContainer
+var _ribbon_style: StyleBoxFlat
+var _ribbon_text: Label
 var _tween: Tween
 ## Son gösterilen an (testler ve tekrar engeli için).
 var shown_style: int = -1
@@ -34,57 +40,71 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 
-	_band = Panel.new()
-	_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_band.set_anchors_preset(Control.PRESET_CENTER)
-	_band_style = StyleBoxFlat.new()
-	_band_style.border_width_top = 6
-	_band_style.border_width_bottom = 6
-	_band.add_theme_stylebox_override(&"panel", _band_style)
-	add_child(_band)
+	_poster = Control.new()
+	_poster.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_poster)
 
-	_row = Ui.hbox(26)
-	_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_band.add_child(_row)
-	_portrait = UiPortrait.new(PORTRAIT_SIZE, Ui.LIME, 0.3, Color("3b2440"))
-	_portrait.set_texture(Ui.portrait("boss_bramble_king"))
-	_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_row.add_child(_portrait)
-	var words := Ui.vbox(0)
+	_card = Ui.panel(Ui.padded(Ui.cream_card(26.0), 22, 30, 30, 20))
+	_poster.add_child(_card)
+	var row := Ui.hbox(22)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.add_child(row)
+	# Portre: mürekkep çerçeveli yuvarlak kare.
+	var frame := Ui.panel(Ui.padded(Ui.box(Ui.INK, Ui.INK, 26.0, 0.0), 5, 5, 5, 5))
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(frame)
+	_portrait = UiPortrait.new(PORTRAIT_SIZE, Ui.LIME, 0.14, Color("3b2440"))
+	frame.add_child(_portrait)
+	var words := Ui.vbox(2)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	_row.add_child(words)
-	_title = Ui.text("", 64, Ui.GOLD, true)
-	Ui.outline(_title, 14, ButtonSkin.EDGE)
+	row.add_child(words)
+	_title = Ui.text("", 50, Ui.INK, true)
 	words.add_child(_title)
-	_sub = Ui.text("", 26, Ui.CREAM)
-	Ui.outline(_sub, 8, ButtonSkin.EDGE)
+	_sub = Ui.text("", 22, SUB_COLOR)
+	_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_sub.custom_minimum_size.x = TEXT_WIDTH
 	words.add_child(_sub)
+
+	_ribbon_style = Ui.box(Ui.RED, Ui.INK, 12.0, 4.0)
+	_ribbon_style.shadow_size = 1
+	_ribbon_style.shadow_offset = Vector2(0.0, 4.0)
+	_ribbon = Ui.panel(Ui.padded(_ribbon_style, 26, 0, 26, 2))
+	_poster.add_child(_ribbon)
+	_ribbon_text = Ui.text("", 28, Color.WHITE, true)
+	Ui.outline(_ribbon_text, 7, ButtonSkin.EDGE)
+	_ribbon.add_child(_ribbon_text)
 	resized.connect(_layout)
 
 
 ## Boss girişini gösterir. `portrait`: portre dosyasının adı (bkz. Ui.portrait).
 func show_intro(boss_name: String, subtitle: String, portrait: String = "boss_bramble_king") -> void:
 	_portrait.set_texture(Ui.portrait(portrait))
-	_show(Style.INTRO, boss_name.to_upper(), subtitle)
+	_show(Style.INTRO, "BOSS GELİYOR", boss_name, subtitle)
 
 
 ## Boss yenilince gösterir. `saved_text`: bölümün kurtulduğunu söyleyen alt yazı.
 func show_defeat(boss_name: String, saved_text: String, portrait: String = "boss_bramble_king") -> void:
 	_portrait.set_texture(Ui.portrait(portrait))
-	_show(Style.DEFEAT, "%s YENİLDİ!" % boss_name.to_upper(), saved_text)
+	_show(Style.DEFEAT, "BOSS YENİLDİ", boss_name, saved_text)
 
 
-func _show(style: int, title: String, subtitle: String) -> void:
+## Kartta yazanlar (testler için): kurdele, başlık, alt yazı.
+func shown_texts() -> PackedStringArray:
+	return PackedStringArray([_ribbon_text.text, _title.text, _sub.text])
+
+
+func _show(style: int, ribbon: String, title: String, subtitle: String) -> void:
 	shown_style = style
 	shown_count += 1
 	var intro := style == Style.INTRO
-	_band_style.bg_color = Color(Ui.NIGHT, 0.86) if intro else Color(Color("5a3a10"), 0.82)
-	_band_style.border_color = Ui.RED if intro else Ui.GOLD
+	_ribbon_text.text = ribbon
+	_ribbon_style.bg_color = ButtonSkin.color(ButtonSkin.Role.DANGER if intro else ButtonSkin.Role.PRIMARY, "bottom")
+	_ribbon_style.shadow_color = ButtonSkin.color(ButtonSkin.Role.DANGER if intro else ButtonSkin.Role.PRIMARY, "lip")
 	_title.text = title
-	_title.add_theme_color_override(&"font_color", Ui.RED.lightened(0.15) if intro else Ui.GOLD)
 	_sub.text = subtitle
+	_sub.visible = subtitle != ""
 	_portrait.set_gray(not intro)
+	_portrait.set_ring(Ui.LIME if intro else Ui.GOLD)
 	visible = true
 	_layout()
 
@@ -92,18 +112,19 @@ func _show(style: int, title: String, subtitle: String) -> void:
 		_tween.kill()
 	_tween = create_tween()
 	modulate.a = 0.0
+	_poster.rotation = deg_to_rad(TILT_DEGREES)
 	if LocalProfile.reduce_effects:
-		_row.position.x = _row_home()
+		_poster.scale = Vector2.ONE
 		_tween.tween_property(self, "modulate:a", 1.0, FADE_SECONDS)
 	else:
-		_row.position.x = _row_home() + size.x * 0.6
-		_band.scale = Vector2(1.0, 0.2)
+		_poster.scale = Vector2(0.55, 0.55)
+		_poster.rotation = deg_to_rad(TILT_DEGREES - 10.0)
 		_tween.set_parallel(true)
 		_tween.tween_property(self, "modulate:a", 1.0, FADE_SECONDS * 0.6)
-		_tween.tween_property(_band, "scale:y", 1.0, SLIDE_SECONDS) \
+		_tween.tween_property(_poster, "scale", Vector2.ONE, POP_SECONDS) \
 				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_tween.tween_property(_row, "position:x", _row_home(), SLIDE_SECONDS * 1.3) \
-				.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_tween.tween_property(_poster, "rotation", deg_to_rad(TILT_DEGREES), POP_SECONDS * 1.2) \
+				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_tween.set_parallel(false)
 	_tween.tween_interval(SHOW_SECONDS - FADE_SECONDS * 2.0)
 	_tween.tween_property(self, "modulate:a", 0.0, FADE_SECONDS)
@@ -111,12 +132,15 @@ func _show(style: int, title: String, subtitle: String) -> void:
 
 
 func _layout() -> void:
-	_band.size = Vector2(size.x, BAND_HEIGHT)
-	_band.position = Vector2(0.0, size.y * 0.36 - BAND_HEIGHT * 0.5)
-	_band.pivot_offset = _band.size * 0.5
-	_row.size = _row.get_combined_minimum_size()
-	_row.position = Vector2(_row_home(), (BAND_HEIGHT - _row.size.y) * 0.5)
-
-
-func _row_home() -> float:
-	return (size.x - _row.get_combined_minimum_size().x) * 0.5
+	_card.reset_size()
+	var card_size := _card.get_combined_minimum_size()
+	_card.size = card_size
+	_card.position = Vector2.ZERO
+	_ribbon.reset_size()
+	var ribbon_size := _ribbon.get_combined_minimum_size()
+	ribbon_size.y = RIBBON_HEIGHT
+	_ribbon.size = ribbon_size
+	_ribbon.position = Vector2((card_size.x - ribbon_size.x) * 0.5, -RIBBON_HEIGHT * 0.5)
+	_poster.size = card_size
+	_poster.pivot_offset = card_size * 0.5
+	_poster.position = Vector2((size.x - card_size.x) * 0.5, size.y * 0.36 - card_size.y * 0.5)

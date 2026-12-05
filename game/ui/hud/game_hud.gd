@@ -5,7 +5,7 @@ extends Control
 ##
 ## Çubuklar ve madalyonlar düğmelerle aynı "Şeker" dilinde çizilir: oyuncu
 ## kartı MedalCard (yuvarlak portre madalyonu), dalga göstergesi WaveBanner
-## (kurdele ve dalga yolu); ikisi de HudBar, HudBadge ve WaveTrail kullanır.
+## (krem kart ve boss çubuğu); ikisi de HudBar, HudBadge ve WaveTrail kullanır.
 ##
 ## Yalnızca gösterir: sunucudan eşitlenen durumu okur, hiçbir kuralı değiştirmez.
 
@@ -39,9 +39,7 @@ var _boon_row: HBoxContainer
 var _boon_key: String = ""
 
 var _wave_pill: WaveBanner
-var _wave_title: Label
 var _wave_trail: WaveTrail
-var _wave_skull: HudBadge
 var _wave_left: Label
 
 var _boss_box: HBoxContainer
@@ -152,9 +150,7 @@ func _build_top_center() -> void:
 	_wave_pill = WaveBanner.new()
 	_wave_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	stack.add_child(_wave_pill)
-	_wave_title = _wave_pill.title
 	_wave_trail = _wave_pill.trail
-	_wave_skull = _wave_pill.skull
 	_wave_left = _wave_pill.left_label
 
 	# Düello: SEN 2  ·  02:41  ·  1 RAKİP
@@ -417,23 +413,28 @@ func _update_hunt() -> void:
 	_boss_box.visible = boss != null and fighting
 	_wave_pill.visible = hunting and not _boss_box.visible and not LaunchOptions.training
 	if _wave_pill.visible:
-		_wave_title.text = ("Kat %d" % hunt.floor_number()) if hunt.tower \
-				else "Dalga %d/%d" % [hunt.wave + 1, hunt.wave_count()]
+		var boss_next := not fighting and hunt.is_boss_wave() and not hunt.needs_advance()
 		var left := _enemies_left()
-		_wave_skull.visible = fighting
+		if hunt.tower:
+			_wave_pill.set_number(hunt.floor_number(), "KAT")
+		else:
+			_wave_pill.set_number(hunt.wave + 1, "DALGA")
+		_wave_pill.set_boss_portrait(HuntChapters.text(hunt.boss_chapter(), "boss_portrait", "boss_bramble_king"))
+		_wave_pill.set_hot(boss_next)
 		if fighting:
-			# Kulede şerit bir durak uzun: yazı kısa kalır.
-			_wave_left.text = ("%d kaldı" if hunt.tower else "%d düşman kaldı") % left
+			_wave_left.text = "%d düşman kaldı" % left
 		else:
 			_wave_left.text = "İlerle" if hunt.needs_advance() \
-				else ("Boss geliyor" if hunt.is_boss_wave() else "Hazırlan")
+				else ("BOSS GELİYOR" if hunt.is_boss_wave() else "Hazırlan")
+		# Kulede kat numarası dalgayı tanıtır (aynı kat iki kez gelmez).
+		var fill := _wave_pill.wave_fill(hunt.floor_number() if hunt.tower else hunt.wave, left, fighting)
 		if hunt.tower:
-			# Kulede şerit beş katlık bloğu gösterir; son durak boss katı.
+			# Kulede çubuk beş katlık bloğu gösterir; son dilim boss katı.
 			var block := TowerRules.boss_every()
 			var bosses: Array[int] = [block - 1]
-			_wave_trail.set_progress(block, (hunt.floor_number() - 1) % block, bosses)
+			_wave_trail.set_progress(block, (hunt.floor_number() - 1) % block, bosses, fill)
 		else:
-			_wave_trail.set_progress(hunt.wave_count(), hunt.wave, _boss_waves())
+			_wave_trail.set_progress(hunt.wave_count(), hunt.wave, _boss_waves(), fill)
 	if boss != null:
 		var portrait := HuntChapters.text(hunt.boss_chapter(), "boss_portrait", "boss_bramble_king")
 		if portrait != _shown_boss_portrait:
