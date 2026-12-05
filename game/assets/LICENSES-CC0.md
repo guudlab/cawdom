@@ -40,7 +40,18 @@ ayarlanır. Boss portreleri tools/render_portraits.gd ile modelden üretildi.
 | blob_mushnub_evolved.glb | Blob/Mushnub_Evolved | Dikenli Mantar (bölüm 6) |
 | flying_armabee.glb | Flying/Armabee | Zırhlı Arı (bölüm 6) |
 | big_mushroomking.glb | Big/MushroomKing | Mantar Kral (bölüm 6 bossu) |
-| diğer .glb dosyaları | Big/Flying klasörleri | bölüm 7-10 için ayrıldı |
+| big_alien.glb | Big/Alien | Uzaylı Gözcü (bölüm 7) |
+| flying_squidle.glb | Flying/Squidle | Yıldız Mürekkepçisi (bölüm 7) |
+| flying_goleling_evolved.glb | Flying/Goleling_Evolved | Yıldız Kralı (bölüm 7 bossu) |
+| big_bluedemon.glb | Big/BlueDemon | Buz İblisi (bölüm 8) |
+| flying_pigeon.glb | Flying/Pigeon | Zirve Güvercini (bölüm 8) |
+| flying_alpaking_evolved.glb | Flying/Alpaking_Evolved | Zirve Hükümdarı (bölüm 8 bossu) |
+| big_bunny.glb | Big/Bunny | Lanetli Tavşan (bölüm 9) |
+| big_monkroose.glb | Big/Monkroose | Kudurmuş Gelincik (bölüm 9) |
+| big_orc.glb | Big/Orc | Çiftlik Ağası (bölüm 9 bossu) |
+| big_ninja.glb | Big/Ninja | Gölge Ninja (bölüm 10) |
+| flying_hywirl.glb | Flying/Hywirl | Fırtına Ruhu (bölüm 10) |
+| flying_dragon_evolved.glb | Flying/Dragon_Evolved | Altın Ejder (bölüm 10 bossu) |
 
 ## Bölüm 3 haritası (assets/environment/frost)
 
