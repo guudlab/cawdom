@@ -36,7 +36,7 @@ var _climb: Button
 
 
 func _init() -> void:
-	super._init("Karga Kulesi", WIDTH)
+	super._init("Karga Kulesi", WIDTH, "tower")
 	name = "TowerModal"
 	var row := Ui.hbox(22)
 	content.add_child(row)
@@ -236,7 +236,7 @@ func _rebuild_records(best: int) -> void:
 		_chests.add_child(wait)
 	for floor_number in claimable:
 		var take := Ui.button("Kat %d: %s aç" % [floor_number,
-				ChestRules.display_name(TowerRules.chest_for(floor_number))], ButtonSkin.Role.POSITIVE, 20)
+				ChestRules.display_name(TowerRules.chest_for(floor_number))], ButtonSkin.Role.PRIMARY, 20)
 		take.name = "TowerChest_%d" % floor_number
 		take.custom_minimum_size = Vector2(0, 52)
 		take.pressed.connect(_claim.bind(floor_number))

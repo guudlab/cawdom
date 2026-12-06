@@ -18,7 +18,7 @@ var _status: Label
 
 
 func _init() -> void:
-	super._init("Kupa Yolu", WIDTH)
+	super._init("Kupa Yolu", WIDTH, "trophy")
 	name = "TrophyModal"
 	var header := Ui.hbox(12)
 	content.add_child(header)
@@ -49,7 +49,7 @@ func _init() -> void:
 	info.add_child(_info_card("Kupa nasıl kazanılır?",
 		"Düello galibiyeti +30, yenilgi −15 kupa; bota karşı yarısı. Şimdilik kupa bu cihazda tutulur, gerçek sıralı lig sunucu gelince açılır."))
 	info.add_child(_info_card("Lig güç tavanı",
-		"Sıralı arenada her ligde güç tavanı olacak: yüksek ekipman PvP'de belli bir sınırı geçmez (seçtiğin model C)."))
+		"Sıralı arenada her ligin bir güç tavanı olacak: ekipman PvP'de belli bir gücü geçmez, beceri öne çıkar."))
 
 	Backend.progress_changed.connect(func(progress: Dictionary) -> void:
 		if is_open():
@@ -131,7 +131,7 @@ func _league_card(entry: Dictionary, trophies: int, current: int) -> Control:
 			words = "%s (yakında)\n+ %s" % [entry["hero"], words]
 		inside.add_child(_caption(words))
 		if claimable:
-			var take := Ui.button("Topla", ButtonSkin.Role.POSITIVE, 22)
+			var take := Ui.button("Topla", ButtonSkin.Role.PRIMARY, 22)
 			take.name = "Claim_" + id
 			take.custom_minimum_size = Vector2(0, 46)
 			take.pressed.connect(_claim.bind(id))

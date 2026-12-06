@@ -241,7 +241,7 @@ func _make_vignette() -> TextureRect:
 
 ## Oyun içi menü. Oyun arkada sürer (çok oyunculu olduğu için duraklatılamaz).
 func _build_menu() -> void:
-	_menu = UiModal.new("Menü", 760.0)
+	_menu = UiModal.new("Menü", 760.0, "pause")
 	_menu.name = "Menu"
 	add_child(_menu)
 	_menu_info = Ui.text("", 21, Ui.CREAM, false, true)
@@ -265,7 +265,7 @@ func _build_menu() -> void:
 	leave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	leave.pressed.connect(_request_leave.bind(true))
 	row.add_child(leave)
-	var resume := Ui.button("Devam et", ButtonSkin.Role.POSITIVE, 26)
+	var resume := Ui.button("Devam et", ButtonSkin.Role.PRIMARY, 26)
 	resume.name = "Resume"
 	resume.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	resume.size_flags_horizontal = Control.SIZE_EXPAND_FILL

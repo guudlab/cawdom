@@ -236,7 +236,7 @@ func _build_season_card() -> void:
 	Ui.outline(_costume_sub, 5)
 	layer.add_child(_costume_sub)
 
-	_royal_button = Ui.button("AÇ (TEST)", ButtonSkin.Role.PRIMARY, 28)
+	_royal_button = Ui.button("KRALİYETİ AÇ", ButtonSkin.Role.PRIMARY, 28)
 	_royal_button.name = "UnlockRoyal"
 	_royal_button.position = Vector2(18, SEASON_CARD.y - 94)
 	_royal_button.size = Vector2(SEASON_CARD.x - 36, 72)
@@ -348,7 +348,7 @@ func show_progress(progress: Dictionary, today: String = "") -> void:
 	_hero_art.material = CostumeLook.portrait_material(showcase)
 	_costume_name.text = CostumeRules.display_name(showcase)
 	_costume_sub.text = "sezon kostümü + %d ödül" % (SeasonRules.tier_count() - 1)
-	_royal_button.text = "AÇIK" if royal else "AÇ (TEST)"
+	_royal_button.text = "AÇIK" if royal else "KRALİYETİ AÇ"
 	_royal_button.disabled = royal or not Backend.test_mode()
 	_quests.show_progress(progress, today)
 	Ui.set_button_role(_royal_button, ButtonSkin.Role.POSITIVE if royal else ButtonSkin.Role.PRIMARY)

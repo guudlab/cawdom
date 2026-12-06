@@ -20,10 +20,18 @@ const OPEN_SCALE: float = 0.9
 
 ## Kurdelenin pencere gövdesinin üstünde kalan yüksekliği.
 const TOP_GAP: float = 34.0
+## Başlık bandının içindeki kapatma düğmesinin boyu (alt kenar dahil).
+const CLOSE_SIDE: float = 62.0
 
 var content: VBoxContainer
+## Başlık bandının sağ tarafı, kapatma düğmesinin solu: pencereler buraya
+## küçük göstergeler koyabilir (ör. Ekipman'da güç). Yalnızca Oyuncak stilinde.
+var header: HBoxContainer
 
 var _ribbon: RibbonTitle
+## Oyuncak stilinde başlık bandının solundaki simge ve başlık yazısı.
+var _header_icon: TextureRect
+var _header_title: Label
 var _center: CenterContainer
 ## Klavye yüzünden pencerenin yukarı kaydırıldığı miktar.
 var _shift: float = 0.0
@@ -35,7 +43,8 @@ var _closing: bool = false
 var _shield: Control
 
 
-func _init(title: String, width: float = 620.0) -> void:
+## `icon_name`: başlığın solundaki dolu simge (Ui.icon adı; boşsa simge yok).
+func _init(title: String, width: float = 620.0, icon_name: String = "") -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	set_process(false)
@@ -72,6 +81,53 @@ func _init(title: String, width: float = 620.0) -> void:
 	top.name = "Top"
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layout.add_child(top)
+	if WindowSkin.is_toy():
+		_build_header(top, title, icon_name)
+	else:
+		_build_ribbon(top, title)
+
+	_shield = Control.new()
+	_shield.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_shield.mouse_filter = Control.MOUSE_FILTER_STOP
+	_shield.visible = false
+	add_child(_shield)
+
+
+## Şeker 2.0 başlığı: mavi bandın solunda simge ve başlık, sağında pencerenin
+## göstergeleri ve bandın içinde kırmızı kapatma düğmesi.
+func _build_header(top: Control, title: String, icon_name: String) -> void:
+	var row := Ui.hbox(12)
+	row.name = "Header"
+	row.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	row.offset_left = 26.0
+	row.offset_right = -14.0
+	row.offset_top = TOP_GAP
+	row.offset_bottom = TOP_GAP + WindowSkin.TOY_HEADER - 6.0
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(row)
+	_header_icon = Ui.icon_rect(icon_name if icon_name != "" else "star_fill", 34.0)
+	_header_icon.visible = icon_name != ""
+	row.add_child(_header_icon)
+	_header_title = Ui.text(title, 34, Color.WHITE, true)
+	_header_title.name = "Title"
+	_header_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_header_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_header_title.clip_text = true
+	Ui.outline(_header_title, 6, WindowSkin.color("edge"))
+	row.add_child(_header_title)
+	header = Ui.hbox(10)
+	header.name = "HeaderExtras"
+	header.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(header)
+	var close_button := Ui.icon_button("close", ButtonSkin.Role.DANGER, CLOSE_SIDE, 24.0)
+	close_button.name = "Close"
+	close_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	close_button.pressed.connect(close)
+	row.add_child(close_button)
+
+
+## Eski stiller: ortada kurdele, sağ köşede pencereden taşan kapatma düğmesi.
+func _build_ribbon(top: Control, title: String) -> void:
 	_ribbon = RibbonTitle.new(title)
 	_ribbon.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_ribbon.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -85,12 +141,15 @@ func _init(title: String, width: float = 620.0) -> void:
 	close_button.offset_bottom = close_button.offset_top + Ui.TOUCH_MIN
 	close_button.pressed.connect(close)
 	top.add_child(close_button)
+	header = Ui.hbox(10)
 
-	_shield = Control.new()
-	_shield.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_shield.mouse_filter = Control.MOUSE_FILTER_STOP
-	_shield.visible = false
-	add_child(_shield)
+
+## Başlığın solundaki simgeyi değiştirir (Oyuncak stilinde).
+func set_icon(icon_name: String) -> void:
+	if _header_icon == null:
+		return
+	_header_icon.texture = Ui.icon(icon_name)
+	_header_icon.visible = icon_name != ""
 
 
 func _enter_tree() -> void:
@@ -114,7 +173,10 @@ func _adapt_all(node: Node) -> void:
 
 
 func set_title(title: String) -> void:
-	_ribbon.set_text(title)
+	if _header_title != null:
+		_header_title.text = title
+	else:
+		_ribbon.set_text(title)
 
 
 ## Pencere açık mı? Kapanma solması sırasında false döner.

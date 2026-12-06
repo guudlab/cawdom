@@ -42,7 +42,7 @@ var _seat_key: String = ""
 
 
 func _init() -> void:
-	super._init("Oda", 1060.0)
+	super._init("Oda", 1060.0, "party")
 	name = "RoomScreen"
 	content.add_theme_constant_override(&"separation", 10)
 
@@ -117,7 +117,7 @@ func _init() -> void:
 	content.add_child(_hint)
 	_host_row = Ui.hbox(16)
 	content.add_child(_host_row)
-	_bots = Ui.button("Botlarla başla", ButtonSkin.Role.POSITIVE, 26)
+	_bots = Ui.button("Botlarla başla", ButtonSkin.Role.NEUTRAL, 26)
 	_bots.name = "StartWithBots"
 	_bots.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	_bots.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -181,7 +181,7 @@ func show_room(is_host: bool, code: String, duel: bool, team_size: int, seats: A
 	_mode_text.text = ("Dost Düellosu %dv%d" % [team_size, team_size]) if duel else "Av: 4 dalga, sonunda boss"
 
 	for i in _hero_buttons.size():
-		Ui.set_button_role(_hero_buttons[i], ButtonSkin.Role.POSITIVE if i == my_hero else ButtonSkin.Role.QUIET)
+		Ui.set_button_role(_hero_buttons[i], ButtonSkin.Role.PRIMARY if i == my_hero else ButtonSkin.Role.QUIET)
 
 	_draw_seats(duel, seats)
 

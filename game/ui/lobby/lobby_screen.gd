@@ -574,7 +574,7 @@ func _build_status() -> void:
 
 func _build_modals() -> void:
 	# Kahraman seçimi.
-	_heroes_modal = UiModal.new("Kahramanlar", 900.0)
+	_heroes_modal = UiModal.new("Kahramanlar", 900.0, "heroes")
 	_heroes_modal.name = "HeroesModal"
 	add_child(_heroes_modal)
 	var cards := Ui.hbox(16)
@@ -598,7 +598,7 @@ func _build_modals() -> void:
 		var role := Ui.text(HeroCatalog.role_of(hero), 20, Ui.MUTED, false, true)
 		role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(role)
-		var pick := Ui.button("Seç", ButtonSkin.Role.POSITIVE, 24, &"ui_toggle")
+		var pick := Ui.button("Seç", ButtonSkin.Role.NEUTRAL, 24, &"ui_toggle")
 		pick.name = "Pick%d" % hero
 		pick.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 		pick.pressed.connect(func() -> void: _select_hero(hero))
@@ -618,7 +618,7 @@ func _build_modals() -> void:
 	_heroes_modal.content.add_child(note)
 
 	# Düello: 1v1 ya da 2v2.
-	_duel_modal = UiModal.new("Dost Düellosu", 660.0)
+	_duel_modal = UiModal.new("Dost Düellosu", 660.0, "duel")
 	_duel_modal.name = "DuelModal"
 	add_child(_duel_modal)
 	var duel_note := Ui.text(
@@ -629,7 +629,7 @@ func _build_modals() -> void:
 	var sizes := Ui.hbox(16)
 	_duel_modal.content.add_child(sizes)
 	for team_size in [1, 2]:
-		var pick := Ui.button("%dv%d" % [team_size, team_size], ButtonSkin.Role.POSITIVE, 30)
+		var pick := Ui.button("%dv%d" % [team_size, team_size], ButtonSkin.Role.NEUTRAL, 30)
 		pick.name = "Duel%dv%d" % [team_size, team_size]
 		pick.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN + 16)
 		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -639,7 +639,7 @@ func _build_modals() -> void:
 		sizes.add_child(pick)
 
 	# Arkadaşlarla oyna: oda kur (oyun öncesi bekleme odası) ya da koda katıl.
-	_join_modal = UiModal.new("Arkadaşlarla oyna", 820.0)
+	_join_modal = UiModal.new("Arkadaşlarla oyna", 820.0, "party")
 	_join_modal.name = "JoinModal"
 	add_child(_join_modal)
 	_join_modal.content.add_child(Ui.text("Oda kur", 26, Ui.CREAM, true, true))
@@ -652,7 +652,7 @@ func _build_modals() -> void:
 	_join_modal.content.add_child(modes)
 	for entry: Array in [["RoomHunt", "Av", 0], ["RoomDuel1", "Düello 1v1", 1], ["RoomDuel2", "Düello 2v2", 2]]:
 		var team_size: int = entry[2]
-		var create := Ui.button(entry[1], ButtonSkin.Role.POSITIVE, 26)
+		var create := Ui.button(entry[1], ButtonSkin.Role.NEUTRAL, 26)
 		create.name = entry[0]
 		create.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN + 8)
 		create.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -683,7 +683,7 @@ func _build_modals() -> void:
 	join_row.add_child(connect_button)
 
 	# Ayarlar: solda oyuncunun kendi ayarları, sağda geliştirme araçları.
-	_settings_modal = UiModal.new("Ayarlar", 980.0)
+	_settings_modal = UiModal.new("Ayarlar", 980.0, "settings")
 	_settings_modal.name = "SettingsModal"
 	add_child(_settings_modal)
 	var settings_columns := Ui.hbox(28)
@@ -709,6 +709,13 @@ func _build_modals() -> void:
 
 	dev_column.add_child(Ui.text("Oyun", 21, Ui.GOLD))
 	dev_column.add_child(SettingToggle.create_row(SettingToggle.COMPANION, "Yapay zekâ arkadaş"))
+	# Geliştirici araçları oyuncuya görünmez: geliştirme derlemesinde açıktır,
+	# telefondaki derlemede sürüm yazısına art arda 5 kez dokununca açılır.
+	var dev_box := Ui.vbox(10)
+	dev_box.name = "DevTools"
+	dev_box.visible = BuildInfo.is_dev()
+	dev_column.add_child(dev_box)
+	dev_column = dev_box
 	dev_column.add_child(Ui.text("Geliştirici", 21, Ui.GOLD))
 	dev_column.add_child(SettingToggle.create_row(SettingToggle.STATS, "Ağ ve FPS"))
 	_backend_edit = Ui.line_edit("Backend adresi (ör. 192.168.1.20:7350)")
@@ -736,10 +743,25 @@ func _build_modals() -> void:
 		host_only_requested.emit()
 	)
 	dev_buttons.add_child(host)
-	# Sürüm: hata bildirirken hangi derleme olduğu buradan okunur.
-	var version_note := Ui.text(BuildInfo.label(), 17, Ui.MUTED, false, true)
+	# Sürüm: hata bildirirken hangi derleme olduğu buradan okunur. Art arda
+	# 5 dokunuş geliştirici araçlarını açar.
+	var version_note := Button.new()
 	version_note.name = "SettingsVersion"
-	version_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	version_note.text = BuildInfo.label()
+	version_note.flat = true
+	version_note.focus_mode = Control.FOCUS_NONE
+	version_note.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	version_note.size_flags_horizontal = Control.SIZE_SHRINK_END
+	Ui.style_label(version_note, 17, WindowSkin.color("ink_soft"), false, true)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		version_note.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	for state: String in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		version_note.add_theme_color_override(state, WindowSkin.color("ink_soft"))
+	var taps := [0]
+	version_note.pressed.connect(func() -> void:
+		taps[0] += 1
+		if taps[0] >= 5:
+			dev_box.visible = true)
 	_settings_modal.content.add_child(version_note)
 
 	_gear_modal = GearModal.new()
@@ -758,7 +780,7 @@ func _build_modals() -> void:
 	_tower_modal.team_requested.connect(func() -> void: tower_requested.emit(true))
 
 	# Henüz olmayan bölümler.
-	_soon_modal = UiModal.new("Yakında", 600.0)
+	_soon_modal = UiModal.new("Yakında", 600.0, "lock")
 	_soon_modal.name = "SoonModal"
 	add_child(_soon_modal)
 	_soon_text = Ui.text("", 22, Ui.CREAM, false, true)
