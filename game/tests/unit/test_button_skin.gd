@@ -32,13 +32,22 @@ func test_face_gets_darker_towards_the_lip() -> void:
 		assert_gt(bottom, lip, "rol %d: alt kenar yüzden koyu olmalı" % role)
 
 
-func test_small_buttons_are_pills() -> void:
-	var box := Vector2(272.0, 84.0)
-	assert_almost_eq(ButtonSkin.radius(box), (84.0 - ButtonSkin.DROP) * 0.5, 0.001)
+func test_small_buttons_have_rounded_plate_corners() -> void:
+	var box := Vector2(206.0, 66.0)
+	assert_almost_eq(ButtonSkin.radius(box), (66.0 - ButtonSkin.DROP) * ButtonSkin.CORNER_RATIO, 0.001)
 
 
 func test_big_buttons_keep_a_capped_corner() -> void:
 	assert_eq(ButtonSkin.radius(Vector2(362.0, 122.0)), ButtonSkin.MAX_RADIUS)
+
+
+func test_every_role_has_a_rim_metal() -> void:
+	for role: ButtonSkin.Role in ButtonSkin.COLORS:
+		assert_true(ButtonSkin.RIMS.has(str(ButtonSkin.COLORS[role]["rim"])), "rol %d" % role)
+
+
+func test_inner_radius_leaves_room_for_the_rim() -> void:
+	assert_lt(ButtonSkin.inner_radius(60.0), 60.0 - ButtonSkin.OUTLINE - ButtonSkin.RIM + 0.001)
 
 
 func test_round_buttons_are_full_circles() -> void:

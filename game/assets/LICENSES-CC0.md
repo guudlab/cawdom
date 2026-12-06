@@ -189,3 +189,10 @@ ve github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0.
 | medal_gold.png, medal_stone.png | coin (taş olanı griye çevrildi) | KayKit Dungeon Remastered |
 | banner_blue/green/red/yellow.png | banner_shield_* | KayKit Dungeon Remastered |
 | crest.png | sword_shield_gold | KayKit Dungeon Remastered |
+
+## Düğme simgeleri (assets/ui/buttons)
+
+Lobi karolarındaki ve saldırı düğmesindeki 3B görünümlü simgeler yeni bir kaynak
+değildir: yukarıda sayılan CC0 resimlerden (assets/ui/items, portraits, art,
+rewards) `tools/make_button_art.py` ile birleştirilip çevrelerine çizgi eklenerek
+üretilir.

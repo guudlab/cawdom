@@ -15,11 +15,12 @@ const PICK_DISTANCE: float = 40.0
 const WHEEL_SHIFT: Vector2 = Vector2(-170.0, 30.0)
 ## Seçenek yönleri (ekranda): Saldır yukarı, Yardım sağ, İyi iş aşağı, Toplan sol.
 const DIRECTIONS: Array[Vector2] = [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
-const CENTER_FILL: Color = Color("2f8ff0")
+const CENTER_FILL: Color = Color("2c6fe6")
 
 var touch_controls: TouchControls
 var roster: PlayerRoster
 
+var _face: ColorRect
 var _open: bool = false
 var _holding: bool = false
 var _hover: int = -1
@@ -179,11 +180,27 @@ func _draw() -> void:
 			var base := at + Vector2(-width * 0.5, 26)
 			draw_string_outline(_font, base, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Ui.INK)
 			draw_string(_font, base, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
-	# Merkez düğme: mor daire içinde konuşma balonu.
-	draw_circle(c + Vector2(0, 5), BUTTON_RADIUS + 4.0, Ui.INK)
-	draw_circle(c, BUTTON_RADIUS + 4.0, Ui.INK)
-	draw_circle(c, BUTTON_RADIUS, CENTER_FILL)
+	# Merkez düğme: diğer düğmelerle aynı gövde (bkz. ButtonSkin), üstünde konuşma balonu.
+	_pose_face(c)
 	_draw_bubble_icon(c)
+
+
+## Merkez düğmenin gövdesini (altın çerçeveli mavi mine) yerine koyar; gövde
+## bu düğümün arkasında çizilir, simge üstünde kalır.
+func _pose_face(c: Vector2) -> void:
+	if _face == null:
+		_face = ColorRect.new()
+		_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_face.show_behind_parent = true
+		var skin := ButtonSkin.material()
+		ButtonSkin.paint(skin, ButtonSkin.Role.NEUTRAL)
+		_face.material = skin
+		add_child(_face)
+	var radius := BUTTON_RADIUS + 4.0
+	var box := Vector2(radius * 2.0, radius * 2.0 + ButtonSkin.DROP)
+	_face.position = c - Vector2.ONE * (radius + ButtonSkin.PAD)
+	_face.size = box + Vector2.ONE * ButtonSkin.PAD * 2.0
+	ButtonSkin.pose(_face.material as ShaderMaterial, box, _holding, false, true)
 
 
 func _draw_bubble_icon(c: Vector2) -> void:
