@@ -19,6 +19,8 @@ var chapter: int = 0
 var tower_floor: int = 0
 ## Yalnızca test: kulede bu kat başlarken sunucu herkesi yere düşürür (0: kapalı).
 var tower_fall: int = 0
+## Yalnızca test: kulede bu kat başlarken koşu yarıda bırakılır ("Koşuyu bitir").
+var tower_quit: int = 0
 ## Yalnızca test: düello maç süresi (saniye; 0: veri dosyasındaki).
 var duel_seconds: float = 0.0
 ## Yalnızca test: oda bekleme odası olarak açılır ve oda sahibi bu saniyede
@@ -66,6 +68,7 @@ func _enter_tree() -> void:
 	chapter = options["chapter"]
 	tower_floor = options["tower_floor"]
 	tower_fall = options["tower_fall"]
+	tower_quit = options["tower_quit"]
 	room_start = options["room_start"]
 	backend = options["backend"]
 	login = options["login"]
