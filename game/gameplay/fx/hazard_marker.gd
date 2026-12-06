@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 
 ## Vahanın halkası: bölümün haritası değişince kurulur, hafifçe nabız atar.
 func _update_heal(hunt: HuntDirector) -> void:
-	var map := HuntChapters.map_name(hunt.chapter) if hunt != null else ""
+	var map := hunt.map_name() if hunt != null else ""
 	if map != _heal_map:
 		_heal_map = map
 		if _heal != null:

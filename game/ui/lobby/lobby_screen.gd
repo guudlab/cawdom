@@ -104,6 +104,8 @@ var _chest_opening: ChestOpening
 ## Sezon Yolu karosundaki alınmamış ödül rozeti.
 var _season_badge: PanelContainer
 var _season_badge_label: Label
+## Kule: alınmayı bekleyen kat sandıkları.
+var _tower_badge: PanelContainer
 var _soon_text: Label
 
 # Kenarlara göre konumlanan kaplar; güvenli alan değişince yeniden yerleşir.
@@ -210,6 +212,10 @@ func _show_level() -> void:
 			+ QuestRules.claimable_count(progress, LootRules.today_utc())
 	_season_badge.visible = claimable > 0
 	_season_badge_label.text = str(claimable)
+	if _tower_badge != null:
+		var chests := TowerRules.claimable(TowerRules.state_of(progress, today)).size()
+		_tower_badge.visible = chests > 0
+		(_tower_badge.get_child(0) as Label).text = str(chests)
 	_trophy_label.text = Ui.number(TrophyRules.trophies_of(progress))
 	var leagues := TrophyRules.claimable_count(progress)
 	_trophy_badge.visible = leagues > 0
@@ -387,6 +393,8 @@ func _build_menu() -> void:
 			button.pressed.connect(func() -> void: _kingdom_screen.open())
 		elif entry["id"] == "tower":
 			button.pressed.connect(func() -> void: _tower_modal.open())
+			_tower_badge = _count_badge(button)
+			_tower_badge.name = "TowerBadge"
 		elif entry["id"] == "season":
 			button.pressed.connect(func() -> void: _season_modal.open())
 			_season_badge = _count_badge(button)

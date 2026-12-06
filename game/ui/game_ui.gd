@@ -43,6 +43,8 @@ var _menu_code_box: PanelContainer
 var _menu_code: Label
 var _confirm: UiModal
 var _confirm_info: Label
+var _confirm_leave: Button
+var _menu_leave: Button
 var _server_panel: PanelContainer
 var _server_info: Label
 var _stats: Label
@@ -280,6 +282,7 @@ func _build_menu() -> void:
 	leave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	leave.pressed.connect(_request_leave.bind(true))
 	row.add_child(leave)
+	_menu_leave = leave
 	var resume := Ui.button("Devam et", ButtonSkin.Role.PRIMARY, 26)
 	resume.name = "Resume"
 	resume.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
@@ -311,6 +314,7 @@ func _build_confirm() -> void:
 	leave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	leave.pressed.connect(_leave)
 	row.add_child(leave)
+	_confirm_leave = leave
 
 
 ## Yalnızca sunucu olarak açılan pencere (bu cihazın karakteri yok).
@@ -365,7 +369,7 @@ func _process(delta: float) -> void:
 		Music.play(MusicCatalog.NONE)
 	else:
 		Music.play(MusicCatalog.track_for(_in_game, hunt.phase, hunt.is_boss_wave(), _results.visible,
-				HuntChapters.map_name(hunt.chapter)))
+				hunt.map_name()))
 
 	if not _in_game:
 		return
@@ -563,6 +567,15 @@ func _on_host_only() -> void:
 ## etkiliyorsa (oda bu cihazda ve bağlı oyuncu var) sorar; av zaten bittiyse
 ## tek başına lobiye dönmek için onay gerekmez.
 func _request_leave(always: bool) -> void:
+	_confirm_leave.text = "Ayrıl"
+	if _tower_run_active():
+		# Kule koşusu ayrılınca kaybolmaz: koşu biter, sonuç ekranı ve ödül gelir.
+		_confirm_info.text = "Koşuyu bitirirsen geçtiğin katlar rekorun olur ve koşunun " \
+				+ "ödülünü alırsın. Kat sandıkları Kule penceresinde seni bekler."
+		_confirm_leave.text = "Koşuyu bitir"
+		_menu.close()
+		_confirm.open()
+		return
 	var closes_room := multiplayer.is_server() and not multiplayer.get_peers().is_empty()
 	if not always and not closes_room:
 		_leave()
@@ -580,7 +593,15 @@ func _request_leave(always: bool) -> void:
 
 func _leave() -> void:
 	_confirm.close()
+	if _tower_run_active() and hunt.end_tower_run():
+		return
 	Session.stop()
+
+
+## Bu cihaz sunucu ve kule koşusu sürüyor (yarıda bırakılınca kayıt ve ödül verilir).
+func _tower_run_active() -> bool:
+	return multiplayer.is_server() and hunt.tower \
+			and (hunt.phase == HuntRules.Phase.FIGHT or hunt.phase == HuntRules.Phase.INTERMISSION)
 
 
 # --- Oyun içi ---
@@ -591,6 +612,7 @@ func _open_menu() -> void:
 
 
 func _refresh_menu() -> void:
+	_menu_leave.text = "Koşuyu bitir" if _tower_run_active() else "Avdan ayrıl"
 	var code := _room_code_text() if multiplayer.is_server() and Session.host_plays else ""
 	_menu_code_box.visible = code != ""
 	_menu_code.text = code
@@ -603,7 +625,7 @@ func _refresh_menu() -> void:
 
 func _on_summary(data: Dictionary) -> void:
 	Music.play(MusicCatalog.track_for(_in_game, hunt.phase, hunt.is_boss_wave(), _results.visible,
-			HuntChapters.map_name(hunt.chapter)))
+			hunt.map_name()))
 
 	if not _in_game:
 		return

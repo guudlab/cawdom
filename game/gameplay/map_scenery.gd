@@ -51,6 +51,14 @@ const MODELS: Dictionary = {
 	ArenaMap.Kind.GIANT_MUSHROOM: preload(MARSH + "env_marsh_mushroom.gltf"),
 	ArenaMap.Kind.TWISTED_TREE: preload("res://assets/environment/marsh/env_marsh_deadtree_b.gltf"),
 	ArenaMap.Kind.GROVE_ROCK: preload(GROVE + "env_grove_stone_a.glb"),
+	# Karga Kulesi tepesi (Kenney Graveyard Kit, CC0).
+	ArenaMap.Kind.OBELISK: preload(ABYSS + "env_abyss_pillar_obelisk.glb"),
+	ArenaMap.Kind.CRYPT: preload(ABYSS + "env_abyss_crypt_small.glb"),
+	ArenaMap.Kind.GRAVESTONE: preload(ABYSS + "env_abyss_gravestone_decorative.glb"),
+	ArenaMap.Kind.ALTAR: preload(ABYSS + "env_abyss_altar_stone.glb"),
+	ArenaMap.Kind.COFFIN: preload(ABYSS + "env_abyss_coffin_old.glb"),
+	ArenaMap.Kind.BRAZIER: preload(ABYSS + "env_abyss_column_large.glb"),
+	ArenaMap.Kind.BONE_ROCK: preload(ABYSS + "env_abyss_rocks_tall.glb"),
 }
 ## Gerçek boyutlu (metre) gelen modellerin doğal ölçüsü: boy ya da yarıçap bu
 ## sayıya bölünerek ölçek bulunur. Listede olmayanlar ~1 birimdir.
@@ -71,6 +79,9 @@ const NATIVE_SIZE: Dictionary = {
 	ArenaMap.Kind.GIANT_MUSHROOM: 0.46,
 	ArenaMap.Kind.TWISTED_TREE: 13.3,
 	ArenaMap.Kind.GROVE_ROCK: 0.77,
+	ArenaMap.Kind.OBELISK: 1.01,
+	ArenaMap.Kind.GRAVESTONE: 0.9,
+	ArenaMap.Kind.BRAZIER: 1.13,
 }
 const FENCE: PackedScene = preload("res://assets/environment/env_fence_wood_a.glb")
 const FENCE_BROKEN: PackedScene = preload("res://assets/environment/env_fence_broken_a.glb")
@@ -95,6 +106,10 @@ const SCALE_PER_RADIUS: Dictionary = {
 	ArenaMap.Kind.STATUE_HEAD: 2.0,
 	ArenaMap.Kind.DESERT_ROCK: 2.0,
 	ArenaMap.Kind.GROVE_ROCK: 2.2,
+	ArenaMap.Kind.CRYPT: 1.5,
+	ArenaMap.Kind.ALTAR: 2.0,
+	ArenaMap.Kind.COFFIN: 2.6,
+	ArenaMap.Kind.BONE_ROCK: 2.0,
 }
 const HEIGHT: Dictionary = {
 	ArenaMap.Kind.TREE: 3.6,
@@ -118,6 +133,9 @@ const HEIGHT: Dictionary = {
 	ArenaMap.Kind.PALM: 4.2,
 	ArenaMap.Kind.GIANT_MUSHROOM: 3.0,
 	ArenaMap.Kind.TWISTED_TREE: 5.0,
+	ArenaMap.Kind.OBELISK: 3.4,
+	ArenaMap.Kind.GRAVESTONE: 1.5,
+	ArenaMap.Kind.BRAZIER: 1.5,
 }
 ## Yürünebilir süsler: model, adet, boy aralığı (metre). Konumlar sabit bir
 ## formülden gelir; engellerin üstüne düşenler atlanır.
@@ -154,6 +172,13 @@ const TINT: Dictionary = {
 	ArenaMap.Kind.GIANT_MUSHROOM: Color(0.78, 0.6, 0.9),
 	ArenaMap.Kind.PILLAR: Color(1.0, 0.92, 0.78),
 	ArenaMap.Kind.PILLAR_BROKEN: Color(1.0, 0.92, 0.78),
+	ArenaMap.Kind.OBELISK: Color(0.55, 0.42, 0.55),
+	ArenaMap.Kind.CRYPT: Color(0.62, 0.5, 0.6),
+	ArenaMap.Kind.GRAVESTONE: Color(0.66, 0.56, 0.64),
+	ArenaMap.Kind.ALTAR: Color(0.6, 0.38, 0.42),
+	ArenaMap.Kind.COFFIN: Color(0.7, 0.5, 0.5),
+	ArenaMap.Kind.BRAZIER: Color(0.5, 0.4, 0.5),
+	ArenaMap.Kind.BONE_ROCK: Color(0.4, 0.32, 0.38),
 }
 const FENCE_SCALE: float = 1.7
 ## Çit, karakterlerin yürüyebildiği sınırın bu kadar dışındadır (metre).
@@ -185,6 +210,7 @@ const CANYON: String = "res://assets/environment/canyon/"
 const FROST: String = "res://assets/environment/frost/"
 const DESERT: String = "res://assets/environment/desert/"
 const GROVE: String = "res://assets/environment/grove/"
+const ABYSS: String = "res://assets/environment/abyss/"
 ## Tema: zemin dokuları, süsler, dış halka ağaçları, çit rengi ve tema
 ## parçaları. Süslerde "native": modelin doğal boyu (metre; yoksa 1).
 ## "grass_tint": zeminin renk ayarı (ChapterLook bölüm renk ayarıyla çarpar).
@@ -414,6 +440,27 @@ const THEMES: Dictionary = {
 		],
 		"lava": true,
 	},
+	# Karga Kulesi'nin tepesi: kızıl taş meydan, ortada çağırma çemberi, dört
+	# yanı demir parmaklık ve lav uçurumu; dışarıda mezarlık ve kuru ağaçlar.
+	# Her yerde iskelet ve kemik yığınları (bkz. _build_abyss).
+	"abyss": {
+		"ground": [
+			preload("res://assets/environment/ground/canyon_ash.png"),
+			preload("res://assets/environment/ground/desert_paving.png"),
+			GROUND_MASK,
+		],
+		"grass_tint": Color(0.36, 0.25, 0.3),
+		"path_tint": Color(0.6, 0.5, 0.58),
+		"decor": [
+			{"model": preload(ABYSS + "env_abyss_gravestone_broken.glb"), "native": 0.34, "count": 8, "min": 0.4, "max": 0.6,
+				"tint": Color(0.6, 0.52, 0.6)},
+			{"model": preload(ABYSS + "env_abyss_debris.glb"), "native": 0.16, "count": 14, "min": 0.18, "max": 0.3,
+				"tint": Color(0.55, 0.42, 0.48)},
+			{"model": preload(CANYON + "env_canyon_pebble.glb"), "native": 0.19, "count": 24, "min": 0.15, "max": 0.3},
+		],
+		"outer": [],
+		"abyss": true,
+	},
 }
 ## Çürük Koru'nun dış ve iç duvarlarının parçaları: model ve doğal ölçüsü (metre).
 const GROVE_WALL_MODELS: Array[Dictionary] = [
@@ -504,6 +551,8 @@ func _build_themed() -> void:
 			_build_block_walls()
 		if _theme.get("pit", false):
 			_build_pits()
+	elif _theme.get("abyss", false):
+		_build_abyss()
 	else:
 		_build_fence()
 		_build_outer_trees()
@@ -546,6 +595,9 @@ func _build_ground() -> void:
 	var extent: float = _theme.get("mask_extent", 24.0)
 	material.set_shader_parameter(&"mask_center", center)
 	material.set_shader_parameter(&"mask_extent", extent)
+	if _theme.has("path_tint"):
+		var path: Color = _theme["path_tint"]
+		material.set_shader_parameter(&"path_tint", Vector3(path.r, path.g, path.b))
 	var plane := PlaneMesh.new()
 	var side := maxf(GROUND_SIZE, extent * 2.0 + 48.0)
 	plane.size = Vector2(side, side)
@@ -912,3 +964,304 @@ func _find_mesh(node: Node) -> MeshInstance3D:
 		if found != null:
 			return found
 	return null
+
+
+
+# --- Karga Kulesi tepesi ("abyss") ---
+
+const ABYSS_FENCE: PackedScene = preload(ABYSS + "env_abyss_iron_fence.glb")
+const ABYSS_FENCE_COLUMN: PackedScene = preload(ABYSS + "env_abyss_iron_fence_border_column.glb")
+const ABYSS_FIRE: PackedScene = preload(ABYSS + "env_abyss_fire_basket.glb")
+const ABYSS_OUTER: Array[Dictionary] = [
+	{"model": preload(ABYSS + "env_abyss_pine_crooked.glb"), "size": 2.4, "tint": Color(0.28, 0.2, 0.26)},
+	{"model": preload(ABYSS + "env_abyss_crypt_small.glb"), "size": 2.4, "tint": Color(0.5, 0.4, 0.5)},
+	{"model": preload(ABYSS + "env_abyss_cross_column.glb"), "size": 1.9, "tint": Color(0.5, 0.4, 0.5)},
+	{"model": preload(ABYSS + "env_abyss_gravestone_cross.glb"), "size": 1.8, "tint": Color(0.55, 0.45, 0.55)},
+	{"model": preload(ABYSS + "env_abyss_pine_crooked.glb"), "size": 3.0, "tint": Color(0.22, 0.16, 0.2)},
+	{"model": preload(ABYSS + "env_abyss_gravestone_round.glb"), "size": 2.0, "tint": Color(0.55, 0.45, 0.55)},
+]
+## Lav uçurumunun genişliği (metre); parmaklığın hemen dışında başlar.
+const ABYSS_MOAT: float = 3.2
+const BONE: Color = Color(0.93, 0.88, 0.76)
+## Çember mor: düşman saldırı uyarıları kırmızı/turuncu olduğu için karışmasın.
+const RUNE_RED: Color = Color(0.72, 0.28, 1.0)
+## Kemik yığınlarının yeri (x, z; yürünür süs, yalnızca görsel).
+const ABYSS_BONES: Array[Vector2] = [
+	Vector2(-9.0, -7.5), Vector2(8.6, -6.0), Vector2(-3.5, 9.0), Vector2(9.5, 6.5), Vector2(-10.0, 6.0),
+	Vector2(2.5, -10.5), Vector2(-1.5, 12.0), Vector2(12.0, 1.5), Vector2(-12.0, -1.8),
+]
+## Yerde yatan iskeletler: x, z, dönüş (derece).
+const ABYSS_SKELETONS: Array[Vector3] = [
+	Vector3(-7.0, -9.5, 40.0), Vector3(6.6, 5.6, 200.0), Vector3(-8.6, 8.0, 120.0), Vector3(10.4, -7.8, 300.0),
+	Vector3(1.6, -12.6, 10.0),
+]
+
+
+func _build_abyss() -> void:
+	var area := ArenaMap.bounds_of(_theme_name)
+	var edge := area.end.x + FENCE_MARGIN
+	# Demir parmaklık (köşelerde sütun).
+	var per_side := ceili(edge * 2.0 / 1.7)
+	var step := edge * 2.0 / float(per_side)
+	var fences: Array[Transform3D] = []
+	var columns: Array[Transform3D] = []
+	for i in per_side:
+		var offset := -edge + step * (float(i) + 0.5)
+		var scale := Vector3(step, 1.8, 1.8)
+		for side in 4:
+			var basis := Basis(Vector3.UP, PI * 0.5 * float(side)).scaled(scale)
+			# Modelin parmaklığı -z yanındadır; dışa bakacak şekilde kenara oturtulur.
+			var outward := Vector3(0.0, 0.0, -1.0).rotated(Vector3.UP, PI * 0.5 * float(side))
+			var along := Vector3(1.0, 0.0, 0.0).rotated(Vector3.UP, PI * 0.5 * float(side))
+			var at := outward * (edge - 0.55) + along * offset
+			# Kameranın önündeki (güney) parmaklık alçak kalsın.
+			if side == 2:
+				basis = Basis(Vector3.UP, PI).scaled(Vector3(step, 0.9, 1.8))
+			(columns if i % 4 == 0 else fences).append(Transform3D(basis, at))
+	_add_multimesh(ABYSS_FENCE, fences, Color(0.42, 0.3, 0.36))
+	_add_multimesh(ABYSS_FENCE_COLUMN, columns, Color(0.5, 0.36, 0.42))
+	_build_abyss_moat(edge)
+	_build_abyss_outer(edge)
+	_build_rune_circle(Vector3(0.0, 0.03, -1.0))
+	# Ateş sepetleri: ateş tüm mangalların (BRAZIER) üstünde.
+	var lights := 0
+	for obstacle: Dictionary in ArenaMap.LAYOUTS.get(_theme_name, []):
+		if int(obstacle["kind"]) != ArenaMap.Kind.BRAZIER:
+			continue
+		var top := Vector3(obstacle["x"], 1.5, obstacle["z"])
+		_place(ABYSS_FIRE, top, 0.0, 2.0, Color(0.6, 0.45, 0.45))
+		_flame(top + Vector3(0.0, 0.3, 0.0), 0.35, lights < 4)
+		lights += 1
+	for at in ABYSS_BONES:
+		_bone_pile(Vector3(at.x, 0.0, at.y), _hash(int(at.x * 13.0 + at.y * 7.0)))
+	# Kemik kayalarının (BONE_ROCK) üstünde ve dibinde kafatası yığınları.
+	for obstacle: Dictionary in ArenaMap.LAYOUTS.get(_theme_name, []):
+		if int(obstacle["kind"]) == ArenaMap.Kind.BONE_ROCK:
+			var base := Vector3(obstacle["x"], 0.0, obstacle["z"])
+			_skull(_themed, base + Vector3(0.0, 1.05, 0.0), 0.4, 1.4)
+			_bone_pile(base + Vector3(0.9, 0.0, 0.7), 0.7)
+	for entry in ABYSS_SKELETONS:
+		_skeleton(Vector3(entry.x, 0.0, entry.y), entry.z)
+
+
+## Parmaklığın dışındaki lav uçurumu (dört şerit) ve kızıl ışıltısı.
+func _build_abyss_moat(edge: float) -> void:
+	var lava := ShaderMaterial.new()
+	lava.shader = LAVA_SHADER
+	var crust := StandardMaterial3D.new()
+	crust.albedo_color = Color(0.12, 0.05, 0.07)
+	crust.roughness = 1.0
+	var mid := edge + ABYSS_MOAT * 0.5 + 0.2
+	var length := (edge + ABYSS_MOAT + 0.2) * 2.0
+	for side in 4:
+		var outward := Vector3(0.0, 0.0, -1.0).rotated(Vector3.UP, PI * 0.5 * float(side))
+		var size := Vector2(length, ABYSS_MOAT) if side % 2 == 0 else Vector2(ABYSS_MOAT, length)
+		_ground_quad(outward * mid + Vector3(0.0, 0.012, 0.0), size + Vector2(0.6, 0.6), crust)
+		_ground_quad(outward * mid + Vector3(0.0, 0.02, 0.0), size, lava)
+	# Uçurumun ışığı: kuzeyde ve iki yanda (güney kameranın arkasında).
+	for side in [0, 1, 3]:
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(1.0, 0.32, 0.12)
+		glow.light_energy = 1.4
+		glow.omni_range = 11.0
+		glow.position = Vector3(0.0, 1.5, -1.0).rotated(Vector3.UP, PI * 0.5 * float(side)) * Vector3(mid, 1.0, mid)
+		_themed.add_child(glow)
+
+
+## Uçurumun ötesinde mezarlık: kuru ağaçlar, mahzenler, haçlı sütunlar.
+func _build_abyss_outer(edge: float) -> void:
+	var by_model: Array = []
+	for entry in ABYSS_OUTER:
+		by_model.append([] as Array[Transform3D])
+	var ring := edge + ABYSS_MOAT + 1.6
+	for i in 40:
+		var angle := float(i) / 40.0 * TAU
+		var direction := Vector3(cos(angle), 0.0, sin(angle))
+		var stretch := 1.0 / maxf(absf(direction.x), absf(direction.z))
+		var at := direction * stretch * (ring + 2.2 * _hash(i * 5 + 1))
+		if at.z > edge:
+			continue
+		var pick := i % ABYSS_OUTER.size()
+		var size: float = ABYSS_OUTER[pick]["size"] * (0.85 + 0.3 * _hash(i * 5 + 2))
+		(by_model[pick] as Array[Transform3D]).append(
+			Transform3D(Basis(Vector3.UP, _hash(i * 5 + 3) * TAU).scaled(Vector3.ONE * size), at))
+	for pick in ABYSS_OUTER.size():
+		_add_multimesh(ABYSS_OUTER[pick]["model"], by_model[pick], ABYSS_OUTER[pick]["tint"])
+
+
+## Meydanın ortasında yere çizili, parlayan kızıl çağırma çemberi.
+func _build_rune_circle(center: Vector3) -> void:
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = RUNE_RED
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.albedo_color.a = 0.55
+	for ring: Vector2 in [Vector2(4.0, 4.25), Vector2(2.7, 2.85)]:
+		var torus := TorusMesh.new()
+		torus.inner_radius = ring.x
+		torus.outer_radius = ring.y
+		torus.rings = 48
+		torus.ring_segments = 4
+		torus.material = glow
+		var node := MeshInstance3D.new()
+		node.mesh = torus
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.transform = Transform3D(Basis.IDENTITY.scaled(Vector3(1.0, 0.05, 1.0)), center)
+		_themed.add_child(node)
+	# Halkalar arasında yedi rün çentiği.
+	var rune := BoxMesh.new()
+	rune.size = Vector3(0.12, 0.02, 0.9)
+	rune.material = glow
+	for i in 7:
+		var angle := float(i) / 7.0 * TAU
+		var node := MeshInstance3D.new()
+		node.mesh = rune
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.transform = Transform3D(Basis(Vector3.UP, angle + 0.4),
+			center + Vector3(sin(angle), 0.0, cos(angle)) * 3.45)
+		_themed.add_child(node)
+	var light := OmniLight3D.new()
+	light.light_color = Color(0.7, 0.3, 1.0)
+	light.light_energy = 1.2
+	light.omni_range = 7.0
+	light.position = center + Vector3(0.0, 1.2, 0.0)
+	_themed.add_child(light)
+
+
+## Ateş: kızıl dış alev, turuncu orta ve sarı çekirdek (üç koni kümesi, ışığı
+## toplayan karışım) ve isteğe bağlı ışık.
+func _flame(at: Vector3, size: float, with_light: bool) -> void:
+	var layers := [[Color(0.9, 0.18, 0.08, 0.8), 1.0], [Color(1.0, 0.5, 0.12, 0.9), 0.7],
+		[Color(1.0, 0.9, 0.45, 1.0), 0.4]]
+	for layer: Array in layers:
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		material.albedo_color = layer[0]
+		var scale: float = layer[1]
+		for i in 3:
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.bottom_radius = size * scale * (0.75 if i > 0 else 1.0)
+			cone.height = size * 2.2 * scale * (0.7 if i > 0 else 1.0)
+			cone.radial_segments = 7
+			cone.rings = 1
+			cone.material = material
+			var node := MeshInstance3D.new()
+			node.mesh = cone
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var offset := Vector3.ZERO if i == 0 else \
+					Vector3(cos(float(i) * 2.4), 0.0, sin(float(i) * 2.4)) * size * 0.45 * scale
+			node.position = at + offset + Vector3(0.0, cone.height * 0.5, 0.0)
+			_themed.add_child(node)
+	if with_light:
+		var light := OmniLight3D.new()
+		light.light_color = Color(1.0, 0.55, 0.2)
+		light.light_energy = 1.6
+		light.omni_range = 6.0
+		light.position = at + Vector3(0.0, 0.8, 0.0)
+		_themed.add_child(light)
+
+
+## Kemik yığını: uçları topuzlu çapraz kemikler ve bir kafatası (ilkel şekillerden).
+func _bone_pile(at: Vector3, seed: float) -> void:
+	var root := Node3D.new()
+	root.transform = Transform3D(Basis(Vector3.UP, seed * TAU), at)
+	_themed.add_child(root)
+	for i in 5:
+		var yaw := float(i) * 1.25 + seed
+		var offset := Vector3(cos(float(i) * 2.1), 0.0, sin(float(i) * 2.1)) * 0.28
+		_bone(root, offset + Vector3(0.0, 0.06 + 0.05 * float(i % 2), 0.0), yaw, 0.7)
+	_skull(root, Vector3(0.12, 0.0, 0.1), seed * 2.0, 1.15)
+
+
+## Yerde yatan iskelet: kafatası, omurga, kaburgalar, kollar ve bacaklar.
+func _skeleton(at: Vector3, turn_deg: float) -> void:
+	var root := Node3D.new()
+	root.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(turn_deg)), at)
+	_themed.add_child(root)
+	_skull(root, Vector3(0.0, 0.0, -0.62), 0.25, 1.0)
+	_bone(root, Vector3(0.0, 0.06, -0.12), 0.0, 0.8)
+	for i in 4:
+		_bone(root, Vector3(0.0, 0.08, -0.36 + 0.11 * float(i)), PI * 0.5, 0.42 - 0.04 * float(i))
+	for side: float in [-1.0, 1.0]:
+		_bone(root, Vector3(side * 0.3, 0.05, -0.2), side * 0.5, 0.5)
+		_bone(root, Vector3(side * 0.42, 0.05, 0.18), side * 0.2, 0.45)
+		_bone(root, Vector3(side * 0.12, 0.05, 0.5), side * 0.15, 0.6)
+		_bone(root, Vector3(side * 0.2, 0.05, 0.98), side * 0.3, 0.55)
+
+
+func _bone_material() -> StandardMaterial3D:
+	var bone := StandardMaterial3D.new()
+	bone.albedo_color = BONE
+	bone.roughness = 0.9
+	return bone
+
+
+## Tek kemik: yere yatık ince gövde ve iki ucunda topuz. `yaw` y ekseninde dönüş.
+func _bone(parent: Node3D, at: Vector3, yaw: float, length: float) -> void:
+	var material := _bone_material()
+	var holder := Node3D.new()
+	holder.transform = Transform3D(Basis(Vector3.UP, yaw), at)
+	parent.add_child(holder)
+	var shaft := CylinderMesh.new()
+	shaft.top_radius = 0.045
+	shaft.bottom_radius = 0.045
+	shaft.height = length
+	shaft.radial_segments = 6
+	shaft.rings = 1
+	shaft.material = material
+	var body := MeshInstance3D.new()
+	body.mesh = shaft
+	body.rotation.x = PI * 0.5
+	holder.add_child(body)
+	var knob := SphereMesh.new()
+	knob.radius = 0.07
+	knob.height = 0.12
+	knob.radial_segments = 6
+	knob.rings = 3
+	knob.material = material
+	for end: float in [-0.5, 0.5]:
+		for side: float in [-1.0, 1.0]:
+			var ball := MeshInstance3D.new()
+			ball.mesh = knob
+			ball.position = Vector3(side * 0.045, 0.0, end * length)
+			holder.add_child(ball)
+
+
+## Kafatası: yuvarlak kafa, çene ve iki karanlık göz çukuru.
+func _skull(parent: Node3D, at: Vector3, yaw: float, scale: float) -> void:
+	var material := _bone_material()
+	var head := Node3D.new()
+	head.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale), at)
+	parent.add_child(head)
+	var cranium := SphereMesh.new()
+	cranium.radius = 0.2
+	cranium.height = 0.36
+	cranium.radial_segments = 10
+	cranium.rings = 6
+	cranium.material = material
+	var dome := MeshInstance3D.new()
+	dome.mesh = cranium
+	dome.position = Vector3(0.0, 0.2, 0.0)
+	head.add_child(dome)
+	var jaw := BoxMesh.new()
+	jaw.size = Vector3(0.22, 0.1, 0.16)
+	jaw.material = material
+	var chin := MeshInstance3D.new()
+	chin.mesh = jaw
+	chin.position = Vector3(0.0, 0.07, 0.1)
+	head.add_child(chin)
+	var socket := SphereMesh.new()
+	socket.radius = 0.06
+	socket.height = 0.1
+	socket.radial_segments = 6
+	socket.rings = 3
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.1, 0.02, 0.04)
+	socket.material = dark
+	for side: float in [-1.0, 1.0]:
+		var eye := MeshInstance3D.new()
+		eye.mesh = socket
+		eye.position = Vector3(side * 0.075, 0.22, 0.155)
+		head.add_child(eye)

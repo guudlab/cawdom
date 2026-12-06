@@ -28,15 +28,33 @@ func test_boss_floors_every_five() -> void:
 	assert_false(TowerRules.is_boss_floor(0))
 
 
-func test_blocks_walk_through_chapters_then_repeat() -> void:
-	assert_eq(TowerRules.block_chapter(1), 0)
-	assert_eq(TowerRules.block_chapter(5), 0)
-	assert_eq(TowerRules.block_chapter(6), 1)
-	var full := TowerRules.boss_every() * HuntChapters.count()
-	assert_eq(TowerRules.block_chapter(full + 1), 0)
+func test_blocks_are_skeletons_then_demons_then_repeat() -> void:
+	# Kule yalnızca iskelet (Donmuş Geçit) ve iblis (Kor Kanyonu) bölümlerini kullanır.
+	assert_eq(TowerRules.blocks(), [2, 3] as Array[int])
+	assert_eq(TowerRules.block_chapter(1), 2)
+	assert_eq(TowerRules.block_chapter(5), 2)
+	assert_eq(TowerRules.block_chapter(6), 3)
+	var full := TowerRules.boss_every() * TowerRules.blocks().size()
+	assert_eq(TowerRules.block_chapter(full + 1), 2)
 	assert_eq(TowerRules.cycle(full), 0)
 	assert_eq(TowerRules.cycle(full + 1), 1)
-	assert_eq(TowerRules.boss_kind(6), HuntChapters.boss_kind(1))
+	assert_eq(TowerRules.boss_kind(5), "frost_giant")
+	assert_eq(TowerRules.boss_kind(10), "ash_dragon")
+
+
+func test_only_skeleton_and_demon_enemies() -> void:
+	var allowed := ["skeleton", "ghost", "imp", "flame_skull"]
+	for floor_number in range(1, 41):
+		var wave := TowerRules.floor_wave(floor_number)
+		for kind: String in HuntChapters.KINDS:
+			if int(wave.get(kind, 0)) > 0:
+				assert_true(allowed.has(kind), "kat %d: %s" % [floor_number, kind])
+
+
+func test_tower_map_is_abyss() -> void:
+	assert_eq(TowerRules.map_name(), "abyss")
+	assert_true(ArenaMap.LAYOUTS.has("abyss"))
+	assert_true(MapScenery.THEMES.has("abyss"))
 
 
 func test_floor_wave_has_enemies_and_boss_on_boss_floor() -> void:

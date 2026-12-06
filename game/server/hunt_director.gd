@@ -10,6 +10,9 @@ extends Node
 ## dalga sayısı, `boss_defeated` avın bossu yenildi mi. Ödül bu sinyalle hesaplanır.
 signal hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		waves_cleared: int, boss_defeated: bool)
+## Yalnızca sunucu, kule: bir kat geçildi. Rekor her katta kaydedilir; koşu
+## yarıda bırakılsa (oyundan çıkma, uygulama kapanması) ilerleme kaybolmaz.
+signal tower_floor_cleared(floor_number: int, players: Array[Player])
 
 ## Sahnedeki av yöneticisi (arayüz okur).
 static var current: HuntDirector
@@ -35,17 +38,22 @@ var restart_deadline_tick: int = 0
 var chapter: int = 0:
 	set(value):
 		chapter = value
-		ArenaMap.use_hunt_layout(HuntChapters.map_name(value))
+		ArenaMap.use_hunt_layout(map_name())
 
 ## Karga Kulesi: bu oda kule koşusu mu (sonsuz kat, her kat bir dalga). Sunucu
 ## Session'dan alır (bkz. TowerRules).
-var tower: bool = false
+var tower: bool = false:
+	set(value):
+		tower = value
+		ArenaMap.use_hunt_layout(map_name())
 ## Kulede koşunun başladığı kat (1'den). Şu anki kat: `tower_start + wave`.
 var tower_start: int = 1
 ## Kulede bu haftanın kuralları (arayüz gösterir; etkiyi sunucu uygular).
 var tower_rules: PackedStringArray = PackedStringArray()
 ## Kulede son koşunun geçtiği en yüksek kat (sonuç ekranı için; 0: hiçbiri).
 var last_floor: int = 0
+## Sunucu: kule koşusu bir sonraki tick'te yarıda bırakılacak (bkz. end_tower_run).
+var _retreat_requested: bool = false
 
 ## Sunucu: kulenin haftalık kurallarının etkisi (bkz. Player.boon). Kule
 ## dışında boş.
@@ -124,6 +132,11 @@ func wave_count() -> int:
 
 
 ## Kulede şu anki kat (1'den); kule dışında 0.
+## Oynanan haritanın adı: kulede kulenin kendi haritası, avda bölümünki.
+func map_name() -> String:
+	return TowerRules.map_name() if tower else HuntChapters.map_name(chapter)
+
+
 func floor_number() -> int:
 	return tower_start + wave if tower else 0
 
@@ -369,6 +382,12 @@ func _on_tick(delta: float, tick: int) -> void:
 			alive.append(avatar)
 			targets.append(avatar.position)
 
+	if _retreat_requested:
+		_retreat_requested = false
+		if tower and (phase == HuntRules.Phase.FIGHT or phase == HuntRules.Phase.INTERMISSION):
+			_retreat(players, tick)
+			return
+
 	if phase == HuntRules.Phase.FIGHT:
 		var living: Array[AiEnemy] = []
 		for enemy in _ai_enemies():
@@ -427,6 +446,12 @@ func _on_tick(delta: float, tick: int) -> void:
 			if avatar.is_targetable():
 				avatar.take_damage(avatar.health, true)
 		print("[tower] test: kat %d başında herkes yere düşürüldü" % floor_number())
+	# Yalnızca test (`--tower-quit=N`): kulede N. kat başlayınca oyuncu koşuyu
+	# yarıda bırakır (rekor her katta yazılır, ödül yine verilir).
+	if tower and LaunchOptions.tower_quit > 0 and phase == HuntRules.Phase.FIGHT \
+			and _phase_ticks == 1 and floor_number() == LaunchOptions.tower_quit:
+		end_tower_run()
+		print("[tower] test: kat %d başında koşu yarıda bırakıldı" % floor_number())
 
 	if result["wave_cleared"]:
 		waves_cleared += 1
@@ -439,7 +464,10 @@ func _on_tick(delta: float, tick: int) -> void:
 				avatar.heal(Balance.HUNT_WAVE_CLEAR_HEAL * (2 if avatar.has_perk("dayaniklilik") else 1)
 						+ int(avatar.boon("wave_heal")))
 		if tower:
-			print("[tower] kat %d geçildi" % (tower_start + wave - (0 if result["victory"] else 1)))
+			var cleared_floor := tower_start + wave - (0 if result["victory"] else 1)
+			last_floor = maxi(last_floor, cleared_floor)
+			print("[tower] kat %d geçildi" % cleared_floor)
+			tower_floor_cleared.emit(cleared_floor, players)
 		# Savaş Lütufları: son dalga değilse herkes bir kart seçer.
 		if boons != null and not result["victory"]:
 			boons.open_round(players, waves_cleared_this_hunt(), tick)
@@ -471,6 +499,7 @@ func _on_tick(delta: float, tick: int) -> void:
 			Session.chapter = chosen
 			print("[hunt] sonraki bölüm seçildi: %s" % HuntChapters.display_name(chosen))
 	if result["reset"]:
+		last_floor = 0
 		# Oda sahibi bölümü odada değiştirmiş ya da "Sonraki bölüm" seçilmiş olabilir.
 		_apply_mode()
 		next_chapter = -1
@@ -505,6 +534,34 @@ func _on_tick(delta: float, tick: int) -> void:
 		else:
 			print("[hunt] durum=%s dalga=%d/%d" % [
 				HuntRules.Phase.keys()[phase], wave + 1, wave_count()])
+
+
+## Yalnızca sunucu, kule: oyuncu koşuyu yarıda bırakmak istiyor ("Koşuyu
+## bitir"). Bir sonraki tick'te koşu yenilgi gibi biter: geçilen katlar rekor
+## olur, koşunun ödülü (altın, XP) verilir ve sonuç ekranı açılır.
+## Döner: koşu sürüyordu ve bitirilecek.
+func end_tower_run() -> bool:
+	if not multiplayer.is_server() or not tower:
+		return false
+	if phase != HuntRules.Phase.FIGHT and phase != HuntRules.Phase.INTERMISSION:
+		return false
+	_retreat_requested = true
+	return true
+
+
+## `end_tower_run` isteğini işler (bkz. _on_tick).
+func _retreat(players: Array[Player], tick: int) -> void:
+	defeats += 1
+	last_floor = maxi(last_floor, tower_start + wave - 1)
+	Session.tower_start = maxi(Session.tower_start, TowerRules.start_floor(last_floor))
+	print("[tower] koşu yarıda bırakıldı: kat %d'e ulaşıldı, sonraki başlangıç %d"
+			% [last_floor, Session.tower_start])
+	phase = HuntRules.Phase.DEFEAT
+	_phase_ticks = 0
+	restart_deadline_tick = tick + Balance.HUNT_RESTART_DELAY_TICKS
+	_next_requested = false
+	next_chapter = -1
+	hunt_ended.emit(_new_hunt_id(), players, false, maxi(last_floor - tower_start + 1, 0), false)
 
 
 func _new_hunt_id() -> String:
@@ -686,7 +743,7 @@ static func in_cloud(point: Vector3, list: PackedVector3Array, tick: int) -> boo
 func _tick_heal_zones(tick: int, alive: Array[Player]) -> void:
 	if tick % Balance.OASIS_HEAL_INTERVAL_TICKS != 0:
 		return
-	var zones := ArenaMap.heal_zones(HuntChapters.map_name(chapter))
+	var zones := ArenaMap.heal_zones(map_name())
 	if zones.is_empty():
 		return
 	for avatar in alive:

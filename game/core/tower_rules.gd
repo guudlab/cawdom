@@ -6,8 +6,8 @@ extends RefCounted
 ## sunucu ve istemci aynı veriden aynı sonucu bulur.
 ##
 ## Katlar 1'den sayılır. Her beş katlık blok bir av bölümünün düşmanlarını
-## kullanır (1-5 Dikenli Koru, 6-10 Sisli Bataklık, ...); bölümler bitince baştan
-## ama daha kalabalık döner. Harita hep aynıdır (`map_chapter`).
+## kullanır (`blocks`: 1-5 iskeletler, 6-10 iblisler, ...); liste bitince baştan
+## ama daha kalabalık döner. Harita hep aynıdır: kulenin tepesi (`map_name`).
 ##
 ## Kayıt (TestSave "tower"): {week, best, best_ever, claimed: [kat, ...]}.
 ## Hafta değişince bu haftanın rekoru ve alınan sandıklar sıfırlanır.
@@ -23,6 +23,13 @@ static func map_chapter() -> int:
 	return HuntChapters.clamp_index(int(table().get("map_chapter", 0)))
 
 
+## Kulenin haritası (ArenaMap.LAYOUTS ve MapScenery teması). Yoksa
+## `map_chapter` bölümünün haritası.
+static func map_name() -> String:
+	var name := str(table().get("map", ""))
+	return name if ArenaMap.LAYOUTS.has(name) else HuntChapters.map_name(map_chapter())
+
+
 static func boss_every() -> int:
 	return maxi(int(table().get("boss_every", DEFAULT_BOSS_EVERY)), 1)
 
@@ -31,15 +38,31 @@ static func is_boss_floor(floor_number: int) -> bool:
 	return floor_number >= 1 and floor_number % boss_every() == 0
 
 
+## Kulenin düşmanlarını veren av bölümleri (tower.json "blocks", 0'dan): Kaan
+## kulede yalnızca iskelet ve iblis istedi (2026-12-06), bu yüzden Donmuş
+## Geçit (iskelet, hayalet, Buz Devi) ile Kor Kanyonu (iblis, alevli kafatası,
+## Kül Ejderi) sırayla gelir. Liste boşsa bütün bölümler sırayla.
+static func blocks() -> Array[int]:
+	var result: Array[int] = []
+	for value: Variant in table().get("blocks", []):
+		var index := int(value)
+		if index >= 0 and index < HuntChapters.count():
+			result.append(index)
+	if result.is_empty():
+		for index in HuntChapters.count():
+			result.append(index)
+	return result
+
+
 ## Katın düşmanlarını veren av bölümü.
 static func block_chapter(floor_number: int) -> int:
-	var count := maxi(HuntChapters.count(), 1)
-	return (maxi(floor_number, 1) - 1) / boss_every() % count
+	var list := blocks()
+	return list[(maxi(floor_number, 1) - 1) / boss_every() % list.size()]
 
 
-## Kaçıncı tur (bütün bölümler bir kez geçilince 1 artar).
+## Kaçıncı tur (kulenin bütün bölümleri bir kez geçilince 1 artar).
 static func cycle(floor_number: int) -> int:
-	return (maxi(floor_number, 1) - 1) / (boss_every() * maxi(HuntChapters.count(), 1))
+	return (maxi(floor_number, 1) - 1) / (boss_every() * blocks().size())
 
 
 static func boss_kind(floor_number: int) -> String:

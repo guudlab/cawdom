@@ -154,6 +154,55 @@ def run_solo(args):
     return 1 if failed else 0
 
 
+def run_tower_quit(args):
+    """Kule koşusu yarıda bırakılır: rekor her katta yazılmış olmalı, ödül verilmeli
+    (Kaan 60. kata çıkıp ayrılınca kule hâlâ 1. katı gösteriyordu, 2026-12-06)."""
+    logs = Path(args.logs)
+    logs.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env.pop("CROWZI_TICKET_SECRET", None)
+    env["CROWZI_TEST_SAVE"] = "1"
+    at = args.duration
+    path = logs / "hunt-tower-quit.log"
+    proc = subprocess.Popen(
+        [args.godot, "--headless", "--", "--solo", "--hunt-bot", "--hero=0",
+         "--tower-floor=4", "--tower-quit=7",
+         f"--port={args.port}", f"--metrics-at={at}", f"--quit-after={at + 2}"],
+        cwd=GAME, stdout=open(path, "w"), stderr=subprocess.STDOUT, env=env)
+    try:
+        proc.wait(timeout=at + 40)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        print("FAIL  kule (yarıda bırakma) testi zamanında kapanmadı")
+        return 1
+    text = path.read_text(errors="replace")
+    failed = False
+
+    def check(ok, message):
+        nonlocal failed
+        print(("ok    " if ok else "FAIL  ") + message)
+        failed = failed or not ok
+
+    before_quit = text.split("koşu yarıda bırakıldı", 1)[0]
+    floor_saves = [l for l in before_quit.splitlines() if l.startswith("[tower] kat kaydı:")]
+    # Kayıt dosyası önceki koşulardan kalmış olabilir (rekor zaten yüksek); kat satırı yeterli.
+    check(any("kat 4 ->" in l for l in floor_saves), "4. kat geçilince rekor hemen yazıldı")
+    check(any("kat 6 ->" in l for l in floor_saves), "6. kat geçilince rekor hemen yazıldı")
+    check("kat 7 başında koşu yarıda bırakıldı" in text, "koşu 7. katta yarıda bırakıldı")
+    check("koşu yarıda bırakıldı: kat 6'e ulaşıldı, sonraki başlangıç 6" in text,
+          "yarıda bırakılan koşu kat 6 rekoruyla bitti")
+    after = text.split("koşu yarıda bırakıldı", 1)[-1]
+    reward = next((l for l in after.splitlines() if l.startswith("[reward]")), "")
+    check("kaydedildi=true" in reward, f"yarıda bırakınca ödül kaydedildi ({reward.strip()[:120]})")
+    record = next((l for l in after.splitlines() if l.startswith("[tower] kayıt:")), "")
+    check('"best": ' in record, f"koşu sonu kaydı ({record.strip()})")
+    check("[summary] zafer=false" in after, "sonuç ekranı gönderildi")
+    errors = text.count("SCRIPT ERROR")
+    check(errors == 0, f"betik hatası yok ({errors})")
+    print("SONUÇ: " + ("BAŞARISIZ" if failed else "BAŞARILI") + "  (Karga Kulesi, yarıda bırakma)")
+    return 1 if failed else 0
+
+
 def run_tower(args):
     logs = Path(args.logs)
     logs.mkdir(parents=True, exist_ok=True)
@@ -384,10 +433,13 @@ def main():
     parser.add_argument("--logs", default=str(ROOT / "tmp-test-logs"))
     parser.add_argument("--solo", action="store_true")
     parser.add_argument("--tower", action="store_true")
+    parser.add_argument("--tower-quit", action="store_true")
     parser.add_argument("--chapter", type=int, default=1)
     # client1 bu saniyede bağlantısını koparır ve yeniden bağlanır (0: kapalı).
     parser.add_argument("--reconnect-at", type=float, default=0.0)
     args = parser.parse_args()
+    if args.tower_quit:
+        return run_tower_quit(args)
     if args.tower:
         return run_tower(args)
     return run_solo(args) if args.solo else run(args)

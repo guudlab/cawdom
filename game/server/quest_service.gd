@@ -20,6 +20,17 @@ var last_tower: Dictionary = {}
 
 func _ready() -> void:
 	hunt.hunt_ended.connect(_on_hunt_ended)
+	hunt.tower_floor_cleared.connect(_on_tower_floor_cleared)
+
+
+## Kule: her geçilen kat hemen rekora yazılır (koşu yarıda kalsa da kaybolmaz).
+func _on_tower_floor_cleared(floor_number: int, players: Array[Player]) -> void:
+	if not multiplayer.is_server():
+		return
+	for player in players:
+		if TestSave.applies_to(player.peer_id, multiplayer.get_unique_id()):
+			last_tower = TestSave.shared().record_tower(floor_number)
+			print("[tower] kat kaydı: kat %d -> %s" % [floor_number, last_tower])
 
 
 ## Av sonunda bir oyuncunun görev olayları. `humans`: odadaki gerçek oyuncu sayısı.

@@ -139,3 +139,14 @@ Hepsi CC0 1.0. Yalnızca CC0 ya da açıkça ticari kullanıma izin veren lisans
 Aynı kaynaklarda işimize yarayabilecek, henüz eklenmemiş CC0 paketler: Kenney UI Pack
 Adventure (parşömen/ahşap panel ve kurdeleler), Kenney Fantasy UI Borders, Quaternius
 Medieval Weapons Pack (kılıç, yay, kalkan modelleri).
+
+## Karga Kulesi tepesi (assets/environment/abyss)
+
+| Dosya | Kaynak model | Paket | Yapımcı |
+|---|---|---|---|
+| env_abyss_*.glb (mezar taşları, dikilitaş, mahzen, sunak, tabut, sütun, ateş sepeti, demir parmaklık, kuru çam, haçlı sütun, mum, fener, moloz, kaya, mezar) | aynı adlı modeller (ör. `gravestone-cross.glb` -> `env_abyss_gravestone_cross.glb`) | Graveyard Kit 5.0 | Kenney |
+
+İndirme: opengameart.org/content/graveyard-kit (paketteki License.txt CC0 1.0 diyor; 2026-12-06'da
+kontrol edildi, kopyası abyss/License-Kenney-Graveyard-Kit.txt). Değişiklik yok; renkler oyunda
+MapScenery'de koyu mor/kızıla çekilir. Kemik, kafatası, iskelet, ateş ve çağırma çemberi Godot'nun
+ilkel şekilleriyle kodda çizilir (model dosyası yok).
