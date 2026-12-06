@@ -15,7 +15,7 @@ const PICK_DISTANCE: float = 40.0
 const WHEEL_SHIFT: Vector2 = Vector2(-170.0, 30.0)
 ## Seçenek yönleri (ekranda): Saldır yukarı, Yardım sağ, İyi iş aşağı, Toplan sol.
 const DIRECTIONS: Array[Vector2] = [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
-const CENTER_FILL: Color = Color("8f6ef0")
+const CENTER_FILL: Color = Color("2f8ff0")
 
 var touch_controls: TouchControls
 var roster: PlayerRoster

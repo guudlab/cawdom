@@ -1,6 +1,6 @@
 class_name BoonPicker
 extends Control
-## Savaş Lütfu seçimi (Oyuncak Kutusu stili): dalga temizlenince ekranın
+## Savaş Lütfu seçimi (Şeker 2.0 kartları): dalga temizlenince ekranın
 ## ortasında üç kart açılır; oyuncu birine dokunur. Altta takım arkadaşlarının
 ## durumu ("seçti ✓" / "seçiyor... 6") ve "Yenile (1)" düğmesi durur.
 ## Seçimden sonra kartlar kapanır, takım seçerken üstte küçük bir şerit kalır.
@@ -8,7 +8,12 @@ extends Control
 ## Kartları ve kararı sunucu verir (BoonServer); bu sınıf yalnızca gösterir ve
 ## dokunuşu iletir. Arka plan dokunuşları geçirir: oyuncu seçerken yürüyebilir.
 
-const CARD_SIZE: Vector2 = Vector2(250.0, 336.0)
+const CARD_SIZE: Vector2 = Vector2(256.0, 350.0)
+const CARD_SHADER: Shader = preload("res://ui/hud/boon_card.gdshader")
+## Kartın üstündeki renkli sahnenin yüksekliği ve sahnedeki eşya resminin boyu.
+const ART_HEIGHT: float = 150.0
+const ICON_SIZE: float = 112.0
+const PLATE_HEIGHT: float = 40.0
 const CARD_GAP: int = 26
 ## Nadirliğe göre kartın üst yarısının rengi ve kurdelesinin rengi.
 const RARITY_TOP: Dictionary = {
@@ -142,18 +147,13 @@ func _show_offer(boons: BoonServer, local: Player) -> void:
 	for i in ids.size():
 		var card := _make_card(str(ids[i]), int(levels.get(str(ids[i]), 0)), i)
 		_cards.add_child(card)
-		# Kartlar sırayla, hafif zıplayarak açılır.
-		card.scale = Vector2(0.6, 0.6)
-		card.modulate.a = 0.0
-		var tween := card.create_tween()
-		tween.tween_interval(0.07 * i)
-		tween.set_parallel(true)
-		tween.tween_property(card, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tween.tween_property(card, "modulate:a", 1.0, 0.18)
+		_reveal(card, i)
 
 
-## Tek kart: üstte nadirlik renginde ikon alanı ve kurdele, altta krem gövdede
-## ad, açıklama ve "Yeni lütuf" ya da "Seviye 1 → 2".
+## Tek kart (Şeker 2.0): üstte nadirlik renginde dönen ışıklı sahne ve süzülen
+## eşya resmi, ortada sahneyle gövdenin sınırına binen ad plakası, altta
+## açıklama ve seviye noktaları (dolu: sahip olunan, parlayan: bu seçimle
+## gelecek seviye). Üst kenarda nadirlik kurdelesi.
 func _make_card(id: String, level: int, index: int) -> Control:
 	var rarity := BoonRules.rarity(id)
 	var epic := rarity == "epic"
@@ -162,77 +162,89 @@ func _make_card(id: String, level: int, index: int) -> Control:
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = CARD_SIZE
 	button.pivot_offset = CARD_SIZE * 0.5
-	var frame := Ui.box(CARD_CREAM, Color("ffc94d") if epic else Ui.INK, 26.0, 7.0 if epic else 5.0)
-	frame.shadow_color = Ui.INK
-	frame.shadow_size = 1
-	frame.shadow_offset = Vector2(0.0, 7.0)
-	for state: String in ["normal", "hover", "pressed", "disabled"]:
-		button.add_theme_stylebox_override(state, frame)
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	button.pressed.connect(_on_card.bind(index, button))
 	PressFeel.attach(button, &"ui_tap")
 
-	var column := Ui.vbox(0)
-	column.set_anchors_preset(Control.PRESET_FULL_RECT)
-	column.offset_left = 6
-	column.offset_top = 6
-	column.offset_right = -6
-	column.offset_bottom = -6
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(column)
+	# Gövde: kart şekli ve sahne gölgelendiricide çizilir.
+	var skin := ShaderMaterial.new()
+	skin.shader = CARD_SHADER
+	var pad := 12.0
+	skin.set_shader_parameter(&"rect_size", CARD_SIZE + Vector2.ONE * pad * 2.0)
+	skin.set_shader_parameter(&"pad", pad)
+	skin.set_shader_parameter(&"art_height", ART_HEIGHT)
+	var top: Color = RARITY_TOP.get(rarity, Ui.GOLD)
+	skin.set_shader_parameter(&"art_top", top.lightened(0.25))
+	skin.set_shader_parameter(&"art_bottom", top.darkened(0.12))
+	skin.set_shader_parameter(&"cream", CARD_CREAM)
+	skin.set_shader_parameter(&"edge_color", Ui.INK)
+	skin.set_shader_parameter(&"lip_color", (RARITY_RIBBON.get(rarity, Ui.MUTED) as Color).darkened(0.35))
+	skin.set_shader_parameter(&"epic", 1.0 if epic else 0.0)
+	skin.set_shader_parameter(&"sink", ButtonSkin.SINK)
+	button.set_meta(&"skin", skin)
+	var body := ColorRect.new()
+	body.material = skin
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.position = -Vector2.ONE * pad
+	body.size = CARD_SIZE + Vector2.ONE * pad * 2.0
+	button.add_child(body)
 
-	var top_style := Ui.box(RARITY_TOP.get(rarity, Ui.GOLD), Ui.INK, 20.0, 0.0)
-	top_style.corner_radius_bottom_left = 0
-	top_style.corner_radius_bottom_right = 0
-	top_style.border_width_bottom = 4
-	var top := Ui.panel(top_style)
-	top.custom_minimum_size = Vector2(0, 140)
-	column.add_child(top)
+	# İçerik, basılınca gövdeyle birlikte iner.
+	var content := Control.new()
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.size = CARD_SIZE
+	button.add_child(content)
+	button.button_down.connect(func() -> void:
+		skin.set_shader_parameter(&"pressed", 1.0)
+		content.position.y = ButtonSkin.SINK)
+	button.button_up.connect(func() -> void:
+		skin.set_shader_parameter(&"pressed", 0.0)
+		content.position.y = 0.0)
+
 	var icon := TextureRect.new()
 	icon.texture = ItemIcons.named(BoonRules.icon(id))
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.custom_minimum_size = Vector2(108, 108)
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(icon)
+	icon.size = Vector2.ONE * ICON_SIZE
+	var icon_y := ART_HEIGHT * 0.56 - ICON_SIZE * 0.5
+	icon.position = Vector2((CARD_SIZE.x - ICON_SIZE) * 0.5, icon_y)
+	content.add_child(icon)
+	if not LocalProfile.reduce_effects:
+		# Eşya sahnede hafifçe süzülür.
+		var bob := icon.create_tween().set_loops()
+		bob.tween_property(icon, "position:y", icon_y - 6.0, 0.9 + 0.1 * index) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		bob.tween_property(icon, "position:y", icon_y + 2.0, 0.9 + 0.1 * index) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
-	var body := Ui.vbox(6)
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(body)
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 10)
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(spacer)
-	var title := Ui.text(BoonRules.display_name(id), 27, Ui.INK, true)
+	# Ad plakası: sahne ile gövdenin sınırına biner.
+	var plate := Ui.panel(Ui.padded(Ui.box(Ui.INK, Ui.INK, 18.0, 0.0), 16, 2, 16, 4))
+	content.add_child(plate)
+	var title := Ui.text(BoonRules.display_name(id), 24, Color.WHITE, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(title)
-	var text := Ui.text(BoonRules.describe(id, level + 1), 18, Color("4a3a6b"), false, false)
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	plate.add_child(title)
+	_pin_center(plate, ART_HEIGHT - PLATE_HEIGHT * 0.5, PLATE_HEIGHT)
+
+	var text := Ui.text(BoonRules.describe(id, level + 1), 19, Color("4a3a6b"), false, false)
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.custom_minimum_size = Vector2(CARD_SIZE.x - 40.0, 0)
-	text.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(text)
-	var foot := "Yeni lütuf" if level <= 0 else "Seviye %d → %d" % [level, level + 1]
-	var foot_label := Ui.text(foot, 18, Color("7a68a6"), true, true)
-	foot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(foot_label)
-	var bottom_gap := Control.new()
-	bottom_gap.custom_minimum_size = Vector2(0, 12)
-	bottom_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(bottom_gap)
+	text.position = Vector2(18.0, ART_HEIGHT + PLATE_HEIGHT * 0.5 + 8.0)
+	text.size = Vector2(CARD_SIZE.x - 36.0, 96.0)
+	content.add_child(text)
+
+	var foot := _level_foot(id, level)
+	content.add_child(foot)
+	_pin_center(foot, CARD_SIZE.y - ButtonSkin.DROP - 44.0, 28.0)
 
 	# Nadirlik kurdelesi kartın üst kenarına biner.
-	var ribbon := Ui.panel(Ui.padded(Ui.box(RARITY_RIBBON.get(rarity, Ui.MUTED), Ui.INK, 14.0, 4.0), 14, 1, 14, 3))
-	ribbon.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	ribbon.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	ribbon.offset_top = -16
-	button.add_child(ribbon)
-	var ribbon_text := Ui.text(str(BoonRules.RARITY_NAMES.get(rarity, "")), 17, Color.WHITE, true)
-	Ui.outline(ribbon_text, 5, ButtonSkin.EDGE)
+	var ribbon := Ui.panel(Ui.padded(Ui.box(RARITY_RIBBON.get(rarity, Ui.MUTED), Ui.INK, 14.0, 3.0), 14, 1, 14, 3))
+	var ribbon_text := Ui.text(str(BoonRules.RARITY_NAMES.get(rarity, "")), 16, Color.WHITE, true)
 	ribbon.add_child(ribbon_text)
+	content.add_child(ribbon)
+	_pin_center(ribbon, -15.0, 30.0)
 	return button
 
 
@@ -281,9 +293,10 @@ func _on_card(index: int, card: Control) -> void:
 		return
 	_sent_round = boons.round_id
 	boons.request_pick(index)
-	var tween := card.create_tween()
-	tween.tween_property(card, "scale", Vector2(1.08, 1.08), 0.08)
-	tween.tween_property(card, "scale", Vector2.ONE, 0.1)
+	var skin := card.get_meta(&"skin") as ShaderMaterial
+	var tween := card.create_tween().set_parallel(true)
+	tween.tween_property(card, "scale", Vector2(1.1, 1.1), 0.1)
+	tween.tween_method(func(v: float) -> void: skin.set_shader_parameter(&"flash", v), 0.7, 0.0, 0.3)
 
 
 func _on_reroll() -> void:
@@ -293,3 +306,60 @@ func _on_reroll() -> void:
 	# Yeni kartlar gelene kadar düğme bir daha basılmasın.
 	boons.local_offer["rerolls"] = 0
 	boons.request_reroll()
+
+
+## Kartlar sırayla, ters yüzden çevrilir gibi açılır: yatayda daralmış hâlden
+## açılır, bir an beyaz parlar ve hafifçe yaylanır. "Efektleri azalt" açıksa anlık.
+func _reveal(card: Control, index: int) -> void:
+	var skin := card.get_meta(&"skin") as ShaderMaterial
+	if LocalProfile.reduce_effects:
+		return
+	card.scale = Vector2(0.0, 0.92)
+	card.modulate.a = 0.0
+	var tween := card.create_tween()
+	tween.tween_interval(0.09 * index)
+	tween.tween_callback(func() -> void: Sfx.play(&"ui_tap"))
+	tween.set_parallel(true)
+	tween.tween_property(card, "modulate:a", 1.0, 0.1)
+	tween.tween_property(card, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_method(func(v: float) -> void: skin.set_shader_parameter(&"flash", v), 0.8, 0.0, 0.45)
+
+
+## Düğümü kartın ortasına, üstten `top` aşağıya sabitler; genişliği içeriğe
+## göre kendiliğinden ayarlanır (iki yana eşit büyür).
+static func _pin_center(node: Control, top: float, height: float) -> void:
+	node.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	node.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	node.offset_left = 0.0
+	node.offset_right = 0.0
+	node.offset_top = top
+	node.offset_bottom = top + height
+
+
+## Kartın altı: yeni lütufta altın "YENİ" çipi; yükseltmede seviye noktaları
+## (dolu: sahip olunan, parlayan altın: bu seçimle gelecek, boş: kalan).
+func _level_foot(id: String, level: int) -> Control:
+	if level <= 0:
+		var chip := Ui.panel(Ui.padded(Ui.box(Ui.GOLD_LIGHT, Ui.INK, 14.0, 3.0), 14, 0, 14, 2))
+		chip.add_child(Ui.text("YENİ", 17, Ui.INK, true))
+		return chip
+	var row := Ui.hbox(7)
+	var most := maxi(BoonRules.max_level(id), level + 1)
+	for i in most:
+		var dot := Panel.new()
+		dot.custom_minimum_size = Vector2(18, 18)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var fill := Color("8a7cb0")
+		if i == level:
+			fill = Ui.GOLD_LIGHT
+		elif i > level:
+			fill = Color("e6dcc4")
+		var style := Ui.box(fill, Ui.INK, 9.0, 3.0)
+		dot.add_theme_stylebox_override("panel", style)
+		row.add_child(dot)
+		if i == level and not LocalProfile.reduce_effects:
+			dot.pivot_offset = Vector2(9, 9)
+			var pulse := dot.create_tween().set_loops()
+			pulse.tween_property(dot, "scale", Vector2.ONE * 1.25, 0.45).set_trans(Tween.TRANS_SINE)
+			pulse.tween_property(dot, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_SINE)
+	return row

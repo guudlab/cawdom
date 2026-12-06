@@ -70,7 +70,7 @@ var _skill_draft: Dictionary = {}
 
 
 func _init() -> void:
-	super._init("Ekipman", WIDTH)
+	super._init("Ekipman", WIDTH, "shield")
 	name = "GearModal"
 	var body := Ui.hbox(16)
 	body.custom_minimum_size = Vector2(0, BODY_HEIGHT)
@@ -139,7 +139,7 @@ func _ready() -> void:
 	Backend.progress_changed.connect(func(progress: Dictionary) -> void:
 		if visible:
 			show_progress(progress, _hero))
-	_craft_modal = UiModal.new("Eşya üret", 1000.0)
+	_craft_modal = UiModal.new("Eşya üret", 1000.0, "hammer")
 	_craft_modal.name = "CraftModal"
 	add_sibling.call_deferred(_craft_modal)
 	var craft_scroll := ScrollContainer.new()
@@ -149,7 +149,7 @@ func _ready() -> void:
 	_craft_list = Ui.vbox(10)
 	_craft_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	craft_scroll.add_child(_craft_list)
-	_skill_modal = UiModal.new("Yetenekler", 940.0)
+	_skill_modal = UiModal.new("Yetenekler", 940.0, "bolt")
 	_skill_modal.name = "SkillModal"
 	add_sibling.call_deferred(_skill_modal)
 	_skill_list = Ui.vbox(10)
@@ -213,7 +213,7 @@ func _fill_hero() -> void:
 	var ink := WindowSkin.color("ink")
 	var soft := WindowSkin.color("ink_soft")
 
-	# Ad ve seviye solda, güç çipi sağda.
+	# Ad ve seviye.
 	var head := Ui.hbox(8)
 	_hero_column.add_child(head)
 	var names := Ui.vbox(0)
@@ -221,10 +221,12 @@ func _fill_hero() -> void:
 	head.add_child(names)
 	names.add_child(Ui.text(HeroCatalog.name_of(_hero), 24, ink, true))
 	names.add_child(Ui.text("Seviye %d" % _hero_level(), Ui.TEXT_MIN, soft))
-	var power := _chip(ItemIcons.named("star"), Ui.number(PowerRules.hero_power(_progress, hero_id)), Ui.NIGHT)
+	# Güç, pencerenin başlık bandında durur.
+	_clear(header)
+	var power := _chip(ItemIcons.named("star"), "Güç " + Ui.number(PowerRules.hero_power(_progress, hero_id)), Ui.NIGHT)
 	power.name = "Power"
 	power.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(power)
+	header.add_child(power)
 
 	# Portre ve üç yuva.
 	var middle := Ui.hbox(10)
@@ -272,13 +274,25 @@ func _fill_hero() -> void:
 	var buttons := Ui.hbox(8)
 	_hero_column.add_child(buttons)
 	var free := _free_skill_points()
-	var skills := Ui.button("Yetenek" + (" %d" % free if free > 0 else ""),
-			ButtonSkin.Role.POSITIVE if free > 0 else ButtonSkin.Role.NEUTRAL, 22)
+	var skills := Ui.button("Yetenek", ButtonSkin.Role.NEUTRAL, 22)
 	skills.name = "SkillsButton"
 	skills.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	skills.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	skills.pressed.connect(_open_skills)
 	buttons.add_child(skills)
+	if free > 0:
+		# Harcanmamış puan: lobideki gibi köşede kırmızı sayı rozeti.
+		var badge := Ui.panel(Ui.padded(Ui.box(Color("ff5a5a"), Ui.INK, 16.0, 3.0), 8, 0, 8, 1))
+		badge.name = "SkillBadge"
+		badge.custom_minimum_size = Vector2(32, 32)
+		var count := Ui.text(str(free), 18, Color.WHITE, true)
+		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge.add_child(count)
+		skills.add_child(badge)
+		var place := func() -> void: badge.position = Vector2(skills.size.x - badge.size.x + 8.0, -10.0)
+		skills.resized.connect(place)
+		badge.resized.connect(place)
 	var craft := Ui.button("Üret", ButtonSkin.Role.NEUTRAL, 22)
 	craft.name = "CraftButton"
 	craft.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
@@ -350,11 +364,32 @@ func _fill_grid() -> void:
 		shown += 1
 	_bag_count.text = "%d / %d" % [total, GearRules.max_inventory()]
 	if shown == 0:
-		var empty := Ui.text("Uyan eşya yok.\nBoss sandıklarından düşer ya da Üret ile yapılır.",
-				Ui.TEXT_MIN, WindowSkin.color("ink_soft"))
-		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty.custom_minimum_size = Vector2(GRID_ICON * 4, 0)
-		_grid.add_child(empty)
+		_grid.add_child(_empty_state(total == 0))
+
+
+## Boş çanta: ortada soluk çanta resmi, kısa başlık ve nereden eşya geleceği.
+## `bag_empty` false ise çantada eşya var ama seçili sekmede yok.
+func _empty_state(bag_empty: bool) -> Control:
+	var box := Ui.vbox(6)
+	box.name = "Empty"
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.custom_minimum_size = Vector2(GRID_COLUMNS * GRID_ICON + (GRID_COLUMNS - 1) * GRID_GAP, 300.0)
+	var picture := ItemIcons.small(ItemIcons.named("backpack"), 96.0)
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	picture.modulate = Color(1.0, 1.0, 1.0, 0.55)
+	box.add_child(picture)
+	var title := Ui.text("Çanta boş" if bag_empty else "Bu sekmede eşya yok", 24,
+			WindowSkin.color("ink"), true)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var note := Ui.text("Eşyalar boss sandıklarından düşer ya da Üret ile yapılır." if bag_empty
+			else "Başka bir sekmeye bak ya da Üret ile yap.", Ui.TEXT_MIN, WindowSkin.color("ink_soft"))
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = 360.0
+	note.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(note)
+	return box
 
 
 func _fill_materials() -> void:
@@ -368,13 +403,6 @@ func _fill_materials() -> void:
 		var gold := _chip(ItemIcons.named("coin"), Ui.number(Backend.gold), Ui.NIGHT)
 		gold.tooltip_text = "Altın"
 		_materials.add_child(gold)
-	if Backend.test_mode():
-		# PLACEHOLDER (TEST MODU): kayıt bu cihazda (bkz. TestSave), hileye açık.
-		var test := Ui.text("Test modu", Ui.TEXT_MIN, WindowSkin.color("ink_soft"))
-		test.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		test.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		test.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_materials.add_child(test)
 
 
 # --- 3. Seçili eşya ---
@@ -474,7 +502,7 @@ func _fill_detail() -> void:
 
 	var actions := Ui.hbox(8)
 	_detail.add_child(actions)
-	var upgrade := Ui.button("Yükselt", ButtonSkin.Role.POSITIVE, 22)
+	var upgrade := Ui.button("Yükselt", ButtonSkin.Role.NEUTRAL, 22)
 	upgrade.name = "UpgradeButton"
 	upgrade.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	upgrade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -639,7 +667,7 @@ func _fill_skills() -> void:
 		minus.disabled = points <= 0
 		minus.pressed.connect(func() -> void: _change_skill(id, -1))
 		row.add_child(minus)
-		var plus := Ui.button("+", ButtonSkin.Role.POSITIVE, 26)
+		var plus := Ui.button("+", ButtonSkin.Role.NEUTRAL, 26)
 		plus.name = "Plus_" + id
 		plus.custom_minimum_size = Vector2(Ui.TOUCH_MIN, Ui.TOUCH_MIN)
 		plus.disabled = left <= 0 or points >= SkillRules.max_points()
@@ -657,7 +685,7 @@ func _fill_skills() -> void:
 		_skill_draft = {}
 		_fill_skills())
 	buttons.add_child(reset)
-	var save := Ui.button("Kaydet", ButtonSkin.Role.POSITIVE, 22)
+	var save := Ui.button("Kaydet", ButtonSkin.Role.PRIMARY, 22)
 	save.name = "SaveSkills"
 	save.custom_minimum_size = Vector2(150, Ui.TOUCH_MIN)
 	save.disabled = _skill_draft == SkillRules.allocation(_progress, hero_id)

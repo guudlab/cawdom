@@ -65,7 +65,8 @@ func _init() -> void:
 
 	var back := TextureRect.new()
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	back.texture = _gradient(Color("7d5cf0"), Color("2c1e6e"))
+	# Şeker 2.0: menülerle aynı mavi zemin (eski mor ekran ayrı bir oyun gibi duruyordu).
+	back.texture = _gradient(Color("3f8ff0"), Color("1d2a78"))
 	back.stretch_mode = TextureRect.STRETCH_SCALE
 	back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -98,9 +99,8 @@ func _build_top() -> void:
 	_top = Ui.hbox(16)
 	_top.name = "Top"
 	add_child(_top)
-	var back := Ui.button("‹", ButtonSkin.Role.NEUTRAL, 44)
+	var back := Ui.icon_button("chevron_left", ButtonSkin.Role.NEUTRAL, 68.0, 30.0)
 	back.name = "Back"
-	back.custom_minimum_size = Vector2(68, 62)
 	back.pressed.connect(close)
 	_top.add_child(back)
 	var titles := Ui.vbox(-6)
@@ -236,7 +236,7 @@ func _build_season_card() -> void:
 	Ui.outline(_costume_sub, 5)
 	layer.add_child(_costume_sub)
 
-	_royal_button = Ui.button("AÇ (TEST)", ButtonSkin.Role.PRIMARY, 28)
+	_royal_button = Ui.button("KRALİYETİ AÇ", ButtonSkin.Role.PRIMARY, 28)
 	_royal_button.name = "UnlockRoyal"
 	_royal_button.position = Vector2(18, SEASON_CARD.y - 94)
 	_royal_button.size = Vector2(SEASON_CARD.x - 36, 72)
@@ -348,7 +348,7 @@ func show_progress(progress: Dictionary, today: String = "") -> void:
 	_hero_art.material = CostumeLook.portrait_material(showcase)
 	_costume_name.text = CostumeRules.display_name(showcase)
 	_costume_sub.text = "sezon kostümü + %d ödül" % (SeasonRules.tier_count() - 1)
-	_royal_button.text = "AÇIK" if royal else "AÇ (TEST)"
+	_royal_button.text = "AÇIK" if royal else "KRALİYETİ AÇ"
 	_royal_button.disabled = royal or not Backend.test_mode()
 	_quests.show_progress(progress, today)
 	Ui.set_button_role(_royal_button, ButtonSkin.Role.POSITIVE if royal else ButtonSkin.Role.PRIMARY)

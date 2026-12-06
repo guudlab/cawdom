@@ -19,9 +19,9 @@ const FLOOR_SIZE: Vector2 = Vector2(290, 52)
 ## Sütunda gösterilen kat sayısı (sıradakinin 5 üstünden 2 altına).
 const FLOORS_SHOWN: int = 8
 const GREEN: Color = Color("5fcf6a")
-const ORANGE: Color = Color("ffa53a")
+const ORANGE: Color = Color("ffb629")
 const RED: Color = Color("f2605a")
-const LOCKED: Color = Color("5a4a9c")
+const LOCKED: Color = Color("a59fbe")
 
 var _state: Dictionary = {}
 var _busy: bool = false
@@ -36,12 +36,12 @@ var _climb: Button
 
 
 func _init() -> void:
-	super._init("Karga Kulesi", WIDTH)
+	super._init("Karga Kulesi", WIDTH, "tower")
 	name = "TowerModal"
 	var row := Ui.hbox(22)
 	content.add_child(row)
 
-	var column_box := Ui.panel(Ui.padded(Ui.box(Color("2f2566"), Ui.INK, 22.0, 4.0), 12, 12, 12, 12))
+	var column_box := Ui.panel(Ui.padded(Ui.box(Color("f1e6cd"), Color("e0cfa6"), 22.0, 3.0), 12, 12, 12, 12))
 	row.add_child(column_box)
 	_floors = Ui.vbox(10)
 	_floors.name = "Floors"
@@ -236,7 +236,7 @@ func _rebuild_records(best: int) -> void:
 		_chests.add_child(wait)
 	for floor_number in claimable:
 		var take := Ui.button("Kat %d: %s aç" % [floor_number,
-				ChestRules.display_name(TowerRules.chest_for(floor_number))], ButtonSkin.Role.POSITIVE, 20)
+				ChestRules.display_name(TowerRules.chest_for(floor_number))], ButtonSkin.Role.PRIMARY, 20)
 		take.name = "TowerChest_%d" % floor_number
 		take.custom_minimum_size = Vector2(0, 52)
 		take.pressed.connect(_claim.bind(floor_number))

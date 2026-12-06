@@ -22,3 +22,9 @@ static func build() -> String:
 ## Ekranda gösterilen tam sürüm, ör. "v0.5.0 · a1b2c3d · 2026-12-03".
 static func label() -> String:
 	return "v%s · %s" % [VERSION, build()]
+
+
+## Geliştirme derlemesi mi (CI'nin yazdığı derleme dosyası yok)? Sürüm yazısı
+## lobide yalnızca o zaman görünür.
+static func is_dev() -> bool:
+	return not FileAccess.file_exists(BUILD_FILE)

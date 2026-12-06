@@ -141,10 +141,16 @@ static func font(display: bool, soft: bool = false) -> FontFile:
 	return FONT_BODY_SOFT if soft else FONT_BODY
 
 
-## Sahnenin üstünde okunaklı kalsın diye koyu dış çizgi ekler.
+## Sahnenin üstünde okunaklı kalsın diye yazının altına koyu, yumuşak gölge
+## koyar. Şeker 2.0'da yazılarda sert dış çizgi yoktur: gölge aşağı kayar ve
+## biraz kalınlaşır, harflerin içi temiz kalır. `size`, eski dış çizgi
+## kalınlığıdır; gölgenin kayması ve kalınlığı ondan türetilir.
 static func outline(label: Control, size: int = 6, color: Color = INK) -> void:
-	label.add_theme_constant_override("outline_size", size)
-	label.add_theme_color_override("font_outline_color", color)
+	label.add_theme_constant_override("outline_size", 0)
+	label.add_theme_color_override("font_shadow_color", Color(color, 0.6))
+	label.add_theme_constant_override("shadow_offset_x", 0)
+	label.add_theme_constant_override("shadow_offset_y", clampi(size / 2, 2, 4))
+	label.add_theme_constant_override("shadow_outline_size", clampi(size / 2, 1, 4))
 
 
 ## Başlıklar için aşağı doğru sert gölge.
@@ -243,8 +249,12 @@ static func _style_button(target: Button, role: ButtonSkin.Role, margins: Vector
 		target.add_theme_color_override(state, color)
 	target.add_theme_color_override("font_disabled_color", Color(color, 0.75))
 	target.add_theme_color_override("icon_disabled_color", Color(color, 0.75))
-	target.add_theme_color_override("font_outline_color", ButtonSkin.text_outline_color(role))
-	target.add_theme_constant_override("outline_size", ButtonSkin.TEXT_OUTLINE)
+	# Şeker 2.0: yazıda dış çizgi yok, altında yumuşak koyu gölge var.
+	target.add_theme_constant_override("outline_size", 0)
+	target.add_theme_color_override("font_shadow_color", ButtonSkin.text_shadow_color(role))
+	target.add_theme_constant_override("shadow_offset_x", 0)
+	target.add_theme_constant_override("shadow_offset_y", ButtonSkin.TEXT_SHADOW)
+	target.add_theme_constant_override("shadow_outline_size", 0)
 	# Gövdenin alt kenarı içerik alanına girmez; basılınca içerik gövdeyle iner.
 	var rest := StyleBoxEmpty.new()
 	rest.content_margin_left = margins.x

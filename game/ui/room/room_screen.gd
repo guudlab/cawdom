@@ -42,7 +42,7 @@ var _seat_key: String = ""
 
 
 func _init() -> void:
-	super._init("Oda", 1060.0)
+	super._init("Oda", 1060.0, "party")
 	name = "RoomScreen"
 	content.add_theme_constant_override(&"separation", 10)
 
@@ -117,7 +117,7 @@ func _init() -> void:
 	content.add_child(_hint)
 	_host_row = Ui.hbox(16)
 	content.add_child(_host_row)
-	_bots = Ui.button("Botlarla başla", ButtonSkin.Role.POSITIVE, 26)
+	_bots = Ui.button("Botlarla başla", ButtonSkin.Role.NEUTRAL, 26)
 	_bots.name = "StartWithBots"
 	_bots.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	_bots.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -175,13 +175,13 @@ func show_room(is_host: bool, code: String, duel: bool, team_size: int, seats: A
 		var button := _mode_buttons[i]
 		button.visible = is_host
 		var chosen: bool = MODES[i][1] == current
-		Ui.set_button_role(button, ButtonSkin.Role.PRIMARY if chosen else ButtonSkin.Role.NEUTRAL)
+		Ui.set_button_role(button, ButtonSkin.Role.PRIMARY if chosen else ButtonSkin.Role.QUIET)
 		button.disabled = not chosen and not modes_allowed[i]
 	_mode_text.visible = not is_host
 	_mode_text.text = ("Dost Düellosu %dv%d" % [team_size, team_size]) if duel else "Av: 4 dalga, sonunda boss"
 
 	for i in _hero_buttons.size():
-		Ui.set_button_role(_hero_buttons[i], ButtonSkin.Role.POSITIVE if i == my_hero else ButtonSkin.Role.QUIET)
+		Ui.set_button_role(_hero_buttons[i], ButtonSkin.Role.PRIMARY if i == my_hero else ButtonSkin.Role.QUIET)
 
 	_draw_seats(duel, seats)
 
@@ -221,10 +221,12 @@ func _seat_card(slot: int, duel: bool, seat: Dictionary) -> Control:
 	var ring := TEAM_COLORS[DuelRules.team_of_slot(slot)] if duel else Ui.player_color(slot)
 	var card := Ui.hbox(10)
 	card.custom_minimum_size = Vector2(SEAT_WIDTH, 0)
-	var portrait := UiPortrait.new(PORTRAIT_SIZE, ring if not seat.is_empty() else Color(Ui.MUTED, 0.5),
-			0.5, Ui.NAVY if not seat.is_empty() else Color(Ui.NIGHT, 0.5))
+	var portrait := UiPortrait.new(PORTRAIT_SIZE, ring, 0.5, Ui.NAVY)
 	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	card.add_child(portrait)
+	if seat.is_empty():
+		card.add_child(_empty_seat())
+	else:
+		card.add_child(portrait)
 	var words := Ui.vbox(-4)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -234,8 +236,8 @@ func _seat_card(slot: int, duel: bool, seat: Dictionary) -> Control:
 	label.custom_minimum_size = Vector2(SEAT_WIDTH - PORTRAIT_SIZE - 10, 0)
 	words.add_child(label)
 	if seat.is_empty():
-		label.text = "Boş"
-		label.add_theme_color_override(&"font_color", Color(Ui.MUTED, 0.7))
+		label.text = "Bekleniyor..."
+		label.add_theme_color_override(&"font_color", Color(Ui.MUTED, 0.8))
 	else:
 		portrait.set_texture(Ui.portrait(HeroCatalog.id_of(int(seat["hero"]))))
 		var seat_name := str(seat["name"])
@@ -254,3 +256,22 @@ func _seat_card(slot: int, duel: bool, seat: Dictionary) -> Control:
 		var tag := Ui.text(tag_text, 16, ring)
 		words.add_child(tag)
 	return card
+
+
+## Boş koltuk: kesik çizgili halka ve ortasında artı (lobideki davet yeri gibi).
+func _empty_seat() -> Control:
+	var spot := Control.new()
+	spot.custom_minimum_size = Vector2.ONE * PORTRAIT_SIZE
+	spot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ink := WindowSkin.color("ink_soft")
+	spot.draw.connect(func() -> void:
+		var center := spot.size * 0.5
+		var radius := PORTRAIT_SIZE * 0.5 - 3.0
+		spot.draw_circle(center, radius, Color(ink, 0.08))
+		for i in 16:
+			var from := TAU * float(i) / 16.0
+			spot.draw_arc(center, radius, from, from + TAU / 16.0 * 0.55, 6, Color(ink, 0.55), 3.0, true)
+		spot.draw_line(center - Vector2(9, 0), center + Vector2(9, 0), Color(ink, 0.6), 3.5, true)
+		spot.draw_line(center - Vector2(0, 9), center + Vector2(0, 9), Color(ink, 0.6), 3.5, true))
+	return spot
