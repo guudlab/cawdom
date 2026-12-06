@@ -2,6 +2,7 @@
 	"_note": "Karga Kulesi (taslak sayılar). Her kat bir dalga; her 5. kat boss + sandık. Haftalık 2 kural pazartesi değişir.",
 	"map_chapter": 2,
 	"map": "abyss",
+	"blocks": [2, 3],
 	"look": {"ground_tint": "ffffff", "fog_color": "2a0b14", "fog_density": 0.012, "light_color": "ffb59c"},
 	"boss_every": 5,
 	"weekly_rules": 2,

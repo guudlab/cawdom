@@ -29,10 +29,8 @@ func _on_tower_floor_cleared(floor_number: int, players: Array[Player]) -> void:
 		return
 	for player in players:
 		if TestSave.applies_to(player.peer_id, multiplayer.get_unique_id()):
-			var before := int(TestSave.shared().tower_state().get("best", 0))
-			if floor_number > before:
-				last_tower = TestSave.shared().record_tower(floor_number)
-				print("[tower] kat kaydı: %s" % last_tower)
+			last_tower = TestSave.shared().record_tower(floor_number)
+			print("[tower] kat kaydı: kat %d -> %s" % [floor_number, last_tower])
 
 
 ## Av sonunda bir oyuncunun görev olayları. `humans`: odadaki gerçek oyuncu sayısı.
