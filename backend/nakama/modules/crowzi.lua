@@ -306,6 +306,14 @@ local function apply_grant(hunt_id, grant)
         progress.chapters_cleared = grant.chapter_cleared + 1
       end
     end
+    if grant.path_cleared ~= nil then
+      -- Av Yolu: sırayı oyun sunucusu doğrular (HuntPath.cleared_after); burada
+      -- yalnızca büyüyen değer yazılır, ilerleme geri gitmez.
+      local path = tonumber(grant.path_cleared) or 0
+      if path > (progress.path_cleared or 0) then
+        progress.path_cleared = math.floor(path)
+      end
+    end
     if grant.boss_chest then
       -- Şanssızlık koruması sayacı: Destansı ya da Efsanevi düşünce sıfırlanır.
       local rarity = grant.item and grant.item.rarity or ""

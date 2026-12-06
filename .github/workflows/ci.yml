@@ -64,6 +64,9 @@ jobs:
       - name: Tek başına av ve yapay zekâ takım arkadaşı
         run: python3 tools/hunt_check.py --godot "$GODOT" --solo
 
+      - name: Av Yolu noktası (Öncü Av, 2 dalga, sıradaki ava geçiş)
+        run: python3 tools/hunt_check.py --godot "$GODOT" --solo --path-node 1 --waves 2 --duration 60
+
       - name: Karga Kulesi (tek başına, 4. kattan, boss katı ve rekor)
         run: python3 tools/hunt_check.py --godot "$GODOT" --tower --duration 110
 

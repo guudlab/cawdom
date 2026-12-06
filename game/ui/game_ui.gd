@@ -381,8 +381,16 @@ func _process(delta: float) -> void:
 		if ended:
 			_results_saw_end = true
 			var left := maxi(hunt.restart_deadline_tick - NetworkTime.tick, 0)
-			_results.set_next_chapter(
-				HuntChapters.display_name(hunt.next_chapter) if hunt.next_chapter >= 0 else "")
+			if hunt.path_node >= 0:
+				# Av Yolu: "Sıradaki av" (aynı bölümdeyse yalnızca noktanın adı).
+				var next_name := ""
+				if hunt.next_node >= 0:
+					next_name = HuntPath.title(hunt.next_node) if hunt.next_chapter == hunt.chapter \
+							else HuntPath.label(hunt.next_node)
+				_results.set_next_chapter(next_name, "Sıradaki av")
+			else:
+				_results.set_next_chapter(
+					HuntChapters.display_name(hunt.next_chapter) if hunt.next_chapter >= 0 else "")
 			_results.set_ready_state(hunt.ready_count, roster.avatars.size(),
 				ceili(float(left) / float(Balance.TICKRATE)), _again_sent)
 		elif _results_saw_end:

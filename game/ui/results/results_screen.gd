@@ -99,6 +99,8 @@ var _next: ShinyButton
 var _replay: Button
 ## Sonraki bölümün adı ("": düğme gizli) ve yerel oyuncunun ona bastığı.
 var _next_name: String = ""
+## Sonraki düğmesinin başlığı ("Sonraki bölüm" ya da Av Yolu'nda "Sıradaki av").
+var _next_title: String = "Sonraki bölüm"
 var _next_chosen: bool = false
 ## Bu avda sonraki bölümün kilidi yeni açıldı (ödülden; düğmede yazar).
 var _next_unlocked: bool = false
@@ -464,6 +466,7 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 	_next_chosen = false
 	_next_unlocked = false
 	set_next_chapter("")
+	_next_title = "Sonraki bölüm"
 	_next.title = "Sonraki bölüm"
 	_next.disabled = false
 	_replay.text = _again_text()
@@ -575,7 +578,7 @@ static func _set_corner(card: Dictionary, text: String, fill: Color = Color(Ui.N
 func set_reward(reward: Dictionary) -> void:
 	for i in _tile_panels.size():
 		_pop(_tile_panels[i], TILE_DELAY + i * TILE_STEP, 0.55)
-	if reward.has("chapter_unlocked"):
+	if reward.has("chapter_unlocked") or reward.has("path_unlocked"):
 		_next_unlocked = true
 	if reward.has("feather"):
 		_after(FEATHER_DELAY, feather_reveal.reveal.bind(int(reward["feather"])))
@@ -808,9 +811,14 @@ func set_ready_state(ready: int, players: int, seconds_left: int, local_ready: b
 
 
 ## Bossu yenilen bölümden sonra açılan bölümün adı; boşsa düğme gizlenir.
-func set_next_chapter(chapter_name: String) -> void:
-	var changed := _next_name != chapter_name
+## Av Yolu'nda sıradaki noktanın adı ve `title` "Sıradaki av" olur.
+func set_next_chapter(chapter_name: String, title: String = "Sonraki bölüm") -> void:
+	var changed := _next_name != chapter_name or _next_title != title
 	_next_name = chapter_name
+	if _next_title != title:
+		_next_title = title
+		if not _next_chosen:
+			_next.title = title
 	_next.visible = chapter_name != ""
 	# Sonraki bölüm ana düğme olur; tekrar oynamak küçük düğmeyle kalır.
 	_again.visible = not _next.visible

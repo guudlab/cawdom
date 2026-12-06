@@ -143,6 +143,8 @@ func close() -> void:
 ## Odanın bölümü: odaya katılan istemci sunucudan eşitlenen değeri okur.
 func _chapter_name() -> String:
 	var hunt := HuntDirector.current
+	if hunt != null and hunt.path_node >= 0:
+		return HuntPath.label(hunt.path_node)
 	return HuntChapters.display_name(hunt.chapter if hunt != null else Session.chapter)
 
 
