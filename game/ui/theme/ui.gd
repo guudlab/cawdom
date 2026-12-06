@@ -216,7 +216,11 @@ static func icon_button(
 	icon_size: float = 38.0
 ) -> Button:
 	var made := button("", role)
-	made.icon = icon(icon_name)
+	# Kabartmalı 3B simge varsa o kullanılır; çizgisi ve gölgesi kendi üstünde
+	# olduğu için düz simgeden biraz büyük çizilir.
+	made.icon = ButtonSkin.glyph(icon_name)
+	if ButtonSkin.has_art("glyph_" + icon_name):
+		icon_size = minf(icon_size * 1.45, side - ButtonSkin.DROP - 8.0)
 	made.expand_icon = true
 	made.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	made.custom_minimum_size = Vector2(side, side)

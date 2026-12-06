@@ -41,13 +41,13 @@ const MENU: Array[Dictionary] = [
 		"size": Vector2(150, 100)},
 ]
 ## Büyük karoların simge boyu.
-const FEATURE_ICON := 54.0
+const FEATURE_ICON := 46.0
 ## Menü karosunun boyu (alt kalınlık dahil), karolar arası boşluk, simge ve
 ## yazı boyu. Karolar solda ince tek sütun olur ki ortadaki kahraman açıkta kalsın.
 const TILE_SIZE := Vector2(206, 66)
 const TILE_GAP := 12
-const TILE_ICON := 56.0
-const TILE_TEXT := 21
+const TILE_ICON := 50.0
+const TILE_TEXT := 20
 ## Sağ alttaki ana düğme ve sağ sütundaki düğmeler.
 const PLAY_SIZE := Vector2(300, 104)
 const SIDE_SIZE := Vector2(170, 66)
@@ -960,7 +960,7 @@ func _level_medal(side: float, font_size: int) -> PanelContainer:
 func _wide_button(label: String, art_name: String, role: ButtonSkin.Role) -> Button:
 	var button := Ui.button(label, role, TILE_TEXT)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	Ui.set_button_margins(button, Vector4(10.0 + TILE_ICON + 6.0, 6, 10, 4))
+	Ui.set_button_margins(button, Vector4(8.0 + TILE_ICON + 5.0, 6, 12, 4))
 	var picture := UiArt.picture(ButtonSkin.art(art_name), Vector2(TILE_ICON, TILE_ICON))
 	picture.name = "Art"
 	if role == ButtonSkin.Role.QUIET:
@@ -969,7 +969,7 @@ func _wide_button(label: String, art_name: String, role: ButtonSkin.Role) -> But
 	var place := func() -> void:
 		var down := button.get_draw_mode() == BaseButton.DRAW_PRESSED \
 			or button.get_draw_mode() == BaseButton.DRAW_HOVER_PRESSED
-		picture.position = Vector2(8.0, (button.size.y - ButtonSkin.DROP - TILE_ICON) * 0.5
+		picture.position = Vector2(9.0, (button.size.y - ButtonSkin.DROP - TILE_ICON) * 0.5
 			+ (ButtonSkin.SINK if down else 0.0))
 	button.resized.connect(place)
 	button.button_down.connect(place)
@@ -1019,20 +1019,22 @@ func _season_tile(entry: Dictionary) -> Button:
 	button.custom_minimum_size = entry["size"]
 	var row := Ui.hbox(8)
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 12.0
-	row.offset_right = -12.0
-	row.offset_bottom = -ButtonSkin.DROP
+	# Çerçeve yüzün kenarından içeri girdiği için içerik ondan da içeride durur.
+	row.offset_left = 14.0
+	row.offset_right = -18.0
+	row.offset_top = 8.0
+	row.offset_bottom = -ButtonSkin.DROP - 8.0
 	button.add_child(row)
 	button.button_down.connect(func() -> void: row.position.y = ButtonSkin.SINK)
 	button.button_up.connect(func() -> void: row.position.y = 0.0)
-	var star := UiArt.picture(ButtonSkin.art(entry["icon"]), Vector2(50.0, 50.0))
+	var star := UiArt.picture(ButtonSkin.art(entry["icon"]), Vector2(46.0, 46.0))
 	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(star)
-	var info := Ui.vbox(3)
+	var info := Ui.vbox(-2)
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(info)
-	var title := Ui.text(entry["label"], 24, Color.WHITE, true, true)
+	var title := Ui.text(entry["label"], 21, Color.WHITE, true, true)
 	Ui.outline(title, 5)
 	info.add_child(title)
 	_season_bar = UiBar.new(12.0, Color.WHITE)
@@ -1041,7 +1043,7 @@ func _season_tile(entry: Dictionary) -> Button:
 	_season_bar.frame = 2.0
 	_season_bar.custom_minimum_size.x = 130.0
 	info.add_child(_season_bar)
-	_season_line = Ui.text("", 17, Color.WHITE, false, true)
+	_season_line = Ui.text("", 15, Color.WHITE, false, true)
 	_season_line.name = "SeasonLine"
 	Ui.outline(_season_line, 4)
 	info.add_child(_season_line)
@@ -1053,7 +1055,8 @@ func _tile_column(button: Button) -> VBoxContainer:
 	var column := Ui.vbox(0)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.set_anchors_preset(Control.PRESET_FULL_RECT)
-	column.offset_bottom = -ButtonSkin.DROP
+	column.offset_top = 6.0
+	column.offset_bottom = -ButtonSkin.DROP - 8.0
 	button.add_child(column)
 	button.button_down.connect(func() -> void: column.position.y = ButtonSkin.SINK)
 	button.button_up.connect(func() -> void: column.position.y = 0.0)

@@ -153,12 +153,14 @@ func _build() -> void:
 	_hud.duel_leave_pressed.connect(func() -> void: _request_leave(false))
 	add_child(_hud)
 
-	# İfade tekerleği aksiyon düğmelerinin üstünde.
-	var wheel := EmoteWheel.new()
-	wheel.name = "EmoteWheel"
-	wheel.roster = roster
-	wheel.touch_controls = touch_controls
-	add_child(wheel)
+	# İfade tekerleği aksiyon düğmelerinin üstünde. Şimdilik kapalı (bkz.
+	# EmoteWheel.ENABLED): düğme de çark da oyuncuya gösterilmez.
+	if EmoteWheel.ENABLED:
+		var wheel := EmoteWheel.new()
+		wheel.name = "EmoteWheel"
+		wheel.roster = roster
+		wheel.touch_controls = touch_controls
+		add_child(wheel)
 
 	# İlk av öğreticisi (Gak): dokunmatik kontrollerin üstünde, dokunuşları geçirir.
 	_coach = TutorialCoach.new()
