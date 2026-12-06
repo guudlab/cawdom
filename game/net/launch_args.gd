@@ -46,6 +46,9 @@ static func defaults() -> Dictionary:
 		"metrics_at": 0.0,
 		"test_down": false,
 		"test_reconnect_at": 0.0,
+		"test_rejoin_at": 0.0,
+		"test_socket_loss_at": 0.0,
+		"test_resume_at": 0.0,
 		"safe_area": Vector4.ZERO,
 		"quit_after": 0.0,
 	}
@@ -139,6 +142,19 @@ static func parse(args: PackedStringArray) -> Dictionary:
 				# Test içindir: istemci bu saniyede bağlantısını koparır ve yeniden bağlanır.
 				if value.is_valid_float() and float(value) > 0.0:
 					options["test_reconnect_at"] = float(value)
+			"--test-rejoin-at":
+				# Test içindir: oda sahibi bu saniyede lobiye döner ve yeniden ava çıkar.
+				if value.is_valid_float() and float(value) > 0.0:
+					options["test_rejoin_at"] = float(value)
+			"--test-socket-loss-at":
+				# Test içindir: bu saniyede ağ soketi kapanır (telefonda uygulama
+				# arka plana alınıp geri gelince işletim sisteminin yaptığı gibi).
+				if value.is_valid_float() and float(value) > 0.0:
+					options["test_socket_loss_at"] = float(value)
+			"--test-resume-at":
+				# Test içindir: bu saniyede uygulama arka plandan dönmüş sayılır.
+				if value.is_valid_float() and float(value) > 0.0:
+					options["test_resume_at"] = float(value)
 			"--test-down":
 				# Test içindir: sunucu bir dalga arasında ilk oyuncuyu yere düşürür.
 				options["test_down"] = true
