@@ -63,6 +63,9 @@ var _last_port: int = 0
 var _via_backend: bool = false
 var _reconnect_left: int = 0
 var _was_connected: bool = false
+## Sunucu: dinlenen port (0: bu süreç sunucu değil) ve bağlı peer'lar.
+var _server_port: int = 0
+var _server_peers: Array[int] = []
 
 
 func _ready() -> void:
@@ -74,8 +77,16 @@ func _ready() -> void:
 	room_wait = LaunchOptions.room_start > 0.0
 	guest_token = Crypto.new().generate_random_bytes(16).hex_encode()
 	multiplayer.connected_to_server.connect(_on_connected)
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	if LaunchOptions.test_reconnect_at > 0.0:
 		get_tree().create_timer(LaunchOptions.test_reconnect_at).timeout.connect(_test_drop)
+	if LaunchOptions.test_rejoin_at > 0.0:
+		get_tree().create_timer(LaunchOptions.test_rejoin_at).timeout.connect(_test_rejoin)
+	if LaunchOptions.test_socket_loss_at > 0.0:
+		get_tree().create_timer(LaunchOptions.test_socket_loss_at).timeout.connect(_test_socket_loss)
+	if LaunchOptions.test_resume_at > 0.0:
+		get_tree().create_timer(LaunchOptions.test_resume_at).timeout.connect(_test_resume)
 	match LaunchOptions.mode:
 		LaunchArgs.MODE_SERVER:
 			start_server(LaunchOptions.port)
@@ -105,6 +116,8 @@ func start_server(port: int) -> Error:
 		return err
 	peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
 	multiplayer.multiplayer_peer = peer
+	_server_port = port
+	_server_peers.clear()
 	print("[session] sunucu dinliyor, port=%d, en fazla %d oyuncu" % [port, MAX_PLAYERS])
 	started.emit(LaunchArgs.MODE_SERVER)
 	return OK
@@ -146,7 +159,65 @@ func _stop_peer() -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	host_plays = false
 	ticket = ""
+	_server_port = 0
+	_server_peers.clear()
 	stopped.emit()
+
+
+func _notification(what: int) -> void:
+	# Telefonda uygulama arka plandayken işletim sistemi ağ soketini kapatır.
+	# Geri gelince ilk iş soket yenilenir; yoksa oda sessizce ölür ve oyuncu
+	# kendi odasında "Bağlanılıyor..." yazısında kalırdı.
+	if what == NOTIFICATION_APPLICATION_RESUMED:
+		refresh_server_socket()
+
+
+func _process(_delta: float) -> void:
+	# Soket yine de sessizce kapandıysa (hiçbir sinyal gelmez) oturum açık
+	# görünmeye devam etmesin: lobiye dönülür.
+	var peer := multiplayer.multiplayer_peer
+	if peer == null or peer is OfflineMultiplayerPeer:
+		return
+	if peer.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED:
+		_fail("Bağlantı koptu, oda kapandı")
+		stop()
+
+
+## Sunucu: odayı kapatmadan dinleme soketini yenisiyle değiştirir. Av, kadro
+## ve oda sahibinin karakteri olduğu gibi kalır. Bağlı oyuncular düşer;
+## yuvaları tutulur ve kendiliğinden geri bağlanırlar (bkz. PlayerRoster).
+## Sunucu değilse hiçbir şey yapmaz. Yenilenemezse oda kapanır.
+func refresh_server_socket() -> bool:
+	var old := multiplayer.multiplayer_peer
+	if _server_port == 0 or old == null or old is OfflineMultiplayerPeer:
+		return false
+	var port := _server_port
+	var dropped := _server_peers.duplicate()
+	# Port boşalsın diye önce eski soket kapanır.
+	old.close()
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_server(port, MAX_PLAYERS)
+	if err != OK:
+		_fail("Oda yeniden açılamadı (hata %d)" % err)
+		stop()
+		return false
+	peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
+	# Aynı kare içinde değiştiği için netfox sunucunun durduğunu görmez.
+	multiplayer.multiplayer_peer = peer
+	_server_peers.clear()
+	for id in dropped:
+		NetworkEvents.on_peer_leave.emit(id)
+	print("[session] sunucu soketi yenilendi, port=%d, düşen oyuncu=%d" % [port, dropped.size()])
+	return true
+
+
+func _on_peer_connected(id: int) -> void:
+	if _server_port != 0 and not _server_peers.has(id):
+		_server_peers.append(id)
+
+
+func _on_peer_disconnected(id: int) -> void:
+	_server_peers.erase(id)
 
 
 ## Bu cihazın yerel ağdaki IPv4 adresleri (başkaları bağlanabilsin diye gösterilir).
@@ -242,6 +313,36 @@ func _test_drop() -> void:
 		return
 	print("[session] test: bağlantı koparılıyor")
 	_on_server_disconnected()
+
+
+## Yalnızca test (`--test-rejoin-at`): oda sahibi "Avdan ayrıl" der, lobiye
+## döner ve bir saniye sonra yeniden "Ava çık" der.
+func _test_rejoin() -> void:
+	print("[session] test: avdan ayrılıp yeniden giriliyor")
+	var hosting := host_plays
+	var host := _last_host
+	stop()
+	await get_tree().create_timer(1.0).timeout
+	if hosting:
+		start_host_and_play(LaunchOptions.port)
+	else:
+		start_client(host, LaunchOptions.port)
+
+
+## Yalnızca test (`--test-socket-loss-at`): soket, uygulama arka plandayken
+## işletim sistemi kapatmış gibi sessizce kapanır (hiçbir sinyal gelmez).
+func _test_socket_loss() -> void:
+	if not is_active():
+		return
+	print("[session] test: soket kapatılıyor")
+	multiplayer.multiplayer_peer.close()
+
+
+## Yalnızca test (`--test-resume-at`): uygulama arka plandan geri gelmiş gibi
+## davranır (telefonda işletim sisteminin gönderdiği bildirim).
+func _test_resume() -> void:
+	print("[session] test: uygulama arka plandan döndü")
+	notification(NOTIFICATION_APPLICATION_RESUMED)
 
 
 func _fail(reason: String) -> void:

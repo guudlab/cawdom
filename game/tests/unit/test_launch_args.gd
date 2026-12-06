@@ -90,3 +90,14 @@ func test_chapter_is_one_based() -> void:
 	assert_eq(LaunchArgs.parse(PackedStringArray(["--chapter=2"]))["chapter"], 1)
 	assert_eq(LaunchArgs.parse(PackedStringArray(["--chapter=0"]))["chapter"], 0, "geçersiz: ilk bölüm")
 	assert_eq(LaunchArgs.parse(PackedStringArray([]))["chapter"], 0)
+
+
+func test_resume_test_switches() -> void:
+	var options := LaunchArgs.parse(PackedStringArray(
+		["--test-resume-at=6", "--test-socket-loss-at=7.5", "--test-rejoin-at=8"]))
+	assert_eq(options["test_resume_at"], 6.0)
+	assert_eq(options["test_socket_loss_at"], 7.5)
+	assert_eq(options["test_rejoin_at"], 8.0)
+	var off := LaunchArgs.parse(PackedStringArray(["--test-resume-at=-1", "--test-socket-loss-at=x"]))
+	assert_eq(off["test_resume_at"], 0.0)
+	assert_eq(off["test_socket_loss_at"], 0.0)

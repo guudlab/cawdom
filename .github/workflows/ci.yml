@@ -94,6 +94,9 @@ jobs:
       - name: Bekleme odası (2v2 düello, botlarla başlar)
         run: python3 tools/room_check.py --godot "$GODOT" --duel-size 2 --port 24650
 
+      - name: Çıkıp geri girme (arka plandan dönüş, soket yenileme)
+        run: python3 tools/resume_check.py --godot "$GODOT"
+
       - name: Logları sakla
         if: failure()
         uses: actions/upload-artifact@v4

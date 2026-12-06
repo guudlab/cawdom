@@ -31,6 +31,12 @@ var metrics_at: float = 0.0
 var test_down: bool = false
 ## Yalnızca test: istemci bu saniyede bağlantısını koparıp yeniden bağlanır (0: kapalı).
 var test_reconnect_at: float = 0.0
+## Yalnızca test: oda sahibi bu saniyede avdan ayrılır ve yeniden ava çıkar (0: kapalı).
+var test_rejoin_at: float = 0.0
+## Yalnızca test: bu saniyede ağ soketi sessizce kapanır (0: kapalı).
+var test_socket_loss_at: float = 0.0
+## Yalnızca test: bu saniyede uygulama arka plandan dönmüş sayılır (0: kapalı).
+var test_resume_at: float = 0.0
 ## Backend (Nakama) adresi, ör. http://127.0.0.1:7350. Boşsa backend kullanılmaz.
 var backend: String = ""
 ## Açılışta misafir girişi yapıp biletle bağlan.
@@ -81,6 +87,9 @@ func _enter_tree() -> void:
 	metrics_at = options["metrics_at"]
 	test_down = options["test_down"]
 	test_reconnect_at = options["test_reconnect_at"]
+	test_rejoin_at = options["test_rejoin_at"]
+	test_socket_loss_at = options["test_socket_loss_at"]
+	test_resume_at = options["test_resume_at"]
 	safe_area = options["safe_area"]
 	quit_after = options["quit_after"]
 
