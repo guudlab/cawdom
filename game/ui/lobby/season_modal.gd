@@ -65,7 +65,8 @@ func _init() -> void:
 
 	var back := TextureRect.new()
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	back.texture = _gradient(Color("7d5cf0"), Color("2c1e6e"))
+	# Şeker 2.0: menülerle aynı mavi zemin (eski mor ekran ayrı bir oyun gibi duruyordu).
+	back.texture = _gradient(Color("3f8ff0"), Color("1d2a78"))
 	back.stretch_mode = TextureRect.STRETCH_SCALE
 	back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -98,9 +99,8 @@ func _build_top() -> void:
 	_top = Ui.hbox(16)
 	_top.name = "Top"
 	add_child(_top)
-	var back := Ui.button("‹", ButtonSkin.Role.NEUTRAL, 44)
+	var back := Ui.icon_button("chevron_left", ButtonSkin.Role.NEUTRAL, 68.0, 30.0)
 	back.name = "Back"
-	back.custom_minimum_size = Vector2(68, 62)
 	back.pressed.connect(close)
 	_top.add_child(back)
 	var titles := Ui.vbox(-6)

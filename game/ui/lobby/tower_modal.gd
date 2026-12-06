@@ -19,9 +19,9 @@ const FLOOR_SIZE: Vector2 = Vector2(290, 52)
 ## Sütunda gösterilen kat sayısı (sıradakinin 5 üstünden 2 altına).
 const FLOORS_SHOWN: int = 8
 const GREEN: Color = Color("5fcf6a")
-const ORANGE: Color = Color("ffa53a")
+const ORANGE: Color = Color("ffb629")
 const RED: Color = Color("f2605a")
-const LOCKED: Color = Color("5a4a9c")
+const LOCKED: Color = Color("a59fbe")
 
 var _state: Dictionary = {}
 var _busy: bool = false
@@ -41,7 +41,7 @@ func _init() -> void:
 	var row := Ui.hbox(22)
 	content.add_child(row)
 
-	var column_box := Ui.panel(Ui.padded(Ui.box(Color("2f2566"), Ui.INK, 22.0, 4.0), 12, 12, 12, 12))
+	var column_box := Ui.panel(Ui.padded(Ui.box(Color("f1e6cd"), Color("e0cfa6"), 22.0, 3.0), 12, 12, 12, 12))
 	row.add_child(column_box)
 	_floors = Ui.vbox(10)
 	_floors.name = "Floors"

@@ -86,9 +86,8 @@ func _league_card(entry: Dictionary, trophies: int, current: int) -> Control:
 	var column := Ui.vbox(6)
 	column.name = "League_" + id
 	var head := Ui.text("%s · %d" % [entry.get("name", ""), int(entry.get("min", 0))], 26,
-		Ui.GOLD if TrophyRules.leagues().find(entry) == current else Color.WHITE, true)
+		Ui.GOLD if TrophyRules.leagues().find(entry) == current else Ui.MUTED, true)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Ui.outline(head, 6)
 	column.add_child(head)
 	var style := Ui.box(Color("fff8e8"), Ui.INK, 20.0, 5.0)
 	style.shadow_color = Ui.INK

@@ -200,6 +200,11 @@ static func adapt(node: Node) -> void:
 	for key: StringName in [&"font_color", &"font_placeholder_color"]:
 		if control.has_theme_color_override(key):
 			control.add_theme_color_override(key, ink_for(control.get_theme_color(key)))
+	# Açık zeminde koyu yazının altına gölge gerekmez (Ui.outline sahne üstü
+	# içindir); koyu gölge krem zeminde kirli durur.
+	if control is Label and is_light() and control.has_theme_color_override(&"font_color") \
+			and control.get_theme_color(&"font_color").get_luminance() < 0.5:
+		control.add_theme_color_override(&"font_shadow_color", Color.TRANSPARENT)
 	if control is LineEdit:
 		var normal := Ui.padded(Ui.box(color("face"), color("card_line"), 18), 18, 10, 18, 10)
 		var focus := Ui.padded(Ui.box(color("face"), color("heading"), 18), 18, 10, 18, 10)
