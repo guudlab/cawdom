@@ -102,7 +102,7 @@ func _after_tick_loop() -> void:
 		# Bir karede karakter en fazla (hız x geçen süre) kadar ilerleyebilir.
 		# Fazlası, sunucunun tahmini düzelttiği (reconciliation) anlamına gelir.
 		# Kaçınma sırasında izin verilen hız daha yüksektir.
-		var top_speed := Balance.PLAYER_SPEED
+		var top_speed := HeroCatalog.speed(avatar.hero)
 		if tick - avatar.dodge_tick <= Balance.DODGE_TICKS + (tick - _last_tick):
 			top_speed = Balance.DODGE_SPEED
 		var allowed := top_speed * NetworkTime.ticktime * (tick - _last_tick)
@@ -176,6 +176,13 @@ func print_metrics() -> void:
 			print("METRIC role=server peer=1 boon_rounds=%d boon_picks=%d boon_auto=%d boon_rerolls=%d boon_triggers=%d" % [
 				boon_server.rounds_opened, boon_server.picks_made, boon_server.auto_picks,
 				boon_server.rerolls_used, combat_server.boon_triggers])
+	# Kahraman pasifleri ve Çatlama kombosu (bkz. CombatServer.passive_triggers).
+	if multiplayer.is_server() and combat_server != null:
+		print("METRIC role=server peer=1 passive_steadfast=%d passive_keen_eye=%d passive_ember_chain=%d shatters=%d" % [
+			int(combat_server.passive_triggers.get(HeroCatalog.PASSIVE_STEADFAST, 0)),
+			int(combat_server.passive_triggers.get(HeroCatalog.PASSIVE_KEEN_EYE, 0)),
+			int(combat_server.passive_triggers.get(HeroCatalog.PASSIVE_EMBER_CHAIN, 0)),
+			combat_server.shatters])
 	# Hızlı ifadeler ve Karga Yoldaş'ın topladığı altın.
 	if EmoteServer.current != null:
 		print("METRIC role=%s peer=%d emotes_seen=%d pickups_seen=%d" % [

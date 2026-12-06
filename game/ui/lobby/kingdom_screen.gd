@@ -40,6 +40,8 @@ var _top: HBoxContainer
 var _kale_pill: Label
 var _resources: HBoxContainer
 var _status: Label
+## Kütüphane'deki Masal Defteri (Kuzgun Tacı'nın hikâyesi).
+var _tale_book: TaleBook
 
 
 func _init() -> void:
@@ -70,6 +72,9 @@ func _init() -> void:
 	Ui.outline(_status, 5)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_status)
+
+	_tale_book = TaleBook.new()
+	add_child(_tale_book)
 
 	Backend.progress_changed.connect(func(_progress: Dictionary) -> void:
 		if is_open():
@@ -474,6 +479,13 @@ func _rebuild_panel(now: int) -> void:
 		take.custom_minimum_size = Vector2(0, 54)
 		take.pressed.connect(_collect.bind(id))
 		_panel_box.add_child(take)
+
+	if id == "kutuphane":
+		var book := Ui.button("Masal Defteri", ButtonSkin.Role.NEUTRAL, 24)
+		book.name = "TaleBookButton"
+		book.custom_minimum_size = Vector2(0, 54)
+		book.pressed.connect(func() -> void: _tale_book.open_book(Backend.progress))
+		_panel_box.add_child(book)
 
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL

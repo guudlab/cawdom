@@ -28,8 +28,9 @@ var spawn_point: Vector3 = Vector3.ZERO
 ## Yuvanın sırası (0-3); oyuncunun rengini belirler. PlayerRoster atar.
 var slot: int = 0
 
-## Görünüm: seçilen kahraman (HeroCatalog sırası) ve oyuncunun adı. Kuralları
-## etkilemez. Sunucu doğrular ve PlayerRoster ile herkese bildirir.
+## Seçilen kahraman (HeroCatalog sırası) ve oyuncunun adı. Kahraman canı, hızı,
+## silahı, özel gücü ve pasifi belirler. Sunucu doğrular ve PlayerRoster ile
+## herkese bildirir.
 var hero: int = 0
 var display_name: String = ""
 ## Giyilen kostüm (CostumeRules; "" klasik). Yalnızca görünüş, kuralları
@@ -56,7 +57,7 @@ var skill_aim: Vector2 = Vector2.ZERO
 
 # --- Sunucuya ait durum (StateSynchronizer) ---
 ## Can yalnızca sunucuda değişir; istemci yalnızca okur. 0 ise karakter yerdedir.
-var health: int = Balance.PLAYER_MAX_HEALTH
+var health: int = HeroCatalog.max_health(0)
 
 ## Kahramanın seviyesi (1-30). Canı ve hasarı büyütür. Yalnızca sunucu
 ## ayarlar (ProgressService); istemci gösterir.
@@ -167,8 +168,12 @@ func assign(new_peer_id: int) -> void:
 func set_profile(new_hero: int, new_name: String) -> void:
 	if new_hero == hero and new_name == display_name:
 		return
+	var was_full := health >= max_health()
 	hero = new_hero
 	display_name = new_name
+	# Kahramanın canı farklıdır: dolu can yeni sınıra dolar, eksik can sınırı aşmaz.
+	if multiplayer.multiplayer_peer != null and multiplayer.is_server() and peer_id != 0:
+		health = max_health() if was_full and health > 0 else mini(health, max_health())
 	profile_changed.emit()
 
 
@@ -180,6 +185,11 @@ func weapon() -> WeaponStats:
 ## Kahramanın özel gücü.
 func skill() -> SkillStats:
 	return SkillStats.for_hero(hero)
+
+
+## Kahramanın pasif özelliğinin kimliği (bkz. HeroCatalog.PASSIVE_*).
+func passive_id() -> String:
+	return HeroCatalog.passive_id(hero)
 
 
 ## Arayüzde gösterilecek ad; oyuncu ad girmediyse kahramanının adı.
@@ -237,9 +247,9 @@ func heal(amount: int) -> void:
 	health = mini(max_health(), health + amount)
 
 
-## Seviye, zırh ve lütuflara göre en yüksek can.
+## Kahramanın canı; seviye, zırh ve lütuflarla büyür.
 func max_health() -> int:
-	return int(round(ProgressionRules.scaled(Balance.PLAYER_MAX_HEALTH, level) * (1.0 + gear_health + boon_health)))
+	return int(round(ProgressionRules.scaled(HeroCatalog.max_health(hero), level) * (1.0 + gear_health + boon_health)))
 
 
 ## Seviye, silah ve lütuflara göre büyütülmüş hasar.
@@ -386,7 +396,7 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		facing = dodge_dir
 	else:
 		position = MovementRules.step(
-			position, movement, Balance.PLAYER_SPEED * PowerupRules.speed_scale(buffs, tick), delta,
+			position, movement, HeroCatalog.speed(hero) * PowerupRules.speed_scale(buffs, tick), delta,
 			ArenaMap.NO_SQUARE_CLAMP
 		)
 		# Saldırıdan hemen sonra karakter hedefine dönük kalır; sonra yürüdüğü

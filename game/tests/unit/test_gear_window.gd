@@ -88,9 +88,14 @@ func test_defense_and_last_stand_reduce_damage() -> void:
 	player.perks.assign(["son_direnis"])
 	player.health = player.max_health()
 	assert_eq(combat.defended_damage(player, 100), 100, "canı yüksekken etkisiz")
+	# Okçu: yalnızca Son Direniş (Şövalye'nin Sarsılmaz pasifi karışmasın).
+	player.hero = 1
 	player.health = 1
 	assert_eq(combat.defended_damage(player, 100), 70)
 	assert_eq(combat.defended_damage(player, 1), 1, "en az 1 hasar")
+	# Şövalye: Sarsılmaz da canı azken hasarı %20 azaltır (0.7 x 0.8).
+	player.hero = 0
+	assert_eq(combat.defended_damage(player, 100), 56)
 
 
 func test_gear_window_builds_with_new_items() -> void:

@@ -1,37 +1,89 @@
 class_name HeroCatalog
 extends RefCounted
-## Seçilebilir kahramanların listesi. Sıra numarası (0, 1, 2...) ağ üzerinden
-## gönderilen kahraman kimliğidir; bu yüzden sıra değiştirilmez, yeni kahraman
-## sona eklenir.
+## Seçilebilir kahramanlar (`res://data/heroes.json`): sınıf adı, kahramanın
+## kendi adı, rolü, canı, hızı, pasif özelliği ve kısa geçmişi. Sıra numarası
+## (0, 1, 2...) ağ üzerinden gönderilen kahraman kimliğidir; bu yüzden sıra
+## değiştirilmez, yeni kahraman sona eklenir.
 ##
-## PLACEHOLDER: Kahramanlar şimdilik yalnızca görünüm olarak farklıdır; hepsi
-## aynı saldırı ve yeteneği kullanır. Sınıfa özel kurallar sonraki fazda gelecek.
+## Can ve hız kuraldır: sunucu uygular, istemci aynı veriyle hareketi tahmin
+## eder. Saldırı ve özel güç sayıları WeaponStats / SkillStats'tadır.
 
-const HEROES: Array[Dictionary] = [
-	{"id": "hero_knight", "name": "Şövalye", "role": "Yakın dövüş"},
-	{"id": "hero_archer", "name": "Okçu", "role": "Menzilli"},
-	{"id": "hero_mage", "name": "Büyücü", "role": "Büyü"},
-]
+## Pasif kimlikleri (heroes.json "passive.id").
+const PASSIVE_STEADFAST: String = "sarsilmaz"
+const PASSIVE_KEEN_EYE: String = "keskin_goz"
+const PASSIVE_EMBER_CHAIN: String = "kor_zinciri"
+
+
+static func _all() -> Array:
+	return GameData.table("heroes").get("heroes", [])
 
 
 static func count() -> int:
-	return HEROES.size()
+	return _all().size()
 
 
 static func is_valid(hero: int) -> bool:
-	return hero >= 0 and hero < HEROES.size()
+	return hero >= 0 and hero < count()
+
+
+static func entry(hero: int) -> Dictionary:
+	var list := _all()
+	if list.is_empty():
+		return {}
+	return list[hero if is_valid(hero) else 0]
 
 
 static func id_of(hero: int) -> String:
-	return HEROES[hero if is_valid(hero) else 0]["id"]
+	return str(entry(hero).get("id", "hero_knight"))
 
 
+## Sınıf adı (Şövalye, Okçu, Büyücü).
 static func name_of(hero: int) -> String:
-	return HEROES[hero if is_valid(hero) else 0]["name"]
+	return str(entry(hero).get("name", ""))
+
+
+## Kahramanın kendi adı (Bora, Ayça, Alaz).
+static func given_name_of(hero: int) -> String:
+	return str(entry(hero).get("given_name", ""))
 
 
 static func role_of(hero: int) -> String:
-	return HEROES[hero if is_valid(hero) else 0]["role"]
+	return str(entry(hero).get("role", ""))
+
+
+static func text(hero: int, key: String) -> String:
+	return str(entry(hero).get(key, ""))
+
+
+## Seviye 1'deki en yüksek can (seviye ve ekipman bunun üstüne eklenir).
+static func max_health(hero: int) -> int:
+	return int(entry(hero).get("max_health", Balance.PLAYER_MAX_HEALTH))
+
+
+## Yürüme hızı (m/sn).
+static func speed(hero: int) -> float:
+	return float(entry(hero).get("speed", Balance.PLAYER_SPEED))
+
+
+static func passive(hero: int) -> Dictionary:
+	return entry(hero).get("passive", {})
+
+
+static func passive_id(hero: int) -> String:
+	return str(passive(hero).get("id", ""))
+
+
+static func passive_value(hero: int, key: String, fallback: float = 0.0) -> float:
+	return float(passive(hero).get(key, fallback))
+
+
+## Takım uyumu "Çatlama": üşümüş düşmana ateş isabetinin hasar çarpanı.
+static func shatter_scale() -> float:
+	return float(GameData.table("heroes").get("combo", {}).get("fire_on_chill", 1.0))
+
+
+static func combo() -> Dictionary:
+	return GameData.table("heroes").get("combo", {})
 
 
 static func model_path(hero: int) -> String:
