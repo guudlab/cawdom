@@ -116,14 +116,17 @@ var _play_row: HBoxContainer
 var _chapter_portrait: UiPortrait
 var _chapter_label: Label
 var _chapter_name: Label
-var _chapter_arrows: Array[Button] = []
 var _chapter_state: Label
 var _chapter_state_icon: TextureRect
+## Bölüm kartındaki alınmamış Av Yolu sandığı rozeti.
+var _path_badge: PanelContainer
+## Av Yolu haritası (bölüm kartına dokununca açılır).
+var _hunt_map: HuntMapScreen
 ## Sezon Yolu karosundaki ilerleme çubuğu ve "Kademe N · X gün" satırı.
 var _season_bar: UiBar
 var _season_line: Label
-## Oynanabilecek en son bölüm (ilerleme kaydından; yeni oyuncuda 0).
-var _unlocked: int = 0
+## Av Yolu'nda geçilen nokta sayısı (ilerleme kaydından; yeni oyuncuda 0).
+var _path_cleared: int = -1
 var _progress_seen: bool = false
 
 
@@ -150,23 +153,43 @@ func _init() -> void:
 # --- Kurulum ---
 
 ## Üstte ve altta hafif kararma: yazılar sahnenin üstünde okunur kalsın.
-## Lobide seçili av bölümünü değiştirir. Oklar yalnızca açılmış bölümler
-## arasında döner. Seçim, açılacak odaya Session üzerinden geçer.
-func _change_chapter(step: int) -> void:
-	Session.chapter = posmod(Session.chapter + step, _unlocked + 1)
+## Av Yolu'ndan bir nokta seçer: AVA ÇIK ve açılacak oda bu noktayı oynar
+## (Session üzerinden sunucuya geçer). Kilitli nokta seçilemez.
+func select_path_node(index: int) -> void:
+	if not HuntPath.can_start(Backend.progress, index):
+		index = HuntPath.focus(Backend.progress)
+	Session.path_node = index
+	Session.chapter = HuntPath.chapter_of(index)
 	_show_chapter()
 
 
-## İlerleme kaydı geldi: bölümler sırayla açılır, lobi kaldığın (en son açılan)
-## bölümü seçer. Kaydı sunucu yazar; burada yalnızca gösterilir.
+## Haritadan "Başlat": noktayı seçer ve ava çıkar (`team`: bekleme odası kurar).
+func _start_path_node(index: int, team: bool) -> void:
+	select_path_node(index)
+	_hunt_map.close()
+	if team:
+		room_requested.emit(0)
+	else:
+		play_requested.emit()
+
+
+## Av Yolu haritasını açar.
+func open_hunt_map() -> void:
+	_hunt_map.open()
+
+
+## İlerleme kaydı geldi: lobi Av Yolu'nun sıradaki avını seçer (ilerleme
+## değişince ya da ilk gelişte). Kaydı sunucu yazar; burada yalnızca gösterilir.
 func _on_progress(progress: Dictionary) -> void:
-	var unlocked := HuntChapters.last_unlocked(progress)
-	if unlocked != _unlocked or not _progress_seen:
-		Session.chapter = unlocked
+	var cleared := HuntPath.cleared_of(progress)
+	if cleared != _path_cleared or not _progress_seen or not HuntPath.can_start(progress, Session.path_node):
+		Session.path_node = HuntPath.focus(progress)
+	Session.chapter = HuntPath.chapter_of(Session.path_node)
 	_progress_seen = true
-	_unlocked = unlocked
-	Session.chapter = mini(Session.chapter, _unlocked)
+	_path_cleared = cleared
+	HuntMapScreen.note_seen(progress)
 	_show_chapter()
+	_show_path_news.call_deferred()
 	_show_level()
 	_crown.set_count(StoryRules.feathers(progress))
 	if stage != null:
@@ -216,17 +239,35 @@ func _show_level() -> void:
 	(_trophy_badge.get_child(0) as Label).text = str(leagues)
 
 
+## Bölüm kartı: seçili Av Yolu noktası (bölüm, adı, bölümdeki sırası) ve
+## alınmamış sandık rozeti. Kayıt yoksa (eski davranış) bölümün tamamı.
 func _show_chapter() -> void:
-	var index := HuntChapters.clamp_index(Session.chapter)
-	for arrow in _chapter_arrows:
-		arrow.disabled = _unlocked == 0
+	var progress := Backend.progress
+	var node := Session.path_node
+	if node < 0:
+		node = HuntPath.focus(progress)
+	var index := HuntPath.chapter_of(node)
 	_chapter_portrait.set_texture(Ui.portrait(HuntChapters.text(index, "boss_portrait", "boss_bramble_king")))
-	_chapter_label.text = "BÖLÜM %d / %d" % [index + 1, HuntChapters.count()]
-	_chapter_name.text = HuntChapters.display_name(index)
-	var cleared := index < HuntChapters.cleared_of(Backend.progress)
-	_chapter_state_icon.visible = cleared
-	_chapter_state.text = "Tamamlandı" if cleared else "Boss bekliyor"
-	_chapter_state.add_theme_color_override("font_color", Color("2e9e4f") if cleared else Color("6e6590"))
+	var range_ := HuntPath.chapter_range(index)
+	_chapter_label.text = "BÖLÜM %d  ·  %d/%d" % [index + 1, node - range_.x + 1, range_.y - range_.x]
+	_chapter_name.text = HuntPath.title(node)
+	var done := HuntPath.state(progress, node) == HuntPath.State.COMPLETED
+	var boss := HuntPath.kind(node) == HuntPath.Kind.BOSS
+	_chapter_state_icon.visible = done
+	_chapter_state.text = "Tamamlandı" if done else (HuntChapters.display_name(index) if not boss else "Boss bekliyor")
+	_chapter_state.add_theme_color_override("font_color", Color("2e9e4f") if done else Color("6e6590"))
+	var chests := HuntPath.claimable_count(progress)
+	_path_badge.visible = chests > 0
+	(_path_badge.get_child(0) as Label).text = str(chests)
+
+
+## Avdan dönünce Av Yolu'nda yeni ilerleme varsa harita kendiliğinden açılır ve
+## ilerlemeyi animasyonla gösterir (nokta onaylanır, yol dolar, yeni av açılır).
+func _show_path_news() -> void:
+	if not is_visible_in_tree() or _hunt_map.is_open() or Session.is_active():
+		return
+	if HuntMapScreen.has_news(Backend.progress):
+		_hunt_map.open()
 
 
 func _build_shade() -> void:
@@ -491,41 +532,39 @@ func _build_play_row() -> void:
 	card_style.border_width_right = 4
 	card_style.border_width_bottom = 4
 	card_style.shadow_offset = Vector2(0.0, 5.0)
-	var card := Ui.panel(Ui.padded(card_style, 2, 6, 2, 6))
+	# Kart bir düğmedir: dokununca Av Yolu haritası açılır (bölüm seçimi orada).
+	var card := Button.new()
 	card.name = "ChapterBar"
+	card.focus_mode = Control.FOCUS_NONE
+	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		card.add_theme_stylebox_override(state, Ui.padded(card_style, 12, 6, 6, 6))
+	card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	card.custom_minimum_size.y = PLAY_SIZE.y - 5.0
 	card.size_flags_vertical = Control.SIZE_SHRINK_END
+	card.pressed.connect(open_hunt_map)
+	PressFeel.attach(card, &"ui_tap", 0.96)
 	_play_row.add_child(card)
-	var row := Ui.hbox(8)
+	var row := Ui.hbox(10)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.position = Vector2(12, 6)
 	card.add_child(row)
+	row.resized.connect(func() -> void:
+		card.custom_minimum_size.x = row.size.x + 22.0
+		row.position.y = (card.size.y - row.size.y) * 0.5)
+	card.resized.connect(func() -> void: row.position.y = (card.size.y - row.size.y) * 0.5)
 	_chapter_portrait = UiPortrait.new(72.0, Ui.INK, 0.26, Color("8fd070"))
-	for step: int in [-1, 1]:
-		var arrow := Button.new()
-		arrow.name = "ChapterPrev" if step < 0 else "ChapterNext"
-		arrow.focus_mode = Control.FOCUS_NONE
-		arrow.flat = true
-		arrow.icon = Ui.icon("chevron_left" if step < 0 else "chevron")
-		arrow.expand_icon = true
-		arrow.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		arrow.add_theme_constant_override("icon_max_width", 26)
-		arrow.custom_minimum_size = Vector2(44, 82)
-		for state: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color",
-				"icon_hover_pressed_color", "icon_focus_color"]:
-			arrow.add_theme_color_override(state, Ui.INK)
-		arrow.add_theme_color_override("icon_disabled_color", Color(Ui.INK, 0.25))
-		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-			arrow.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		arrow.pressed.connect(_change_chapter.bind(step))
-		PressFeel.attach(arrow, &"ui_tap")
-		_chapter_arrows.append(arrow)
 	var info := Ui.vbox(0)
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
 	info.custom_minimum_size.x = 170.0
-	row.add_child(_chapter_arrows[0])
 	row.add_child(_chapter_portrait)
 	row.add_child(info)
-	row.add_child(_chapter_arrows[1])
+	var map_icon := Ui.panel(Ui.padded(Ui.box(Color("1f6fd6"), Ui.INK, 20.0, 3.0), 7, 7, 7, 9))
+	map_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	map_icon.add_child(Ui.icon_rect("chevron", 22.0, Color.WHITE))
+	row.add_child(map_icon)
+	_path_badge = _count_badge(card)
+	_path_badge.name = "PathChestBadge"
 	var spaced := FontVariation.new()
 	spaced.base_font = Ui.FONT_BODY
 	spaced.spacing_glyph = 2
@@ -793,6 +832,10 @@ func _build_modals() -> void:
 	add_child(_tower_modal)
 	_tower_modal.climb_requested.connect(func() -> void: tower_requested.emit(false))
 	_tower_modal.team_requested.connect(func() -> void: tower_requested.emit(true))
+	_hunt_map = HuntMapScreen.new()
+	add_child(_hunt_map)
+	_hunt_map.start_requested.connect(_start_path_node.bind(false))
+	_hunt_map.team_requested.connect(_start_path_node.bind(true))
 
 	# Henüz olmayan bölümler.
 	_soon_modal = UiModal.new("Yakında", 600.0, "lock")
@@ -819,6 +862,8 @@ func _build_modals() -> void:
 	_trophy_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
 	_tower_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
+		_chest_opening.show_cards(title, chest_id, cards))
+	_hunt_map.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
 
 

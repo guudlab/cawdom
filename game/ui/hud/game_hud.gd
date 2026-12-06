@@ -461,6 +461,8 @@ func _update_hunt() -> void:
 		else:
 			_wave_pill.set_number(hunt.wave + 1, "DALGA")
 		_wave_pill.set_boss_portrait(HuntChapters.text(hunt.boss_chapter(), "boss_portrait", "boss_bramble_king"))
+		# Av Yolu'nun bossuz noktasında boss portresi gösterilmez (bu avda boss gelmez).
+		_wave_pill.boss_ahead = hunt.tower or hunt.has_boss()
 		_wave_pill.set_hot(boss_next)
 		if fighting:
 			_wave_left.text = "%d düşman kaldı" % left

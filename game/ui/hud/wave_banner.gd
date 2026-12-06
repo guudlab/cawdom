@@ -25,8 +25,17 @@ var trail: WaveTrail
 var portrait: UiPortrait
 ## Boss sıradaysa true: kart uyarı rengine geçer.
 var hot: bool = false
+## Bu avda boss yoksa (Av Yolu'nun bossuz noktası) portre yerine bitiş yıldızı çizilir.
+var boss_ahead: bool = true:
+	set(value):
+		if boss_ahead != value:
+			boss_ahead = value
+			portrait.visible = value
+			queue_redraw()
 
 var _card_style: StyleBoxFlat
+## Bitiş yıldızı (doku çizimde RID ile kullanılır; silinmesin diye tutulur).
+var _goal_star: Texture2D = Ui.icon("star_fill")
 var _badge_role: ButtonSkin.Role = ButtonSkin.Role.PRIMARY
 var _shown_portrait: String = ""
 ## Süren dalgada görülen en çok düşman (çubuğun dolgusu buna göre hesaplanır).
@@ -153,13 +162,22 @@ func _draw() -> void:
 	# Portrenin arkası: sert gölge, mürekkep halkası ve (boss sıradaysa) nabız.
 	var boss := _portrait_center()
 	var boss_radius := PORTRAIT * 0.5 * portrait.scale.x
-	if hot:
+	if not boss_ahead:
+		# Bitiş: altın yüzlü yuvarlak rozet ve yıldız (bu avın sonunda boss yok).
+		var goal := PORTRAIT * 0.5 - 6.0
+		draw_circle(boss + Vector2(0.0, 4.0), goal + OUTLINE, Color(Ui.INK, 0.55), true, -1.0, true)
+		draw_circle(boss, goal + OUTLINE, Ui.INK, true, -1.0, true)
+		draw_circle(boss, goal, Ui.GOLD_LIGHT, true, -1.0, true)
+		if _goal_star != null:
+			draw_texture_rect(_goal_star, Rect2(boss - Vector2(20, 20), Vector2(40, 40)), false, Color.WHITE)
+	elif hot:
 		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 0.8)
 		if LocalProfile.reduce_effects:
 			beat = 0.5
 		draw_circle(boss, boss_radius + OUTLINE + 4.0 + 4.0 * beat, Color(Ui.RED, 0.45 - 0.2 * beat), true, -1.0, true)
-	draw_circle(boss + Vector2(0.0, 4.0), boss_radius + OUTLINE, Color(Ui.INK, 0.55), true, -1.0, true)
-	draw_circle(boss, boss_radius + OUTLINE, Ui.INK, true, -1.0, true)
+	if boss_ahead:
+		draw_circle(boss + Vector2(0.0, 4.0), boss_radius + OUTLINE, Color(Ui.INK, 0.55), true, -1.0, true)
+		draw_circle(boss, boss_radius + OUTLINE, Ui.INK, true, -1.0, true)
 
 	# Numara rozeti: alt kalınlık, mürekkep çizgisi, iki tonlu yüz ve parlaklık.
 	var center := _badge_center()

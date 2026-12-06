@@ -34,6 +34,7 @@ static func defaults() -> Dictionary:
 		"duel_seconds": 0.0,
 		"duel_size": 1,
 		"chapter": 0,
+		"path_node": -1,
 		"tower_floor": 0,
 		"tower_fall": 0,
 		"room_start": 0.0,
@@ -96,6 +97,11 @@ static func parse(args: PackedStringArray) -> Dictionary:
 				# Sunucu (ya da tek başına): av bölümü, 1'den başlar (1: Dikenli Koru).
 				if value.is_valid_int() and int(value) >= 1:
 					options["chapter"] = int(value) - 1
+			"--path-node":
+				# Sunucu (ya da tek başına): Av Yolu'nun bu noktası, 1'den (bkz. HuntPath).
+				# Bölüm noktadan gelir; dalga sayısı noktanınkidir.
+				if value.is_valid_int() and int(value) >= 1:
+					options["path_node"] = int(value) - 1
 			"--tower":
 				# Sunucu (ya da tek başına): Karga Kulesi, 1. kattan.
 				options["tower_floor"] = maxi(options["tower_floor"], 1)
