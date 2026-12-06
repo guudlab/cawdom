@@ -23,11 +23,6 @@ Kullanım:
   python3 tools/hunt_check.py --godot /path/to/godot --solo
   python3 tools/hunt_check.py --godot /path/to/godot --chapter 2   # Sisli Bataklık
   python3 tools/hunt_check.py --godot /path/to/godot --tower       # Karga Kulesi
-  python3 tools/hunt_check.py --godot /path/to/godot --solo --path-node 1 --waves 2   # Av Yolu
-
-`--path-node N` (yalnızca `--solo`) Av Yolu'nun N. noktasını oynar: av o noktanın
-dalga sayısı (`--waves`) kadar sürmeli, bossuz zaferle bitmeli ve bot sonuç
-ekranında "Sıradaki av"a basınca sunucu sıradaki noktayı seçmeli.
 
 `--tower` ile tek bir cihaz Karga Kulesi'ne 4. kattan başlar; 5. kat boss
 katıdır. 7. kat başlarken sunucu herkesi yere düşürür (`--tower-fall`): koşu
@@ -113,9 +108,8 @@ def run_solo(args):
     path = logs / "hunt-solo.log"
     proc = subprocess.Popen(
         [args.godot, "--headless", "--", "--solo", "--hunt-bot", "--hunt-once", "--hero=0",
-         f"--chapter={args.chapter}"]
-        + ([f"--path-node={args.path_node}"] if args.path_node > 0 else [])
-        + [f"--port={args.port}", f"--metrics-at={at}", f"--quit-after={at + 2}"],
+         f"--chapter={args.chapter}",
+         f"--port={args.port}", f"--metrics-at={at}", f"--quit-after={at + 2}"],
         cwd=GAME, stdout=open(path, "w"), stderr=subprocess.STDOUT, env=env)
     try:
         proc.wait(timeout=at + 40)
@@ -150,14 +144,8 @@ def run_solo(args):
     check_quests(check, text, 1)
     check_social(check, lambda rs, key: next((r for r in rs if key in r), {}), rows, {})
     # Oda sahibi bot yeniler; yapay zekâ takım arkadaşı hemen seçer.
-    check_boons(check, lambda rs, key: next((r for r in rs if key in r), {}), rows, 2, args.waves, 1)
-    if args.path_node > 0:
-        check(f"yol noktası {args.path_node}:" in text and f"({args.waves} dalga)" in text,
-              f"Av Yolu noktası {args.path_node} {args.waves} dalgayla açıldı")
-        check(f"durum=VICTORY dalga={args.waves}/{args.waves}" in text,
-              f"av {args.waves}. dalgada zaferle bitti")
-        check("[hunt] sonraki yol noktası seçildi" in text, "sonuç ekranından sıradaki ava geçildi")
-    elif args.chapter < CHAPTERS:
+    check_boons(check, lambda rs, key: next((r for r in rs if key in r), {}), rows, 2, WAVES, 1)
+    if args.chapter < CHAPTERS:
         # Bot sonuç ekranında "Sonraki bölüm"e basar; sunucu yeni bölümü seçmeli.
         check("[hunt] sonraki bölüm seçildi" in text, "sonuç ekranından sonraki bölüme geçildi")
     errors = text.count("SCRIPT ERROR")
@@ -447,9 +435,6 @@ def main():
     parser.add_argument("--tower", action="store_true")
     parser.add_argument("--tower-quit", action="store_true")
     parser.add_argument("--chapter", type=int, default=1)
-    # Av Yolu noktası (1'den; 0: bölümün tamamı) ve o noktanın dalga sayısı.
-    parser.add_argument("--path-node", type=int, default=0)
-    parser.add_argument("--waves", type=int, default=WAVES)
     # client1 bu saniyede bağlantısını koparır ve yeniden bağlanır (0: kapalı).
     parser.add_argument("--reconnect-at", type=float, default=0.0)
     args = parser.parse_args()

@@ -36,9 +36,6 @@ var duel_size: int = 1
 ## Sunucu: oynanacak av bölümü (bkz. HuntChapters). Oda açılmadan önce
 ## ayarlanır (lobi ya da `--chapter`); istemciler HuntDirector'dan öğrenir.
 var chapter: int = 0
-## Sunucu: Av Yolu'nun oynanacak noktası (bkz. HuntPath); -1 ise bölümün tamamı
-## (eski davranış, `--chapter`). Lobi ve harita seçer; bölüm noktadan gelir.
-var path_node: int = -1
 
 ## Sunucu: bu odada Karga Kulesi oynanır (bkz. TowerRules). Lobi ya da `--tower`.
 var tower: bool = false
@@ -72,9 +69,6 @@ func _ready() -> void:
 	duel = LaunchOptions.duel
 	duel_size = LaunchOptions.duel_size
 	chapter = LaunchOptions.chapter
-	path_node = LaunchOptions.path_node
-	if path_node >= 0:
-		chapter = HuntPath.chapter_of(path_node)
 	tower = LaunchOptions.tower_floor > 0
 	tower_start = maxi(LaunchOptions.tower_floor, 1)
 	room_wait = LaunchOptions.room_start > 0.0

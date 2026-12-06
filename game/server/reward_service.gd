@@ -58,8 +58,6 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 	# Bossu yenilen bölüm, sıradakinin kilidini açar (bkz. HuntChapters.cleared_after).
 	var chapter := hunt.chapter
 	var chapter_won := victory and boss_defeated
-	# Av Yolu: kazanılan nokta (yoksa -1). Yol sırayla ilerler (bkz. HuntPath.cleared_after).
-	var path_node := hunt.path_node if victory and not hunt.tower else -1
 
 	var persist := can_persist()
 	var progress: Dictionary = {}
@@ -93,8 +91,7 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		var cleared := HuntChapters.cleared_of(own)
 		# Daha önce bossu yenilmiş bölümü tekrar oynayan az ödül alır (bkz. LootRules.replay).
 		# Kulede bölüm yalnızca haritadır; tekrar indirimi uygulanmaz.
-		var replay := known and not hunt.tower and (LootRules.is_replay(chapter, cleared)
-				or (hunt.path_node >= 0 and HuntPath.is_replay(own, hunt.path_node)))
+		var replay := known and not hunt.tower and LootRules.is_replay(chapter, cleared)
 		var loot := LootRules.roll(victory, boss_defeated, chests, _rng)
 		var hero_xp := xp
 		var coin_gold := int(entry["coin_gold"])
@@ -124,15 +121,6 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		# Hikâye: bossu ilk kez yenilen bölümün Taç Tüyü (tüy sayısı = chapters_cleared).
 		if first_clear:
 			entry["reward"]["feather"] = chapter
-		# Av Yolu: ilk kez geçilen nokta yeni avı açar (yalnızca kaydı okunabilenlerde).
-		var path_before := HuntPath.cleared_of(own)
-		var path_after := HuntPath.cleared_after(path_before, path_node) if known and path_node >= 0 \
-				else path_before
-		if path_after > path_before:
-			entry["reward"]["path_cleared"] = path_after
-			var opened := HuntPath.current_from(path_after)
-			if opened >= 0:
-				entry["reward"]["path_unlocked"] = HuntPath.label(opened)
 		if entry["test"]:
 			# PLACEHOLDER (TEST MODU): backend yok; ödül cihazdaki test kaydına yazılır.
 			# Sezon Yolu puanı şimdilik yalnızca test kaydında tutulur (Nakama'da henüz yok).
@@ -141,17 +129,13 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 			entry["reward"]["pass_points"] = pass_points
 			TestSave.shared().grant({"gold": loot["gold"], "hero": entry["hero"], "xp": hero_xp,
 				"materials": loot["materials"], "boss_chest": loot["boss_chest"], "item": item,
-				"chapter_cleared": chapter if chapter_won else -1, "pass_points": pass_points,
-				"path_node": path_node})
+				"chapter_cleared": chapter if chapter_won else -1, "pass_points": pass_points})
 			entry["reward"]["test_save"] = true
 		elif user_id != "":
 			var grant := {"user_id": user_id, "gold": loot["gold"], "hero": entry["hero"],
 				"xp": hero_xp, "materials": loot["materials"], "boss_chest": loot["boss_chest"]}
 			if chapter_won:
 				grant["chapter_cleared"] = chapter
-			# Yol sayısını oyun sunucusu hesaplar; Nakama yalnızca büyüyen değeri yazar.
-			if path_after > path_before:
-				grant["path_cleared"] = path_after
 			if not item.is_empty():
 				grant["item"] = {"template": item["template"], "rarity": item["rarity"], "level": 1,
 					"perks": item.get("perks", [])}
