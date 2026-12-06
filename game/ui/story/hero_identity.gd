@@ -14,8 +14,8 @@ func _init(hero: int) -> void:
 	name = "Identity%d" % hero
 	add_theme_constant_override("separation", 4)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_stat("Can", str(HeroCatalog.max_health(hero)), HeroCatalog.max_health(hero) / HEALTH_FULL, BAR_HEALTH))
-	add_child(_stat("Hız", ("%.1f" % HeroCatalog.speed(hero)).replace(".", ","),
+	add_child(_stat("heart_fill", "Can", str(HeroCatalog.max_health(hero)), HeroCatalog.max_health(hero) / HEALTH_FULL, BAR_HEALTH))
+	add_child(_stat("dash", "Hız", ("%.1f" % HeroCatalog.speed(hero)).replace(".", ","),
 		HeroCatalog.speed(hero) / SPEED_FULL, BAR_SPEED))
 	var passive := HeroCatalog.passive(hero)
 	var chip := Ui.panel(Ui.padded(Ui.box(Color(Ui.NIGHT, 0.55), Color(Ui.MINT, 0.6), 14.0, 2.0), 10, 4, 10, 6))
@@ -35,13 +35,16 @@ func _init(hero: int) -> void:
 	add_child(story)
 
 
-func _stat(title: String, value: String, ratio: float, color: Color) -> Control:
+func _stat(icon_name: String, title: String, value: String, ratio: float, color: Color) -> Control:
 	var row := Ui.hbox(8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var picture := Ui.icon_rect(icon_name, 22.0, color)
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(picture)
 	var label := Ui.text(title, 17, Ui.MUTED, false, true)
 	label.custom_minimum_size = Vector2(40, 0)
 	row.add_child(label)
-	var bar := UiBar.new(12.0, color)
+	var bar := UiBar.new(14.0, color)
 	bar.ratio = clampf(ratio, 0.0, 1.0)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER

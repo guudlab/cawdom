@@ -150,3 +150,22 @@ Medieval Weapons Pack (kılıç, yay, kalkan modelleri).
 kontrol edildi, kopyası abyss/License-Kenney-Graveyard-Kit.txt). Değişiklik yok; renkler oyunda
 MapScenery'de koyu mor/kızıla çekilir. Kemik, kafatası, iskelet, ateş ve çağırma çemberi Godot'nun
 ilkel şekilleriyle kodda çizilir (model dosyası yok).
+
+## Pencere resimleri (assets/ui/art)
+
+Sezon Yolu, Karga Kulesi ve Kahramanlar pencerelerindeki 3B görünümlü resimler.
+Hepsi CC0 1.0, Kay Lousberg (kaylousberg.com) paketlerindeki modellerden
+`tools/render_ui_art.gd` ile PNG olarak üretildi (2026-12-06); modeller depoya
+girmez. Paketler: github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0
+ve github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0.
+
+| Dosya | Kaynak model | Paket |
+|---|---|---|
+| tower_floor.png | building_tower_base_blue (enine genişletildi) | KayKit Medieval Hexagon Pack |
+| tower_ground.png | hex_grass, tree_single_A/B, rock_single_B/D | KayKit Medieval Hexagon Pack |
+| road.png | hex_road_A (yan yana döşenir) | KayKit Medieval Hexagon Pack |
+| pedestal.png | hex_grass | KayKit Medieval Hexagon Pack |
+| cloud_a.png, cloud_b.png | cloud_big, cloud_small | KayKit Medieval Hexagon Pack |
+| medal_gold.png, medal_stone.png | coin (taş olanı griye çevrildi) | KayKit Dungeon Remastered |
+| banner_blue/green/red/yellow.png | banner_shield_* | KayKit Dungeon Remastered |
+| crest.png | sword_shield_gold | KayKit Dungeon Remastered |
