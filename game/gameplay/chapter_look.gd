@@ -10,7 +10,7 @@ extends Node
 @export var light: DirectionalLight3D
 @export var scenery: MapScenery
 
-var _shown: int = -1
+var _shown: String = ""
 var _base_light: Color
 var _base_background: Color
 var _base_grass: Color = Color(0.9, 0.8, 1.0)
@@ -27,31 +27,42 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var hunt := HuntDirector.current
 	var chapter := hunt.chapter if hunt != null else 0
+	var tower := hunt != null and hunt.tower
 	# Düelloda ilk bölümün (orman) görünümü kullanılır.
 	if DuelDirector.is_on():
 		chapter = 0
-	if chapter == _shown:
+		tower = false
+	var map := TowerRules.map_name() if tower else HuntChapters.map_name(chapter)
+	var key := "%s/%d" % [map, -1 if tower else chapter]
+	if key == _shown:
 		return
-	_shown = chapter
-	scenery.set_theme(HuntChapters.map_name(chapter))
+	_shown = key
+	scenery.set_theme(map)
 	var ground := scenery.find_child("Ground", true, false) as MeshInstance3D
 	if ground != null:
-		_apply(chapter, ground)
+		_apply(_look(chapter, tower), map, ground)
+	print("[look] görünüm: %s" % ("Karga Kulesi" if tower else HuntChapters.display_name(chapter)))
 
 
-func _apply(chapter: int, ground: MeshInstance3D) -> void:
+## Havanın ayarları: kulede tower.json "look", avda bölümün alanları.
+static func _look(chapter: int, tower: bool) -> Dictionary:
+	if tower:
+		return TowerRules.table().get("look", {})
+	return HuntChapters.chapter(chapter)
+
+
+func _apply(look: Dictionary, map: String, ground: MeshInstance3D) -> void:
 	var env := world.environment
-	var fog_density := HuntChapters.number(chapter, "fog_density", 0.0)
+	var fog_density := float(look.get("fog_density", 0.0))
 	env.fog_enabled = fog_density > 0.0
+	var fog_color := Color.from_string(str(look.get("fog_color", "")), Color.WHITE)
 	if env.fog_enabled:
-		env.fog_light_color = HuntChapters.color(chapter, "fog_color", Color.WHITE)
+		env.fog_light_color = fog_color
 		env.fog_density = fog_density
 		env.fog_sky_affect = 1.0
-	env.background_color = HuntChapters.color(chapter, "fog_color", _base_background) \
-		if env.fog_enabled else _base_background
-	light.light_color = HuntChapters.color(chapter, "light_color", _base_light)
+	env.background_color = fog_color if env.fog_enabled else _base_background
+	light.light_color = Color.from_string(str(look.get("light_color", "")), _base_light)
 	var material := (ground.mesh as PlaneMesh).material as ShaderMaterial
-	var tint := HuntChapters.color(chapter, "ground_tint", Color.WHITE)
-	var base: Color = MapScenery.THEMES.get(HuntChapters.map_name(chapter), {}).get("grass_tint", _base_grass)
+	var tint := Color.from_string(str(look.get("ground_tint", "")), Color.WHITE)
+	var base: Color = MapScenery.THEMES.get(map, {}).get("grass_tint", _base_grass)
 	material.set_shader_parameter(&"grass_tint", Vector3(base.r * tint.r, base.g * tint.g, base.b * tint.b))
-	print("[look] bölüm görünümü: %s" % HuntChapters.display_name(chapter))

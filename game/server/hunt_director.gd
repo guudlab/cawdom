@@ -38,11 +38,14 @@ var restart_deadline_tick: int = 0
 var chapter: int = 0:
 	set(value):
 		chapter = value
-		ArenaMap.use_hunt_layout(HuntChapters.map_name(value))
+		ArenaMap.use_hunt_layout(map_name())
 
 ## Karga Kulesi: bu oda kule koşusu mu (sonsuz kat, her kat bir dalga). Sunucu
 ## Session'dan alır (bkz. TowerRules).
-var tower: bool = false
+var tower: bool = false:
+	set(value):
+		tower = value
+		ArenaMap.use_hunt_layout(map_name())
 ## Kulede koşunun başladığı kat (1'den). Şu anki kat: `tower_start + wave`.
 var tower_start: int = 1
 ## Kulede bu haftanın kuralları (arayüz gösterir; etkiyi sunucu uygular).
@@ -129,6 +132,11 @@ func wave_count() -> int:
 
 
 ## Kulede şu anki kat (1'den); kule dışında 0.
+## Oynanan haritanın adı: kulede kulenin kendi haritası, avda bölümünki.
+func map_name() -> String:
+	return TowerRules.map_name() if tower else HuntChapters.map_name(chapter)
+
+
 func floor_number() -> int:
 	return tower_start + wave if tower else 0
 
@@ -735,7 +743,7 @@ static func in_cloud(point: Vector3, list: PackedVector3Array, tick: int) -> boo
 func _tick_heal_zones(tick: int, alive: Array[Player]) -> void:
 	if tick % Balance.OASIS_HEAL_INTERVAL_TICKS != 0:
 		return
-	var zones := ArenaMap.heal_zones(HuntChapters.map_name(chapter))
+	var zones := ArenaMap.heal_zones(map_name())
 	if zones.is_empty():
 		return
 	for avatar in alive:

@@ -17,7 +17,8 @@ extends RefCounted
 enum Kind { ROCK, TREE, HUT, CHEST, PINE, THORN_TREE, STUMP, LOG, TENT, PILLAR, PILLAR_BROKEN, BARREL, CRATE,
 	DEAD_TREE, DEAD_TREE_TALL, MARSH_ROCK, MARSH_ROCK_FLAT, FROST_PINE, FROST_PINE_TALL, ICE_ROCK, ICE_ROCK_BIG,
 	BASALT_ROCK, BASALT_SPIRE, CHARRED_TREE, STATUE_HEAD, RUIN_WALL, CACTUS_PLANT, DESERT_ROCK, PALM,
-	GIANT_MUSHROOM, TWISTED_TREE, GROVE_ROCK }
+	GIANT_MUSHROOM, TWISTED_TREE, GROVE_ROCK,
+	OBELISK, CRYPT, GRAVESTONE, ALTAR, COFFIN, BRAZIER, BONE_ROCK }
 
 ## Engeller: tür, merkez (x, z), çarpışma yarıçapı (metre), görselin dönüşü (derece).
 const OBSTACLES: Array[Dictionary] = [
@@ -313,6 +314,33 @@ const THRONE_BLOCKS: Array[Rect2] = [
 	Rect2(2.0, -66.0, 16.0, 4.0),
 ]
 
+## Karga Kulesi'nin tepesi ("abyss", kule haritası): 28 x 28 m taş meydan,
+## ortada kızıl çağırma çemberi. Kenarlarda mezar taşları, mahzenler, dikilitaşlar
+## ve ateş sepetleri; kuzeyde boss sunağı. Oyuncuların doğduğu yay (merkezin
+## 5-8 m kuzeyi) ve orta açık kalır.
+const ABYSS_OBSTACLES: Array[Dictionary] = [
+	{"kind": Kind.ALTAR, "x": 0.0, "z": -12.4, "radius": 1.1, "turn": 0.0},
+	{"kind": Kind.BRAZIER, "x": -3.6, "z": -12.2, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.BRAZIER, "x": 3.6, "z": -12.2, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.OBELISK, "x": -10.5, "z": -10.5, "radius": 0.55, "turn": 15.0},
+	{"kind": Kind.OBELISK, "x": 10.5, "z": -10.5, "radius": 0.55, "turn": 75.0},
+	{"kind": Kind.OBELISK, "x": -10.5, "z": 9.5, "radius": 0.55, "turn": 40.0},
+	{"kind": Kind.OBELISK, "x": 10.5, "z": 9.5, "radius": 0.55, "turn": 10.0},
+	{"kind": Kind.CRYPT, "x": -11.6, "z": 1.0, "radius": 1.4, "turn": 90.0},
+	{"kind": Kind.CRYPT, "x": 11.6, "z": -2.0, "radius": 1.4, "turn": 270.0},
+	{"kind": Kind.COFFIN, "x": -7.8, "z": -12.6, "radius": 0.6, "turn": 80.0},
+	{"kind": Kind.COFFIN, "x": 8.2, "z": -12.8, "radius": 0.6, "turn": 100.0},
+	{"kind": Kind.GRAVESTONE, "x": -6.5, "z": 10.8, "radius": 0.45, "turn": 10.0},
+	{"kind": Kind.GRAVESTONE, "x": -4.6, "z": 11.9, "radius": 0.45, "turn": 350.0},
+	{"kind": Kind.GRAVESTONE, "x": 5.4, "z": 11.4, "radius": 0.45, "turn": 15.0},
+	{"kind": Kind.GRAVESTONE, "x": 12.2, "z": 5.0, "radius": 0.45, "turn": 280.0},
+	{"kind": Kind.GRAVESTONE, "x": -12.3, "z": -5.5, "radius": 0.45, "turn": 95.0},
+	{"kind": Kind.BRAZIER, "x": -12.4, "z": 12.2, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.BRAZIER, "x": 12.4, "z": 12.2, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.BONE_ROCK, "x": 6.8, "z": 3.8, "radius": 0.8, "turn": 120.0},
+	{"kind": Kind.BONE_ROCK, "x": -6.2, "z": 4.6, "radius": 0.8, "turn": 300.0},
+]
+
 ## Haritaların iyileştiren alanları (vaha): içinde duran ayaktaki oyuncu yavaşça
 ## iyileşir (bkz. HuntDirector). x, z ve yarıçap (metre).
 const HEALS: Dictionary = {"desert": [{"x": 11.0, "z": 11.0, "radius": 3.4}]}
@@ -320,7 +348,8 @@ const HEALS: Dictionary = {"desert": [{"x": 11.0, "z": 11.0, "radius": 3.4}]}
 ## Av haritaları, bölüm verisindeki "map" adıyla.
 const LAYOUTS: Dictionary = {"forest": OBSTACLES, "marsh": MARSH_OBSTACLES, "frost": FROST_OBSTACLES,
 	"canyon": CANYON_OBSTACLES, "desert": DESERT_OBSTACLES, "grove": GROVE_OBSTACLES,
-	"crater": CRATER_OBSTACLES, "glacier": GLACIER_OBSTACLES, "farm": FARM_OBSTACLES, "throne": THRONE_OBSTACLES}
+	"crater": CRATER_OBSTACLES, "glacier": GLACIER_OBSTACLES, "farm": FARM_OBSTACLES, "throne": THRONE_OBSTACLES,
+	"abyss": ABYSS_OBSTACLES}
 ## Haritaların yürünebilir alanı (x, z köşesi ve boyu, metre). Listede olmayan
 ## harita (ve düello) merkezde kare arenadır.
 const DEFAULT_BOUNDS: Rect2 = Rect2(-Balance.ARENA_HALF_EXTENT, -Balance.ARENA_HALF_EXTENT,

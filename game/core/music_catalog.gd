@@ -44,6 +44,9 @@ const BORROW: Dictionary = {
 	&"boss_farm": &"boss_grove",
 	&"hunt_throne": &"hunt_canyon",
 	&"boss_throne": &"boss_canyon",
+	# Karga Kulesi (şeytani kule tepesi): kanyonun ateşli parçaları.
+	&"hunt_abyss": &"hunt_canyon",
+	&"boss_abyss": &"boss_canyon",
 }
 
 

@@ -23,6 +23,13 @@ static func map_chapter() -> int:
 	return HuntChapters.clamp_index(int(table().get("map_chapter", 0)))
 
 
+## Kulenin haritası (ArenaMap.LAYOUTS ve MapScenery teması). Yoksa
+## `map_chapter` bölümünün haritası.
+static func map_name() -> String:
+	var name := str(table().get("map", ""))
+	return name if ArenaMap.LAYOUTS.has(name) else HuntChapters.map_name(map_chapter())
+
+
 static func boss_every() -> int:
 	return maxi(int(table().get("boss_every", DEFAULT_BOSS_EVERY)), 1)
 

@@ -369,7 +369,7 @@ func _process(delta: float) -> void:
 		Music.play(MusicCatalog.NONE)
 	else:
 		Music.play(MusicCatalog.track_for(_in_game, hunt.phase, hunt.is_boss_wave(), _results.visible,
-				HuntChapters.map_name(hunt.chapter)))
+				hunt.map_name()))
 
 	if not _in_game:
 		return
@@ -625,7 +625,7 @@ func _refresh_menu() -> void:
 
 func _on_summary(data: Dictionary) -> void:
 	Music.play(MusicCatalog.track_for(_in_game, hunt.phase, hunt.is_boss_wave(), _results.visible,
-			HuntChapters.map_name(hunt.chapter)))
+			hunt.map_name()))
 
 	if not _in_game:
 		return
