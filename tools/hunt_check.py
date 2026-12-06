@@ -322,6 +322,16 @@ def run(args):
     if 1 in heroes:
         check(int(weapons.get("chills", 0)) > 0, f"buz düşmanları üşüttü ({weapons.get('chills', 0)} kez)")
 
+    # Kahraman pasifleri ve Çatlama (Okçu + Büyücü birlikteyse ikisi de devreye girmeli).
+    passives = pick(server, "shatters")
+    if 1 in heroes:
+        check(int(passives.get("passive_keen_eye", 0)) > 0,
+              f"Keskin Göz uzaktaki hedefe fazla vurdu ({passives.get('passive_keen_eye', 0)} kez)")
+    if 1 in heroes and 2 in heroes:
+        check(int(passives.get("shatters", 0)) > 0,
+              f"Çatlama: üşümüş düşmana ateş vurdu ({passives.get('shatters', 0)} kez)")
+    print(f"bilgi pasifler: Sarsılmaz {passives.get('passive_steadfast', '?')}, "
+          f"Kor Zinciri {passives.get('passive_ember_chain', '?')}")
     # Bilgi: süreç duraklamaları (yoğun işlemcide netfox saati atlatır; düzeltmenin nedeni olabilir).
     print(f"bilgi sunucu duraklaması: {pick(server, 'stalls').get('stalls', '?')}")
     for name in clients:

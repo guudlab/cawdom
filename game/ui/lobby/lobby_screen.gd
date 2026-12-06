@@ -81,6 +81,9 @@ var _status_box: PanelContainer
 var _play_button: ShinyButton
 
 var _heroes_modal: UiModal
+## Taç göstergesi (toplanan Taç Tüyleri; dokununca Masal Defteri açılır).
+var _crown: CrownMeter
+var _tale_book: TaleBook
 var _hero_cards: Array[Dictionary] = []
 var _join_modal: UiModal
 var _duel_modal: UiModal
@@ -128,6 +131,9 @@ func _init() -> void:
 	_build_top_right()
 	_build_menu()
 	_build_hero_overlay()
+	_crown = CrownMeter.new(true)
+	_crown.pressed.connect(func() -> void: _tale_book.open_book(Backend.progress))
+	add_child(_crown)
 	_build_side_buttons()
 	_build_play_row()
 	_build_status()
@@ -158,6 +164,7 @@ func _on_progress(progress: Dictionary) -> void:
 	Session.chapter = mini(Session.chapter, _unlocked)
 	_show_chapter()
 	_show_level()
+	_crown.set_count(StoryRules.feathers(progress))
 	if stage != null:
 		stage.set_costumes(progress)
 	for hero in _hero_cards.size():
@@ -596,7 +603,7 @@ func _build_status() -> void:
 
 func _build_modals() -> void:
 	# Kahraman seçimi.
-	_heroes_modal = UiModal.new("Kahramanlar", 900.0)
+	_heroes_modal = UiModal.new("Kahramanlar", 980.0)
 	_heroes_modal.name = "HeroesModal"
 	add_child(_heroes_modal)
 	var cards := Ui.hbox(16)
@@ -611,33 +618,41 @@ func _build_modals() -> void:
 		picture.texture = Ui.portrait(HeroCatalog.id_of(hero) + "_full")
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		picture.custom_minimum_size = Vector2(0, 180)
+		picture.custom_minimum_size = Vector2(0, 92)
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		column.add_child(picture)
-		var name_label := Ui.text(HeroCatalog.name_of(hero), 30, Ui.CREAM, true, true)
+		var name_label := Ui.text(HeroCatalog.name_of(hero), 28, Ui.CREAM, true, true)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(name_label)
-		var role := Ui.text(HeroCatalog.role_of(hero), 20, Ui.MUTED, false, true)
+		var role := Ui.text("%s  ·  %s" % [HeroCatalog.given_name_of(hero), HeroCatalog.role_of(hero)],
+			18, Ui.MUTED, false, true)
 		role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(role)
+		column.add_child(HeroIdentity.new(hero))
+		# Seç ve Kostüm yan yana (kimlik bölümü yer kaplıyor).
+		var actions := Ui.hbox(8)
+		column.add_child(actions)
 		var pick := Ui.button("Seç", ButtonSkin.Role.POSITIVE, 24, &"ui_toggle")
 		pick.name = "Pick%d" % hero
-		pick.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
+		pick.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN - 8)
+		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pick.pressed.connect(func() -> void: _select_hero(hero))
-		column.add_child(pick)
+		actions.add_child(pick)
 		var dress := Ui.button("Kostüm", ButtonSkin.Role.NEUTRAL, 22)
 		dress.name = "Costume%d" % hero
 		dress.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN - 8)
 		dress.pressed.connect(func() -> void:
 			_heroes_modal.close()
 			_costume_modal.open_for(hero))
-		column.add_child(dress)
+		actions.add_child(dress)
 		_hero_cards.append({"card": card, "pick": pick, "picture": picture})
 	var note := Ui.text(
 		"Kostümler Sezon Yolu ve sandıklardan çıkar; yalnızca görünüştür, güç vermez.",
 		Ui.TEXT_MIN, Ui.MUTED, false, true)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_heroes_modal.content.add_child(note)
+	_tale_book = TaleBook.new()
+	add_child(_tale_book)
 
 	# Düello: 1v1 ya da 2v2.
 	_duel_modal = UiModal.new("Dost Düellosu", 660.0)
@@ -819,6 +834,7 @@ func apply_safe_area() -> void:
 	# Durum mesajı bölüm çubuğunun üstünde çıkar.
 	_status_box.offset_bottom = -SafeArea.bottom_margin(150.0)
 	_version.offset_top = SafeArea.top_margin(4.0)
+	_crown.place_top_center(SafeArea.top_margin(30.0))
 	if stage != null:
 		stage.set_selected(LocalProfile.hero, false)
 

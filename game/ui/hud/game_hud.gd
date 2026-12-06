@@ -84,6 +84,8 @@ func _init() -> void:
 	_build_duel_actions()
 	_callout = BossCallout.new()
 	add_child(_callout)
+	# Hikâye: Gak'ın av başı ve boss öncesi kartı (bkz. StoryCard).
+	add_child(StoryCard.new(true))
 	apply_safe_area()
 
 

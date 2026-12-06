@@ -37,6 +37,10 @@ var pvp_hits: int = 0
 var pvp_blocked: int = 0
 ## Savaş Lütuflarının devreye girdiği sayı (çifte vuruş, element, can çalma...).
 var boon_triggers: int = 0
+## Kahraman pasiflerinin (Sarsılmaz, Keskin Göz, Kor Zinciri) ve Çatlama
+## kombosunun devreye girdiği sayı (doğrulama testleri için).
+var passive_triggers: Dictionary = {}
+var shatters: int = 0
 
 ## Çifte Vuruş zarı (yalnızca sunucu).
 var _rng := RandomNumberGenerator.new()
@@ -198,12 +202,48 @@ func _perk_damage(attacker: Player, enemy: Node3D, amount: int, element: int) ->
 	if enemy is AiEnemy and (enemy as AiEnemy).elite and attacker.has_perk("avci_sezgisi"):
 		perk_triggers += 1
 		scale *= PERK_HUNTER_FACTOR
+	# Okçu pasifi Keskin Göz: uzaktaki hedefe fazla hasar.
+	var keen := keen_eye_scale(attacker.hero, attacker.position, enemy.position)
+	if keen != 1.0:
+		_count_passive(HeroCatalog.PASSIVE_KEEN_EYE)
+		scale *= keen
 	# Dev Avcısı lütfu: elitlere ve bosslara.
 	var big := attacker.boon("big_damage")
 	if big > 0.0 and (enemy is BossEnemy or (enemy is AiEnemy and (enemy as AiEnemy).elite)):
 		boon_triggers += 1
 		scale *= 1.0 + big
 	return amount if scale == 1.0 else int(round(amount * scale))
+
+
+## Keskin Göz çarpanı: hedef pasifin mesafesinden uzaktaysa 1 + bonus, değilse 1.
+static func keen_eye_scale(hero: int, from: Vector3, to: Vector3) -> float:
+	if HeroCatalog.passive_id(hero) != HeroCatalog.PASSIVE_KEEN_EYE:
+		return 1.0
+	if _flat(from, to) <= HeroCatalog.passive_value(hero, "distance", 6.0):
+		return 1.0
+	return 1.0 + HeroCatalog.passive_value(hero, "bonus", 0.0)
+
+
+## Sarsılmaz çarpanı: canı eşiğin altındaysa alınan hasar küçülür.
+static func steadfast_scale(hero: int, health: int, max_health: int) -> float:
+	if HeroCatalog.passive_id(hero) != HeroCatalog.PASSIVE_STEADFAST:
+		return 1.0
+	if float(health) >= float(max_health) * HeroCatalog.passive_value(hero, "below", 0.0):
+		return 1.0
+	return HeroCatalog.passive_value(hero, "taken", 1.0)
+
+
+## Çatlama: üşümüş düşmana ateş isabeti bu çarpanla vurur (değilse 1).
+static func shatter_scale(element: int, chilled: bool) -> float:
+	return HeroCatalog.shatter_scale() if element == Element.Kind.FIRE and chilled else 1.0
+
+
+static func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func _count_passive(id: String) -> void:
+	passive_triggers[id] = int(passive_triggers.get(id, 0)) + 1
 
 
 ## İsabeti sıraya koyar: düşmana ya da (düelloda) rakip oyuncuya.
@@ -226,12 +266,23 @@ func _queue_hit(target: Node3D, base_damage: int, element: int, by_peer: int) ->
 func _queue_enemy_hit(enemy: Enemy, base_damage: int, element: int, by_peer: int) -> void:
 	if CompanionRules.is_companion(by_peer):
 		companion_hits += 1
-	_pending_hits.append({
+	_pending_hits.append(_enemy_hit(enemy, base_damage, element, by_peer))
+
+
+## Düşmana isabetin kaydı. Çatlama: üşümüş düşmana ateş daha sert vurur ve
+## isabet uygulanınca üşüme biter.
+func _enemy_hit(enemy: Enemy, base_damage: int, element: int, by_peer: int) -> Dictionary:
+	var chilled := StatusRules.is_active(enemy.chill_until, NetworkTime.tick)
+	var shatter := shatter_scale(element, chilled)
+	var hit := {
 		"target": enemy,
-		"amount": CombatRules.damage(base_damage, 0, 0, enemy.element_multiplier(element)),
+		"amount": CombatRules.damage(roundi(base_damage * shatter), 0, 0, enemy.element_multiplier(element)),
 		"element": element,
 		"by": by_peer,
-	})
+	}
+	if shatter != 1.0:
+		hit["shatter"] = true
+	return hit
 
 
 ## Oyuncunun özel gücü. Şekli kahramana göredir (bkz. SkillStats): dönen
@@ -407,6 +458,8 @@ func _pvp_lands(player: Player, tick: int) -> bool:
 func _apply_pending_hits(tick: int) -> void:
 	if _pending_hits.is_empty():
 		return
+	# Kor Zinciri patlamaları bir sonraki tick'te uygulanır (zincir tick tick yayılır).
+	var chained: Array[Dictionary] = []
 	for hit in _pending_hits:
 		var target: Variant = hit["target"]
 		if not is_instance_valid(target):
@@ -415,8 +468,15 @@ func _apply_pending_hits(tick: int) -> void:
 			var enemy := target as Enemy
 			if enemy.is_targetable():
 				var before := enemy.health
+				var burning := StatusRules.is_active(enemy.burn_until, tick)
+				var burner := enemy.burn_by
+				if hit.get("shatter", false):
+					enemy.chill_until = -100000
+					shatters += 1
 				enemy.take_damage(hit["amount"])
 				hits_resolved += 1
+				if burning and before > 0 and not enemy.is_targetable():
+					_ember_chain(enemy, burner, chained)
 				if hit.has("element") and enemy.is_targetable():
 					var element: int = hit["element"]
 					if element == Element.Kind.FROST:
@@ -448,6 +508,36 @@ func _apply_pending_hits(tick: int) -> void:
 				player_hits += 1
 				player_damaged.emit(player.peer_id, before - player.health, player.is_downed())
 	_pending_hits.clear()
+	_pending_hits.append_array(chained)
+
+
+## Büyücü pasifi Kor Zinciri: yakan oyuncu bu pasife sahipse yanarken ölen
+## düşman çevresindeki düşmanlara hasar verir ve onları da yakar.
+func _ember_chain(dead: Enemy, burner_peer: int, out: Array[Dictionary]) -> void:
+	var burner := _player_of(burner_peer)
+	if burner == null or burner.passive_id() != HeroCatalog.PASSIVE_EMBER_CHAIN:
+		return
+	var radius := HeroCatalog.passive_value(burner.hero, "radius", 2.0)
+	var damage := int(HeroCatalog.passive_value(burner.hero, "damage", 0.0))
+	var any := false
+	for enemy in _living_enemies():
+		if enemy == dead:
+			continue
+		if CombatRules.in_circle(dead.position, radius, enemy.position, enemy.radius()):
+			out.append(_enemy_hit(enemy, damage, Element.Kind.FIRE, burner_peer))
+			any = true
+	if any:
+		_count_passive(HeroCatalog.PASSIVE_EMBER_CHAIN)
+
+
+func _player_of(peer_id: int) -> Player:
+	if peer_id == 0:
+		return null
+	for node in get_tree().get_nodes_in_group(&"players"):
+		var player := node as Player
+		if player != null and player.peer_id == peer_id:
+			return player
+	return null
 
 
 ## Bölümün zorluğu: düşman vuruşları bununla çarpılır (bkz. HuntChapters.damage_difficulty;
@@ -472,6 +562,11 @@ func defended_damage(player: Player, amount: int) -> int:
 			and float(player.health) < float(player.max_health()) * PERK_LAST_STAND_BELOW:
 		perk_triggers += 1
 		scale *= PERK_LAST_STAND_FACTOR
+	# Şövalye pasifi Sarsılmaz: canı azken daha az hasar.
+	var steadfast := steadfast_scale(player.hero, player.health, player.max_health())
+	if steadfast != 1.0:
+		_count_passive(HeroCatalog.PASSIVE_STEADFAST)
+		scale *= steadfast
 	# Geçici güçlendirme (Kalkan, Dev).
 	scale *= PowerupRules.taken_scale(player.buffs, NetworkTime.tick)
 	return amount if scale == 1.0 else maxi(1, int(round(amount * scale)))

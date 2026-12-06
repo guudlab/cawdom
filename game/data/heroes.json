@@ -1,0 +1,68 @@
+{
+	"_note": "Kahraman kimliği (Paket 1, 2026-12-06). Sıra ağ kimliğidir: değiştirme, yeni kahraman sona eklenir. Can ve hız sunucuda uygulanır; istemci hızı tahmin için okur. Pasif sayıları ilk tahmindir (telefonda ve bot maçlarında ayarlanır). Saldırı ve özel güç sayıları Balance / WeaponStats / SkillStats'tadır.",
+	"combo": {
+		"id": "catlama",
+		"name": "Çatlama",
+		"fire_on_chill": 1.25,
+		"text": "Üşümüş düşmana ateş isabeti üşümeyi bitirir ve %25 fazla vurur. Okçu ile Büyücü birlikte oynayınca açılır."
+	},
+	"heroes": [
+		{
+			"id": "hero_knight",
+			"name": "Şövalye",
+			"given_name": "Bora",
+			"role": "Ön saf, koruyucu",
+			"element": "Fiziksel",
+			"difficulty": "Kolay",
+			"max_health": 130,
+			"speed": 5.8,
+			"passive": {
+				"id": "sarsilmaz",
+				"name": "Sarsılmaz",
+				"text": "Canı %40'ın altındayken %20 daha az hasar alır.",
+				"below": 0.4,
+				"taken": 0.8
+			},
+			"backstory": "Taht odasının son muhafızı. Taç çalındığı gece nöbetteydi ve ejderi durduramadı; kılıcını tacı geri getirmeye adadı.",
+			"playstyle": "Öne geçer, vuruşları üstüne çeker, arkadaşları rahat vurur."
+		},
+		{
+			"id": "hero_archer",
+			"name": "Okçu",
+			"given_name": "Ayça",
+			"role": "Uzak nişancı, yavaşlatıcı",
+			"element": "Buz",
+			"difficulty": "Orta",
+			"max_health": 90,
+			"speed": 6.3,
+			"passive": {
+				"id": "keskin_goz",
+				"name": "Keskin Göz",
+				"text": "6 m'den uzaktaki hedefe %20 fazla hasar verir.",
+				"distance": 6.0,
+				"bonus": 0.2
+			},
+			"backstory": "Donmuş Geçit'in iz sürücüsü. Yayındaki buz, geçidin donduğu günden kalma; kuzey yolunu ondan iyi bilen yok.",
+			"playstyle": "Mesafesini korur, tehlikeli düşmanı yavaşlatır, boss'a sürekli hasar verir."
+		},
+		{
+			"id": "hero_mage",
+			"name": "Büyücü",
+			"given_name": "Alaz",
+			"role": "Alan hasarı",
+			"element": "Ateş",
+			"difficulty": "Orta",
+			"max_health": 80,
+			"speed": 6.0,
+			"passive": {
+				"id": "kor_zinciri",
+				"name": "Kor Zinciri",
+				"text": "Yanarken ölen düşman 2 m çevresine 15 hasar verir ve yanmayı yayar.",
+				"radius": 2.0,
+				"damage": 15
+			},
+			"backstory": "Kütüphane'nin çırağı. Parıltı'yı kitaplardan öğrendi; ateşi güçlü ama bedeni narin.",
+			"playstyle": "Kalabalığı eritir, geçitleri kapatır, tek başına kalırsa çabuk düşer."
+		}
+	]
+}

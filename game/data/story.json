@@ -1,0 +1,90 @@
+{
+	"_note": "Hikâye kartları (Paket 2, 2026-12-06). Her bölümde üç kart: intro (av başında), boss (boss gelirken), victory (zafer). Kart yalnızca bir kez çıkar (görülenler cihazda tutulur, bkz. StoryRules). Tüy sayısı = geçilen bölüm sayısı (chapters_cleared); yeni kayıt verisi yok. Sıra chapters.json ile aynıdır. Masal Defteri sayfası (page) tüy gelince açılır.",
+	"crown_name": "Kuzgun Tacı",
+	"prologue": {
+		"title": "Dağılan Taç",
+		"text": "Cawdom, parlak şeyleri seven kargaların krallığıydı. On Taç Tüyü'nden örülen Kuzgun Tacı, Parıltı'yı krallığın her köşesine eşit dağıtırdı. Bir gece taç kayboldu, gökte altın bir ejder göründü ve kral Kuzgun da ortadan kayboldu. Taç on tüye bölündü, tüyler on diyara saçıldı. Gak seni buldu: boş tahtın varisi sensin."
+	},
+	"chapters": [
+		{
+			"feather": "Yeşil Tüy",
+			"color": "5fcf6a",
+			"intro": {"speaker": "Gak", "text": "Burası eskiden kalenin bahçesiydi. Tüy düştü, çit azıttı. Dikenlere dikkat, varis!"},
+			"boss": {"speaker": "Gak", "text": "Diken Kral geliyor! Tacındaki o yeşil parıltı... İşte ilk tüyümüz orada."},
+			"victory": {"speaker": "Gak", "text": "Yeşil Tüy bizim! On tüyün biri tamam. Taç tamamlanınca Cawdom yeniden parlayacak."},
+			"page": {"title": "Yeşil Tüy", "text": "Kalenin bahçe çiti, düşen tüyün gücüyle azıp koca bir koruya dönmüştü. Diken Kral yenilince çitler geri çekildi; Gak, varise tacın hikâyesini ilk kez anlattı."}
+		},
+		{
+			"feather": "Sis Tüyü",
+			"color": "9fb59a",
+			"intro": {"speaker": "Gak", "text": "Madene giden yol bu sisin altında kaldı. Burnunu bataklıktan uzak tut, varis."},
+			"boss": {"speaker": "Gak", "text": "Tüyü yutan şey her şeyi saklamak istiyor. Sisi dağıt, gerisi kolay!"},
+			"victory": {"speaker": "Gak", "text": "Sis kalktı, maden yolu açıldı. İki tüy! Kanatlarım şimdiden hafifledi."},
+			"page": {"title": "Sis Tüyü", "text": "Bataklığın dibindeki yaratık tüyü yutmuş, sisi sarmış, her şeyi kendine saklamıştı. Sis dağılınca Altın Madeni'ne giden yol yeniden göründü."}
+		},
+		{
+			"feather": "Ayaz Tüyü",
+			"color": "7fd3ff",
+			"intro": {"speaker": "Gak", "text": "Kuzey yolu buzla kapanmış. Ayça burayı avucunun içi gibi bilir, izinden git."},
+			"boss": {"speaker": "Gak", "text": "Geçidin nöbetçisi uyandı. Tüyü buza sarmış, kimseyi geçirmiyor!"},
+			"victory": {"speaker": "Gak", "text": "Geçit açıldı! Şuraya bak... Uzakta altın bir kanat parladı. Ejder bizi izliyor."},
+			"page": {"title": "Ayaz Tüyü", "text": "Buz Devi tüyü buza sarıp kuzey yolunu kapatmıştı. Geçit açıldığında ufukta altın bir kanat göründü ve hemen kayboldu."}
+		},
+		{
+			"feather": "Kor Tüyü",
+			"color": "ff7a3d",
+			"intro": {"speaker": "Gak", "text": "Kanyon hâlâ sıcak. Burada bir ejder yaşıyormuş, ama altın olan değil."},
+			"boss": {"speaker": "Gak", "text": "Kül Ejderi! Kanatlarına bak, tüy gibi kabarıyor. Garip..."},
+			"victory": {"speaker": "Gak", "text": "Külün içinde bir karga tüyü mü? Tuhaf... Ejderlerin tüyü olmaz ki."},
+			"page": {"title": "Kor Tüyü", "text": "Kül Ejderi yenildiğinde külünden bir karga tüyü çıktı. Ejderlerin tüyü olmaz; Gak bunu düşündükçe susuyordu."}
+		},
+		{
+			"feather": "Kum Tüyü",
+			"color": "e8c46a",
+			"intro": {"speaker": "Gak", "text": "Kargaların ilk yuvası buradaydı. Duvarlardaki resimlere bak, varis."},
+			"boss": {"speaker": "Gak", "text": "Totem Şefi tüyü bir göz gibi takmış. Resimleri o mu kazıdı acaba?"},
+			"victory": {"speaker": "Gak", "text": "Resimler tacın paylaşmak için örüldüğünü anlatıyor. Ama sonuncusu kazınmış. Kim yapar bunu?"},
+			"page": {"title": "Kum Tüyü", "text": "Harabelerin duvar resimleri tacın Parıltı'yı paylaşmak için örüldüğünü anlatıyordu. Son resim, bir kralın yüzü, özenle kazınmıştı."}
+		},
+		{
+			"feather": "Gölge Tüyü",
+			"color": "8a6cff",
+			"intro": {"speaker": "Gak", "text": "Dikenli Koru'nun çürümüş ikizi. Burası beni hep ürpertir."},
+			"boss": {"speaker": "Gak", "text": "Mantar Kral tüyü bırakmaz. Tüy kötü değil aslında; taşıyanın açgözlülüğünü büyütüyor."},
+			"victory": {"speaker": "Gak", "text": "Altı tüy... Varis, sana söylemediğim bir şey var. Henüz değil. Önce tacı tamamlayalım."},
+			"page": {"title": "Gölge Tüyü", "text": "Varis anladı: tüyler kötü değildi, taşıyanın açgözlülüğünü büyütüyordu. Gak bir şey saklıyordu ve artık bunu gizleyemiyordu."}
+		},
+		{
+			"feather": "Yıldız Tüyü",
+			"color": "c9b6ff",
+			"intro": {"speaker": "Gak", "text": "Parıltı'nın doğduğu yer burası. Alaz bu krateri kitaplarda okumuştu."},
+			"boss": {"speaker": "Gak", "text": "Yıldız Kralı, Parıltı'nın sahibi olduğunu sanıyor. Kimse onun sahibi değil!"},
+			"victory": {"speaker": "Gak", "text": "Parıltı gökten herkese düştü. Kimseye ait değil; ancak paylaşılırsa parlıyor."},
+			"page": {"title": "Yıldız Tüyü", "text": "Göktaşı Krateri'nde varis Parıltı'nın kimseye ait olmadığını gördü. Gökten düşen ışık, paylaşıldıkça çoğalıyordu."}
+		},
+		{
+			"feather": "Fırtına Tüyü",
+			"color": "b8d8ff",
+			"intro": {"speaker": "Gak", "text": "Zirveden Ejder Tahtı görünür derler. Rüzgâr çok sert, sıkı tutun."},
+			"boss": {"speaker": "Gak", "text": "Zirve Hükümdarı ejderin kapı bekçisi. Bu kapıdan geçmeden tahta varamayız."},
+			"victory": {"speaker": "Gak", "text": "İşte orada: Ejder Tahtı. Altın bir dağ gibi. Yakında yüz yüze geleceğiz."},
+			"page": {"title": "Fırtına Tüyü", "text": "Kapı bekçisi yenilince fırtına dindi ve Ejder Tahtı ilk kez göründü: biriktirilmiş Parıltı'dan bir dağ."}
+		},
+		{
+			"feather": "Hasat Tüyü",
+			"color": "d9a441",
+			"intro": {"speaker": "Gak", "text": "Bu çiftlikte hasat bol ama halk aç. Ağa her şeyi ambarına kilitlemiş."},
+			"boss": {"speaker": "Gak", "text": "Ağa'ya bak... Saklıyor, saklıyor, hiç doymuyor. Bu yüzü bir yerden tanıyorum."},
+			"victory": {"speaker": "Gak", "text": "Sana söylemem gereken bir şey var. O ejderi tanıyorum. Bir zamanlar omzunda otururdum."},
+			"page": {"title": "Hasat Tüyü", "text": "Hasadı saklayıp halkını aç bırakan ağa, eski kralın aynasıydı. Gak sonunda gerçeği söyledi: Altın Ejder, kral Kuzgun'un kendisiydi."}
+		},
+		{
+			"feather": "Altın Tüy",
+			"color": "ffc83d",
+			"intro": {"speaker": "Gak", "text": "Ejder Tahtı. Kralım... yani ejder, içeride. Ne olursa olsun, yanındayım varis."},
+			"boss": {"speaker": "Gak", "text": "Altın Ejder kalkıyor! Onu yok etmeye değil, biriktirdiğini bırakmaya zorlamaya geldik."},
+			"victory": {"speaker": "Kuzgun", "text": "Hepsini kendime sakladım, sonunda hiçbir şeyim kalmadı. Taç senin; sen paylaş."},
+			"page": {"title": "Altın Tüy", "text": "Altın Ejder yenilince yeniden küçük, yaşlı bir kargaya döndü: kral Kuzgun. Tacı varise verdi. Varis Parıltı'yı paylaşmayı seçti ve Cawdom yeniden parladı."}
+		}
+	]
+}
