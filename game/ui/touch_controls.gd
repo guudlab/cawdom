@@ -42,8 +42,8 @@ const FIRE_BUFFER_GATHERS: int = 4
 
 ## Saldırı düğmesinde düz simge yerine 3B kılıç resmi durur.
 var _icon_attack: Texture2D = ButtonSkin.art("attack")
-var _icon_dodge: Texture2D = Ui.icon("dash")
-var _icon_skill: Texture2D = Ui.icon("spin")
+var _icon_dodge: Texture2D = ButtonSkin.art("glyph_dash")
+var _icon_skill: Texture2D = ButtonSkin.art("skill_spin")
 ## Kahramana göre özel gücün simgesi ve adı (düğmenin üstündeki etiket).
 const SKILLS: Dictionary = {
 	"hero_knight": ["spin", "DÖNEN DARBE"],
@@ -59,7 +59,8 @@ var hero: int = 0:
 		if value != hero:
 			hero = value
 			var entry: Array = SKILLS.get(HeroCatalog.id_of(hero), ["spin", "GÜÇ"])
-			_icon_skill = Ui.icon(entry[0])
+			_icon_skill = ButtonSkin.art("skill_" + str(entry[0])) if ButtonSkin.has_art("skill_" + str(entry[0])) \
+				else Ui.icon(entry[0])
 			_skill_tag = entry[1]
 			if _top != null:
 				_top.queue_redraw()
@@ -381,10 +382,10 @@ func _draw_top() -> void:
 	# Kılıç resmi düğmeden biraz taşar (renkli olduğu için boyanmaz).
 	var attack_at := attack_center() + Vector2(0.0, ButtonSkin.SINK if attack_pressed else 0.0)
 	_draw_icon(_icon_attack, attack_at - Vector2(0.0, 2.0), ATTACK_RADIUS * 2.1, Color.WHITE)
-	_draw_content(dodge_center(), DODGE_RADIUS, _icon_dodge, 50.0, ButtonSkin.Role.POSITIVE,
+	_draw_content(dodge_center(), DODGE_RADIUS, _icon_dodge, 84.0, ButtonSkin.Role.POSITIVE,
 		dodge_pressed, dodge_cooldown, 0)
 	var seconds_left := ceili(skill_cooldown * float(Balance.SKILL_COOLDOWN_TICKS) / float(Balance.TICKRATE))
-	_draw_content(skill_center(), SKILL_RADIUS, _icon_skill, 52.0, ButtonSkin.Role.NEUTRAL,
+	_draw_content(skill_center(), SKILL_RADIUS, _icon_skill, 92.0, ButtonSkin.Role.NEUTRAL,
 		skill_pressed, skill_cooldown, seconds_left)
 	# Etiketler: saldırı ve kaçınmanın altında, gücün (saldırıya yakın durduğu
 	# için) üstünde.

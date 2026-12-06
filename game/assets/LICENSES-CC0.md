@@ -198,4 +198,5 @@ ve github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0.
 Lobi karolarındaki ve saldırı düğmesindeki 3B görünümlü simgeler yeni bir kaynak
 değildir: yukarıda sayılan CC0 resimlerden (assets/ui/items, portraits, art,
 rewards) `tools/make_button_art.py` ile birleştirilip çevrelerine çizgi eklenerek
-üretilir.
+üretilir. Model resmi olmayan soyut simgeler (duraklat, ayarlar, oklar...) aynı
+betikle depodaki SVG simgelerden kabartılır (glyph_*.png).

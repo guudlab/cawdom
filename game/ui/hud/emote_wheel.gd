@@ -15,12 +15,13 @@ const PICK_DISTANCE: float = 40.0
 const WHEEL_SHIFT: Vector2 = Vector2(-170.0, 30.0)
 ## Seçenek yönleri (ekranda): Saldır yukarı, Yardım sağ, İyi iş aşağı, Toplan sol.
 const DIRECTIONS: Array[Vector2] = [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
-const CENTER_FILL: Color = Color("2c6fe6")
 
 var touch_controls: TouchControls
 var roster: PlayerRoster
 
 var _face: ColorRect
+var _option_faces: Array[ColorRect] = []
+var _dim: Control
 var _open: bool = false
 var _holding: bool = false
 var _hover: int = -1
@@ -33,7 +34,13 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for icon_name in EmoteServer.ICONS:
-		_icons.append(Ui.icon(icon_name))
+		# 3B simge: önce ifadeye özel resim, sonra ortak düğme resmi, yoksa düz simge.
+		if ButtonSkin.has_art("emote_" + icon_name):
+			_icons.append(ButtonSkin.art("emote_" + icon_name))
+		elif ButtonSkin.has_art(icon_name):
+			_icons.append(ButtonSkin.art(icon_name))
+		else:
+			_icons.append(Ui.icon(icon_name))
 
 
 func center() -> Vector2:
@@ -164,22 +171,24 @@ func _send(index: int) -> void:
 func _draw() -> void:
 	var c := center()
 	if _open:
-		draw_circle(wheel_center(), RING_RADIUS + OPTION_RADIUS + 6.0, Color(Ui.NIGHT, 0.55))
+		_pose_dim()
 		for i in DIRECTIONS.size():
 			var at := option_center(i)
 			var color: Color = EmoteServer.COLORS[i]
 			var radius := OPTION_RADIUS * (1.12 if i == _hover else 1.0)
-			draw_circle(at + Vector2(0, 5), radius + 4.0, Ui.INK)
-			draw_circle(at, radius + 4.0, Ui.INK)
-			draw_circle(at, radius, color.lightened(0.15) if i == _hover else color)
+			_pose_option(i, at, radius + 4.0, color.lightened(0.15) if i == _hover else color)
 			var icon := _icons[i]
 			if icon != null:
-				draw_texture_rect(icon, Rect2(at - Vector2(17, 26), Vector2(34, 34)), false)
+				draw_texture_rect(icon, Rect2(at - Vector2(25, 36), Vector2(50, 50)), false)
 			var label: String = EmoteServer.LABELS[i]
 			var width := _font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, 17).x
 			var base := at + Vector2(-width * 0.5, 26)
 			draw_string_outline(_font, base, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Ui.INK)
 			draw_string(_font, base, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
+	if _dim != null:
+		_dim.visible = _open
+	for face in _option_faces:
+		face.visible = _open
 	# Merkez düğme: diğer düğmelerle aynı gövde (bkz. ButtonSkin), üstünde konuşma balonu.
 	_pose_face(c)
 	_draw_bubble_icon(c)
@@ -203,16 +212,49 @@ func _pose_face(c: Vector2) -> void:
 	ButtonSkin.pose(_face.material as ShaderMaterial, box, _holding, false, true)
 
 
+## Çarkın arkasındaki koyu daire. Seçenek gövdeleri bu düğümün arkasında
+## çizildiği için daire de arkada, onlardan önce durmalıdır.
+func _pose_dim() -> void:
+	if _dim == null:
+		_dim = Control.new()
+		_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_dim.show_behind_parent = true
+		_dim.draw.connect(func() -> void:
+			_dim.draw_circle(Vector2.ZERO, RING_RADIUS + OPTION_RADIUS + 6.0, Color(Ui.NIGHT, 0.55)))
+		add_child(_dim)
+		move_child(_dim, 0)
+	_dim.position = wheel_center()
+
+
+## Çark seçeneğinin gövdesi: aynı altın çerçeve, ifadenin kendi renginde mine.
+func _pose_option(index: int, at: Vector2, radius: float, color: Color) -> void:
+	while _option_faces.size() <= index:
+		var made := ColorRect.new()
+		made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		made.show_behind_parent = true
+		var skin := ButtonSkin.material()
+		ButtonSkin.paint(skin, ButtonSkin.Role.NEUTRAL)
+		made.material = skin
+		add_child(made)
+		_option_faces.append(made)
+	var face := _option_faces[index]
+	var skin := face.material as ShaderMaterial
+	skin.set_shader_parameter(&"face_top", color.lightened(0.3))
+	skin.set_shader_parameter(&"face_bottom", color)
+	skin.set_shader_parameter(&"face_deep", color.darkened(0.3))
+	var box := Vector2(radius * 2.0, radius * 2.0 + ButtonSkin.DROP)
+	face.position = at - Vector2.ONE * (radius + ButtonSkin.PAD)
+	face.size = box + Vector2.ONE * ButtonSkin.PAD * 2.0
+	ButtonSkin.pose(skin, box, false, false, true)
+
+
 func _draw_bubble_icon(c: Vector2) -> void:
-	var rect := Rect2(c - Vector2(17, 14), Vector2(34, 24))
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color.WHITE
-	style.set_corner_radius_all(12)
-	style.anti_aliasing = true
-	draw_style_box(style, rect)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-9, 8), c + Vector2(-2, 8), c + Vector2(-12, 17)]), Color.WHITE)
+	var down := Vector2(0.0, ButtonSkin.SINK if _holding else 0.0)
+	var at := c + down
+	draw_texture_rect(ButtonSkin.glyph("chat"), Rect2(at - Vector2(27, 27), Vector2(54, 54)), false)
+	# Balonun içindeki üç nokta.
 	for i in 3:
-		draw_circle(c + Vector2(-8 + i * 8, -2), 2.6, CENTER_FILL)
+		draw_circle(at + Vector2(-9 + i * 9, -5), 2.8, Color("2c6fe6"))
 
 
 ## Tekerleği açık bırakır (ekran görüntüsü aracı ve testler için).
