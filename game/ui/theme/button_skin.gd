@@ -36,17 +36,20 @@ const SINK: float = DROP - 2.0
 const GLOSS: float = 0.34
 const BEVEL: float = 0.55
 const SHADOW: float = 0.3
-## Yazının çevresindeki koyu çizginin kalınlığı.
+## Yazının çevresindeki koyu çizginin kalınlığı. Şeker 2.0'dan beri düğme
+## yazılarında dış çizgi yoktur; yalnızca sahne üstündeki eski etiketler kullanır.
 const TEXT_OUTLINE: int = 7
+## Düğme yazısının altındaki gölgenin aşağı kayması (dış çizginin yerine).
+const TEXT_SHADOW: int = 3
 const EDGE: Color = Color("2b1d44")
 
 ## Rol -> yüzün üst ve alt rengi, alt kenar, yazı ve yazının dış çizgisi.
 const COLORS: Dictionary[Role, Dictionary] = {
-	Role.PRIMARY: {"top": "ffe066", "bottom": "ffa41c", "lip": "d4700a", "text": "ffffff", "text_outline": "2b1d44"},
-	Role.NEUTRAL: {"top": "6fd3ff", "bottom": "2e8ff2", "lip": "1b5db5", "text": "ffffff", "text_outline": "2b1d44"},
+	Role.PRIMARY: {"top": "ffd96b", "bottom": "ffa81f", "lip": "d4700a", "text": "ffffff", "text_outline": "2b1d44"},
+	Role.NEUTRAL: {"top": "6fbcff", "bottom": "2f8ff0", "lip": "1b5db5", "text": "ffffff", "text_outline": "2b1d44"},
 	Role.POSITIVE: {"top": "9bea6a", "bottom": "3dbe55", "lip": "228a3c", "text": "ffffff", "text_outline": "2b1d44"},
-	Role.DANGER: {"top": "ff9a8a", "bottom": "f04a42", "lip": "b02a2e", "text": "ffffff", "text_outline": "2b1d44"},
-	Role.QUIET: {"top": "c5cbe2", "bottom": "9099bc", "lip": "666e94", "text": "f3f5fc", "text_outline": "2b1d44"},
+	Role.DANGER: {"top": "ff8c8c", "bottom": "f2474b", "lip": "b02a2e", "text": "ffffff", "text_outline": "2b1d44"},
+	Role.QUIET: {"top": "bdb8d0", "bottom": "958fb0", "lip": "666e94", "text": "f3f1f8", "text_outline": "2b1d44"},
 }
 
 
@@ -60,6 +63,11 @@ static func text_color(role: Role) -> Color:
 
 static func text_outline_color(role: Role) -> Color:
 	return color(role, "text_outline")
+
+
+## Düğme yazısının gölgesi: mürekkep morunun yarı saydamı.
+static func text_shadow_color(_role: Role) -> Color:
+	return Color(EDGE, 0.55)
 
 
 ## Gövdenin köşe yarıçapı. `box`, düğmenin kapladığı alandır (alt kenar dahil).

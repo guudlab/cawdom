@@ -28,38 +28,37 @@ signal hero_selected(hero: int)
 signal profile_changed()
 
 ## Menü karoları. "size" verilenler sol alttaki büyük karolardır; diğerleri
-## soldaki ince sütunda durur.
+## soldaki ince sütunda durur. Hepsi aynı mavi (bkz. `_build_menu`).
 const MENU: Array[Dictionary] = [
-	{"id": "heroes", "label": "Kahramanlar", "icon": "heroes", "color": "3fa9ff", "soon": ""},
-	{"id": "gear", "label": "Ekipman", "icon": "sword", "color": "ff8a3d", "soon": ""},
-	{"id": "tower", "label": "Kule", "icon": "tower", "color": "7b6cff", "soon": ""},
-	{"id": "shop", "label": "Dükkân", "icon": "shop", "color": "2fbfa8",
+	{"id": "heroes", "label": "Kahramanlar", "icon": "heroes", "soon": ""},
+	{"id": "gear", "label": "Ekipman", "icon": "shield", "soon": ""},
+	{"id": "tower", "label": "Kule", "icon": "tower", "soon": ""},
+	{"id": "shop", "label": "Dükkân", "icon": "shop",
 		"soon": "Altınla alınan eşyalar ve teklifler burada olacak."},
-	{"id": "season", "label": "Sezon Yolu", "icon": "star", "color": "ff6f9a", "soon": "",
-		"size": Vector2(196, 122)},
-	{"id": "kingdom", "label": "Krallık", "icon": "castle", "color": "9a7bff", "soon": "",
-		"size": Vector2(150, 122)},
+	{"id": "season", "label": "Sezon Yolu", "icon": "star_fill", "soon": "",
+		"size": Vector2(240, 100)},
+	{"id": "kingdom", "label": "Krallık", "icon": "castle", "soon": "",
+		"size": Vector2(150, 100)},
 ]
-## Büyük karoların simge ve yazı boyu.
-const FEATURE_ICON := 50.0
-const FEATURE_TEXT := 22
-## Menü karosunun boyu (alt kalınlık dahil) ve karolar arası boşluk. Karolar
-## solda ince tek sütun olur ki ortadaki kahraman açıkta kalsın.
-const TILE_SIZE := Vector2(132, 82)
-const TILE_GAP := 10
-const TILE_ICON := 32.0
-## Karo yazısının iki yanında bırakılan boşluk ve yazının dış çizgisi.
-const TILE_TEXT_PAD := 7.0
-## Sağ alttaki ana düğme ve sağ sütundaki kare düğmeler.
-const PLAY_SIZE := Vector2(300, 112)
-const SIDE_SIZE := Vector2(112, 104)
-const TILE_TEXT_OUTLINE := 6
+## Büyük karoların simge boyu.
+const FEATURE_ICON := 44.0
+## Menü karosunun boyu (alt kalınlık dahil), karolar arası boşluk, simge ve
+## yazı boyu. Karolar solda ince tek sütun olur ki ortadaki kahraman açıkta kalsın.
+const TILE_SIZE := Vector2(206, 66)
+const TILE_GAP := 12
+const TILE_ICON := 30.0
+const TILE_TEXT := 22
+## Sağ alttaki ana düğme ve sağ sütundaki düğmeler.
+const PLAY_SIZE := Vector2(300, 104)
+const SIDE_SIZE := Vector2(170, 66)
+## Davet elipsinin, sahnedeki davet noktasından yukarı kayması (kahramanın
+## ayak hizasına gelsin).
+const INVITE_LIFT := 70.0
 
 var stage: LobbyStage
 
 var _profile_portrait: UiPortrait
 var _profile_name: Label
-var _profile_role: Label
 var _level_chip: PanelContainer
 var _level_label: Label
 var _xp_bar: UiBar
@@ -75,7 +74,7 @@ var _head_level: Label
 var _head_name: Label
 var _costume_button: Button
 ## Kahramanın iki yanındaki arkadaş davet yuvaları (dokununca oda açılır).
-var _invites: Array[Button] = []
+var _invites: Array[InviteSpot] = []
 var _status: Label
 var _status_box: PanelContainer
 var _play_button: ShinyButton
@@ -115,6 +114,11 @@ var _chapter_portrait: UiPortrait
 var _chapter_label: Label
 var _chapter_name: Label
 var _chapter_arrows: Array[Button] = []
+var _chapter_state: Label
+var _chapter_state_icon: TextureRect
+## Sezon Yolu karosundaki ilerleme çubuğu ve "Kademe N · X gün" satırı.
+var _season_bar: UiBar
+var _season_line: Label
 ## Oynanabilecek en son bölüm (ilerleme kaydından; yeni oyuncuda 0).
 var _unlocked: int = 0
 var _progress_seen: bool = false
@@ -175,20 +179,27 @@ func _show_level() -> void:
 	_level_label.text = str(level)
 	_head_level.text = str(level)
 	_head_name.text = HeroCatalog.name_of(LocalProfile.hero)
-	_profile_role.text = "%s  ·  Seviye %d" % [HeroCatalog.name_of(LocalProfile.hero), level]
 	var step := ProgressionRules.level_progress(xp)
 	if step[1] > 0:
 		_xp_bar.ratio = float(step[0]) / float(step[1])
-		_xp_label.text = "%s / %s XP" % [Ui.number(step[0]), Ui.number(step[1])]
+		_xp_label.text = "%s/%s" % [Ui.number(step[0]), Ui.number(step[1])]
 	else:
 		_xp_bar.ratio = 1.0
-		_xp_label.text = "En yüksek seviye"
+		_xp_label.text = "En yüksek"
 	var free := maxi(0, ProgressionRules.skill_points(level)
 			- SkillRules.spent(SkillRules.allocation(progress, hero_id)))
 	_skill_badge.visible = free > 0
 	_skill_badge_label.text = str(free)
 	# Rozet: alınabilir Sezon Yolu basamakları + bitmiş görevler ve günün sandığı.
-	var claimable := SeasonRules.claimable_count(SeasonRules.state_of(progress, LootRules.today_utc())) \
+	var today := LootRules.today_utc()
+	var season := SeasonRules.state_of(progress, today)
+	var tier := SeasonRules.tier_for_points(int(season.get("points", 0)))
+	var step_points := SeasonRules.tier_progress(int(season.get("points", 0)))
+	_season_bar.ratio = float(step_points[0]) / float(maxi(1, step_points[1]))
+	# Üzerinde çalışılan kademe (Sezon Yolu penceresindeki "sıradaki" ile aynı).
+	_season_line.text = "Kademe %d  ·  %d gün" % [mini(tier + 1, SeasonRules.tier_count()),
+		SeasonRules.days_left(today)]
+	var claimable := SeasonRules.claimable_count(season) \
 			+ QuestRules.claimable_count(progress, LootRules.today_utc())
 	_season_badge.visible = claimable > 0
 	_season_badge_label.text = str(claimable)
@@ -201,10 +212,14 @@ func _show_level() -> void:
 func _show_chapter() -> void:
 	var index := HuntChapters.clamp_index(Session.chapter)
 	for arrow in _chapter_arrows:
-		arrow.visible = _unlocked > 0
+		arrow.disabled = _unlocked == 0
 	_chapter_portrait.set_texture(Ui.portrait(HuntChapters.text(index, "boss_portrait", "boss_bramble_king")))
-	_chapter_label.text = "AV  ·  BÖLÜM %d/%d" % [index + 1, HuntChapters.count()]
+	_chapter_label.text = "BÖLÜM %d / %d" % [index + 1, HuntChapters.count()]
 	_chapter_name.text = HuntChapters.display_name(index)
+	var cleared := index < HuntChapters.cleared_of(Backend.progress)
+	_chapter_state_icon.visible = cleared
+	_chapter_state.text = "Tamamlandı" if cleared else "Boss bekliyor"
+	_chapter_state.add_theme_color_override("font_color", Color("2e9e4f") if cleared else Color("6e6590"))
 
 
 func _build_shade() -> void:
@@ -233,7 +248,7 @@ func _build_profile() -> void:
 	button.name = "ProfileButton"
 	button.focus_mode = Control.FOCUS_NONE
 	_profile_button = button
-	var normal := Ui.padded(Ui.dark_box(56.0), 9, 9, 30, 9)
+	var normal := Ui.padded(Ui.dark_box(48.0), 8, 8, 26, 8)
 	for state: String in ["normal", "hover", "pressed"]:
 		button.add_theme_stylebox_override(state, normal)
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
@@ -241,45 +256,35 @@ func _build_profile() -> void:
 	button.pressed.connect(func() -> void: _settings_modal.open())
 	add_child(button)
 
-	var row := Ui.hbox(18)
-	row.position = Vector2(9.0, 9.0)
+	var row := Ui.hbox(14)
+	row.position = Vector2(8.0, 8.0)
 	button.add_child(row)
-	_profile_portrait = UiPortrait.new(82.0, Ui.GOLD)
+	_profile_portrait = UiPortrait.new(74.0, Ui.GOLD)
 	row.add_child(_profile_portrait)
-	var info := Ui.vbox(-2)
+	var info := Ui.vbox(2)
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(info)
-	_profile_name = Ui.text("", 31, Ui.CREAM, true, true)
+	_profile_name = Ui.text("", 27, Color.WHITE, true)
 	info.add_child(_profile_name)
-	_profile_role = Ui.text("", 20, Ui.GOLD)
-	info.add_child(_profile_role)
-	# Seviye içindeki XP ilerlemesi.
+	# Seviye rozeti, XP çubuğu ve sayısı tek satırda.
 	var xp_row := Ui.hbox(8)
 	info.add_child(xp_row)
-	_xp_bar = UiBar.new(14.0, Ui.CYAN)
+	_level_chip = _level_medal(28.0, 17)
+	_level_chip.name = "LevelChip"
+	_level_label = _level_chip.get_child(0) as Label
+	xp_row.add_child(_level_chip)
+	_xp_bar = UiBar.new(14.0, Ui.GOLD)
 	_xp_bar.name = "XpBar"
-	_xp_bar.custom_minimum_size.x = 132.0
+	_xp_bar.custom_minimum_size.x = 150.0
 	_xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_xp_bar.back_color = Color(Ui.INK, 0.9)
+	_xp_bar.back_color = Color(0.0, 0.0, 0.0, 0.35)
 	_xp_bar.frame = 2.0
 	xp_row.add_child(_xp_bar)
-	_xp_label = Ui.text("", 16, Ui.MUTED)
+	_xp_label = Ui.text("", 17, Color(Color.WHITE, 0.75), false, true)
 	xp_row.add_child(_xp_label)
-	# Seviye madalyonu: portrenin sağ alt köşesine taşan altın çip.
-	_level_chip = Ui.panel(Ui.padded(Ui.box(Ui.GOLD, Ui.INK, 16.0, 4.0), 8, 0, 8, 1))
-	_level_chip.name = "LevelChip"
-	_level_chip.custom_minimum_size = Vector2(38, 34)
-	_level_label = Ui.text("1", 22, Color.WHITE, true)
-	_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	Ui.outline(_level_label, 6)
-	_level_chip.add_child(_level_label)
-	_profile_portrait.add_child(_level_chip)
-	_level_chip.resized.connect(func() -> void:
-		_level_chip.position = Vector2(82.0 - _level_chip.size.x * 0.6, 82.0 - _level_chip.size.y * 0.72))
 	# Düğme, içindeki satır kadar yer kaplasın.
 	row.resized.connect(func() -> void:
-		button.custom_minimum_size = row.size + Vector2(39.0, 18.0)
+		button.custom_minimum_size = row.size + Vector2(34.0, 16.0)
 		button.size = button.custom_minimum_size
 	)
 
@@ -327,15 +332,16 @@ func _build_top_right() -> void:
 	_trophy_badge = _count_badge(trophy)
 	_trophy_badge.name = "TrophyBadge"
 
-	var settings := Ui.icon_button("settings")
+	var settings := Ui.icon_button("settings", ButtonSkin.Role.NEUTRAL, 64.0, 30.0)
 	settings.name = "SettingsButton"
 	settings.pressed.connect(func() -> void: _settings_modal.open())
 	row.add_child(settings)
 
 
-## Menü: her biri kendi renginde şeker karolar (simge + ad). Küçükler solda
-## tek sütun, büyükler (Sezon Yolu, Krallık) sol altta yan yana. Henüz
-## olmayan bölümlerin köşesinde kilit rozeti durur.
+## Menü: hepsi aynı mavi şeker karolar (solda simge, yanında ad). Renk artık
+## bölümü değil, düğmenin ne yaptığını söyler: ana eylem altın, olağanlar mavi,
+## henüz olmayan bölüm gri ve köşesinde kilit. Küçükler solda tek sütun,
+## büyükler (Sezon Yolu, Krallık) sol altta yan yana.
 func _build_menu() -> void:
 	var grid := GridContainer.new()
 	grid.name = "Menu"
@@ -345,17 +351,24 @@ func _build_menu() -> void:
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(grid)
 	_menu_box = grid
-	_feature_row = Ui.hbox(14)
+	_feature_row = Ui.hbox(16)
 	_feature_row.name = "Features"
+	_feature_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_feature_row.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_feature_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_feature_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_feature_row)
-	var label_size := _menu_label_size()
 	for entry in MENU:
 		var soon: String = entry["soon"]
-		var button := _menu_tile(entry, label_size)
+		var button: Button
+		if entry["id"] == "season":
+			button = _season_tile(entry)
+		elif entry.has("size"):
+			button = _feature_tile(entry)
+		else:
+			button = _menu_tile(entry)
 		if entry.has("size"):
+			button.size_flags_vertical = Control.SIZE_SHRINK_END
 			_feature_row.add_child(button)
 		else:
 			grid.add_child(button)
@@ -379,175 +392,129 @@ func _build_menu() -> void:
 			button.pressed.connect(func() -> void: _open_soon(label, soon))
 
 
-## Tüm karolarda aynı yazı boyu: en uzun ad (Kahramanlar) karonun içinde
-## iki yanda boşluk kalacak şekilde sığana kadar küçülür.
-func _menu_label_size() -> int:
-	var font := Ui.font(true)
-	var room := TILE_SIZE.x - TILE_TEXT_PAD * 2.0 - TILE_TEXT_OUTLINE
-	var size := Ui.TEXT_MIN
-	while size > 14:
-		var widest := 0.0
-		for entry in MENU:
-			if entry.has("size"):
-				continue
-			widest = maxf(widest, font.get_string_size(
-				entry["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
-		if widest <= room:
-			break
-		size -= 1
-	return size
-
-
-func _menu_tile(entry: Dictionary, label_size: int) -> Button:
-	var button := Ui.button("", ButtonSkin.Role.NEUTRAL)
+## Sol sütundaki ince karo: solda dolu simge, yanında ad.
+func _menu_tile(entry: Dictionary) -> Button:
+	var locked: bool = entry["soon"] != ""
+	var button := _wide_button(entry["label"], entry["icon"],
+		ButtonSkin.Role.QUIET if locked else ButtonSkin.Role.NEUTRAL)
 	button.name = (entry["id"] as String).capitalize()
-	var feature: bool = entry.has("size")
-	var tile: Vector2 = entry["size"] if feature else TILE_SIZE
-	button.custom_minimum_size = tile
-	var tint := Color(str(entry["color"]))
-	(button.get_node(^"Face") as ButtonFace).set_colors(
-		tint.lightened(0.22), tint, tint.darkened(0.3))
-	var column := Ui.vbox(0)
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.set_anchors_preset(Control.PRESET_FULL_RECT)
-	column.offset_bottom = -ButtonSkin.DROP
-	button.add_child(column)
-	var picture := Ui.icon_rect(entry["icon"], FEATURE_ICON if feature else TILE_ICON)
-	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(picture)
-	var label := Ui.text(entry["label"], FEATURE_TEXT if feature else label_size, Color.WHITE, true)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Ui.outline(label, TILE_TEXT_OUTLINE)
-	column.add_child(label)
-	# Basılınca içerik gövdeyle birlikte iner.
-	button.button_down.connect(func() -> void: column.position.y = ButtonSkin.SINK)
-	button.button_up.connect(func() -> void: column.position.y = 0.0)
-	if entry["soon"] != "":
-		var badge := Ui.panel(Ui.box(Color("9aa0b5"), Ui.INK, 18.0, 4.0))
-		badge.custom_minimum_size = Vector2(36, 36)
-		badge.position = Vector2(tile.x - 26.0, -10.0)
-		badge.size = badge.custom_minimum_size
-		var lock := Ui.icon_rect("lock", 18.0)
-		lock.set_anchors_preset(Control.PRESET_CENTER)
-		lock.offset_left = -9.0
-		lock.offset_right = 9.0
-		lock.offset_top = -9.0
-		lock.offset_bottom = 9.0
-		badge.add_child(lock)
-		button.add_child(badge)
+	button.custom_minimum_size = TILE_SIZE
+	if locked:
+		_lock_badge(button)
 	return button
 
 
 ## Karonun sağ üst köşesinde kırmızı sayı rozeti (ör. verilecek yetenek puanı).
 ## Sayı yokken gizlidir.
-func _count_badge(button: Button) -> PanelContainer:
-	var badge := Ui.panel(Ui.padded(Ui.box(Ui.RED, Ui.INK, 20.0, 4.0), 10, 0, 10, 2))
+func _count_badge(button: Control) -> PanelContainer:
+	var badge := Ui.panel(Ui.padded(Ui.box(Color("ff5a5a"), Ui.INK, 17.0, 3.0), 8, 0, 8, 1))
 	badge.name = "SkillPointBadge"
-	badge.custom_minimum_size = Vector2(40, 40)
+	badge.custom_minimum_size = Vector2(34, 34)
 	badge.visible = false
-	var label := Ui.text("", 22, Color.WHITE, true)
+	var label := Ui.text("", 19, Color.WHITE, true)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	Ui.outline(label, 5)
 	badge.add_child(label)
 	button.add_child(badge)
-	badge.resized.connect(func() -> void:
-		badge.position = Vector2(button.size.x - badge.size.x + 12.0, -12.0))
+	var place := func() -> void:
+		badge.position = Vector2(button.size.x - badge.size.x + 10.0, -10.0)
+	badge.resized.connect(place)
+	button.resized.connect(place)
 	return badge
 
 
-## Kahramanın çevresi: başının üstünde seviye + ad etiketi, sol altında Kostüm
-## düğmesi, iki yanında arkadaş davet yuvaları. Yerleri her karede sahnedeki
-## kahramanı izler (bkz. `_process`).
+## Kahramanın çevresi: başının üstünde seviye + ad etiketi ve hemen yanında
+## yuvarlak kostüm düğmesi; iki yanında zemine çizilmiş arkadaş davet yerleri.
+## Yerleri her karede sahnedeki kahramanı izler (bkz. `_process`).
 func _build_hero_overlay() -> void:
-	_head_tag = Ui.panel(Ui.padded(Ui.dark_box(26.0), 8, 6, 20, 6))
+	_head_tag = Ui.panel(Ui.padded(Ui.dark_box(25.0, 0.9), 6, 4, 18, 4))
 	_head_tag.name = "HeroTag"
 	_head_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_head_tag)
 	var row := Ui.hbox(10)
 	_head_tag.add_child(row)
-	var medal := Ui.panel(Ui.padded(Ui.box(Ui.GOLD, Ui.INK, 20.0, 4.0), 10, 0, 10, 2))
-	medal.custom_minimum_size = Vector2(44, 44)
+	var medal := _level_medal(34.0, 20)
 	row.add_child(medal)
-	_head_level = Ui.text("1", 24, Color.WHITE, true)
-	_head_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_head_level.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	Ui.outline(_head_level, 6)
-	medal.add_child(_head_level)
-	_head_name = Ui.text("", 26, Ui.CREAM, true)
+	_head_level = medal.get_child(0) as Label
+	_head_name = Ui.text("", 25, Color.WHITE, true)
 	row.add_child(_head_name)
 
-	_costume_button = Ui.button("Kostüm", ButtonSkin.Role.NEUTRAL, 18)
+	_costume_button = Ui.icon_button("shirt", ButtonSkin.Role.NEUTRAL, 60.0, 28.0)
 	_costume_button.name = "CostumeButton"
-	_costume_button.custom_minimum_size = Vector2(118, 62)
 	_costume_button.pressed.connect(func() -> void: _costume_modal.open_for(LocalProfile.hero))
 	add_child(_costume_button)
 
 	for slot in 2:
-		var invite := Ui.button("+", ButtonSkin.Role.QUIET, 54)
+		var invite := InviteSpot.new()
 		invite.name = "Invite%d" % slot
-		invite.custom_minimum_size = Vector2(96, 96)
-		invite.modulate = Color(1.0, 1.0, 1.0, 0.8)
 		invite.pressed.connect(func() -> void: _join_modal.open())
 		add_child(invite)
 		_invites.append(invite)
 
 
-## Sağ sütun: Düello ve Oda (arkadaşlarla), ganimet göstergelerinin altında.
+## Sağ sütun: Düello ve Oda kur (arkadaşlarla), ganimet göstergelerinin altında.
 func _build_side_buttons() -> void:
-	_side_box = Ui.vbox(14)
+	_side_box = Ui.vbox(TILE_GAP)
 	_side_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_side_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	add_child(_side_box)
-	var duel := _side_button("Düello", "sword", ButtonSkin.Role.POSITIVE)
+	var duel := _wide_button("Düello", "duel", ButtonSkin.Role.NEUTRAL)
 	duel.name = "DuelButton"
+	duel.custom_minimum_size = SIDE_SIZE
 	duel.pressed.connect(func() -> void: _duel_modal.open())
 	_side_box.add_child(duel)
-	var join := _side_button("Oda", "party", ButtonSkin.Role.NEUTRAL)
+	var join := _wide_button("Oda kur", "party", ButtonSkin.Role.NEUTRAL)
 	join.name = "JoinButton"
+	join.custom_minimum_size = SIDE_SIZE
 	join.pressed.connect(func() -> void: _join_modal.open())
 	_side_box.add_child(join)
 
 
-## Kare düğme: üstte simge, altında kısa ad.
-func _side_button(label: String, icon_name: String, role: ButtonSkin.Role) -> Button:
-	var button := Ui.button(label, role, 18)
-	button.icon = Ui.icon(icon_name)
-	button.expand_icon = true
-	button.add_theme_constant_override("icon_max_width", 40)
-	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	button.custom_minimum_size = SIDE_SIZE
-	Ui.set_button_margins(button, Vector4(6, 12, 6, 8))
-	return button
-
-
-## Sağ alt: bölüm çubuğu (◀ boss portresi, bölüm adı ▶) ve AVA ÇIK.
+## Sağ alt: bölüm kartı (‹ boss portresi, bölüm adı ve durumu ›) ve AVA ÇIK.
 func _build_play_row() -> void:
-	_play_row = Ui.hbox(14)
+	_play_row = Ui.hbox(16)
 	_play_row.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_play_row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_play_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_play_row)
 
-	var card := Ui.panel(Ui.padded(Ui.cream_card(26.0), 12, 8, 12, 8))
+	var card_style := Ui.cream_card(26.0)
+	card_style.border_width_left = 4
+	card_style.border_width_top = 4
+	card_style.border_width_right = 4
+	card_style.border_width_bottom = 4
+	card_style.shadow_offset = Vector2(0.0, 5.0)
+	var card := Ui.panel(Ui.padded(card_style, 2, 6, 2, 6))
 	card.name = "ChapterBar"
+	card.custom_minimum_size.y = PLAY_SIZE.y - 5.0
 	card.size_flags_vertical = Control.SIZE_SHRINK_END
 	_play_row.add_child(card)
-	var row := Ui.hbox(12)
+	var row := Ui.hbox(8)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	card.add_child(row)
-	_chapter_portrait = UiPortrait.new(78.0, Ui.INK, 0.28, Color("c9f2a3"))
+	_chapter_portrait = UiPortrait.new(72.0, Ui.INK, 0.26, Color("8fd070"))
 	for step: int in [-1, 1]:
-		var arrow := Ui.button("◀" if step < 0 else "▶", ButtonSkin.Role.NEUTRAL, 20)
+		var arrow := Button.new()
 		arrow.name = "ChapterPrev" if step < 0 else "ChapterNext"
-		arrow.custom_minimum_size = Vector2(52, 50)
-		arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		arrow.focus_mode = Control.FOCUS_NONE
+		arrow.flat = true
+		arrow.icon = Ui.icon("chevron_left" if step < 0 else "chevron")
+		arrow.expand_icon = true
+		arrow.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		arrow.add_theme_constant_override("icon_max_width", 26)
+		arrow.custom_minimum_size = Vector2(44, 82)
+		for state: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color",
+				"icon_hover_pressed_color", "icon_focus_color"]:
+			arrow.add_theme_color_override(state, Ui.INK)
+		arrow.add_theme_color_override("icon_disabled_color", Color(Ui.INK, 0.25))
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+			arrow.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		arrow.pressed.connect(_change_chapter.bind(step))
+		PressFeel.attach(arrow, &"ui_tap")
 		_chapter_arrows.append(arrow)
-	var info := Ui.vbox(-2)
+	var info := Ui.vbox(0)
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
-	info.custom_minimum_size.x = 190.0
+	info.custom_minimum_size.x = 170.0
 	row.add_child(_chapter_arrows[0])
 	row.add_child(_chapter_portrait)
 	row.add_child(info)
@@ -555,17 +522,25 @@ func _build_play_row() -> void:
 	var spaced := FontVariation.new()
 	spaced.base_font = Ui.FONT_BODY
 	spaced.spacing_glyph = 2
-	_chapter_label = Ui.text("", Ui.TEXT_MIN, Color("6a45c4"))
+	_chapter_label = Ui.text("", 16, Color("1f6fd6"))
 	_chapter_label.add_theme_font_override("font", spaced)
 	info.add_child(_chapter_label)
-	_chapter_name = Ui.text("", 28, Ui.INK, true)
+	_chapter_name = Ui.text("", 27, Ui.INK, true)
 	info.add_child(_chapter_name)
+	# Bölümün durumu: bossu yenildiyse yeşil onay, değilse "Boss bekliyor".
+	var state_row := Ui.hbox(5)
+	info.add_child(state_row)
+	_chapter_state_icon = Ui.icon_rect("check", 18.0, Color("2e9e4f"))
+	state_row.add_child(_chapter_state_icon)
+	_chapter_state = Ui.text("", 17, Color("2e9e4f"), false, true)
+	_chapter_state.name = "ChapterState"
+	state_row.add_child(_chapter_state)
 	Backend.progress_changed.connect(_on_progress)
 	if not Backend.progress.is_empty():
 		_on_progress(Backend.progress)
 	_show_chapter()
 
-	_play_button = ShinyButton.new("AVA ÇIK", "Co-op  ·  1-%d oyuncu" % Session.MAX_PLAYERS)
+	_play_button = ShinyButton.new("AVA ÇIK", "Co-op  ·  1-%d oyuncu" % Session.MAX_PLAYERS, 46)
 	_play_button.name = "PlayButton"
 	_play_button.custom_minimum_size = PLAY_SIZE
 	_play_button.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -573,13 +548,16 @@ func _build_play_row() -> void:
 	_play_row.add_child(_play_button)
 
 
-## Üst ortada küçük sürüm yazısı (hata bildirirken hangi derleme olduğu görünsün).
+## Sürüm yazısı yalnızca geliştirme derlemesinde lobinin üstünde görünür;
+## oyuncu derlemesinde Ayarlar penceresinin altında durur (hata bildirirken
+## hangi derleme olduğu yine bulunabilsin).
 func _build_version() -> void:
 	_version = Ui.text(BuildInfo.label(), 16, Color(Ui.MUTED, 0.75))
 	_version.name = "Version"
 	_version.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_version.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_version.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_version.visible = BuildInfo.is_dev()
 	add_child(_version)
 
 
@@ -758,6 +736,11 @@ func _build_modals() -> void:
 		host_only_requested.emit()
 	)
 	dev_buttons.add_child(host)
+	# Sürüm: hata bildirirken hangi derleme olduğu buradan okunur.
+	var version_note := Ui.text(BuildInfo.label(), 17, Ui.MUTED, false, true)
+	version_note.name = "SettingsVersion"
+	version_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_settings_modal.content.add_child(version_note)
 
 	_gear_modal = GearModal.new()
 	add_child(_gear_modal)
@@ -809,16 +792,17 @@ func apply_safe_area() -> void:
 	_profile_button.position = Vector2(SafeArea.left, SafeArea.top_margin(26.0))
 	_top_right_box.offset_right = -SafeArea.right
 	_top_right_box.offset_top = SafeArea.top_margin(30.0)
-	_menu_box.position = Vector2(SafeArea.left, SafeArea.top_margin(150.0))
+	_menu_box.position = Vector2(SafeArea.left, SafeArea.top_margin(146.0))
 	_feature_row.offset_left = SafeArea.left
-	_feature_row.offset_bottom = -SafeArea.bottom_margin(18.0)
+	_feature_row.offset_bottom = -SafeArea.bottom_margin(22.0)
 	_side_box.offset_right = -SafeArea.right
-	_side_box.offset_top = SafeArea.top_margin(128.0)
+	_side_box.offset_top = SafeArea.top_margin(146.0)
 	_play_row.offset_right = -SafeArea.right
-	_play_row.offset_bottom = -SafeArea.bottom_margin(18.0)
+	_play_row.offset_bottom = -SafeArea.bottom_margin(22.0)
 	# Durum mesajı bölüm çubuğunun üstünde çıkar.
 	_status_box.offset_bottom = -SafeArea.bottom_margin(150.0)
 	_version.offset_top = SafeArea.top_margin(4.0)
+	# Sağ sütun, üstteki altın/kupa satırının hemen altından başlar.
 	if stage != null:
 		stage.set_selected(LocalProfile.hero, false)
 
@@ -826,14 +810,18 @@ func apply_safe_area() -> void:
 func _process(_delta: float) -> void:
 	if not is_visible_in_tree() or stage == null:
 		return
-	# Etiket, Kostüm düğmesi ve davet yuvaları sahnedeki kahramanı izler.
+	# Etiket + kostüm düğmesi ve davet yerleri sahnedeki kahramanı izler.
 	var hero := LocalProfile.hero
 	var head := stage.hero_head(hero)
-	_head_tag.position = head + Vector2(-_head_tag.size.x * 0.5, -_head_tag.size.y - 6.0)
-	_costume_button.position = stage.hero_anchor(hero) + Vector2(-250.0, -80.0)
+	var width := _head_tag.size.x + 10.0 + _costume_button.size.x
+	var top := head.y - _head_tag.size.y - 6.0
+	_head_tag.position = Vector2(head.x - width * 0.5, top)
+	_costume_button.position = Vector2(head.x - width * 0.5 + _head_tag.size.x + 10.0,
+		top + (_head_tag.size.y - _costume_button.size.y + ButtonSkin.DROP) * 0.5)
 	for slot in _invites.size():
 		var invite := _invites[slot]
-		invite.position = stage.invite_anchor(slot) + Vector2(-invite.size.x * 0.5, -170.0)
+		# Elips kahramanın ayak hizasına çekilir (bkz. INVITE_LIFT).
+		invite.position = stage.invite_anchor(slot) - Vector2(invite.size.x * 0.5, InviteSpot.RING.y * 0.5 + INVITE_LIFT)
 
 
 ## Hesaptaki altın; bilinmiyorsa (-1) gösterge gizlenir.
@@ -900,3 +888,108 @@ func _open_soon(title: String, description: String) -> void:
 	_soon_text.text = description
 	_soon_modal.open()
 
+
+## Altın yuvarlak seviye rozeti (profil kartı, kahraman etiketi). İçindeki
+## yazı ilk çocuktur.
+func _level_medal(side: float, font_size: int) -> PanelContainer:
+	var medal := Ui.panel(Ui.box(Ui.GOLD_LIGHT, Ui.INK, side * 0.5, 3.0))
+	medal.custom_minimum_size = Vector2(side, side)
+	medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var label := Ui.text("1", font_size, Ui.INK, true)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	medal.add_child(label)
+	return medal
+
+
+## Simge + ad yan yana duran geniş düğme (sol menü, sağdaki Düello ve Oda kur).
+func _wide_button(label: String, icon_name: String, role: ButtonSkin.Role) -> Button:
+	var button := Ui.button(label, role, TILE_TEXT)
+	button.icon = Ui.icon(icon_name)
+	button.expand_icon = true
+	button.add_theme_constant_override("icon_max_width", int(TILE_ICON))
+	button.add_theme_constant_override("h_separation", 12)
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	Ui.set_button_margins(button, Vector4(16, 6, 14, 4))
+	return button
+
+
+## Henüz olmayan bölümün köşesindeki gri kilit rozeti.
+func _lock_badge(button: Button) -> void:
+	var badge := Ui.panel(Ui.box(Color("b9b0cc"), Ui.INK, 17.0, 3.0))
+	badge.custom_minimum_size = Vector2(34, 34)
+	badge.size = badge.custom_minimum_size
+	var lock := Ui.icon_rect("lock", 18.0, Ui.INK)
+	lock.set_anchors_preset(Control.PRESET_CENTER)
+	lock.offset_left = -9.0
+	lock.offset_right = 9.0
+	lock.offset_top = -9.0
+	lock.offset_bottom = 9.0
+	badge.add_child(lock)
+	button.add_child(badge)
+	button.resized.connect(func() -> void: badge.position = Vector2(button.size.x - 24.0, -10.0))
+
+
+## Sol alttaki büyük kare karo (Krallık): üstte simge, altında ad.
+func _feature_tile(entry: Dictionary) -> Button:
+	var button := Ui.button("", ButtonSkin.Role.NEUTRAL)
+	button.name = (entry["id"] as String).capitalize()
+	button.custom_minimum_size = entry["size"]
+	var column := _tile_column(button)
+	column.add_theme_constant_override("separation", -2)
+	var picture := Ui.icon_rect(entry["icon"], FEATURE_ICON)
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(picture)
+	var label := Ui.text(entry["label"], TILE_TEXT, Color.WHITE, true, true)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Ui.outline(label, 5)
+	column.add_child(label)
+	return button
+
+
+## Sezon Yolu karosu: yıldız, ad, sıradaki kademeye ilerleme çubuğu ve
+## "Kademe N · X gün" (sezon kaydından; bkz. `_show_level`).
+func _season_tile(entry: Dictionary) -> Button:
+	var button := Ui.button("", ButtonSkin.Role.NEUTRAL)
+	button.name = "Season"
+	button.custom_minimum_size = entry["size"]
+	var row := Ui.hbox(12)
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 16.0
+	row.offset_right = -12.0
+	row.offset_bottom = -ButtonSkin.DROP
+	button.add_child(row)
+	button.button_down.connect(func() -> void: row.position.y = ButtonSkin.SINK)
+	button.button_up.connect(func() -> void: row.position.y = 0.0)
+	var star := Ui.icon_rect("star_fill", 46.0)
+	row.add_child(star)
+	var info := Ui.vbox(3)
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(info)
+	var title := Ui.text(entry["label"], 24, Color.WHITE, true, true)
+	Ui.outline(title, 5)
+	info.add_child(title)
+	_season_bar = UiBar.new(12.0, Color.WHITE)
+	_season_bar.name = "SeasonBar"
+	_season_bar.back_color = Color(0.0, 0.0, 0.0, 0.3)
+	_season_bar.frame = 2.0
+	_season_bar.custom_minimum_size.x = 130.0
+	info.add_child(_season_bar)
+	_season_line = Ui.text("", 17, Color.WHITE, false, true)
+	_season_line.name = "SeasonLine"
+	Ui.outline(_season_line, 4)
+	info.add_child(_season_line)
+	return button
+
+
+## Karo içeriği için kap: basılınca gövdeyle birlikte iner.
+func _tile_column(button: Button) -> VBoxContainer:
+	var column := Ui.vbox(0)
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.set_anchors_preset(Control.PRESET_FULL_RECT)
+	column.offset_bottom = -ButtonSkin.DROP
+	button.add_child(column)
+	button.button_down.connect(func() -> void: column.position.y = ButtonSkin.SINK)
+	button.button_up.connect(func() -> void: column.position.y = 0.0)
+	return column
