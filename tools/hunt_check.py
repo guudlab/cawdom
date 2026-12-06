@@ -80,7 +80,9 @@ def check_quests(check, text, humans):
     import re
     lines = [l for l in text.splitlines() if l.startswith("[quest] oyuncu")]
     kills = sum(int(m) for l in lines for m in re.findall(r'"kills": (\d+)', l))
-    check(len(lines) == humans and kills > 0,
+    # İlk av kaybedilip "Tekrar oyna" ile yeniden oynandıysa sayaçlar her av
+    # sonunda bir kez daha yazılır; satır sayısı oyuncu sayısının katı olur.
+    check(len(lines) >= humans and len(lines) % humans == 0 and kills > 0,
           f"görev sayaçları yazıldı ({len(lines)} oyuncu, toplam {kills} düşman)")
 
 
