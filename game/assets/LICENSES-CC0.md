@@ -150,3 +150,23 @@ Medieval Weapons Pack (kılıç, yay, kalkan modelleri).
 kontrol edildi, kopyası abyss/License-Kenney-Graveyard-Kit.txt). Değişiklik yok; renkler oyunda
 MapScenery'de koyu mor/kızıla çekilir. Kemik, kafatası, iskelet, ateş ve çağırma çemberi Godot'nun
 ilkel şekilleriyle kodda çizilir (model dosyası yok).
+
+## Krallık adası (assets/kingdom)
+
+Hepsi CC0 1.0, KayKit "Medieval Hexagon Pack 1.0" (Kay Lousberg, kaylousberg.com),
+github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0 adresinden glTF olarak
+alındı (2026-12-06; LICENSE.txt CC0). Değişiklik yok; paketteki modellerin hepsi aynı
+renk dokusunu (hexagons_medieval.png) kullanır, tek kopya tutuluyor. Çimen karosu
+oyunda yeşile boyanır (ui/lobby/kingdom_diorama.gd).
+
+| Oyundaki yer | Paketteki model |
+|---|---|
+| Kale (Sv 1-2 / Sv 3+) | building_tower_A_blue / building_castle_blue |
+| Altın Madeni | building_mine_yellow |
+| Demirci | building_blacksmith_blue |
+| Avcı Kampı | building_archeryrange_green |
+| Kütüphane | building_church_red |
+| Karga Yuvası | building_tower_B_blue |
+| Boş arsa, inşaat, iskele | building_dirt, building_stage_A, building_scaffolding |
+| Köy süsleri | building_windmill_yellow, building_home_A_blue, building_home_B_red, building_tavern_green, building_well_blue, flag_blue |
+| Doğa | hex_grass, mountain_A_grass_trees, mountain_B_grass, trees_A_large/medium/small, trees_B_medium/small, hills_A_trees, hills_B_trees, cloud_big, cloud_small |
