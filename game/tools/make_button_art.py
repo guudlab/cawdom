@@ -1,12 +1,11 @@
 """Düğmelerin üstündeki 3B görünümlü simgeleri üretir (assets/ui/buttons/*.png).
 
-Kaynaklar oyunda zaten bulunan CC0 model resimleridir (assets/ui/items, portraits,
-art; bkz. assets/LICENSES-CC0.md). Bu betik onları kare tuvale oturtur, bazılarını
-birleştirir (çapraz kılıçlar, iki kahraman) ve mine düğmenin üstünde seçilsinler
-diye çevrelerine ince mürekkep çizgisi ile alt gölge ekler.
+Simgelerin çoğu depodaki düz SVG'lerden (assets/ui/icons) kabartılır ("Altın
+Mine" seti): lobi karolarında altın, av ve küçük düğmelerde beyaz. İfade
+çarkındaki kılıç ve kalp ise oyunda zaten bulunan CC0 model resimleridir
+(assets/ui/items; bkz. assets/LICENSES-CC0.md).
 
-Karşılığı olan bir model resmi bulunmayan soyut simgeler (duraklat, ayarlar,
-kapat, oklar, atıl...) düz SVG'den kabartılır: şekil bir yükseklik alanına
+Kabartma şöyle yapılır: şekil bir yükseklik alanına
 çevrilir, sol üstten ışıklandırılır, altına kalınlık ve çevresine çizgi eklenir.
 Böylece onlar da düz çizim değil, şişkin 3B parça gibi durur (glyph_*.png).
 
@@ -20,7 +19,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageFilter
 
 UI = Path(__file__).resolve().parent.parent / "assets" / "ui"
 OUT = UI / "buttons"
@@ -138,36 +137,28 @@ def glyph(name: str, tone: str = "white", scale: float = 0.8) -> Image.Image:
     return emboss(glyph_mask(name, scale), tone)
 
 
-def swoosh() -> Image.Image:
-    """Dönen darbenin arkasındaki hilal: kabartılmış beyaz yay."""
-    mask = Image.new("L", (512, 512), 0)
-    draw = ImageDraw.Draw(mask)
-    draw.ellipse((46, 46, 466, 466), fill=255)
-    draw.ellipse((120, 70, 520, 470), fill=0)
-    draw.polygon([(256, 0), (512, 0), (512, 256), (256, 256)], fill=0)
-    return emboss(mask.filter(ImageFilter.GaussianBlur(2)), "white", 14)
-
-
 ART = {
-    "heroes": lambda: canvas((load("portraits/hero_knight.png"), 0, 0)),
-    "gear": lambda: canvas((load("items/armor_metal.png", 0.94), 0, 0)),
-    "tower": lambda: canvas((load("art/tower_floor.png"), 0, 0)),
-    "shop": lambda: canvas((load("items/pouch.png", 0.9), 0, 0)),
-    "duel": lambda: canvas((load("items/sword.png", 0.98, flip=True), 0, 0), (load("items/sword.png", 0.98), 0, 0)),
-    "party": lambda: canvas((load("portraits/hero_mage.png", 0.74), 0.16, 0.02), (load("portraits/hero_knight.png", 0.82), -0.12, 0.0)),
-    "kingdom": lambda: canvas((load("art/crest.png"), 0, 0)),
-    "season": lambda: canvas((load("rewards/star_gold.png", 0.96), 0, 0)),
-    "attack": lambda: canvas((load("items/sword_big.png", 1.0, rotate=-4), 0, 0)),
     # İfade çarkı.
     "emote_sword": lambda: canvas((load("items/sword.png", 0.98), 0, 0)),
     "emote_heart_fill": lambda: canvas((load("items/heart.png", 0.92), 0, 0)),
-    # Kahraman yetenekleri.
-    "skill_snowflake": lambda: canvas((load("items/snowflake.png", 0.98), 0, 0)),
 }
 
 # Bitmiş (çizgisi ve gölgesi üstünde) gelen simgeler: kabartmalar ve birleşimler.
 READY = {
-    "skill_spin": lambda: Image.alpha_composite(swoosh(), finish(canvas((load("items/sword_big.png", 0.9, rotate=-4), 0.03, 0)))),
+    # "Altın Mine" seti (Kaan'ın seçimi): lobi karolarının simgeleri çerçeveyle
+    # aynı altından kabartılır; av düğmelerinde simgeler beyazdır (hareket
+    # halinde daha rahat seçilir).
+    "heroes": lambda: glyph("heroes", "gold"),
+    "gear": lambda: glyph("shield", "gold"),
+    "tower": lambda: glyph("tower", "gold"),
+    "shop": lambda: glyph("shop", "gold"),
+    "duel": lambda: glyph("duel", "gold"),
+    "party": lambda: glyph("party", "gold"),
+    "kingdom": lambda: glyph("castle", "gold"),
+    "season": lambda: glyph("star_fill", "gold", 0.84),
+    "attack": lambda: glyph("sword", "white", 0.86),
+    "skill_spin": lambda: glyph("spin", "white"),
+    "skill_snowflake": lambda: glyph("snowflake", "white"),
     "skill_meteor": lambda: glyph("meteor", "fire", 0.84),
     "emote_check": lambda: glyph("check", "green", 0.74),
     "glyph_dash": lambda: glyph("dash", "white", 0.74),
@@ -188,15 +179,14 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for name, make in ART.items():
         picture = make()
-        # Zaten çizgili gelen resimlere (portre, yıldız) ikinci çizgi eklenmez.
-        if name not in ("season",):
-            picture = finish(picture)
+        picture = finish(picture)
         picture.save(OUT / f"{name}.png")
         print(name)
     if options.godot:
         with tempfile.TemporaryDirectory() as folder:
             RASTER = Path(folder)
-            names = ["dash", "pause", "settings", "close", "chevron", "chevron_left", "chat", "plus", "check", "meteor", "shirt"]
+            names = ["dash", "pause", "settings", "close", "chevron", "chevron_left", "chat", "plus", "check", "meteor", "shirt",
+                "heroes", "shield", "tower", "shop", "duel", "party", "castle", "star_fill", "sword", "spin", "snowflake"]
             subprocess.run([options.godot, "--path", str(UI.parent.parent), "--headless",
                 "-s", "tools/rasterize_icons.gd", "--", folder, *names], check=True, capture_output=True)
             for name, make in READY.items():
