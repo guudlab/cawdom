@@ -7,6 +7,11 @@ extends Control
 ## sunucu uygular (EmoteServer).
 
 ## Düğmenin saldırı düğmesine göre yeri ve boyları.
+## Oyuncunun ifade (hızlı mesaj) göndermesi açık mı? Kaan 2026-12-06'da
+## kapattı; düğme ve çark HUD'a eklenmez. Sunucu tarafı (EmoteServer) ve yapay
+## zekâ arkadaşın "Yardım edin!" balonu çalışmaya devam eder. Geri açmak için
+## true yapmak yeter.
+const ENABLED: bool = false
 const BUTTON_OFFSET: Vector2 = Vector2(-20.0, -318.0)
 const BUTTON_RADIUS: float = 36.0
 const RING_RADIUS: float = 104.0
