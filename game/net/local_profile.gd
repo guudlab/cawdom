@@ -25,6 +25,8 @@ static var haptics: bool = true
 static var reduce_effects: bool = false
 ## Tek başına oynarken yanına yapay zekâ takım arkadaşı gelsin mi?
 static var companion: bool = true
+## İlk av öğreticisi bitti ya da atlandı mı (bkz. TutorialCoach)?
+static var tutorial_done: bool = false
 
 static var _loaded: bool = false
 
@@ -47,6 +49,7 @@ static func load_once(hero_override: int = -1, name_override: String = "") -> vo
 		haptics = bool(config.get_value(SECTION, "haptics", true))
 		reduce_effects = bool(config.get_value(SECTION, "reduce_effects", false))
 		companion = bool(config.get_value(SECTION, "companion", true))
+		tutorial_done = bool(config.get_value(SECTION, "tutorial_done", false))
 	if hero_override >= 0:
 		hero = ProfileRules.clean_hero(hero_override)
 	if name_override != "":
@@ -65,4 +68,5 @@ static func save() -> void:
 	config.set_value(SECTION, "haptics", haptics)
 	config.set_value(SECTION, "reduce_effects", reduce_effects)
 	config.set_value(SECTION, "companion", companion)
+	config.set_value(SECTION, "tutorial_done", tutorial_done)
 	config.save(PATH)

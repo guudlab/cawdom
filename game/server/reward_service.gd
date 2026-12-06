@@ -58,6 +58,8 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 	# Bossu yenilen bölüm, sıradakinin kilidini açar (bkz. HuntChapters.cleared_after).
 	var chapter := hunt.chapter
 	var chapter_won := victory and boss_defeated
+	# Zorluk kademesi altını ve XP'yi artırır (kulede hep Normal).
+	var tier := DifficultyRules.NORMAL if hunt.tower else hunt.tier
 
 	var persist := can_persist()
 	var progress: Dictionary = {}
@@ -91,7 +93,9 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		var cleared := HuntChapters.cleared_of(own)
 		# Daha önce bossu yenilmiş bölümü tekrar oynayan az ödül alır (bkz. LootRules.replay).
 		# Kulede bölüm yalnızca haritadır; tekrar indirimi uygulanmaz.
-		var replay := known and not hunt.tower and LootRules.is_replay(chapter, cleared)
+		# Zor ve Kâbus tekrar indirimi almaz: kademenin kendisi zorluk ister.
+		var replay := known and not hunt.tower and tier == DifficultyRules.NORMAL \
+				and LootRules.is_replay(chapter, cleared)
 		var loot := LootRules.roll(victory, boss_defeated, chests, _rng)
 		var hero_xp := xp
 		var coin_gold := int(entry["coin_gold"])
@@ -109,11 +113,18 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 			loot = LootRules.replay(loot)
 			hero_xp = LootRules.replay_xp(hero_xp)
 			item = {}
+		loot["gold"] = DifficultyRules.scaled(int(loot["gold"]), tier)
+		hero_xp = DifficultyRules.scaled(hero_xp, tier)
 		entry["xp"] = hero_xp
 		entry["reward"] = _reward_for(loot, hero_xp, entry["hero"], LootRules.hero_xp(own, entry["hero"]),
 				chests, known)
 		entry["reward"]["item"] = item
 		entry["reward"]["replay"] = replay
+		entry["reward"]["tier"] = tier
+		# Kademe ilk kez bitti: bölüme yeni yıldız, varsa sıradaki kademe açılır.
+		if chapter_won and known and tier > DifficultyRules.NORMAL \
+				and DifficultyRules.best_cleared(own, chapter) == tier - 1:
+			entry["reward"]["tier_cleared"] = DifficultyRules.display_name(tier)
 		var first_clear := chapter_won and known and not hunt.tower \
 				and HuntChapters.cleared_after(cleared, chapter) > cleared
 		if first_clear and chapter + 1 < HuntChapters.count():
@@ -129,13 +140,16 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 			entry["reward"]["pass_points"] = pass_points
 			TestSave.shared().grant({"gold": loot["gold"], "hero": entry["hero"], "xp": hero_xp,
 				"materials": loot["materials"], "boss_chest": loot["boss_chest"], "item": item,
-				"chapter_cleared": chapter if chapter_won else -1, "pass_points": pass_points})
+				"chapter_cleared": chapter if chapter_won else -1, "pass_points": pass_points,
+				"tier_cleared": tier if chapter_won else -1})
 			entry["reward"]["test_save"] = true
 		elif user_id != "":
 			var grant := {"user_id": user_id, "gold": loot["gold"], "hero": entry["hero"],
 				"xp": hero_xp, "materials": loot["materials"], "boss_chest": loot["boss_chest"]}
 			if chapter_won:
 				grant["chapter_cleared"] = chapter
+				# PLACEHOLDER: kademe kaydı (tier_clears) şimdilik yalnızca test
+				# kaydında; Nakama modülü hosting ile eklenecek.
 			if not item.is_empty():
 				grant["item"] = {"template": item["template"], "rarity": item["rarity"], "level": 1,
 					"perks": item.get("perks", [])}

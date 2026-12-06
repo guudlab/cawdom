@@ -33,6 +33,7 @@ const SCREEN_FADE_SECONDS: float = 0.32
 
 var _vignette: TextureRect
 var _overlay: WorldOverlay
+var _coach: TutorialCoach
 var _hud: GameHud
 var _lobby: LobbyScreen
 var _results: ResultsScreen
@@ -158,6 +159,11 @@ func _build() -> void:
 	wheel.roster = roster
 	wheel.touch_controls = touch_controls
 	add_child(wheel)
+
+	# İlk av öğreticisi (Gak): dokunmatik kontrollerin üstünde, dokunuşları geçirir.
+	_coach = TutorialCoach.new()
+	_coach.touch_controls = touch_controls
+	add_child(_coach)
 
 	# Savaş Lütfu seçimi HUD'un ve dokunmatik kontrollerin üstünde açılır.
 	var picker := BoonPicker.new()
@@ -391,6 +397,11 @@ func _process(delta: float) -> void:
 	if not ended and hunt.phase != HuntRules.Phase.FIGHT:
 		_reward.clear()
 
+	var story := _hud.find_child("StoryCard", true, false) as StoryCard
+	var picker := find_child("BoonPicker", false, false) as Control
+	_coach.update(delta, local, hunt, not ended and not _results.visible and not server_only,
+			(story != null and story.is_showing()) or (picker != null and picker.visible))
+
 	var duel := DuelDirector.current
 	if duel != null and duel.enabled:
 		if duel.phase == DuelRules.Phase.FINISHED:
@@ -443,6 +454,7 @@ func _apply_screen() -> void:
 		_server_panel.visible = false
 		_stats.visible = false
 		touch_controls.visible = false
+		_coach.visible = false
 		_lobby.set_busy(false)
 		_lobby.refresh_profile()
 		# Lobi kaldığın bölümü göstersin diye ilerleme yeniden okunur.

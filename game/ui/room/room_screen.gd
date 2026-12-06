@@ -143,7 +143,9 @@ func close() -> void:
 ## Odanın bölümü: odaya katılan istemci sunucudan eşitlenen değeri okur.
 func _chapter_name() -> String:
 	var hunt := HuntDirector.current
-	return HuntChapters.display_name(hunt.chapter if hunt != null else Session.chapter)
+	var name_text := HuntChapters.display_name(hunt.chapter if hunt != null else Session.chapter)
+	var tier := hunt.tier if hunt != null else Session.tier
+	return name_text + ("  ·  " + DifficultyRules.display_name(tier) if tier > 0 else "")
 
 
 ## Pencereyi gerçekten kapatır (oyun başladı ya da oda kapandı).

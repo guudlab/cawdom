@@ -40,6 +40,10 @@ var chapter: int = 0:
 		chapter = value
 		ArenaMap.use_hunt_layout(map_name())
 
+## Avın zorluk kademesi (bkz. DifficultyRules; kulede hep Normal). Sunucu
+## odayı açarken Session'dan alır; düşman canı, vuruşu, elitler ve ödül buna göre.
+var tier: int = 0
+
 ## Karga Kulesi: bu oda kule koşusu mu (sonsuz kat, her kat bir dalga). Sunucu
 ## Session'dan alır (bkz. TowerRules).
 var tower: bool = false:
@@ -190,7 +194,10 @@ func advance_radius() -> float:
 
 ## Bölümün adı ve bossunun adı (arayüz için).
 func chapter_name() -> String:
-	return HuntChapters.display_name(chapter)
+	var text := HuntChapters.display_name(chapter)
+	if not tower and tier > DifficultyRules.NORMAL:
+		text += " · " + DifficultyRules.display_name(tier)
+	return text
 
 
 func boss_name() -> String:
@@ -350,6 +357,7 @@ func _apply_mode() -> void:
 		tower_rules = PackedStringArray()
 		rule_effects = {}
 		chapter = HuntChapters.clamp_index(Session.chapter)
+	tier = DifficultyRules.NORMAL if tower else DifficultyRules.clamp_tier(Session.tier)
 	# Bölüm değiştiyse ("Sonraki bölüm") herkese hemen ve güvenilir bildir.
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server() and not multiplayer.get_peers().is_empty():
 		_client_chapter.rpc(chapter)
@@ -358,7 +366,7 @@ func _apply_mode() -> void:
 func _mode_text() -> String:
 	if tower:
 		return "kule modu: kat %d'den, kurallar %s" % [tower_start, ",".join(tower_rules)]
-	return "av modu, bölüm %d: %s" % [chapter + 1, chapter_name()]
+	return "av modu, bölüm %d: %s, kademe %s" % [chapter + 1, HuntChapters.display_name(chapter), DifficultyRules.display_name(tier)]
 
 
 func _on_tick(delta: float, tick: int) -> void:
@@ -629,8 +637,10 @@ func _spawn_wave(index: int, player_count: int) -> void:
 	var amounts := _wave_amounts(index)
 	# Kulede düşmanlar kat yükseldikçe (ve haftanın kuralıyla) dayanıklılaşır.
 	var health := TowerRules.health_scale(tower_start + index, rule_effects) if tower \
-			else HuntChapters.difficulty(chapter)
+			else _chapter_health()
 	var elites_left := int(amounts.get("elite", 0))
+	if not tower:
+		elites_left += DifficultyRules.extra_elites(tier)
 	var elites := 0
 	var counts: Array[String] = []
 	for kind: String in HuntChapters.KINDS:
@@ -643,7 +653,9 @@ func _spawn_wave(index: int, player_count: int) -> void:
 			if is_elite:
 				elites_left -= 1
 				elites += 1
-			pool[i].spawn_at(_wave_point(index, i, count, distance, pool[i].radius()), health, is_elite)
+			var affix := DifficultyRules.affix_for(tier, index, elites) if is_elite and not tower \
+					else DifficultyRules.NO_AFFIX
+			pool[i].spawn_at(_wave_point(index, i, count, distance, pool[i].radius()), health, is_elite, affix)
 			if is_elite:
 				_elites[pool[i]] = pool[i].position
 		if count > 0:
@@ -684,7 +696,7 @@ func _summon_around(enemy: AiEnemy, count: int, kind: String) -> void:
 			continue
 		var angle := TAU * float(summoned) / float(count) + 0.6
 		var point := enemy.position + Vector3(sin(angle), 0.0, cos(angle)) * distance
-		helper.spawn_at(ArenaMap.resolve(point, helper.radius()), HuntChapters.difficulty(chapter))
+		helper.spawn_at(ArenaMap.resolve(point, helper.radius()), _chapter_health())
 		summoned += 1
 	print("[hunt] çağırma: %d %s doğdu" % [summoned, kind])
 
@@ -768,6 +780,11 @@ func _drop_wave_pickup(tick: int) -> void:
 	add_pickup(anchor + toward * 3.0 + Vector3(1.5, 0.0, 0.0), PowerupRules.wave_kind(chapter, wave), tick)
 
 
+## Bölüm ve kademeye göre düşman canı çarpanı.
+func _chapter_health() -> float:
+	return HuntChapters.difficulty(chapter) * DifficultyRules.health(tier)
+
+
 ## Ölen elitin yerine küre düşer.
 func _tick_elite_drops(tick: int) -> void:
 	for enemy: AiEnemy in _elites.keys():
@@ -775,6 +792,9 @@ func _tick_elite_drops(tick: int) -> void:
 			_elites[enemy] = enemy.position
 			continue
 		_elites.erase(enemy)
+		# Zehirli elit (Zor/Kâbus) öldüğü yere zehir bulutu bırakır.
+		if DifficultyRules.death_cloud(enemy.affix):
+			add_cloud(enemy.position, tick + Balance.POISON_CLOUD_TICKS)
 		_drop_serial += 1
 		add_pickup(enemy.position, PowerupRules.drop_kind(_drop_serial), tick)
 

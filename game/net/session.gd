@@ -36,6 +36,9 @@ var duel_size: int = 1
 ## Sunucu: oynanacak av bölümü (bkz. HuntChapters). Oda açılmadan önce
 ## ayarlanır (lobi ya da `--chapter`); istemciler HuntDirector'dan öğrenir.
 var chapter: int = 0
+## Sunucu: avın zorluk kademesi (bkz. DifficultyRules). Lobide bölüm kartından
+## seçilir (ya da `--tier`); istemciler HuntDirector.tier'dan öğrenir.
+var tier: int = 0
 
 ## Sunucu: bu odada Karga Kulesi oynanır (bkz. TowerRules). Lobi ya da `--tower`.
 var tower: bool = false
@@ -72,6 +75,7 @@ func _ready() -> void:
 	duel = LaunchOptions.duel
 	duel_size = LaunchOptions.duel_size
 	chapter = LaunchOptions.chapter
+	tier = LaunchOptions.tier
 	tower = LaunchOptions.tower_floor > 0
 	tower_start = maxi(LaunchOptions.tower_floor, 1)
 	room_wait = LaunchOptions.room_start > 0.0

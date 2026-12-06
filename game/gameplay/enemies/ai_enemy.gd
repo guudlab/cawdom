@@ -24,6 +24,9 @@ var attack_index: int = 0
 var scaled_max_health: int = 0
 ## Elit düşman mı (Faz 5)? Sunucu doğuşta belirler, istemcilere eşitlenir.
 var elite: bool = false
+## Elitin özelliği (Zor/Kâbus; bkz. DifficultyRules.affix, 0: yok). Sunucu
+## doğuşta belirler, istemcilere eşitlenir (parıltının rengi).
+var affix: int = 0
 
 # Yalnızca sunucu.
 var _state_ticks: int = 0
@@ -44,6 +47,7 @@ var _projectile_from: Vector3 = Vector3.ZERO
 var _attacks: Array[EnemyStats] = []
 var _elite_attacks: Array[EnemyStats] = []
 var _shown_elite: bool = false
+var _shown_affix: int = 0
 var _elite_glow: OmniLight3D
 var _base_body_scale: Vector3 = Vector3.ONE
 var _telegraphs: Array[MeshInstance3D] = []
@@ -140,7 +144,7 @@ func _apply_texture() -> void:
 
 ## Elit görünüm: gövde büyür, altın ışık yanar.
 func _show_elite() -> void:
-	if _shown_elite == elite and _elite_glow != null:
+	if _shown_elite == elite and _shown_affix == affix and _elite_glow != null:
 		return
 	if _elite_glow == null:
 		_base_body_scale = _body_scale
@@ -151,6 +155,9 @@ func _show_elite() -> void:
 		_elite_glow.position = Vector3(0.0, 1.2, 0.0)
 		add_child(_elite_glow)
 	_shown_elite = elite
+	_shown_affix = affix
+	# Özellikli elit kendi renginde parlar (Kalkanlı mavi, Hızlı yeşil, Zehirli mor).
+	_elite_glow.light_color = DifficultyRules.affix_color(affix, Color("ffc94a"))
 	_elite_glow.visible = elite
 	_body_scale = _base_body_scale * (Balance.ELITE_RADIUS if elite else 1.0)
 
@@ -220,6 +227,10 @@ func chill_factor() -> float:
 	return stats().chill_factor
 
 
+func damage_taken_scale() -> float:
+	return DifficultyRules.damage_taken(affix)
+
+
 func max_health() -> int:
 	return scaled_max_health if scaled_max_health > 0 else stats().max_health
 
@@ -230,8 +241,9 @@ func radius() -> float:
 
 ## Sunucu: düşmanı havuzdan çıkarıp verilen noktada canlandırır. `health_scale`
 ## oyuncu sayısına göre can çarpanıdır.
-func spawn_at(point: Vector3, health_scale: float = 1.0, is_elite: bool = false) -> void:
+func spawn_at(point: Vector3, health_scale: float = 1.0, is_elite: bool = false, elite_affix: int = 0) -> void:
 	elite = is_elite
+	affix = elite_affix if is_elite else 0
 	if elite:
 		health_scale *= Balance.ELITE_HEALTH
 	position = ArenaMap.resolve(point, radius())
@@ -267,7 +279,7 @@ func server_tick(
 		return
 	var index := EnemyBrain.pick_target(position, targets)
 	var target := targets[index] if index >= 0 else Vector3.ZERO
-	var speed := StatusRules.speed_scale(chill_until, tick, chill_factor())
+	var speed := StatusRules.speed_scale(chill_until, tick, chill_factor()) * DifficultyRules.speed(affix)
 	var result := EnemyBrain.step(
 		state, _state_ticks, position, facing, index >= 0, target, delta, stats(), aim_point, speed)
 	state = result["state"]
@@ -300,7 +312,7 @@ func _process(delta: float) -> void:
 		_death_left -= delta
 	visible = active and (health > 0 or _death_left > 0.0)
 
-	if elite != _shown_elite:
+	if elite != _shown_elite or affix != _shown_affix:
 		_show_elite()
 	_update_impact(delta)
 	if not visible or health <= 0:

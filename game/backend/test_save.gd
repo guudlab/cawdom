@@ -111,6 +111,10 @@ func grant(reward: Dictionary) -> Dictionary:
 	var won_chapter := int(reward.get("chapter_cleared", -1))
 	if won_chapter >= 0:
 		data["chapters_cleared"] = HuntChapters.cleared_after(HuntChapters.cleared_of(data), won_chapter)
+		# Zor / Kâbus bitti: bölümün kademe kaydı (yıldız) (bkz. DifficultyRules).
+		var won_tier := int(reward.get("tier_cleared", -1))
+		if won_tier > DifficultyRules.NORMAL:
+			data["tier_clears"] = DifficultyRules.clears_after(data, won_chapter, won_tier)
 	var pass_points := int(reward.get("pass_points", 0))
 	if pass_points > 0:
 		var season := season_state()

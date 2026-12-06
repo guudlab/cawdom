@@ -108,10 +108,16 @@ func is_targetable() -> bool:
 func take_damage(amount: int) -> void:
 	if not multiplayer.is_server() or not is_targetable() or amount <= 0:
 		return
+	amount = maxi(1, roundi(float(amount) * damage_taken_scale()))
 	health = maxi(0, health - amount)
 	total_damage_taken += amount
 	damaged.emit(amount, health)
 	_on_damaged()
+
+
+## Alınan hasarın çarpanı (Kalkanlı elit: < 1).
+func damage_taken_scale() -> float:
+	return 1.0
 
 
 func _on_damaged() -> void:

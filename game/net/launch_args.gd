@@ -34,6 +34,7 @@ static func defaults() -> Dictionary:
 		"duel_seconds": 0.0,
 		"duel_size": 1,
 		"chapter": 0,
+		"tier": 0,
 		"tower_floor": 0,
 		"tower_fall": 0,
 		"tower_quit": 0,
@@ -100,6 +101,10 @@ static func parse(args: PackedStringArray) -> Dictionary:
 				# Sunucu (ya da tek başına): av bölümü, 1'den başlar (1: Dikenli Koru).
 				if value.is_valid_int() and int(value) >= 1:
 					options["chapter"] = int(value) - 1
+			"--tier":
+				# Sunucu (ya da tek başına): zorluk kademesi, 0 Normal, 1 Zor, 2 Kâbus.
+				if value.is_valid_int():
+					options["tier"] = clampi(value.to_int(), 0, 2)
 			"--tower":
 				# Sunucu (ya da tek başına): Karga Kulesi, 1. kattan.
 				options["tower_floor"] = maxi(options["tower_floor"], 1)

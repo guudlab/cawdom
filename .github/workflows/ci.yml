@@ -52,6 +52,9 @@ jobs:
       - name: Üçüncü bölüm (Donmuş Geçit)
         run: python3 tools/hunt_check.py --godot "$GODOT" --chapter 3
 
+      - name: Kâbus kademesi (özellikli elitler)
+        run: python3 tools/hunt_check.py --godot "$GODOT" --tier 2
+
       - name: Dördüncü bölüm (Kor Kanyonu, uzun harita)
         run: python3 tools/hunt_check.py --godot "$GODOT" --chapter 4 --duration 150
 

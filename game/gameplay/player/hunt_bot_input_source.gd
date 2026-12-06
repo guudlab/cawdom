@@ -156,7 +156,8 @@ func _revive_on_hold() -> bool:
 func _incoming_strikes() -> Array[Dictionary]:
 	var strikes: Array[Dictionary] = []
 	var hunt := HuntDirector.current
-	var difficulty := HuntChapters.damage_difficulty(hunt.chapter) if hunt != null else 1.0
+	var difficulty := HuntChapters.damage_difficulty(hunt.chapter) * (1.0 if hunt.tower else DifficultyRules.damage(hunt.tier)) \
+			if hunt != null else 1.0
 	for node in _tree.get_nodes_in_group(&"enemies"):
 		var enemy := node as AiEnemy
 		if enemy == null or not enemy.is_targetable() or enemy.state != EnemyBrain.State.WINDUP:

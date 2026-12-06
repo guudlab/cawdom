@@ -540,12 +540,16 @@ func _player_of(peer_id: int) -> Player:
 	return null
 
 
-## Bölümün zorluğu: düşman vuruşları bununla çarpılır (bkz. HuntChapters.damage_difficulty;
-## can tam çarpanla, vuruş yarısı kadar artar).
+## Bölümün ve kademenin zorluğu: düşman vuruşları bununla çarpılır (bkz.
+## HuntChapters.damage_difficulty; can tam çarpanla, vuruş yarısı kadar artar;
+## DifficultyRules.damage).
 func _difficulty() -> float:
 	if HuntDirector.current == null or DuelDirector.is_on():
 		return 1.0
-	return HuntChapters.damage_difficulty(HuntDirector.current.chapter)
+	var hunt := HuntDirector.current
+	if hunt.tower:
+		return HuntChapters.damage_difficulty(hunt.chapter)
+	return HuntChapters.damage_difficulty(hunt.chapter) * DifficultyRules.damage(hunt.tier)
 
 
 ## Oyuncuya gelen hasarın ekipmanla azalmış hali: savunma ve Son Direniş
