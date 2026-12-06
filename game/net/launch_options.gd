@@ -15,8 +15,6 @@ var duel: bool = false
 var duel_size: int = 1
 ## Av bölümü (0: ilk bölüm). Lobiden de seçilebilir.
 var chapter: int = 0
-## Av Yolu noktası (-1: bölümün tamamı, eski davranış). `--path-node=N`.
-var path_node: int = -1
 ## Karga Kulesi koşusunun başladığı kat (0: kule değil). `--tower`, `--tower-floor=N`.
 var tower_floor: int = 0
 ## Yalnızca test: kulede bu kat başlarken sunucu herkesi yere düşürür (0: kapalı).
@@ -68,7 +66,6 @@ func _enter_tree() -> void:
 	duel_seconds = options["duel_seconds"]
 	duel_size = options["duel_size"]
 	chapter = options["chapter"]
-	path_node = options["path_node"]
 	tower_floor = options["tower_floor"]
 	tower_fall = options["tower_fall"]
 	tower_quit = options["tower_quit"]

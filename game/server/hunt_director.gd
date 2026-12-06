@@ -29,11 +29,6 @@ var wave: int = 0
 ## Av bossu yenilerek bittiyse bir sonraki bölümün sırası (yoksa -1). Sonuç
 ## ekranındaki "Sonraki bölüm" düğmesi buna bakar.
 var next_chapter: int = -1
-## Av Yolu: oynanan nokta (bkz. HuntPath; -1: bölümün tamamı). Dalga sayısı
-## noktanınkidir. Sunucu Session'dan alır, istemcilere eşitlenir.
-var path_node: int = -1
-## Av Yolu: av kazanılınca sıradaki nokta (yoksa -1). "Sonraki" düğmesi buna bakar.
-var next_node: int = -1
 ## Sonuç ekranında "Tekrar oyna" diyen oyuncu sayısı.
 var ready_count: int = 0
 ## Hazır olmayanlar beklenirken yeni avın en geç başlayacağı tick.
@@ -133,11 +128,7 @@ const TOWER_FLOORS: int = 9999
 
 
 func wave_count() -> int:
-	if tower:
-		return TOWER_FLOORS
-	if path_node >= 0:
-		return HuntPath.wave_limit(path_node)
-	return HuntChapters.wave_count(chapter)
+	return TOWER_FLOORS if tower else HuntChapters.wave_count(chapter)
 
 
 ## Kulede şu anki kat (1'den); kule dışında 0.
@@ -199,8 +190,6 @@ func advance_radius() -> float:
 
 ## Bölümün adı ve bossunun adı (arayüz için).
 func chapter_name() -> String:
-	if path_node >= 0:
-		return HuntPath.label(path_node)
 	return HuntChapters.display_name(chapter)
 
 
@@ -331,7 +320,6 @@ func _on_server_start() -> void:
 	_ready_requests.clear()
 	_next_requested = false
 	next_chapter = -1
-	next_node = -1
 	_boss_spawned = false
 	ready_count = 0
 	victories = 0
@@ -357,14 +345,11 @@ func _apply_mode() -> void:
 		tower_rules = PackedStringArray(ids)
 		rule_effects = TowerRules.effects(ids)
 		chapter = TowerRules.map_chapter()
-		path_node = -1
 	else:
 		tower_start = 1
 		tower_rules = PackedStringArray()
 		rule_effects = {}
-		path_node = Session.path_node if HuntPath.is_playable(Session.path_node) else -1
-		chapter = HuntPath.chapter_of(path_node) if path_node >= 0 \
-				else HuntChapters.clamp_index(Session.chapter)
+		chapter = HuntChapters.clamp_index(Session.chapter)
 	# Bölüm değiştiyse ("Sonraki bölüm") herkese hemen ve güvenilir bildir.
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server() and not multiplayer.get_peers().is_empty():
 		_client_chapter.rpc(chapter)
@@ -373,8 +358,6 @@ func _apply_mode() -> void:
 func _mode_text() -> String:
 	if tower:
 		return "kule modu: kat %d'den, kurallar %s" % [tower_start, ",".join(tower_rules)]
-	if path_node >= 0:
-		return "av modu, yol noktası %d: %s (%d dalga)" % [path_node + 1, HuntPath.label(path_node), wave_count()]
 	return "av modu, bölüm %d: %s" % [chapter + 1, chapter_name()]
 
 
@@ -505,23 +488,13 @@ func _on_tick(delta: float, tick: int) -> void:
 	if result["victory"] or result["defeat"]:
 		restart_deadline_tick = tick + Balance.HUNT_RESTART_DELAY_TICKS
 		_next_requested = false
-		if path_node >= 0:
-			# Av Yolu: kazanınca sıradaki nokta (aynı bölümde de olabilir).
-			next_node = HuntPath.next_playable(path_node) if result["victory"] else -1
-			next_chapter = HuntPath.chapter_of(next_node) if next_node >= 0 else -1
-		else:
-			next_node = -1
-			next_chapter = chapter + 1 if result["victory"] and has_boss() \
-					and chapter + 1 < HuntChapters.count() else -1
+		next_chapter = chapter + 1 if result["victory"] and has_boss() \
+				and chapter + 1 < HuntChapters.count() else -1
 	if _next_requested:
 		_next_requested = false
 		# `before`: istek yeni avın başladığı tick'e denk gelebilir (bkz. HuntRules.chosen_chapter).
 		var chosen := HuntRules.chosen_chapter(before, next_chapter)
-		if chosen >= 0 and next_node >= 0:
-			Session.path_node = next_node
-			Session.chapter = chosen
-			print("[hunt] sonraki yol noktası seçildi: %s" % HuntPath.label(next_node))
-		elif chosen >= 0 and Session.chapter != chosen:
+		if chosen >= 0 and Session.chapter != chosen:
 			# Yeni av (ya da oda) bu bölümle açılır (bkz. aşağıdaki reset).
 			Session.chapter = chosen
 			print("[hunt] sonraki bölüm seçildi: %s" % HuntChapters.display_name(chosen))
@@ -530,7 +503,6 @@ func _on_tick(delta: float, tick: int) -> void:
 		# Oda sahibi bölümü odada değiştirmiş ya da "Sonraki bölüm" seçilmiş olabilir.
 		_apply_mode()
 		next_chapter = -1
-		next_node = -1
 		_boss_spawned = false
 		_ready_peers.clear()
 		ready_count = 0
@@ -622,9 +594,7 @@ func waves_cleared_this_hunt() -> int:
 
 ## Avın son dalgalarından birinde boss var mı.
 func has_boss() -> bool:
-	if tower:
-		return false
-	return HuntPath.has_boss(path_node) if path_node >= 0 else HuntChapters.has_boss(chapter)
+	return not tower and HuntChapters.has_boss(chapter)
 
 
 ## Hazır isteklerini işler. Yalnızca av bitmişken ve odadaki oyunculardan

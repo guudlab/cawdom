@@ -111,10 +111,6 @@ func grant(reward: Dictionary) -> Dictionary:
 	var won_chapter := int(reward.get("chapter_cleared", -1))
 	if won_chapter >= 0:
 		data["chapters_cleared"] = HuntChapters.cleared_after(HuntChapters.cleared_of(data), won_chapter)
-	# Av Yolu: kazanılan nokta sırayla yolu ilerletir (bkz. HuntPath.cleared_after).
-	var path_node := int(reward.get("path_node", -1))
-	if path_node >= 0:
-		data["path_cleared"] = HuntPath.cleared_after(HuntPath.cleared_of(data), path_node)
 	var pass_points := int(reward.get("pass_points", 0))
 	if pass_points > 0:
 		var season := season_state()
@@ -449,19 +445,6 @@ func claim_tower(floor_number: int, hero_id: String, today: String = "") -> Dict
 	return result
 
 
-## Av Yolu'ndaki sandık noktasını açar (önündeki av geçilmiş olmalı, bir kez).
-## Döner: {error, reward, cards, chest}.
-func claim_path_chest(node_id: String, hero_id: String) -> Dictionary:
-	var index := HuntPath.index_of(node_id)
-	if index < 0 or not HuntPath.can_claim(data, index):
-		return {"error": "Bu sandık şimdi açılamaz"}
-	var chest := str(HuntPath.node(index).get("chest", "gold"))
-	(data["path_chests"] as Array).append(node_id)
-	var result := _quest_reward({"chest": chest}, hero_id)
-	save_file()
-	return result
-
-
 ## Görevin ödülünü alır. Döner: {error, reward, cards, chest}.
 func claim_quest(kind: String, id: String, hero_id: String, today: String = "") -> Dictionary:
 	if today == "":
@@ -604,8 +587,6 @@ func _normalize() -> void:
 	base["pity"] = {"since_epic": 0}
 	base["gold"] = 0
 	base["chapters_cleared"] = 0
-	base["path_cleared"] = 0
-	base["path_chests"] = []
 	base["season"] = {}
 	base["costumes"] = {}
 	base["trophies"] = 0
@@ -616,8 +597,7 @@ func _normalize() -> void:
 	base["kingdom"] = {}
 	for key: String in base:
 		var value: Variant = data.get(key)
-		if (key == "gold" or key == "chapters_cleared" or key == "path_cleared" or key == "trophies") \
-				and (value is int or value is float):
+		if (key == "gold" or key == "chapters_cleared" or key == "trophies") and (value is int or value is float):
 			data[key] = int(value)
 		elif typeof(value) != typeof(base[key]):
 			data[key] = base[key]
