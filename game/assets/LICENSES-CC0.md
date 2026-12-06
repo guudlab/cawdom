@@ -155,9 +155,10 @@ ilkel şekilleriyle kodda çizilir (model dosyası yok).
 
 Hepsi CC0 1.0, KayKit "Medieval Hexagon Pack 1.0" (Kay Lousberg, kaylousberg.com),
 github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0 adresinden glTF olarak
-alındı (2026-12-06; LICENSE.txt CC0). Değişiklik yok; paketteki modellerin hepsi aynı
-renk dokusunu (hexagons_medieval.png) kullanır, tek kopya tutuluyor. Çimen karosu
-oyunda yeşile boyanır (ui/lobby/kingdom_diorama.gd).
+alındı (2026-12-06; LICENSE.txt CC0). Paketteki modellerin hepsi aynı renk dokusunu
+(hexagons_medieval.png) kullanır, tek kopya tutuluyor. Değişiklik: dokudaki sarı-yeşil
+çimen tonları daha doğal bir yeşile çekildi. Ada üstündeki çimen öbekleri ve çiçekler
+oyunun doğa paketinden (environment/env_grass_tuft_a, env_flowers_a).
 
 | Oyundaki yer | Paketteki model |
 |---|---|
@@ -169,6 +170,8 @@ oyunda yeşile boyanır (ui/lobby/kingdom_diorama.gd).
 | Karga Yuvası | building_tower_B_blue |
 | Boş arsa, inşaat, iskele | building_dirt, building_stage_A, building_scaffolding |
 | Köy süsleri | building_windmill_yellow, building_home_A_blue, building_home_B_red, building_tavern_green, building_well_blue, flag_blue |
+| Kıyı ve su süsleri | hex_coast_A, waterlily_A, waterplant_A |
+| Serpilen süsler | tree_single_A/B, rock_single_A/B/C, hill_single_A |
 | Doğa | hex_grass, mountain_A_grass_trees, mountain_B_grass, trees_A_large/medium/small, trees_B_medium/small, hills_A_trees, hills_B_trees, cloud_big, cloud_small |
 
 ## Pencere resimleri (assets/ui/art)
