@@ -1,7 +1,7 @@
 class_name ButtonSkin
 extends RefCounted
-## Oyun düğmelerinin görünüşü ("Şeker" stili): parlak, yuvarlak, oyuncak gibi
-## düğmeler. Gövdeyi `button_skin.gdshader` çizer; bu sınıf ona ölçüleri ve
+## Oyun düğmelerinin görünüşü ("Mine ve Altın"): altın çerçeveye gömülü parlak
+## mine yüzlü, kabartmalı düğmeler. Gövdeyi `button_skin.gdshader` çizer; bu sınıf ona ölçüleri ve
 ## renkleri verir.
 ##
 ## Renk, düğmenin ne yaptığını söyler (Role): ana eylem altın, olağan düğme
@@ -26,15 +26,20 @@ const SHADER: Shader = preload("res://ui/theme/button_skin.gdshader")
 const PAD: float = 12.0
 ## Köşe yarıçapının üst sınırı: küçük düğmeler hap biçimindedir, büyükler
 ## yuvarlak köşeli dikdörtgen kalır.
-const MAX_RADIUS: float = 46.0
+const MAX_RADIUS: float = 30.0
 ## Koyu dış çizginin kalınlığı.
-const OUTLINE: float = 5.0
+const OUTLINE: float = 3.0
+## Metal çerçevenin en az kalınlığı (büyük düğmelerde boyla artar).
+const RIM: float = 6.0
+## Dikdörtgen düğmelerin köşesi, yüksekliğin bu oranını geçmez ("Mine ve Altın":
+## hap değil, yuvarlak köşeli plaka).
+const CORNER_RATIO: float = 0.42
 ## Alt kenarın yüksekliği (düğmenin "kalınlığı"); içerik bu kadar yukarıda durur.
-const DROP: float = 9.0
+const DROP: float = 7.0
 ## Basılan düğmenin yüzü ve içeriği bu kadar aşağı iner.
 const SINK: float = DROP - 2.0
-const GLOSS: float = 0.34
-const BEVEL: float = 0.55
+const GLOSS: float = 0.42
+const BEVEL: float = 1.0
 const SHADOW: float = 0.3
 ## Yazının çevresindeki koyu çizginin kalınlığı. Şeker 2.0'dan beri düğme
 ## yazılarında dış çizgi yoktur; yalnızca sahne üstündeki eski etiketler kullanır.
@@ -45,12 +50,31 @@ const EDGE: Color = Color("2b1d44")
 
 ## Rol -> yüzün üst ve alt rengi, alt kenar, yazı ve yazının dış çizgisi.
 const COLORS: Dictionary[Role, Dictionary] = {
-	Role.PRIMARY: {"top": "ffd96b", "bottom": "ffa81f", "lip": "d4700a", "text": "ffffff", "text_outline": "2b1d44"},
-	Role.NEUTRAL: {"top": "6fbcff", "bottom": "2f8ff0", "lip": "1b5db5", "text": "ffffff", "text_outline": "2b1d44"},
-	Role.POSITIVE: {"top": "9bea6a", "bottom": "3dbe55", "lip": "228a3c", "text": "ffffff", "text_outline": "2b1d44"},
-	Role.DANGER: {"top": "ff8c8c", "bottom": "f2474b", "lip": "b02a2e", "text": "ffffff", "text_outline": "2b1d44"},
-	Role.QUIET: {"top": "bdb8d0", "bottom": "958fb0", "lip": "666e94", "text": "f3f1f8", "text_outline": "2b1d44"},
+	Role.PRIMARY: {"top": "ffe066", "bottom": "ffb21e", "deep": "e8780c", "lip": "d4700a", "rim": "gold", "text": "ffffff", "text_outline": "2b1d44"},
+	Role.NEUTRAL: {"top": "5fb4ff", "bottom": "2c6fe6", "deep": "1b3fa8", "lip": "1b5db5", "rim": "gold", "text": "ffffff", "text_outline": "2b1d44"},
+	Role.POSITIVE: {"top": "9bea6a", "bottom": "3dbe4e", "deep": "1e8a3e", "lip": "228a3c", "rim": "gold", "text": "ffffff", "text_outline": "2b1d44"},
+	Role.DANGER: {"top": "ff8a7a", "bottom": "e8413f", "deep": "a81e34", "lip": "b02a2e", "rim": "gold", "text": "ffffff", "text_outline": "2b1d44"},
+	Role.QUIET: {"top": "c9c6dc", "bottom": "8f8baa", "deep": "5e5a7c", "lip": "666e94", "rim": "steel", "text": "f3f1f8", "text_outline": "2b1d44"},
 }
+
+## Çerçeve metali: gölgeden parlamaya dört ton.
+const RIMS: Dictionary[String, Array] = {
+	"gold": ["8a4a0c", "f0a81e", "ffe27a", "fffbe0"],
+	"steel": ["3e4668", "8e9bc0", "d5def5", "ffffff"],
+}
+
+
+const ART_DIR: String = "res://assets/ui/buttons/"
+
+
+## Düğmenin üstündeki 3B görünümlü simge (tools/make_button_art.py üretir).
+static func art(art_name: String) -> Texture2D:
+	return load(ART_DIR + art_name + ".png") as Texture2D
+
+
+## Yuvarlak düğmede metal çerçevenin iç kenarı (bekleme dilimi buraya kadar dolar).
+static func inner_radius(radius_px: float) -> float:
+	return radius_px - OUTLINE - clampf(radius_px * 2.0 * 0.085, RIM, 11.0)
 
 
 static func color(role: Role, key: String) -> Color:
@@ -74,7 +98,7 @@ static func text_shadow_color(_role: Role) -> Color:
 ## `circle`: dokunmatik eylem düğmeleri gibi tam daire olanlar için.
 static func radius(box: Vector2, circle: bool = false) -> float:
 	var half := minf(box.x, box.y - DROP) * 0.5
-	return half if circle else minf(MAX_RADIUS, half)
+	return half if circle else minf(MAX_RADIUS, (box.y - DROP) * CORNER_RATIO)
 
 
 static func material() -> ShaderMaterial:
@@ -82,6 +106,7 @@ static func material() -> ShaderMaterial:
 	made.shader = SHADER
 	made.set_shader_parameter(&"pad", PAD)
 	made.set_shader_parameter(&"outline", OUTLINE)
+	made.set_shader_parameter(&"rim", RIM)
 	made.set_shader_parameter(&"drop", DROP)
 	made.set_shader_parameter(&"sink", SINK)
 	made.set_shader_parameter(&"gloss", GLOSS)
@@ -95,7 +120,13 @@ static func material() -> ShaderMaterial:
 static func paint(target: ShaderMaterial, role: Role) -> void:
 	target.set_shader_parameter(&"face_top", color(role, "top"))
 	target.set_shader_parameter(&"face_bottom", color(role, "bottom"))
+	target.set_shader_parameter(&"face_deep", color(role, "deep"))
 	target.set_shader_parameter(&"lip_color", color(role, "lip"))
+	var rim: Array = RIMS[str(COLORS[role]["rim"])]
+	target.set_shader_parameter(&"rim_dark", Color(str(rim[0])))
+	target.set_shader_parameter(&"rim_mid", Color(str(rim[1])))
+	target.set_shader_parameter(&"rim_light", Color(str(rim[2])))
+	target.set_shader_parameter(&"rim_shine", Color(str(rim[3])))
 
 
 ## Gövdenin o anki boyutunu ve durumunu malzemeye yazar. `box`, düğmenin

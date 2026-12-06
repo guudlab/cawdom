@@ -27,27 +27,27 @@ signal host_only_requested()
 signal hero_selected(hero: int)
 signal profile_changed()
 
-## Menü karoları. "size" verilenler sol alttaki büyük karolardır; diğerleri
+## Menü karoları. "icon", karonun 3B simgesidir (bkz. ButtonSkin.art). "size" verilenler sol alttaki büyük karolardır; diğerleri
 ## soldaki ince sütunda durur. Hepsi aynı mavi (bkz. `_build_menu`).
 const MENU: Array[Dictionary] = [
 	{"id": "heroes", "label": "Kahramanlar", "icon": "heroes", "soon": ""},
-	{"id": "gear", "label": "Ekipman", "icon": "shield", "soon": ""},
+	{"id": "gear", "label": "Ekipman", "icon": "gear", "soon": ""},
 	{"id": "tower", "label": "Kule", "icon": "tower", "soon": ""},
 	{"id": "shop", "label": "Dükkân", "icon": "shop",
 		"soon": "Altınla alınan eşyalar ve teklifler burada olacak."},
-	{"id": "season", "label": "Sezon Yolu", "icon": "star_fill", "soon": "",
+	{"id": "season", "label": "Sezon Yolu", "icon": "season", "soon": "",
 		"size": Vector2(240, 100)},
-	{"id": "kingdom", "label": "Krallık", "icon": "castle", "soon": "",
+	{"id": "kingdom", "label": "Krallık", "icon": "kingdom", "soon": "",
 		"size": Vector2(150, 100)},
 ]
 ## Büyük karoların simge boyu.
-const FEATURE_ICON := 44.0
+const FEATURE_ICON := 54.0
 ## Menü karosunun boyu (alt kalınlık dahil), karolar arası boşluk, simge ve
 ## yazı boyu. Karolar solda ince tek sütun olur ki ortadaki kahraman açıkta kalsın.
 const TILE_SIZE := Vector2(206, 66)
 const TILE_GAP := 12
-const TILE_ICON := 30.0
-const TILE_TEXT := 22
+const TILE_ICON := 56.0
+const TILE_TEXT := 21
 ## Sağ alttaki ana düğme ve sağ sütundaki düğmeler.
 const PLAY_SIZE := Vector2(300, 104)
 const SIDE_SIZE := Vector2(170, 66)
@@ -605,7 +605,8 @@ func _build_play_row() -> void:
 		_on_progress(Backend.progress)
 	_show_chapter()
 
-	_play_button = ShinyButton.new("AVA ÇIK", "Co-op  ·  1-%d oyuncu" % Session.MAX_PLAYERS, 46)
+	_play_button = ShinyButton.new("AVA ÇIK", "Co-op  ·  1-%d oyuncu" % Session.MAX_PLAYERS, 42)
+	_play_button.art = ButtonSkin.art("attack")
 	_play_button.name = "PlayButton"
 	_play_button.custom_minimum_size = PLAY_SIZE
 	_play_button.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -954,14 +955,26 @@ func _level_medal(side: float, font_size: int) -> PanelContainer:
 
 
 ## Simge + ad yan yana duran geniş düğme (sol menü, sağdaki Düello ve Oda kur).
-func _wide_button(label: String, icon_name: String, role: ButtonSkin.Role) -> Button:
+## Simge 3B görünümlü bir resimdir; düğmenin yüzünden biraz taşar ve basılınca
+## gövdeyle birlikte iner.
+func _wide_button(label: String, art_name: String, role: ButtonSkin.Role) -> Button:
 	var button := Ui.button(label, role, TILE_TEXT)
-	button.icon = Ui.icon(icon_name)
-	button.expand_icon = true
-	button.add_theme_constant_override("icon_max_width", int(TILE_ICON))
-	button.add_theme_constant_override("h_separation", 12)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	Ui.set_button_margins(button, Vector4(16, 6, 14, 4))
+	Ui.set_button_margins(button, Vector4(10.0 + TILE_ICON + 6.0, 6, 10, 4))
+	var picture := UiArt.picture(ButtonSkin.art(art_name), Vector2(TILE_ICON, TILE_ICON))
+	picture.name = "Art"
+	if role == ButtonSkin.Role.QUIET:
+		picture.modulate = Color(0.72, 0.72, 0.8, 0.85)
+	button.add_child(picture)
+	var place := func() -> void:
+		var down := button.get_draw_mode() == BaseButton.DRAW_PRESSED \
+			or button.get_draw_mode() == BaseButton.DRAW_HOVER_PRESSED
+		picture.position = Vector2(8.0, (button.size.y - ButtonSkin.DROP - TILE_ICON) * 0.5
+			+ (ButtonSkin.SINK if down else 0.0))
+	button.resized.connect(place)
+	button.button_down.connect(place)
+	button.button_up.connect(place)
+	place.call()
 	return button
 
 
@@ -988,7 +1001,7 @@ func _feature_tile(entry: Dictionary) -> Button:
 	button.custom_minimum_size = entry["size"]
 	var column := _tile_column(button)
 	column.add_theme_constant_override("separation", -2)
-	var picture := Ui.icon_rect(entry["icon"], FEATURE_ICON)
+	var picture := UiArt.picture(ButtonSkin.art(entry["icon"]), Vector2(FEATURE_ICON, FEATURE_ICON))
 	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(picture)
 	var label := Ui.text(entry["label"], TILE_TEXT, Color.WHITE, true, true)
@@ -1004,15 +1017,16 @@ func _season_tile(entry: Dictionary) -> Button:
 	var button := Ui.button("", ButtonSkin.Role.NEUTRAL)
 	button.name = "Season"
 	button.custom_minimum_size = entry["size"]
-	var row := Ui.hbox(12)
+	var row := Ui.hbox(8)
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 16.0
+	row.offset_left = 12.0
 	row.offset_right = -12.0
 	row.offset_bottom = -ButtonSkin.DROP
 	button.add_child(row)
 	button.button_down.connect(func() -> void: row.position.y = ButtonSkin.SINK)
 	button.button_up.connect(func() -> void: row.position.y = 0.0)
-	var star := Ui.icon_rect("star_fill", 46.0)
+	var star := UiArt.picture(ButtonSkin.art(entry["icon"]), Vector2(50.0, 50.0))
+	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(star)
 	var info := Ui.vbox(3)
 	info.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -32,6 +32,7 @@ static func attach(button: BaseButton, button_role: ButtonSkin.Role) -> ButtonFa
 func set_colors(top: Color, bottom: Color, lip: Color) -> void:
 	_material.set_shader_parameter(&"face_top", top)
 	_material.set_shader_parameter(&"face_bottom", bottom)
+	_material.set_shader_parameter(&"face_deep", bottom.darkened(0.3))
 	_material.set_shader_parameter(&"lip_color", lip)
 
 

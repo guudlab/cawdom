@@ -19,7 +19,24 @@ var subtitle: String = "":
 			_subtitle.text = value
 			_subtitle.visible = value != ""
 
+## Başlığın solunda duran 3B simge (ör. "AVA ÇIK"ta kılıç); boşsa simge yoktur.
+var art: Texture2D = null:
+	set(value):
+		art = value
+		if _art == null and value != null:
+			_art = TextureRect.new()
+			_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(_art)
+			move_child(_art, _content.get_index())
+		if _art != null:
+			_art.texture = value
+			_art.visible = value != null
+		_layout()
+
 var _content: VBoxContainer
+var _art: TextureRect
 var _title: Label
 var _subtitle: Label
 
@@ -53,6 +70,16 @@ func _init(text: String = "", sub: String = "", title_size: int = 46) -> void:
 func _layout() -> void:
 	var mode := get_draw_mode()
 	var down := mode == DRAW_PRESSED or mode == DRAW_HOVER_PRESSED
-	_content.position = Vector2(0.0, ButtonSkin.SINK if down else 0.0)
-	_content.size = Vector2(size.x, size.y - ButtonSkin.DROP)
+	var sunk := ButtonSkin.SINK if down else 0.0
+	var face_height := size.y - ButtonSkin.DROP
+	# Simge varsa sola yaslanır ve biraz taşar; başlık kalan yere ortalanır.
+	var art_room := 0.0
+	if _art != null and _art.visible:
+		var side := face_height * 1.02
+		_art.size = Vector2(side, side)
+		_art.position = Vector2(6.0, (face_height - side) * 0.5 + sunk)
+		_art.modulate.a = 0.7 if disabled else 1.0
+		art_room = side * 0.62
+	_content.position = Vector2(art_room, sunk)
+	_content.size = Vector2(size.x - art_room - 8.0 * signf(art_room), face_height)
 	_content.modulate.a = 0.7 if disabled else 1.0
