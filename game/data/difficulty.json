@@ -1,0 +1,19 @@
+{
+	"_note": "Av zorluk kademeleri (her bölüm için). health/damage: düşman canı ve vuruşu çarpanı (bölümün kendi zorluğunun üstüne). reward: altın ve XP çarpanı. extra_elites: her dalgaya eklenen elit sayısı. affixes: elitler bir özellik taşır mı. Kademe, bir öncekini o bölümde bitirince açılır. Bölüm yıldızı: Normal, Zor ve Kâbus'u bitirmek birer yıldız. PLACEHOLDER: sayılar ilk tahmin.",
+	"tiers": [
+		{"id": "normal", "name": "Normal", "health": 1.0, "damage": 1.0, "reward": 1.0, "extra_elites": 0, "affixes": false,
+			"color": "8fd070", "text": "Ek kural yok", "chest": "Tahta Sandık"},
+		{"id": "zor", "name": "Zor", "health": 1.6, "damage": 1.3, "reward": 1.5, "extra_elites": 0, "affixes": true,
+			"color": "f2ad33", "text": "Elitler bir özellik taşır: Kalkanlı, Hızlı ya da Zehirli", "chest": "Altın ve XP x1,5"},
+		{"id": "kabus", "name": "Kâbus", "health": 2.4, "damage": 1.6, "reward": 2.0, "extra_elites": 1, "affixes": true,
+			"color": "a98bff", "text": "Her dalgada bir elit daha; elitler özellik taşır", "chest": "Altın ve XP x2"}
+	],
+	"affixes": [
+		{"id": "kalkanli", "name": "Kalkanlı", "damage_taken": 0.6, "speed": 1.0, "color": "6fb7ff",
+			"text": "Aldığı hasar azalır"},
+		{"id": "hizli", "name": "Hızlı", "damage_taken": 1.0, "speed": 1.35, "color": "7ee0a1",
+			"text": "Daha hızlı koşar"},
+		{"id": "zehirli", "name": "Zehirli", "damage_taken": 1.0, "speed": 1.0, "color": "c46bff",
+			"text": "Ölünce yere zehir bulutu bırakır", "death_cloud": true}
+	]
+}

@@ -55,6 +55,8 @@ const SIDE_SIZE := Vector2(170, 66)
 ## ayak hizasına gelsin).
 const INVITE_LIFT := 70.0
 
+const STAR_GOLD: Texture2D = preload("res://assets/ui/rewards/star_gold.png")
+const STAR_EMPTY: Texture2D = preload("res://assets/ui/rewards/star_empty.png")
 var stage: LobbyStage
 
 var _profile_portrait: UiPortrait
@@ -121,6 +123,10 @@ var _chapter_name: Label
 var _chapter_arrows: Array[Button] = []
 var _chapter_state: Label
 var _chapter_state_icon: TextureRect
+## Bölüm kartında kademe yıldızları ve zorluk çipi (bkz. DifficultyModal).
+var _chapter_stars: Array[TextureRect] = []
+var _tier_chip: Button
+var _difficulty_modal: DifficultyModal
 ## Sezon Yolu karosundaki ilerleme çubuğu ve "Kademe N · X gün" satırı.
 var _season_bar: UiBar
 var _season_line: Label
@@ -156,7 +162,16 @@ func _init() -> void:
 ## arasında döner. Seçim, açılacak odaya Session üzerinden geçer.
 func _change_chapter(step: int) -> void:
 	Session.chapter = posmod(Session.chapter + step, _unlocked + 1)
+	_clamp_tier()
 	_show_chapter()
+
+
+## Seçili kademe bu bölümde açık değilse açık olan en yükseğe iner. Yalnızca
+## oyuncu bölüm değiştirince ya da kayıt gelince (sunucu `--tier`ı ezilmesin).
+func _clamp_tier() -> void:
+	var index := HuntChapters.clamp_index(Session.chapter)
+	Session.tier = mini(DifficultyRules.clamp_tier(Session.tier),
+			DifficultyRules.highest_unlocked(Backend.progress, index))
 
 
 ## İlerleme kaydı geldi: bölümler sırayla açılır, lobi kaldığın (en son açılan)
@@ -168,6 +183,7 @@ func _on_progress(progress: Dictionary) -> void:
 	_progress_seen = true
 	_unlocked = unlocked
 	Session.chapter = mini(Session.chapter, _unlocked)
+	_clamp_tier()
 	_show_chapter()
 	_show_level()
 	_crown.set_count(StoryRules.feathers(progress))
@@ -229,10 +245,22 @@ func _show_chapter() -> void:
 	_chapter_portrait.set_texture(Ui.portrait(HuntChapters.text(index, "boss_portrait", "boss_bramble_king")))
 	_chapter_label.text = "BÖLÜM %d / %d" % [index + 1, HuntChapters.count()]
 	_chapter_name.text = HuntChapters.display_name(index)
-	var cleared := index < HuntChapters.cleared_of(Backend.progress)
-	_chapter_state_icon.visible = cleared
-	_chapter_state.text = "Tamamlandı" if cleared else "Boss bekliyor"
-	_chapter_state.add_theme_color_override("font_color", Color("2e9e4f") if cleared else Color("6e6590"))
+	var progress := Backend.progress
+	var stars := DifficultyRules.stars(progress, index)
+	for i in _chapter_stars.size():
+		_chapter_stars[i].texture = STAR_GOLD if i < stars else STAR_EMPTY
+		_chapter_stars[i].visible = stars > 0
+	_chapter_state.visible = stars == 0
+	_chapter_state.text = "Boss bekliyor"
+	_chapter_state.add_theme_color_override("font_color", Color("6e6590"))
+	_tier_chip.text = DifficultyRules.display_name(Session.tier) + "  ▾"
+	var chip := Ui.box(DifficultyRules.color(Session.tier).darkened(0.15), Ui.INK, 15.0, 3.0)
+	chip.content_margin_left = 12
+	chip.content_margin_right = 12
+	chip.content_margin_top = 0
+	chip.content_margin_bottom = 2
+	for state_name in ["normal", "hover", "pressed", "focus"]:
+		_tier_chip.add_theme_stylebox_override(state_name, chip)
 
 
 func _build_shade() -> void:
@@ -542,14 +570,39 @@ func _build_play_row() -> void:
 	info.add_child(_chapter_label)
 	_chapter_name = Ui.text("", 27, Ui.INK, true)
 	info.add_child(_chapter_name)
-	# Bölümün durumu: bossu yenildiyse yeşil onay, değilse "Boss bekliyor".
+	# Bölümün durumu: kademe yıldızları (Normal, Zor, Kâbus) ve zorluk çipi;
+	# hiç bitmediyse "Boss bekliyor".
 	var state_row := Ui.hbox(5)
 	info.add_child(state_row)
+	for i in DifficultyRules.count():
+		var star := TextureRect.new()
+		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		star.custom_minimum_size = Vector2(22, 22)
+		star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		state_row.add_child(star)
+		_chapter_stars.append(star)
 	_chapter_state_icon = Ui.icon_rect("check", 18.0, Color("2e9e4f"))
+	_chapter_state_icon.visible = false
 	state_row.add_child(_chapter_state_icon)
 	_chapter_state = Ui.text("", 17, Color("2e9e4f"), false, true)
 	_chapter_state.name = "ChapterState"
 	state_row.add_child(_chapter_state)
+	_tier_chip = Button.new()
+	_tier_chip.name = "TierChip"
+	_tier_chip.focus_mode = Control.FOCUS_NONE
+	_tier_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_tier_chip.custom_minimum_size = Vector2(0, 30)
+	Ui.style_label(_tier_chip, 16, Color.WHITE, true)
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		_tier_chip.add_theme_color_override(color_name, Color.WHITE)
+	_tier_chip.add_theme_constant_override("outline_size", 4)
+	_tier_chip.add_theme_color_override("font_outline_color", Ui.INK)
+	_tier_chip.pressed.connect(func() -> void:
+		_difficulty_modal.open_for(HuntChapters.clamp_index(Session.chapter)))
+	PressFeel.attach(_tier_chip, &"ui_tap")
+	state_row.add_child(_tier_chip)
 	Backend.progress_changed.connect(_on_progress)
 	if not Backend.progress.is_empty():
 		_on_progress(Backend.progress)
@@ -588,6 +641,13 @@ func _build_status() -> void:
 
 
 func _build_modals() -> void:
+	# Zorluk seçimi (bölüm kartındaki çip).
+	_difficulty_modal = DifficultyModal.new()
+	add_child(_difficulty_modal)
+	_difficulty_modal.tier_chosen.connect(func(_tier: int, play: bool) -> void:
+		_show_chapter()
+		if play:
+			play_requested.emit())
 	# Kahraman seçimi.
 	_heroes_modal = UiModal.new("Kahramanlar", 980.0, "heroes")
 	_heroes_modal.name = "HeroesModal"

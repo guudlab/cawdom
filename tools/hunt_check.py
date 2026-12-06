@@ -271,7 +271,7 @@ def run(args):
     client_port = server_port
     at = args.duration
     start("server", godot + ["--", "--server", "--hunt-once", f"--port={server_port}",
-                             f"--chapter={args.chapter}",
+                             f"--chapter={args.chapter}", f"--tier={args.tier}",
                              "--test-down",
                              f"--metrics-at={at + 1.5}", f"--quit-after={at + 4}"])
     proxy = None
@@ -435,6 +435,8 @@ def main():
     parser.add_argument("--tower", action="store_true")
     parser.add_argument("--tower-quit", action="store_true")
     parser.add_argument("--chapter", type=int, default=1)
+    # Zorluk kademesi: 0 Normal, 1 Zor, 2 Kâbus (elitler özellik taşır).
+    parser.add_argument("--tier", type=int, default=0)
     # client1 bu saniyede bağlantısını koparır ve yeniden bağlanır (0: kapalı).
     parser.add_argument("--reconnect-at", type=float, default=0.0)
     args = parser.parse_args()

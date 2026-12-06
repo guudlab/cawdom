@@ -15,6 +15,8 @@ var duel: bool = false
 var duel_size: int = 1
 ## Av bölümü (0: ilk bölüm). Lobiden de seçilebilir.
 var chapter: int = 0
+## Av zorluk kademesi (0: Normal, 1: Zor, 2: Kâbus). `--tier=N`; lobiden de seçilir.
+var tier: int = 0
 ## Karga Kulesi koşusunun başladığı kat (0: kule değil). `--tower`, `--tower-floor=N`.
 var tower_floor: int = 0
 ## Yalnızca test: kulede bu kat başlarken sunucu herkesi yere düşürür (0: kapalı).
@@ -72,6 +74,7 @@ func _enter_tree() -> void:
 	duel_seconds = options["duel_seconds"]
 	duel_size = options["duel_size"]
 	chapter = options["chapter"]
+	tier = options["tier"]
 	tower_floor = options["tower_floor"]
 	tower_fall = options["tower_fall"]
 	tower_quit = options["tower_quit"]

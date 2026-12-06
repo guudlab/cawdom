@@ -16,7 +16,7 @@ transform = Transform3D(-0.404, 0, 0, 0, 0.404, 0, 0, 0, -0.404, 0, 0, 0)
 [node name="StateSynchronizer" type="Node" parent="." node_paths=PackedStringArray("root")]
 script = ExtResource("2_state")
 root = NodePath("..")
-properties = Array[String]([":position", ":facing", ":health", ":active", ":state", ":status_flags", ":scaled_max_health", ":elite", ":aim_point"])
+properties = Array[String]([":position", ":facing", ":health", ":active", ":state", ":status_flags", ":scaled_max_health", ":elite", ":affix", ":aim_point"])
 
 [node name="TickInterpolator" type="Node" parent="." node_paths=PackedStringArray("root")]
 script = ExtResource("3_interp")

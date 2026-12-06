@@ -426,8 +426,10 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 		_stars[i].texture = STAR_ON if earned else STAR_OFF
 		_shine(i, false)
 	var chapter := HuntDirector.current.chapter if HuntDirector.current != null else 0
-	_info.text = "%s  ·  Bölüm %d    •    Süre %s" % [
-		HuntChapters.display_name(chapter), chapter + 1, Ui.clock(summary["ticks"])]
+	var tier := HuntDirector.current.tier if HuntDirector.current != null else 0
+	_info.text = "%s  ·  Bölüm %d%s    •    Süre %s" % [
+		HuntChapters.display_name(chapter), chapter + 1,
+		"  ·  " + DifficultyRules.display_name(tier) if tier > 0 else "", Ui.clock(summary["ticks"])]
 	if in_tower:
 		_info.text = "Karga Kulesi  ·  %s ulaştın    •    Süre %s" % [TowerRules.to_floor(tower_floor),
 				Ui.clock(summary["ticks"])]
@@ -595,6 +597,14 @@ func set_reward(reward: Dictionary) -> void:
 	# Sezon Yolu puanı (YP) altın kartının köşesinde.
 	var pass_points := int(reward.get("pass_points", 0))
 	_set_corner(_gold_card, "+%d YP" % pass_points if pass_points > 0 else "", Color("5a3d9a"))
+	var tier := int(reward.get("tier", 0))
+	if tier > DifficultyRules.NORMAL:
+		# Zor / Kâbus: altın ve XP kademeyle çarpıldı.
+		_set_corner(_gold_card, "%s x%s" % [DifficultyRules.display_name(tier),
+				String.num(DifficultyRules.reward(tier), 1).replace(".", ",").trim_suffix(",0")],
+				DifficultyRules.color(tier).darkened(0.25))
+	if reward.has("tier_cleared"):
+		_info.text += "    •    %s tamamlandı: yeni yıldız!" % str(reward["tier_cleared"])
 	if reward.get("replay", false):
 		# Daha önce temizlenen bölüm: ödül azaltılmış (bkz. LootRules.REPLAY_SCALE).
 		_set_corner(_gold_card, "Tekrar: %%%d" % roundi(LootRules.REPLAY_SCALE * 100.0), Color("6b6b7a"))
