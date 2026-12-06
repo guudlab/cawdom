@@ -185,14 +185,15 @@ def check_hunt_reward(args, run_id, failures):
         failures.append(f"av: cüzdan artışı {gained}, sunucunun bildirdiği {reported_gold}")
 
     # Yan etki: takılı Destansı zırhın "dayaniklilik" perki sunucuda etkin olmalı.
-    if not re.search(r"\[progress\] oyuncu=\d+ kahraman=hero_knight seviye=3 can=130 .*perk=dayaniklilik", server):
+    if not re.search(r"\[progress\] oyuncu=\d+ kahraman=hero_knight seviye=3 can=169 .*perk=dayaniklilik", server):
         failures.append("ekipman: sunucu zırhın yan etkisini (dayaniklilik) uygulamadı")
     # Yetenek dalı: kaydedilen "koruma" puanı sunucuda etkin olmalı (her puan 0.08).
     if not re.search(r"\[progress\] oyuncu=\d+ kahraman=hero_knight seviye=3 .*koruma0\.08", server):
         failures.append("yetenek: sunucu kayıtlı yetenek dalını (koruma) uygulamadı")
     # Seviye: önceden XP verilen oyuncu odaya girince 3. seviyeye çıkmalı.
-    if not re.search(r"\[progress\] oyuncu=\d+ kahraman=hero_knight seviye=3 can=130", server):
-        failures.append("av: sunucu kayıtlı XP ve zırhtan canı uygulamadı (seviye=3 can=130 bekleniyordu)")
+    # Şövalye 130 can (heroes.json) x seviye 3 (1,06) x Destansı zırh (+%22,4) = 169.
+    if not re.search(r"\[progress\] oyuncu=\d+ kahraman=hero_knight seviye=3 can=169", server):
+        failures.append("av: sunucu kayıtlı XP ve zırhtan canı uygulamadı (seviye=3 can=169 bekleniyordu)")
 
     # İlerleme kaydı: XP, malzeme ve bugünkü boss sandığı sunucunun bildirdiğiyle aynı.
     def total_xp(p):
