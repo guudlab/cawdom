@@ -84,7 +84,7 @@ func _init() -> void:
 	_all_button.custom_minimum_size = Vector2(190, Ui.TOUCH_MIN)
 	_all_button.pressed.connect(_reveal_all)
 	buttons.add_child(_all_button)
-	_done_button = Ui.button("Tamam", ButtonSkin.Role.POSITIVE, 28)
+	_done_button = Ui.button("Tamam", ButtonSkin.Role.PRIMARY, 28)
 	_done_button.name = "Done"
 	_done_button.custom_minimum_size = Vector2(190, Ui.TOUCH_MIN)
 	_done_button.pressed.connect(close)

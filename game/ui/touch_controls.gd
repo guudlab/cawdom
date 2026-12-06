@@ -4,7 +4,8 @@ extends Control
 ## joystick, sağ altta saldırı düğmesi. Çoklu dokunmayı destekler.
 ##
 ## Düğmelerin gövdesi menü düğmeleriyle aynı malzemeden çizilir (bkz.
-## ButtonSkin): saldırı altın, yetenek mavi, kaçınma yeşildir.
+## ButtonSkin): saldırı altın, yetenek ve kaçınma mavidir. Her düğmenin
+## yanında ne yaptığını söyleyen kısa etiket durur (SALDIR, ATIL, gücün adı).
 ##
 ## Saldırı ve özel güç parmak bırakılınca bir kez atılır (basılı tutmak
 ## art arda vurmaz). Dokunup bırakmak otomatik hedeflemeyi kullanır. Düğme
@@ -42,6 +43,26 @@ const FIRE_BUFFER_GATHERS: int = 4
 var _icon_attack: Texture2D = Ui.icon("sword")
 var _icon_dodge: Texture2D = Ui.icon("dash")
 var _icon_skill: Texture2D = Ui.icon("spin")
+## Kahramana göre özel gücün simgesi ve adı (düğmenin üstündeki etiket).
+const SKILLS: Dictionary = {
+	"hero_knight": ["spin", "DÖNEN DARBE"],
+	"hero_archer": ["snowflake", "BUZ YELPAZESİ"],
+	"hero_mage": ["meteor", "METEOR"],
+}
+## Etiket yazısının boyu.
+const TAG_SIZE: int = 17
+
+## Yerel oyuncunun kahramanı (arena her kare yazar); gücün simgesi ve adı bundan.
+var hero: int = 0:
+	set(value):
+		if value != hero:
+			hero = value
+			var entry: Array = SKILLS.get(HeroCatalog.id_of(hero), ["spin", "GÜÇ"])
+			_icon_skill = Ui.icon(entry[0])
+			_skill_tag = entry[1]
+			if _top != null:
+				_top.queue_redraw()
+var _skill_tag: String = "DÖNEN DARBE"
 
 ## Joystick vektörü (x: sağ, y: ekranın altı), uzunluk 0-1.
 var movement: Vector2 = Vector2.ZERO
@@ -99,7 +120,7 @@ func _ready() -> void:
 	resized.connect(queue_redraw)
 	_knob_face = _make_face(ButtonSkin.Role.QUIET)
 	_attack_face = _make_face(ButtonSkin.Role.PRIMARY)
-	_dodge_face = _make_face(ButtonSkin.Role.POSITIVE)
+	_dodge_face = _make_face(ButtonSkin.Role.NEUTRAL)
 	_skill_face = _make_face(ButtonSkin.Role.NEUTRAL)
 	_top = Control.new()
 	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -354,11 +375,29 @@ func _pose_face(face: ColorRect, center: Vector2, radius: float, pressed: bool) 
 func _draw_top() -> void:
 	_draw_content(attack_center(), ATTACK_RADIUS, _icon_attack, 78.0, ButtonSkin.Role.PRIMARY,
 		attack_pressed, 0.0, 0)
-	_draw_content(dodge_center(), DODGE_RADIUS, _icon_dodge, 52.0, ButtonSkin.Role.POSITIVE,
+	_draw_content(dodge_center(), DODGE_RADIUS, _icon_dodge, 50.0, ButtonSkin.Role.NEUTRAL,
 		dodge_pressed, dodge_cooldown, 0)
 	var seconds_left := ceili(skill_cooldown * float(Balance.SKILL_COOLDOWN_TICKS) / float(Balance.TICKRATE))
 	_draw_content(skill_center(), SKILL_RADIUS, _icon_skill, 52.0, ButtonSkin.Role.NEUTRAL,
 		skill_pressed, skill_cooldown, seconds_left)
+	# Etiketler: saldırı ve kaçınmanın altında, gücün (saldırıya yakın durduğu
+	# için) üstünde.
+	var drop := ButtonSkin.DROP + 14.0
+	_draw_tag("SALDIR", attack_center() + Vector2(0.0, ATTACK_RADIUS + drop))
+	_draw_tag("ATIL", dodge_center() + Vector2(0.0, DODGE_RADIUS + drop))
+	_draw_tag(_skill_tag, skill_center() - Vector2(0.0, SKILL_RADIUS + 12.0))
+
+
+## Düğmenin adı: küçük, aralıklı beyaz harfler, altında koyu gölge.
+func _draw_tag(content: String, center: Vector2) -> void:
+	var font := Ui.FONT_BODY
+	var width := 220.0
+	var origin := Vector2(center.x - width * 0.5, center.y + font.get_ascent(TAG_SIZE) * 0.5)
+	_top.draw_string_outline(font, origin + Vector2(0.0, 2.0), content, HORIZONTAL_ALIGNMENT_CENTER,
+		width, TAG_SIZE, 6, Color(ButtonSkin.EDGE, 0.55))
+	_top.draw_string(font, origin + Vector2(0.0, 2.0), content, HORIZONTAL_ALIGNMENT_CENTER,
+		width, TAG_SIZE, Color(ButtonSkin.EDGE, 0.8))
+	_top.draw_string(font, origin, content, HORIZONTAL_ALIGNMENT_CENTER, width, TAG_SIZE, Color.WHITE)
 
 
 func _draw_content(
@@ -399,7 +438,7 @@ func _draw_text(content: String, center: Vector2, font_size: int, color: Color) 
 	var font := Ui.FONT_DISPLAY
 	var width := 200.0
 	var baseline := center.y + (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5
-	_top.draw_string_outline(font, Vector2(center.x - width * 0.5, baseline), content,
-		HORIZONTAL_ALIGNMENT_CENTER, width, font_size, 8, Ui.NIGHT)
+	_top.draw_string(font, Vector2(center.x - width * 0.5, baseline + 3.0), content,
+		HORIZONTAL_ALIGNMENT_CENTER, width, font_size, Color(ButtonSkin.EDGE, 0.7))
 	_top.draw_string(font, Vector2(center.x - width * 0.5, baseline), content,
 		HORIZONTAL_ALIGNMENT_CENTER, width, font_size, color)

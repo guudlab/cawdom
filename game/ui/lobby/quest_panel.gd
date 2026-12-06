@@ -111,7 +111,7 @@ func _build_chest_row(column: VBoxContainer) -> void:
 	_chest_count = Ui.text("", 19, Ui.INK, true, true)
 	_chest_count.custom_minimum_size = Vector2(44, 0)
 	bar_row.add_child(_chest_count)
-	_chest_button = Ui.button("Aç", ButtonSkin.Role.POSITIVE, 24)
+	_chest_button = Ui.button("Aç", ButtonSkin.Role.PRIMARY, 24)
 	_chest_button.name = "OpenDailyChest"
 	_chest_button.custom_minimum_size = Vector2(110, 58)
 	_chest_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -245,7 +245,7 @@ func _row(quest: Dictionary) -> Control:
 		button = Ui.button("Alındı", ButtonSkin.Role.QUIET, 22)
 		button.disabled = true
 	elif done:
-		button = Ui.button("Al", ButtonSkin.Role.POSITIVE, 24)
+		button = Ui.button("Al", ButtonSkin.Role.PRIMARY, 24)
 		button.pressed.connect(_claim.bind(id))
 	else:
 		var target := str(quest.get("go", ""))

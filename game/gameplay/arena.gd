@@ -27,6 +27,8 @@ func _process(delta: float) -> void:
 	camera.position += CameraShake.offset(delta)
 	touch_controls.skill_cooldown = avatar.skill_cooldown_ratio() if avatar != null else 0.0
 	touch_controls.dodge_cooldown = avatar.dodge_cooldown_ratio() if avatar != null else 0.0
+	if avatar != null:
+		touch_controls.hero = avatar.hero
 
 
 ## Yerel oyuncunun girdi kaynağı: test botu, ya da klavye ile (varsa)

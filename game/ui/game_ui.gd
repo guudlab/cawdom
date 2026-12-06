@@ -39,6 +39,8 @@ var _results: ResultsScreen
 var _room: RoomScreen
 var _menu: UiModal
 var _menu_info: Label
+var _menu_code_box: PanelContainer
+var _menu_code: Label
 var _confirm: UiModal
 var _confirm_info: Label
 var _server_panel: PanelContainer
@@ -241,9 +243,22 @@ func _make_vignette() -> TextureRect:
 
 ## Oyun içi menü. Oyun arkada sürer (çok oyunculu olduğu için duraklatılamaz).
 func _build_menu() -> void:
-	_menu = UiModal.new("Menü", 760.0)
+	_menu = UiModal.new("Menü", 760.0, "pause")
 	_menu.name = "Menu"
 	add_child(_menu)
+	# Oda sahibinde büyük oda kodu (savaş ekranında durmaz, burada okunur).
+	_menu_code_box = Ui.panel(Ui.padded(WindowSkin.card_box(18.0), 18, 8, 18, 10))
+	_menu_code_box.name = "MenuRoomCode"
+	_menu_code_box.visible = false
+	_menu.content.add_child(_menu_code_box)
+	var code_row := Ui.hbox(14)
+	_menu_code_box.add_child(code_row)
+	code_row.add_child(Ui.icon_rect("party", 34.0, WindowSkin.color("ink_soft")))
+	code_row.add_child(Ui.text("ODA KODU", 20, Ui.MUTED))
+	_menu_code = Ui.text("", 38, Ui.CREAM, true)
+	_menu_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_menu_code.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	code_row.add_child(_menu_code)
 	_menu_info = Ui.text("", 21, Ui.CREAM, false, true)
 	_menu_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_menu.content.add_child(_menu_info)
@@ -265,7 +280,7 @@ func _build_menu() -> void:
 	leave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	leave.pressed.connect(_request_leave.bind(true))
 	row.add_child(leave)
-	var resume := Ui.button("Devam et", ButtonSkin.Role.POSITIVE, 26)
+	var resume := Ui.button("Devam et", ButtonSkin.Role.PRIMARY, 26)
 	resume.name = "Resume"
 	resume.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	resume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -576,9 +591,12 @@ func _open_menu() -> void:
 
 
 func _refresh_menu() -> void:
+	var code := _room_code_text() if multiplayer.is_server() and Session.host_plays else ""
+	_menu_code_box.visible = code != ""
+	_menu_code.text = code
 	if multiplayer.is_server():
-		_menu_info.text = "Odan açık. Aynı Wi-Fi'daki arkadaşların lobide \"Arkadaşlarla oyna\" " \
-				+ "deyip oda kodunu yazarak katılabilir: %s\nSen ayrılırsan oda kapanır." % _address_text()
+		_menu_info.text = "Aynı Wi-Fi'daki arkadaşların lobide \"Arkadaşlarla oyna\"dan bu kodu yazarak " \
+				+ "katılabilir. Sen ayrılırsan oda kapanır."
 	else:
 		_menu_info.text = "Oyun arkada devam eder. Ayrılırsan lobiye dönersin; takımın ava devam eder."
 

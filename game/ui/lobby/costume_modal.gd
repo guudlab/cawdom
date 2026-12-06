@@ -28,7 +28,7 @@ var _status: Label
 
 
 func _init() -> void:
-	super._init("Kostümler", WIDTH)
+	super._init("Kostümler", WIDTH, "shirt")
 	name = "CostumeModal"
 	var body := Ui.hbox(20)
 	content.add_child(body)
@@ -104,7 +104,7 @@ func _init() -> void:
 	_craft.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	_craft.pressed.connect(_craft_selected)
 	footer.add_child(_craft)
-	_wear = Ui.button("Giy", ButtonSkin.Role.POSITIVE, 28)
+	_wear = Ui.button("Giy", ButtonSkin.Role.PRIMARY, 28)
 	_wear.name = "Wear"
 	_wear.custom_minimum_size = Vector2(150, Ui.TOUCH_MIN)
 	_wear.pressed.connect(_wear_selected)
@@ -164,7 +164,7 @@ func show_for(hero: int, progress: Dictionary) -> void:
 	if not have:
 		_status.text = _source_text(_selected)
 	elif not Backend.test_mode():
-		_status.text = "Kostümler şimdilik yalnızca test modunda kaydedilir."
+		_status.text = "Kostüm seçimin sunucu açılınca kaydedilecek."
 	else:
 		_status.text = ""
 
@@ -276,7 +276,7 @@ func _show_pets(progress: Dictionary) -> void:
 	if not have:
 		_status.text = "Sezon Yolu'nda %d. basamağa ulaşınca açılır." % PetRules.unlock_tier(_selected)
 	elif not Backend.test_mode():
-		_status.text = "Karga görünüşü şimdilik yalnızca test modunda kaydedilir."
+		_status.text = "Karga seçimin sunucu açılınca kaydedilecek."
 	else:
 		_status.text = "Karga avda yere düşen altını toplar."
 
