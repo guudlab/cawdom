@@ -106,12 +106,22 @@ func _build_cards() -> void:
 	_buff_row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	column.add_child(_buff_row)
 	for kind in PowerupRules.count():
-		var chip := Ui.panel(_plaque(PowerupRules.COLORS[kind], 22.0, 3.0, Vector4(12, 4, 12, 4)))
+		var chip := Ui.panel(_plaque(PowerupRules.COLORS[kind], 22.0, 3.0, Vector4(4, 3, 14, 3)))
 		chip.visible = false
 		_buff_row.add_child(chip)
-		var label := Ui.text("", Ui.TEXT_MIN)
+		var buff_row := Ui.hbox(6)
+		chip.add_child(buff_row)
+		var badge := TextureRect.new()
+		badge.texture = PickupMarker.badge(kind)
+		badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		badge.custom_minimum_size = Vector2(34, 34)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		buff_row.add_child(badge)
+		var label := Ui.text("", Ui.TEXT_MIN, Color.WHITE, true)
 		Ui.outline(label, 5, ButtonSkin.EDGE)
-		chip.add_child(label)
+		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		buff_row.add_child(label)
 		_buff_chips.append({"chip": chip, "label": label})
 
 	# Lütuflar oyuncu kartının hemen altında (takım arkadaşlarının üstünde).
@@ -429,8 +439,8 @@ func _update_buffs(local: Player) -> void:
 		var chip := _buff_chips[kind]["chip"] as PanelContainer
 		chip.visible = left > 0
 		if left > 0:
-			(_buff_chips[kind]["label"] as Label).text = "%s %s %d" % [
-				PickupMarker.GLYPHS[kind], PowerupRules.NAMES[kind], ceili(float(left) / 30.0)]
+			(_buff_chips[kind]["label"] as Label).text = "%s  %d" % [
+				PowerupRules.NAMES[kind], ceili(float(left) / 30.0)]
 
 
 func _update_hunt() -> void:

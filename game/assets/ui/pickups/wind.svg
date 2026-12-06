@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cf0c0"/><stop offset="0.55" stop-color="#50d28c"/><stop offset="1" stop-color="#22915a"/></linearGradient></defs>
+<circle cx="64" cy="68" r="58" fill="#2b1d44" opacity="0.45"/>
+<circle cx="64" cy="64" r="58" fill="#2b1d44"/>
+<circle cx="64" cy="64" r="52" fill="url(#g)"/>
+<circle cx="64" cy="64" r="44" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3"/>
+<ellipse cx="64" cy="34" rx="30" ry="12" fill="#ffffff" opacity="0.38"/>
+<g transform="translate(30 32) scale(2.83)" fill="#2b1d44" opacity="0.45"><path d="M3 7.2h10.5a2.3 2.3 0 10-2.2-3l-2.9-.9A5.3 5.3 0 1113.5 10.2H3zm0 4.4h16a3.2 3.2 0 11-3 4.3l2.8-1a.2.2 0 10.2-.3H3zM3 16h7.5a2.6 2.6 0 11-2.4 3.6l2.7-1.1V19H3z"/></g>
+<g transform="translate(30 29) scale(2.83)" fill="#ffffff"><path d="M3 7.2h10.5a2.3 2.3 0 10-2.2-3l-2.9-.9A5.3 5.3 0 1113.5 10.2H3zm0 4.4h16a3.2 3.2 0 11-3 4.3l2.8-1a.2.2 0 10.2-.3H3zM3 16h7.5a2.6 2.6 0 11-2.4 3.6l2.7-1.1V19H3z"/></g>
+</svg>
