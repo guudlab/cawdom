@@ -22,6 +22,8 @@ const BANNER_TOP: float = 112.0
 const CARD_GAP: float = 18.0
 ## Can bu oranın altına inince kalp madalyonu nabız atar.
 const HEART_PULSE_BELOW: float = 0.3
+## Lütuf çipinin çapı.
+const BOON_CHIP: float = 46.0
 
 var roster: PlayerRoster
 var hunt: HuntDirector
@@ -112,6 +114,11 @@ func _build_cards() -> void:
 		chip.add_child(label)
 		_buff_chips.append({"chip": chip, "label": label})
 
+	# Lütuflar oyuncu kartının hemen altında (takım arkadaşlarının üstünde).
+	_boon_row = Ui.hbox(10)
+	_boon_row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	column.add_child(_boon_row)
+
 	for i in Session.MAX_PLAYERS - 1:
 		var card := Ui.panel(_plaque(Ui.CYAN, 33.0, 3.0, Vector4(6, 6, 18, 7)))
 		card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -132,9 +139,6 @@ func _build_cards() -> void:
 		_mate_cards.append({"card": card, "portrait": portrait, "name": mate_name, "bar": bar,
 			"hero": -1, "color": Color.TRANSPARENT, "downed": false})
 
-	_boon_row = Ui.hbox(6)
-	_boon_row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	column.add_child(_boon_row)
 
 
 func _build_top_center() -> void:
@@ -210,17 +214,17 @@ func _build_top_right() -> void:
 	_room_label = Ui.text("", 28, Ui.CREAM, true)
 	room_row.add_child(_room_label)
 
-	_gold_pill = Ui.panel(_plaque(Ui.GOLD, 30.0, 3.0, Vector4(11, 9, 22, 9)))
+	_gold_pill = Ui.panel(Ui.padded(Ui.dark_box(28.0, 0.9), 8, 6, 18, 6))
 	_gold_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_gold_pill.visible = false
 	row.add_child(_gold_pill)
 	var gold_row := Ui.hbox(12)
 	_gold_pill.add_child(gold_row)
-	gold_row.add_child(Ui.icon_rect("coin", 38.0))
-	_gold_label = Ui.text("", 26)
+	gold_row.add_child(Ui.icon_rect("coin", 36.0))
+	_gold_label = Ui.text("", 25, Color.WHITE, true)
 	gold_row.add_child(_gold_label)
 
-	var menu := Ui.icon_button("pause")
+	var menu := Ui.icon_button("pause", ButtonSkin.Role.NEUTRAL, 64.0, 28.0)
 	menu.name = "MenuButton"
 	menu.pressed.connect(func() -> void: menu_pressed.emit())
 	row.add_child(menu)
@@ -288,9 +292,11 @@ func _keep_top_center_clear() -> void:
 	_top_center_box.offset_left = maxf(needed, 0.0)
 
 
-## Oda sahibinin oda kodu; "" ise gösterge gizlenir.
+## Oda sahibinin oda kodu. Şeker 2.0'dan beri savaş ekranında durmaz (her
+## zaman görünen bilgi değil); duraklatma menüsünde büyük yazılır. Kod
+## değişmeden tutulur ki menü ve testler okuyabilsin.
 func set_room_code(code: String) -> void:
-	_room_pill.visible = code != ""
+	_room_pill.visible = false
 	_room_label.text = code
 
 
@@ -373,24 +379,47 @@ func _update_boons(local: Player) -> void:
 	for id: String in BoonRules.ids():
 		if not levels.has(id):
 			continue
-		var tile := Ui.panel(Ui.padded(Ui.box(BoonPicker.RARITY_TOP.get(BoonRules.rarity(id), Ui.GOLD),
-				Ui.INK, 12.0, 3.0), 3, 3, 3, 3))
-		tile.tooltip_text = BoonRules.display_name(id)
-		_boon_row.add_child(tile)
-		var icon := TextureRect.new()
-		icon.texture = ItemIcons.named(BoonRules.icon(id))
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.custom_minimum_size = Vector2(36, 36)
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tile.add_child(icon)
-		if int(levels[id]) > 1:
-			var badge := Ui.text(str(levels[id]), 16, Ui.CREAM, true)
-			Ui.outline(badge, 5, ButtonSkin.EDGE)
-			badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			badge.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-			badge.set_anchors_preset(Control.PRESET_FULL_RECT)
-			icon.add_child(badge)
+		_boon_row.add_child(_boon_chip(id, int(levels[id])))
+
+
+## Seçilen lütuf: krem yuvarlak çip (kenarı nadirlik renginde), içinde
+## eşyanın resmi; birden çok alındıysa sağ altında altın "xN" rozeti.
+func _boon_chip(id: String, level: int) -> Control:
+	var rarity: Color = BoonPicker.RARITY_TOP.get(BoonRules.rarity(id), Ui.GOLD)
+	var holder := Control.new()
+	holder.name = "Boon_" + id
+	holder.custom_minimum_size = Vector2.ONE * BOON_CHIP
+	holder.tooltip_text = BoonRules.display_name(id)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var chip := Panel.new()
+	var style := Ui.box(Color("fff8ea"), Ui.INK, BOON_CHIP * 0.5, 3.0)
+	chip.add_theme_stylebox_override("panel", style)
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.size = Vector2.ONE * BOON_CHIP
+	holder.add_child(chip)
+	var ring := Panel.new()
+	var ring_style := Ui.box(Color.TRANSPARENT, rarity, BOON_CHIP * 0.5 - 3.0, 3.0)
+	ring_style.draw_center = false
+	ring.add_theme_stylebox_override("panel", ring_style)
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.position = Vector2.ONE * 3.0
+	ring.size = Vector2.ONE * (BOON_CHIP - 6.0)
+	holder.add_child(ring)
+	var icon := TextureRect.new()
+	icon.texture = ItemIcons.named(BoonRules.icon(id))
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.position = Vector2.ONE * 8.0
+	icon.size = Vector2.ONE * (BOON_CHIP - 16.0)
+	holder.add_child(icon)
+	if level > 1:
+		var badge := Ui.panel(Ui.padded(Ui.box(Ui.GOLD_LIGHT, Ui.INK, 8.0, 2.0), 4, 0, 4, 0))
+		badge.add_child(Ui.text("x%d" % level, 15, Ui.INK, true))
+		holder.add_child(badge)
+		badge.reset_size()
+		badge.position = Vector2(BOON_CHIP - badge.size.x + 8.0, BOON_CHIP - badge.size.y + 6.0)
+	return holder
 
 
 func _update_buffs(local: Player) -> void:
