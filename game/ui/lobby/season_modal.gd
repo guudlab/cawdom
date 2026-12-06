@@ -4,7 +4,9 @@ extends Control
 ##   - Solda sezon kartı: Kraliyet Yolu'nun vitrin kostümü, kalan süre ve
 ##     Kraliyet Yolu'nu açma düğmesi.
 ##   - Sağda yatay kayan şerit: üstte büyük Kraliyet kartları, ortada basamak
-##     çubuğu, altta küçük ücretsiz kartlar.
+##     yolu, altta küçük ücretsiz kartlar. Yol, madalyonlar ve bulutlar CC0
+##     modellerden üretilmiş resimlerdir (bkz. UiArt); yolda seçili kahraman
+##     oyuncunun geldiği yerde durur.
 ##   - Üstte geri düğmesi, Ödüller / Görevler sekmeleri, YP çubuğu ve altın.
 ## Alınabilir ödülün kartı parlar ve "TOPLA!" yazar; dokununca ödül alınır ve
 ## sandık açılışı (ChestOpening) gösterilir.
@@ -22,8 +24,14 @@ const ROYAL_CARD: Vector2 = Vector2(176, 246)
 const FREE_CARD: Vector2 = Vector2(140, 170)
 const COLUMN: float = 190.0
 const ROYAL_TOP: float = 16.0
-const TRACK_Y: float = 306.0
-const FREE_TOP: float = 370.0
+const TRACK_Y: float = 316.0
+const FREE_TOP: float = 378.0
+## Yol resmi (assets/ui/art/road.png) yarı boyda döşenir: bir sütuna tam bir tekrar sığar.
+const ROAD_SCALE: float = 0.5
+## Henüz yürünmemiş yolun rengi (gölgede kalmış gibi).
+const ROAD_AHEAD: Color = Color(0.4, 0.5, 0.82)
+const MEDAL: float = 82.0
+const WALKER: float = 96.0
 const SEASON_CARD: Vector2 = Vector2(270, 592)
 ## Kart yüzü renkleri: [üst, alt, çerçeve].
 const ROYAL_FACE: Array[Color] = [Color("9c88ff"), Color("6650e2"), Color("cfc4ff")]
@@ -71,6 +79,10 @@ func _init() -> void:
 	back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(back)
+	var clouds := DriftClouds.new([["cloud_a", 0.16, 0.2, 300.0, 5.0], ["cloud_b", 0.52, 0.11, 190.0, 8.0],
+		["cloud_a", 0.86, 0.3, 240.0, 6.0], ["cloud_b", 0.34, 0.93, 220.0, -5.0], ["cloud_a", 0.74, 0.9, 320.0, -4.0]], 0.2)
+	clouds.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(clouds)
 
 	_build_top()
 	_body = Control.new()
@@ -131,10 +143,14 @@ func _build_top() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_top.add_child(spacer)
-	var yp := Ui.panel(Ui.padded(Ui.box(Color("7a4de0"), Ui.INK, 10.0, 4.0), 8, 0, 8, 2))
+	var yp := UiArt.picture(load("res://assets/ui/rewards/star_gold.png") as Texture2D, Vector2(54, 54))
+	yp.name = "PointsStar"
 	yp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var yp_text := Ui.text("YP", 18, Color.WHITE, true)
-	Ui.outline(yp_text, 4)
+	var yp_text := Ui.text("YP", 16, Ui.INK, true)
+	yp_text.set_anchors_preset(Control.PRESET_FULL_RECT)
+	yp_text.offset_top = 4.0
+	yp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	yp_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	yp.add_child(yp_text)
 	_top.add_child(yp)
 	var bar_box := Control.new()
@@ -150,13 +166,14 @@ func _build_top() -> void:
 	_points_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	Ui.outline(_points_label, 4)
 	bar_box.add_child(_points_label)
-	var next := Ui.panel(Ui.box(Color("6c6488"), Ui.INK, 22.0, 4.0))
-	next.custom_minimum_size = Vector2(44, 44)
+	var next := UiArt.sprite("medal_gold", Vector2(56, 56))
+	next.name = "NextTier"
 	next.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_next_label = Ui.text("", 20, Color.WHITE, true)
+	_next_label = Ui.text("", 22, Color.WHITE, true)
+	_next_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_next_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_next_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	Ui.outline(_next_label, 4)
+	Ui.outline(_next_label, 5)
 	next.add_child(_next_label)
 	_top.add_child(next)
 	var gold := Ui.panel(Ui.padded(Ui.dark_box(26.0, 1.0), 8, 4, 18, 4))
@@ -214,11 +231,15 @@ func _build_season_card() -> void:
 	_days_label = Ui.text("", 20, Color.WHITE, true)
 	days_row.add_child(_days_label)
 
+	# Vitrin kostümü çimen bir adacığın üstünde durur.
+	var pedestal := UiArt.sprite("pedestal", Vector2(250, 146))
+	pedestal.position = Vector2((SEASON_CARD.x - 250.0) * 0.5, 304)
+	layer.add_child(pedestal)
 	_hero_art = TextureRect.new()
 	_hero_art.name = "Showcase"
 	_hero_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_hero_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_hero_art.position = Vector2(-20, 112)
+	_hero_art.position = Vector2(-20, 98)
 	_hero_art.size = Vector2(SEASON_CARD.x + 40, 320)
 	_hero_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_hero_art)
@@ -372,16 +393,24 @@ func _rebuild(reached: int) -> void:
 	var count := SeasonRules.tier_count()
 	var width := COLUMN * count + 40.0
 	_strip.custom_minimum_size = Vector2(width, FREE_TOP + FREE_CARD.y + 20)
-	# Çubuk: geçilen basamaklara kadar altın.
-	var track := Ui.panel(Ui.box(Ui.NIGHT, Ui.INK, 12.0, 4.0))
-	track.position = Vector2(0, TRACK_Y - 12)
-	track.size = Vector2(width, 24)
-	_strip.add_child(track)
-	if reached > 0:
-		var fill := Ui.panel(Ui.box(Ui.GOLD, Ui.INK, 12.0, 4.0))
-		fill.position = track.position
-		fill.size = Vector2(minf(width, (reached - 1) * COLUMN + COLUMN * 0.5 + 24.0), 24)
-		_strip.add_child(fill)
+	# Yol: yürünen kısım aydınlık, kalan kısım gölgede.
+	var step := SeasonRules.tier_progress(int(_state["points"]))
+	var walked := 0.0
+	if reached >= count:
+		walked = width
+	elif reached > 0:
+		walked = (reached - 0.5 + float(step[0]) / float(maxi(step[1], 1))) * COLUMN
+	_strip.add_child(_road(width, ROAD_AHEAD))
+	var lit := Control.new()
+	lit.name = "RoadWalked"
+	lit.clip_contents = true
+	lit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lit.position = Vector2(0, TRACK_Y - 60.0)
+	lit.size = Vector2(walked, 120.0)
+	var bright := _road(width, Color.WHITE)
+	bright.position.y -= lit.position.y
+	lit.add_child(bright)
+	_strip.add_child(lit)
 	for tier in range(1, count + 1):
 		var x := (tier - 1) * COLUMN
 		var royal := _cell(tier, "royal", reached, ROYAL_CARD)
@@ -391,15 +420,47 @@ func _rebuild(reached: int) -> void:
 		free.position = Vector2(x + (COLUMN - FREE_CARD.x) * 0.5, FREE_TOP)
 		_strip.add_child(free)
 		_strip.add_child(_node(tier, reached, x + COLUMN * 0.5))
-	if reached < count:
-		var step := SeasonRules.tier_progress(int(_state["points"]))
-		var chip := Ui.panel(Ui.padded(Ui.box(Color("7a4de0"), Ui.INK, 16.0, 4.0), 10, 0, 10, 2))
-		chip.name = "PointsChip"
-		var chip_text := Ui.text("%d/%d" % [step[0], step[1]], 17, Color.WHITE, true)
-		Ui.outline(chip_text, 4)
-		chip.add_child(chip_text)
-		chip.position = Vector2(reached * COLUMN - 36.0, TRACK_Y - 16)
-		_strip.add_child(chip)
+	if reached > 0 and reached < count:
+		_strip.add_child(_walker(walked, "%d/%d" % [step[0], step[1]]))
+
+
+## Altıgen karolardan yol şeridi (yan yana döşenen tek resim).
+func _road(width: float, tint: Color) -> TextureRect:
+	var road := TextureRect.new()
+	road.texture = UiArt.texture("road")
+	road.stretch_mode = TextureRect.STRETCH_TILE
+	road.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	road.modulate = tint
+	road.scale = Vector2.ONE * ROAD_SCALE
+	road.size = Vector2(width / ROAD_SCALE, road.texture.get_height())
+	# Resimde yol çizgisi ortanın biraz üstündedir.
+	road.position = Vector2(0, TRACK_Y - road.texture.get_height() * ROAD_SCALE * 0.5 + 6.0)
+	return road
+
+
+## Yolda oyuncunun geldiği yerde duran seçili kahraman ve altındaki puan etiketi.
+func _walker(at: float, points: String) -> Control:
+	var walker := Control.new()
+	walker.name = "Walker"
+	walker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	walker.position = Vector2(at, TRACK_Y)
+	var hero_id := HeroCatalog.id_of(LocalProfile.hero)
+	var hero := UiArt.picture(Ui.portrait(hero_id + "_full"), Vector2(WALKER, WALKER))
+	hero.material = CostumeLook.portrait_material(CostumeRules.equipped_of(Backend.progress, hero_id))
+	hero.position = Vector2(-WALKER * 0.5, -WALKER + 12.0)
+	walker.add_child(hero)
+	var chip := Ui.panel(Ui.padded(Ui.box(Ui.INK, Ui.GOLD, 14.0, 3.0), 10, 0, 10, 2))
+	chip.name = "PointsChip"
+	chip.add_child(Ui.text(points, 17, Color.WHITE, true))
+	chip.position = Vector2(-38, 14)
+	chip.custom_minimum_size = Vector2(76, 0)
+	(chip.get_child(0) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	walker.add_child(chip)
+	if not LocalProfile.reduce_effects:
+		var hop := hero.create_tween().set_loops()
+		hop.tween_property(hero, "position:y", hero.position.y - 7.0, 0.5).set_trans(Tween.TRANS_SINE)
+		hop.tween_property(hero, "position:y", hero.position.y, 0.5).set_trans(Tween.TRANS_SINE)
+	return walker
 
 
 func _scroll_to_current() -> void:
@@ -525,18 +586,19 @@ func _badge(icon_name: String, fill: Color, at: Vector2) -> Control:
 	return badge
 
 
+## Basamak madalyonu: ulaşılan altın, ulaşılmayan taş.
 func _node(tier: int, reached: int, center_x: float) -> Control:
 	var done := tier <= reached
-	var circle := Ui.panel(Ui.box(Color("f2ad33") if done else Color("6c6488"), Ui.INK, 28.0, 5.0))
-	circle.custom_minimum_size = Vector2(56, 56)
-	circle.size = Vector2(56, 56)
-	circle.position = Vector2(center_x - 28, TRACK_Y - 28)
-	var number := Ui.text(str(tier), 22, Color.WHITE, true)
+	var medal := UiArt.sprite("medal_gold" if done else "medal_stone", Vector2(MEDAL, MEDAL))
+	medal.name = "Tier%d" % tier
+	medal.position = Vector2(center_x - MEDAL * 0.5, TRACK_Y - MEDAL * 0.5)
+	var number := Ui.text(str(tier), 24, Color.WHITE, true)
+	number.set_anchors_preset(Control.PRESET_FULL_RECT)
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	Ui.outline(number, 5)
-	circle.add_child(number)
-	return circle
+	Ui.outline(number, 6)
+	medal.add_child(number)
+	return medal
 
 
 func _explain(track: String, tier: int, reached: int) -> void:
