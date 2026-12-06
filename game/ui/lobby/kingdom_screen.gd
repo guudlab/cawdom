@@ -33,6 +33,13 @@ var _resources: HBoxContainer
 var _status: Label
 ## Kütüphane'deki Masal Defteri (Kuzgun Tacı'nın hikâyesi).
 var _tale_book: TaleBook
+## Parmaklar: dokunuş sırası -> konum (yakınlaştırma ve kaydırma).
+var _touches: Dictionary = {}
+## Bu dokunuşta parmak eşiği aştı mı (aştıysa bırakınca bina seçilmez).
+var _dragged: bool = false
+var _press_at: Vector2 = Vector2.ZERO
+## Parmak bu kadar piksel kayınca dokunma değil kaydırma sayılır.
+const DRAG_START: float = 14.0
 
 
 func _init() -> void:
@@ -155,6 +162,103 @@ func _place_overlays() -> void:
 		bubble.position = Vector2(peak.x - bubble.size.x * 0.5, peak.y - bubble.size.y - 14.0)
 
 
+# --- Yakınlaştırma, kaydırma, dokunma ---
+
+## Ada üstünde: tek parmak kaydırır, iki parmak (ya da fare tekerleği)
+## yakınlaştırır; kaymadan bırakılan dokunuş binayı seçer. Panel, üst çubuk ve
+## balonlar kendi dokunuşlarını alır.
+func _input(event: InputEvent) -> void:
+	if not is_open() or _tale_book.is_open():
+		return
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			if _blocked(touch.position):
+				return
+			_touches[touch.index] = touch.position
+			if _touches.size() == 1:
+				_dragged = false
+				_press_at = touch.position
+			else:
+				_dragged = true
+		elif _touches.has(touch.index):
+			_touches.erase(touch.index)
+			if _touches.is_empty() and not _dragged:
+				_tap(touch.position)
+			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if not _touches.has(drag.index):
+			return
+		var before: Vector2 = _touches[drag.index]
+		if _touches.size() >= 2:
+			var other := before
+			for index: int in _touches:
+				if index != drag.index:
+					other = _touches[index]
+					break
+			var old_span := before.distance_to(other)
+			var new_span := drag.position.distance_to(other)
+			if old_span > 8.0:
+				_diorama.zoom_by(new_span / old_span, (drag.position + other) * 0.5)
+			_diorama.pan_by((before + other) * 0.5, (drag.position + other) * 0.5)
+		else:
+			if not _dragged and drag.position.distance_to(_press_at) < DRAG_START:
+				return
+			_dragged = true
+			_diorama.pan_by(before, drag.position)
+		_touches[drag.index] = drag.position
+		_place_overlays()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton:
+		var wheel := event as InputEventMouseButton
+		if not wheel.pressed or _blocked(wheel.position):
+			return
+		if wheel.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_diorama.zoom_by(1.12, wheel.position)
+		elif wheel.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_diorama.zoom_by(1.0 / 1.12, wheel.position)
+		else:
+			return
+		_place_overlays()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMagnifyGesture:
+		var magnify := event as InputEventMagnifyGesture
+		_diorama.zoom_by(magnify.factor, magnify.position)
+		_place_overlays()
+
+
+## Adanın ortasına doğru bir adım yakınlaştırır (ekran görüntüsü aracı ve testler).
+func zoom_in() -> void:
+	_diorama.zoom_by(1.6, _diorama.size * Vector2(0.36, 0.55))
+	_place_overlays()
+
+
+## Nokta panelin, üst çubuğun ya da görünen bir balonun üstünde mi?
+func _blocked(point: Vector2) -> bool:
+	if _panel.get_global_rect().has_point(point) or _top.get_global_rect().has_point(point):
+		return true
+	for id: String in _plots:
+		var bubble: Control = _plots[id]["bubble"]
+		if bubble.visible and bubble.get_global_rect().has_point(point):
+			return true
+	return false
+
+
+## Kaymadan bırakılan dokunuş: altındaki binayı seçer (en öndeki kazanır).
+func _tap(point: Vector2) -> void:
+	var best := ""
+	var best_y := -INF
+	for id: String in _plots:
+		var house: Control = _plots[id]["house"]
+		var rect := house.get_global_rect()
+		if rect.has_point(point) and rect.end.y > best_y:
+			best = id
+			best_y = rect.end.y
+	if best != "":
+		(_plots[best]["house"] as Button).pressed.emit()
+
+
 # --- Binalar ---
 
 func _make_plot(id: String) -> Dictionary:
@@ -162,6 +266,8 @@ func _make_plot(id: String) -> Dictionary:
 	house.name = "Building_" + id
 	house.flat = true
 	house.focus_mode = Control.FOCUS_NONE
+	# Dokunuşu ekran kendisi ayırır (dokunma mı, kaydırma mı; bkz. _input).
+	house.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for state_name in ["normal", "hover", "pressed", "focus", "disabled"]:
 		house.add_theme_stylebox_override(state_name, StyleBoxEmpty.new())
 	house.pressed.connect(func() -> void:
@@ -240,8 +346,11 @@ func open() -> void:
 	_status.text = ""
 	visible = true
 	_diorama.ensure_built()
+	_touches.clear()
 	_refresh(true)
 	_layout()
+	_diorama.reset_view()
+	_place_overlays()
 	Sfx.play(&"ui_open")
 	if not LocalProfile.reduce_effects:
 		modulate.a = 0.0

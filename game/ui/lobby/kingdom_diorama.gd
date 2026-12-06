@@ -11,8 +11,6 @@ extends SubViewportContainer
 
 const DIR: String = "res://assets/kingdom/"
 const SEA: Color = Color("46b4ee")
-## Paketteki çimen fazla sarı-yeşil; oyunun paletine çekmek için çarpan.
-const GRASS_TINT: Color = Color(0.62, 0.95, 0.6)
 const RADIUS: int = 3
 ## Bina arsaları (altıgen koordinatı q, r) ve kameraya göre dönüşü.
 const PLOTS: Dictionary = {
@@ -43,6 +41,18 @@ const DECO: Dictionary = {
 	Vector2i(-2, -1): "building_home_B_red", Vector2i(-2, 0): "building_tavern_green",
 }
 
+## Boş karolara serpilen küçük süsler (model, boy). Hep aynı yere düşer.
+const SCATTER: Array[Array] = [
+	["tree_single_A", 0.9], ["tree_single_B", 0.9], ["rock_single_A", 0.8], ["rock_single_B", 0.8],
+	["rock_single_C", 0.8], ["hill_single_A", 0.55],
+]
+## Çimen öbekleri ve çiçekler (oyunun doğa paketinden, KayKit karolarının üstünde).
+const TUFTS: Array[String] = ["res://assets/environment/env_grass_tuft_a.glb",
+	"res://assets/environment/env_flowers_a.glb"]
+## Kıyı karosunda suyun baktığı yön için dönüş düzeltmesi (derece).
+const COAST_TURN: float = 0.0
+const CLOUD_ALPHA: float = 0.55
+
 var _viewport: SubViewport
 var _world: Node3D
 var _camera: Camera3D
@@ -52,6 +62,17 @@ var _ring: MeshInstance3D
 var _ring_time: float = 0.0
 var _clouds: Array[Node3D] = []
 var _target: Rect2 = Rect2()
+## Kameranın adaya sığdığı uzaklık ve kayma (fit); yakınlaştırma ve kaydırma
+## bunun üstüne uygulanır.
+var _fit_distance: float = 22.0
+var _fit_shift: Vector2 = Vector2.ZERO
+## 1: adanın tamamı görünür; küçüldükçe yakınlaşır (en çok MIN_ZOOM).
+var _zoom: float = 1.0
+## Oyuncunun kaydırdığı yer (dünya, XZ düzleminde).
+var _pan: Vector3 = Vector3.ZERO
+
+const MIN_ZOOM: float = 0.38
+const FOCUS: Vector3 = Vector3(0, 0.3, 0.3)
 
 
 func _init() -> void:
@@ -106,16 +127,24 @@ func ensure_built() -> void:
 	sea.position.y = -0.15
 	_world.add_child(sea)
 
-	var tinted := {}
+	# Çimen karoları üç tonda: düz yeşil yerine hafif alacalı bir zemin.
+	var tones: Array[Dictionary] = [{}, {}, {}]
+	var plot_keys := {}
+	for id: String in PLOTS:
+		plot_keys[PLOTS[id][0]] = true
 	for q in range(-RADIUS, RADIUS + 1):
 		for r in range(-RADIUS, RADIUS + 1):
 			if absi(q + r) > RADIUS:
 				continue
 			var key := Vector2i(q, r)
+			var tone := posmod(q * 7 + r * 13, 3)
 			var grass := _piece("hex_grass", hex(q, r))
-			_tint(grass, GRASS_TINT, tinted)
+			if tone > 0:
+				_tint(grass, Color.WHITE * [1.0, 0.88, 1.1][tone], tones[tone])
 			if DECO.has(key):
 				_piece(DECO[key], hex(q, r), float((q * 37 + r * 91) % 6) * 60.0)
+			_scatter(key, DECO.has(key) or plot_keys.has(key))
+	_build_coast()
 	_piece("flag_blue", hex(0, 0) + Vector3(0.85, 0, 0.55))
 
 	for id: String in PLOTS:
@@ -145,12 +174,64 @@ func ensure_built() -> void:
 
 	_clouds.append(_piece("cloud_big", Vector3(-7, 4.2, -4), 20.0))
 	_clouds.append(_piece("cloud_small", Vector3(7, 3.8, 1.5)))
+	# Bulutlar yarı saydam: arkalarındaki binalar seçilsin.
+	var cloud_cache := {}
+	for cloud in _clouds:
+		_fade(cloud, CLOUD_ALPHA, cloud_cache)
 
 	_camera = Camera3D.new()
 	_camera.fov = 30.0
 	_camera.current = true
 	_world.add_child(_camera)
 	_aim(22.0, 0.0, 0.0)
+
+
+## Adanın çevresine kumlu kıyı halkası: her kıyı karosunun suyu dışa bakar.
+func _build_coast() -> void:
+	var ring := RADIUS + 1
+	for q in range(-ring, ring + 1):
+		for r in range(-ring, ring + 1):
+			if absi(q + r) > ring or maxi(absi(q), maxi(absi(r), absi(q + r))) != ring:
+				continue
+			var at := hex(q, r)
+			var outward := rad_to_deg(atan2(at.x, at.z))
+			_piece("hex_coast_A", at, outward + COAST_TURN)
+			var seed := posmod(q * 31 + r * 17, 7)
+			if seed == 0:
+				_piece("waterlily_A", at + Vector3(at.normalized().x, 0, at.normalized().z) * 0.6, float(seed) * 40.0)
+			elif seed == 3:
+				_piece("waterplant_A", at + Vector3(at.normalized().x, 0, at.normalized().z) * 0.5)
+
+
+## Karoya küçük süsler serper: boş karoda ağaç ya da kaya, her karoda çimen
+## öbekleri. Konumlar karonun koordinatından çıkar (her açılışta aynı).
+func _scatter(key: Vector2i, busy: bool) -> void:
+	var center := hex(key.x, key.y)
+	var seed := posmod(key.x * 92821 + key.y * 68917, 9973)
+	if not busy and seed % 3 != 0:
+		var pick: Array = SCATTER[seed % SCATTER.size()]
+		var offset := Vector3(float(seed % 7 - 3) * 0.12, 0, float(seed % 5 - 2) * 0.15)
+		var prop := _piece(str(pick[0]), center + offset, float(seed % 360))
+		prop.scale = Vector3.ONE * float(pick[1])
+	var tufts := 3 if busy else 6
+	for i in tufts:
+		var angle := float(seed + i * 97) * 0.7
+		var reach := 0.55 + 0.25 * float((seed + i * 13) % 3) if busy else 0.2 + 0.13 * float(i)
+		var at := center + Vector3(cos(angle), 0.18, sin(angle)) * reach
+		at.y = 0.2
+		# Çiçek seyrek, çimen öbeği sık.
+		var flower := (seed + i * 5) % 4 == 0
+		var scene: PackedScene = load(TUFTS[1] if flower else TUFTS[0])
+		if scene == null:
+			continue
+		var tuft: Node3D = scene.instantiate()
+		tuft.position = at
+		tuft.rotation_degrees.y = float((seed * (i + 1)) % 360)
+		tuft.scale = Vector3.ONE * (0.16 if flower else 0.3 + 0.08 * float(i % 2))
+		_world.add_child(tuft)
+		# Küçük süsler gölge düşürmez (telefonda ucuz kalsın).
+		for mesh_node in tuft.find_children("*", "MeshInstance3D", true, false):
+			(mesh_node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Altıgen koordinatını dünya konumuna çevirir (karo genişliği 2 m, sivri üst).
@@ -247,10 +328,66 @@ func fit(target: Rect2) -> void:
 		var per_pixel := 2.0 * distance * tan(deg_to_rad(_camera.fov) * 0.5) / size.y
 		var delta := target.get_center() - box.get_center()
 		shift += Vector2(-delta.x, delta.y) * per_pixel
+	_fit_distance = distance
+	_fit_shift = shift
+	_apply_view()
 
 
-func _aim(distance: float, h: float, v: float) -> void:
-	var focus := Vector3(0, 0.3, 0.3)
+## Yakınlaştırma ve kaydırmayı kameraya uygular.
+func _apply_view() -> void:
+	if _camera == null:
+		return
+	var reach := float(RADIUS) * 2.0 * (1.0 - _zoom) + 1.0
+	_pan.x = clampf(_pan.x, -reach, reach)
+	_pan.z = clampf(_pan.z, -reach, reach)
+	_pan.y = 0.0
+	# Kayma uzaklıkla orantılı: ada ekranda aynı yerde kalır.
+	_aim(_fit_distance * _zoom, _fit_shift.x * _zoom, _fit_shift.y * _zoom, FOCUS + _pan)
+
+
+## Parmakların altındaki noktayı koruyarak yakınlaştırır (factor > 1: yaklaş).
+func zoom_by(factor: float, around: Vector2) -> void:
+	if _camera == null or factor <= 0.0:
+		return
+	var before := ground_point(around)
+	_zoom = clampf(_zoom / factor, MIN_ZOOM, 1.0)
+	_apply_view()
+	var after := ground_point(around)
+	_pan += before - after
+	_apply_view()
+
+
+## Parmağın kaydığı kadar adayı kaydırır (ekran pikseli).
+func pan_by(from: Vector2, to: Vector2) -> void:
+	if _camera == null:
+		return
+	_pan += ground_point(from) - ground_point(to)
+	_apply_view()
+
+
+## Görünümü başa döndürür (ekran açılınca).
+func reset_view() -> void:
+	_zoom = 1.0
+	_pan = Vector3.ZERO
+	_apply_view()
+
+
+func zoom_level() -> float:
+	return _zoom
+
+
+## Ekrandaki noktanın altındaki zemin noktası (y = 0 düzlemi).
+func ground_point(point: Vector2) -> Vector3:
+	var view := Vector2(_viewport.size)
+	var pixel := point * view / size if size.x > 0.0 and size.y > 0.0 else point
+	var origin := _camera.project_ray_origin(pixel)
+	var direction := _camera.project_ray_normal(pixel)
+	if absf(direction.y) < 0.0001:
+		return origin
+	return origin + direction * (-origin.y / direction.y)
+
+
+func _aim(distance: float, h: float, v: float, focus: Vector3 = FOCUS) -> void:
 	var direction := Vector3(0, 13.8, 14.2).normalized()
 	_camera.h_offset = h
 	_camera.v_offset = v
@@ -265,7 +402,7 @@ func _island_box() -> Rect2:
 	for i in 6:
 		# Ada da sivri köşeli bir altıgen: köşeler eksenlerde (q = 3 → x = 6).
 		var angle := deg_to_rad(60.0 * i)
-		var edge := Vector3(cos(angle), 0, sin(angle)) * (2.0 * RADIUS + 0.9)
+		var edge := Vector3(cos(angle), 0, sin(angle)) * (2.0 * (RADIUS + 1) + 0.6)
 		for lift in [0.0, 1.0]:
 			var point := _to_control(edge + Vector3(0, lift, 0))
 			if first:
@@ -325,6 +462,25 @@ static func _tint(node: Node, tint: Color, cache: Dictionary) -> void:
 				material.albedo_color = tint
 				cache[source] = material
 			mesh_instance.set_surface_override_material(i, cache[source])
+
+
+## Modeli yarı saydam yapar (malzeme kopyası önbellekte paylaşılır).
+static func _fade(node: Node, alpha: float, cache: Dictionary) -> void:
+	for mesh_node in node.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		for i in mesh_instance.mesh.get_surface_count():
+			var source := mesh_instance.mesh.surface_get_material(i) as BaseMaterial3D
+			if source == null:
+				continue
+			if not cache.has(source):
+				var material := source.duplicate() as BaseMaterial3D
+				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				material.albedo_color.a = alpha
+				cache[source] = material
+			mesh_instance.set_surface_override_material(i, cache[source])
+		mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 static func _height(node: Node) -> float:
