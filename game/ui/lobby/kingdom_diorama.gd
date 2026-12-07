@@ -21,16 +21,21 @@ const PLOTS: Dictionary = {
 	"kutuphane": [Vector2i(0, 2), 0.0],
 	"karga_yuvasi": [Vector2i(2, 1), -30.0],
 }
-## Seviyeye göre model: [en düşük seviye, model]. Kale büyüdükçe kuleden
-## kaleye döner; diğerleri seviyeyle biraz büyür (bkz. _scale_for).
+## Seviyeye göre model: [en düşük seviye, model]. Binalar Meshy ile yapılan
+## boyalı modellerdir (assets/kingdom/meshy_*.glb, tabanı altıgenin üstünde);
+## seviyeyle biraz büyürler (bkz. _scale_for).
 const MODELS: Dictionary = {
-	"kale": [[1, "building_tower_A_blue"], [3, "building_castle_blue"]],
-	"altin_madeni": [[1, "building_mine_yellow"]],
-	"demirci": [[1, "building_blacksmith_blue"]],
-	"avci_kampi": [[1, "building_archeryrange_green"]],
-	"kutuphane": [[1, "building_church_red"]],
-	"karga_yuvasi": [[1, "building_tower_B_blue"]],
+	"kale": [[1, "meshy_kale"]],
+	"altin_madeni": [[1, "meshy_altin_madeni"]],
+	"demirci": [[1, "meshy_demirci"]],
+	"avci_kampi": [[1, "meshy_avci_kampi"]],
+	"kutuphane": [[1, "meshy_kutuphane"]],
+	"karga_yuvasi": [[1, "meshy_karga_yuvasi"]],
 }
+## Yükselen binanın yanındaki ve kurulmakta olan arsadaki iskele.
+const SCAFFOLD: String = "meshy_iskele"
+## Meshy binalarının ek boyu (altıgen karoya göre biraz taşarlar, ada daha dolu görünür).
+const BUILDING_SCALE: float = 1.3
 ## Süs karoları: köyün geri kalanı (dokunulmaz).
 const DECO: Dictionary = {
 	Vector2i(-1, -2): "mountain_A_grass_trees", Vector2i(0, -3): "mountain_B_grass",
@@ -268,16 +273,16 @@ func set_building(id: String, level: int, locked: bool, upgrading: bool) -> void
 	if locked or level <= 0:
 		_piece("building_dirt", Vector3.ZERO, 0.0, holder)
 		if not locked:
-			_piece("building_scaffolding" if upgrading else "building_stage_A", Vector3.ZERO, 0.0, holder)
+			_piece(SCAFFOLD if upgrading else "building_stage_A", Vector3.ZERO, 0.0, holder)
 		plot["top"] = 1.2 if upgrading else 0.6
 		return
 	var model := _piece(model_for(id, level), Vector3.ZERO, 0.0, holder)
-	var size := _scale_for(level)
+	var size := _scale_for(level) * BUILDING_SCALE
 	model.scale = Vector3.ONE * size
 	plot["top"] = _height(model) * size
 	if upgrading:
-		var scaffold := _piece("building_scaffolding", Vector3(0.15, 0, 0.2), 0.0, holder)
-		scaffold.scale = Vector3.ONE * 0.8
+		var scaffold := _piece(SCAFFOLD, Vector3(0.45, 0, 0.45), 0.0, holder)
+		scaffold.scale = Vector3.ONE * 0.55
 
 
 func select(id: String) -> void:
@@ -439,7 +444,8 @@ func _process(delta: float) -> void:
 
 
 func _piece(model: String, at: Vector3, turn: float = 0.0, parent: Node3D = null) -> Node3D:
-	var scene: PackedScene = load(DIR + model + ".gltf")
+	var path := DIR + model + (".glb" if model.begins_with("meshy_") else ".gltf")
+	var scene: PackedScene = load(path)
 	var node: Node3D = scene.instantiate() if scene != null else Node3D.new()
 	node.position = at
 	node.rotation_degrees.y = turn
