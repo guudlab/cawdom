@@ -47,6 +47,11 @@ var _rng := RandomNumberGenerator.new()
 
 ## Kor Vuruş: kaçıncı isabetli saldırı yakar.
 const PERK_EMBER_EVERY: int = 3
+## Buzul Alevi evrimi: sıçramanın yarıçapı (m), sıçrayan ve buz isabetinin
+## ana vuruşa oranı.
+const FROSTFIRE_SPLASH_RADIUS: float = 2.6
+const FROSTFIRE_SPLASH_SCALE: float = 0.5
+const FROSTFIRE_CHILL_SCALE: float = 0.25
 ## Dev Avcısı: bosslara hasar çarpanı.
 const PERK_GIANT_FACTOR: float = 1.2
 ## "Buz Dokunuşu": her kaçıncı isabetli saldırı buz elementiyle vurur.
@@ -132,12 +137,21 @@ func resolve_attack(attacker: Player) -> void:
 			perk_triggers += 1
 	# Savaş Lütufları (yalnızca av): Kor Alevi her 3., Ayaz Dokunuşu her 4.
 	# isabetli saldırıda elementi değiştirir (ekipmanın etkisi önce gelir).
-	if not hit.is_empty() and (attacker.boon("fire_every") > 0.0 or attacker.boon("frost_every") > 0.0):
+	# Buzul Alevi evrimi: her 3. isabet ateşle vurur, buzla da üşütür ve
+	# çevredeki düşmanlara sıçrar.
+	var frostfire := false
+	if not hit.is_empty() and (attacker.boon("fire_every") > 0.0 or attacker.boon("frost_every") > 0.0
+			or attacker.boon("frostfire_every") > 0.0):
 		attacker.boon_hit_count += 1
 		var fire_every := int(attacker.boon("fire_every"))
 		var frost_every := int(attacker.boon("frost_every"))
+		var frostfire_every := int(attacker.boon("frostfire_every"))
 		if element == weapon.element:
-			if fire_every > 0 and attacker.boon_hit_count % fire_every == 0:
+			if frostfire_every > 0 and attacker.boon_hit_count % frostfire_every == 0:
+				element = Element.Kind.FIRE
+				frostfire = true
+				boon_triggers += 1
+			elif fire_every > 0 and attacker.boon_hit_count % fire_every == 0:
 				element = Element.Kind.FIRE
 				boon_triggers += 1
 			elif frost_every > 0 and attacker.boon_hit_count % frost_every == 0:
@@ -155,7 +169,30 @@ func resolve_attack(attacker: Player) -> void:
 			_queue_hit(target, amount, element, attacker.peer_id)
 			dealt += amount
 		weapon_hits[weapon.id] = int(weapon_hits.get(weapon.id, 0)) + 1
+	if frostfire:
+		dealt += _frostfire(attacker, hit, attacker.scaled_damage(weapon.damage))
 	_boon_leech(attacker, dealt)
+
+
+## Buzul Alevi: vurulanlar buzla da üşür, yakındaki vurulmamış düşmanlara
+## ateş sıçrar. Döner: eklenen hasar.
+func _frostfire(attacker: Player, hit: Array, amount: int) -> int:
+	var added := 0
+	var chill := maxi(1, roundi(amount * FROSTFIRE_CHILL_SCALE))
+	var splash := maxi(1, roundi(amount * FROSTFIRE_SPLASH_SCALE))
+	for target: Node3D in hit:
+		if target is Enemy:
+			_queue_hit(target, chill, Element.Kind.FROST, attacker.peer_id)
+			added += chill
+	for enemy in _living_enemies():
+		if hit.has(enemy):
+			continue
+		for target: Node3D in hit:
+			if target is Enemy and _flat(enemy.position, target.position) <= FROSTFIRE_SPLASH_RADIUS:
+				_queue_hit(enemy, splash, Element.Kind.FIRE, attacker.peer_id)
+				added += splash
+				break
+	return added
 
 
 ## Kan Emici lütfu: verilen hasarın bir kısmı saldırana can olarak döner.

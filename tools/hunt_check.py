@@ -24,6 +24,14 @@ Kullanım:
   python3 tools/hunt_check.py --godot /path/to/godot --chapter 2   # Sisli Bataklık
   python3 tools/hunt_check.py --godot /path/to/godot --tower       # Karga Kulesi
 
+`--evolve` ile tek başına av, Ayaz Dokunuşu ve Kor Alevi elde başlar: ilk lütuf
+turunda Buzul Alevi evrimi sunulmalı, bot onu seçmeli ve evrim vuruşlarda
+tetiklenmeli.
+
+`--daily` ile tek bir cihaz Günün Avı'nı oynar: tek boss, herkese günün
+lütufları, boss ölmez, süre dolunca puan test kaydına yazılmalı ve sonuç
+ekranında herkes "Tekrar dene" deyince yeni koşu başlamalı.
+
 `--tower` ile tek bir cihaz Karga Kulesi'ne 4. kattan başlar; 5. kat boss
 katıdır. 7. kat başlarken sunucu herkesi yere düşürür (`--tower-fall`): koşu
 kat 6 rekoruyla bitmeli, rekor test kaydına yazılmalı, kat 5 sandığı alınabilir
@@ -108,9 +116,10 @@ def run_solo(args):
     env.pop("CROWZI_TICKET_SECRET", None)
     at = args.duration
     path = logs / "hunt-solo.log"
+    extra = ["--boons=ayaz_dokunusu=1;kor_alevi=1"] if args.evolve else []
     proc = subprocess.Popen(
         [args.godot, "--headless", "--", "--solo", "--hunt-bot", "--hunt-once", "--hero=0",
-         f"--chapter={args.chapter}",
+         f"--chapter={args.chapter}", *extra,
          f"--port={args.port}", f"--metrics-at={at}", f"--quit-after={at + 2}"],
         cwd=GAME, stdout=open(path, "w"), stderr=subprocess.STDOUT, env=env)
     try:
@@ -147,12 +156,68 @@ def run_solo(args):
     check_social(check, lambda rs, key: next((r for r in rs if key in r), {}), rows, {})
     # Oda sahibi bot yeniler; yapay zekâ takım arkadaşı hemen seçer.
     check_boons(check, lambda rs, key: next((r for r in rs if key in r), {}), rows, 2, WAVES, 1)
+    if args.evolve:
+        check("[boon] başlangıç lütufları: ayaz_dokunusu=1;kor_alevi=1" in text, "av iki parçayla başladı")
+        check("[boon] oyuncu 1 evrim aldı: buzul_alevi" in text, "Buzul Alevi sunuldu ve seçildi")
+        evolutions = int(pick("boon_evolutions").get("boon_evolutions", 0))
+        check(evolutions >= 1, f"evrim sayacı ({evolutions})")
+        mine = next((r.get("boons", "") for r in rows if r.get("boon_slot") == "0"), "")
+        check("buzul_alevi=1" in mine and "ayaz_dokunusu" not in mine and "kor_alevi" not in mine,
+              f"parçalar gitti, evrim kaldı ({mine})")
     if args.chapter < CHAPTERS:
         # Bot sonuç ekranında "Sonraki bölüm"e basar; sunucu yeni bölümü seçmeli.
         check("[hunt] sonraki bölüm seçildi" in text, "sonuç ekranından sonraki bölüme geçildi")
     errors = text.count("SCRIPT ERROR")
     check(errors == 0, f"betik hatası yok ({errors})")
     print("SONUÇ: " + ("BAŞARISIZ" if failed else "BAŞARILI") + "  (tek başına + yapay zekâ)")
+    return 1 if failed else 0
+
+
+def run_daily(args):
+    logs = Path(args.logs)
+    logs.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env.pop("CROWZI_TICKET_SECRET", None)
+    # Puan test kaydına yazılır.
+    env["CROWZI_TEST_SAVE"] = "1"
+    at = args.duration
+    path = logs / "hunt-daily.log"
+    proc = subprocess.Popen(
+        [args.godot, "--headless", "--", "--solo", "--hunt-bot", "--hero=0", "--daily", "--daily-seconds=25",
+         f"--port={args.port}", f"--metrics-at={at}", f"--quit-after={at + 2}"],
+        cwd=GAME, stdout=open(path, "w"), stderr=subprocess.STDOUT, env=env)
+    try:
+        proc.wait(timeout=at + 40)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        print("FAIL  Günün Avı testi zamanında kapanmadı")
+        return 1
+    text = path.read_text(errors="replace")
+    rows = parse_metrics(text)
+    failed = False
+
+    def check(ok, message):
+        nonlocal failed
+        print(("ok    " if ok else "FAIL  ") + message)
+        failed = failed or not ok
+
+    check("[hunt] günün avı:" in text, "Günün Avı modu açıldı")
+    spawns = [l for l in text.splitlines() if l.startswith("[hunt] dalga 1:")]
+    check(len(spawns) >= 2 and all("boss=1" in l for l in spawns), f"her koşu tek boss ({len(spawns)} koşu)")
+    check(text.count("[boon] başlangıç lütufları:") >= 2, "herkes günün lütuflarıyla başladı")
+    check("boss yenildi" not in text, "boss ölmedi")
+    end = next((l for l in text.splitlines() if l.startswith("[daily] süre doldu: puan ")), "")
+    score = int(end.rsplit(" ", 1)[-1]) if end else 0
+    check(score > 0, f"süre doldu, puan {score}")
+    record = next((l for l in text.splitlines() if l.startswith("[daily] kayıt:")), "")
+    best = int(record.split('"best":', 1)[1].split(",", 1)[0]) if '"best":' in record else 0
+    check(best >= score > 0, f"puan test kaydına yazıldı ({record.strip()})")
+    check("[summary] zafer=true" in text, "sonuç ekranı gönderildi")
+    stats = next((r for r in rows if "boon_rounds" in r), {})
+    check(int(stats.get("boon_rounds", -1)) == 0, f"Günün Avı'nda lütuf seçimi yok ({stats.get('boon_rounds')})")
+    errors = text.count("SCRIPT ERROR")
+    check(errors == 0, f"betik hatası yok ({errors})")
+    print("SONUÇ: " + ("BAŞARISIZ" if failed else "BAŞARILI") + "  (Günün Avı)")
     return 1 if failed else 0
 
 
@@ -436,6 +501,8 @@ def main():
     parser.add_argument("--solo", action="store_true")
     parser.add_argument("--tower", action="store_true")
     parser.add_argument("--tower-quit", action="store_true")
+    parser.add_argument("--daily", action="store_true")
+    parser.add_argument("--evolve", action="store_true")
     parser.add_argument("--chapter", type=int, default=1)
     # Zorluk kademesi: 0 Normal, 1 Zor, 2 Kâbus (elitler özellik taşır).
     parser.add_argument("--tier", type=int, default=0)
@@ -446,6 +513,10 @@ def main():
         return run_tower_quit(args)
     if args.tower:
         return run_tower(args)
+    if args.daily:
+        return run_daily(args)
+    if args.evolve:
+        args.solo = True
     return run_solo(args) if args.solo else run(args)
 
 

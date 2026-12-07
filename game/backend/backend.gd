@@ -184,6 +184,10 @@ func season(action: String, payload: Dictionary = {}) -> Dictionary:
 			result = save.kingdom_upgrade(str(payload.get("building", "")))
 		"kingdom_collect":
 			result = save.kingdom_collect(str(payload.get("building", "")))
+		"daily_start":
+			result = save.start_daily()
+		"claim_daily_hunt":
+			result = save.claim_daily_hunt(int(payload.get("threshold", 0)), str(payload.get("hero", "")))
 		"claim_tower":
 			result = save.claim_tower(int(payload.get("floor", 0)), str(payload.get("hero", "")))
 		_:

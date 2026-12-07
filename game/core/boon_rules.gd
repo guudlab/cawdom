@@ -7,10 +7,16 @@ extends RefCounted
 ##
 ## Seviyeler `{id: seviye}` sözlüğüyle taşınır; ağda "id=seviye;id=seviye"
 ## metniyle (bkz. encode/decode).
+##
+## Lütuf Evrimleri (boons.json "evolutions"): iki lütfun ikisi de en yüksek
+## seviyedeyse teklifte altın EVRİM kartı çıkar. Seçilince iki parça silinir,
+## yerine evrim gelir (seviyesi hep 1). Evrimin etkileri "effects"te toplam
+## değer olarak yazar. Bir parçayı tüketen evrim varsa o parça bir daha sunulmaz.
 
-const RARITIES: Array[String] = ["common", "rare", "epic"]
+const EVOLUTION: String = "evolution"
+const RARITIES: Array[String] = ["common", "rare", "epic", EVOLUTION]
 ## Kartın üstündeki kurdelede yazan ad.
-const RARITY_NAMES: Dictionary = {"common": "SIRADAN", "rare": "NADİR", "epic": "DESTANSI"}
+const RARITY_NAMES: Dictionary = {"common": "SIRADAN", "rare": "NADİR", "epic": "DESTANSI", EVOLUTION: "EVRİM"}
 ## Değeri yüzde olarak gösterilen etkiler (diğerleri düz sayı).
 const PERCENT_STATS: Array[String] = [
 	"damage", "health", "defense", "skill_damage", "leech", "big_damage", "double", "phoenix",
@@ -27,6 +33,7 @@ static func all() -> Array:
 	return table().get("boons", [])
 
 
+## Sıradan lütufların kimlikleri (evrimler hariç).
 static func ids() -> Array[String]:
 	var result: Array[String] = []
 	for entry: Dictionary in all():
@@ -34,11 +41,77 @@ static func ids() -> Array[String]:
 	return result
 
 
+static func evolutions() -> Array:
+	return table().get("evolutions", [])
+
+
+static func evolution_ids() -> Array[String]:
+	var result: Array[String] = []
+	for entry: Dictionary in evolutions():
+		result.append(str(entry["id"]))
+	return result
+
+
+## Lütuflar ve evrimler (ağ metni ve HUD sırası).
+static func all_ids() -> Array[String]:
+	var result := ids()
+	result.append_array(evolution_ids())
+	return result
+
+
 static func find(id: String) -> Dictionary:
 	for entry: Dictionary in all():
 		if entry.get("id", "") == id:
 			return entry
+	for entry: Dictionary in evolutions():
+		if entry.get("id", "") == id:
+			return entry
 	return {}
+
+
+static func is_evolution(id: String) -> bool:
+	return evolution_ids().has(id)
+
+
+## Evrimin iki parçası (evrim değilse boş).
+static func parts(id: String) -> Array[String]:
+	var result: Array[String] = []
+	if not is_evolution(id):
+		return result
+	for part: Variant in find(id).get("from", []):
+		result.append(str(part))
+	return result
+
+
+## Evrim şimdi alınabilir mi: kendisi yok, iki parçası da en yüksek seviyede.
+static func evolution_ready(levels: Dictionary, id: String) -> bool:
+	if not is_evolution(id) or levels.has(id):
+		return false
+	var need := parts(id)
+	if need.size() != 2:
+		return false
+	for part in need:
+		if int(levels.get(part, 0)) < max_level(part):
+			return false
+	return true
+
+
+## Şimdi alınabilecek evrimler (tablo sırasıyla).
+static func ready_evolutions(levels: Dictionary) -> Array[String]:
+	var result: Array[String] = []
+	for id in evolution_ids():
+		if evolution_ready(levels, id):
+			result.append(id)
+	return result
+
+
+## Sahip olunan evrimlerin tükettiği parçalar (bir daha sunulmaz).
+static func consumed(levels: Dictionary) -> Array[String]:
+	var result: Array[String] = []
+	for id: String in levels.keys():
+		if is_evolution(id):
+			result.append_array(parts(id))
+	return result
 
 
 static func exists(id: String) -> bool:
@@ -50,6 +123,8 @@ static func max_level(id: String) -> int:
 
 
 static func rarity(id: String) -> String:
+	if is_evolution(id):
+		return EVOLUTION
 	return str(find(id).get("rarity", "common"))
 
 
@@ -80,6 +155,9 @@ static func value(levels: Dictionary, stat: String) -> float:
 	var total := 0.0
 	for id: String in levels.keys():
 		var entry := find(id)
+		if entry.has("effects"):
+			total += float((entry["effects"] as Dictionary).get(stat, 0.0))
+			continue
 		if entry.get("stat", "") == stat:
 			total += float(entry.get("per", 0.0)) * float(mini(int(levels[id]), int(entry.get("max", 1))))
 	return total
@@ -94,6 +172,8 @@ static func level_value(id: String, level: int) -> float:
 ## Kart metni, `level` seviyesindeki toplam değerle.
 static func describe(id: String, level: int) -> String:
 	var entry := find(id)
+	if is_evolution(id):
+		return str(entry.get("text", ""))
 	var amount := level_value(id, level)
 	var shown: String
 	if PERCENT_STATS.has(str(entry.get("stat", ""))):
@@ -103,11 +183,13 @@ static func describe(id: String, level: int) -> String:
 	return str(entry.get("text", "")).replace("{v}", shown)
 
 
-## Seçimde sunulabilecek lütuflar: en yüksek seviyeye varmamış olanlar.
+## Seçimde sunulabilecek lütuflar: en yüksek seviyeye varmamış ve bir evrime
+## dönüşmemiş olanlar.
 static func available(levels: Dictionary) -> Array[String]:
 	var result: Array[String] = []
+	var used := consumed(levels)
 	for id in ids():
-		if int(levels.get(id, 0)) < max_level(id):
+		if int(levels.get(id, 0)) < max_level(id) and not used.has(id):
 			result.append(id)
 	return result
 
@@ -140,12 +222,26 @@ static func offer(levels: Dictionary, rng: RandomNumberGenerator, count: int = -
 				break
 		result.append(chosen)
 		pool.erase(chosen)
+	# Hazır evrim varsa biri (rastgele) ortadaki karta geçer; yenilemede de kalır.
+	var ready := ready_evolutions(levels)
+	if not ready.is_empty() and count > 0:
+		var evolution := ready[rng.randi_range(0, ready.size() - 1)]
+		if result.size() >= count:
+			result.resize(count - 1)
+		result.insert(mini(1, result.size()), evolution)
 	return result
 
 
 ## Seçilen lütfu ekler; geçersizse ya da en yüksek seviyedeyse değişmez.
+## Evrim seçilince iki parçası silinir, yerine evrim gelir.
 static func add(levels: Dictionary, id: String) -> Dictionary:
 	var result := levels.duplicate()
+	if is_evolution(id):
+		if evolution_ready(levels, id):
+			for part in parts(id):
+				result.erase(part)
+			result[id] = 1
+		return result
 	if exists(id) and int(result.get(id, 0)) < max_level(id):
 		result[id] = int(result.get(id, 0)) + 1
 	return result
@@ -162,11 +258,11 @@ static func companion_choice(offer_ids: Array[String]) -> int:
 
 ## Ağ için: {id: seviye} -> "id=2;id=1" (sıra lütuf tablosundaki gibi).
 static func encode(levels: Dictionary) -> String:
-	var parts: PackedStringArray = []
-	for id in ids():
+	var pieces: PackedStringArray = []
+	for id in all_ids():
 		if int(levels.get(id, 0)) > 0:
-			parts.append("%s=%d" % [id, int(levels[id])])
-	return ";".join(parts)
+			pieces.append("%s=%d" % [id, int(levels[id])])
+	return ";".join(pieces)
 
 
 static func decode(text: String) -> Dictionary:

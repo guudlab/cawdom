@@ -16,6 +16,8 @@ extends Node
 var last_events: Dictionary = {}
 ## Doğrulama testleri için: kuleye yazılan son kayıt.
 var last_tower: Dictionary = {}
+## Doğrulama testleri için: Günün Avı'na yazılan son kayıt.
+var last_daily: Dictionary = {}
 
 
 func _ready() -> void:
@@ -79,3 +81,7 @@ func _on_hunt_ended(_hunt_id: String, players: Array[Player], victory: bool,
 			if hunt.tower:
 				last_tower = TestSave.shared().record_tower(hunt.last_floor)
 				print("[tower] kayıt: %s" % last_tower)
+			# Günün Avı: takımın puanı günün rekoruna ve haftalık toplama yazılır.
+			if hunt.daily:
+				last_daily = TestSave.shared().record_daily(hunt.daily_score)
+				print("[daily] kayıt: %s" % JSON.stringify(last_daily))

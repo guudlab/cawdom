@@ -23,6 +23,12 @@ var tower_floor: int = 0
 var tower_fall: int = 0
 ## Yalnızca test: kulede bu kat başlarken koşu yarıda bırakılır ("Koşuyu bitir").
 var tower_quit: int = 0
+## Sunucu: av yerine Günün Avı (bkz. DailyRules). `--daily`; lobiden de seçilir.
+var daily: bool = false
+## Yalnızca test: Günün Avı süresi (saniye; 0: veri dosyasındaki).
+var daily_seconds: float = 0.0
+## Yalnızca test: avın başında herkese verilen lütuflar ("id=2;id=1"; bkz. BoonRules.decode).
+var start_boons: String = ""
 ## Yalnızca test: düello maç süresi (saniye; 0: veri dosyasındaki).
 var duel_seconds: float = 0.0
 ## Yalnızca test: oda bekleme odası olarak açılır ve oda sahibi bu saniyede
@@ -78,6 +84,9 @@ func _enter_tree() -> void:
 	tower_floor = options["tower_floor"]
 	tower_fall = options["tower_fall"]
 	tower_quit = options["tower_quit"]
+	daily = options["daily"]
+	daily_seconds = options["daily_seconds"]
+	start_boons = options["start_boons"]
 	room_start = options["room_start"]
 	backend = options["backend"]
 	login = options["login"]

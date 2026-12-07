@@ -161,6 +161,8 @@ func show_room(is_host: bool, code: String, duel: bool, team_size: int, seats: A
 	var hunt := HuntDirector.current
 	if duel:
 		set_title("Düello Odası  %dv%d" % [team_size, team_size])
+	elif hunt != null and hunt.daily:
+		set_title("Günün Avı Odası  ·  %s" % hunt.boss_name())
 	elif hunt != null and hunt.tower:
 		set_title("Kule Odası  ·  %s" % TowerRules.from_floor(hunt.tower_start))
 	else:

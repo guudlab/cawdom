@@ -20,12 +20,18 @@ const RARITY_TOP: Dictionary = {
 	"common": Color("ffd77a"),
 	"rare": Color("8fd3ff"),
 	"epic": Color("ff9cc6"),
+	"evolution": Color("ffc94a"),
 }
 const RARITY_RIBBON: Dictionary = {
 	"common": Color("b9b2d9"),
 	"rare": Color("4c7bd9"),
 	"epic": Color("e2508f"),
+	"evolution": Color("e0473c"),
 }
+## Evrim kartında iki parçanın resim boyu.
+const PART_ICON_SIZE: float = 78.0
+## Lütuf Defteri şeridindeki yuvaların boyu.
+const BOOK_SLOT: float = 52.0
 const CARD_CREAM: Color = Color("fff8e8")
 
 var roster: PlayerRoster
@@ -37,6 +43,10 @@ var _title: Label
 var _cards: HBoxContainer
 var _team_row: HBoxContainer
 var _reroll: Button
+## Lütuf Defteri: bulunan evrimler (bu cihazın kaydı) ve ? yuvaları.
+var _book: PanelContainer
+var _book_count: Label
+var _book_slots: HBoxContainer
 ## Seçimden sonra (ya da kart beklenirken) üstte kalan küçük şerit.
 var _wait_pill: PanelContainer
 var _wait_label: Label
@@ -95,6 +105,10 @@ func _init() -> void:
 	_reroll.pressed.connect(_on_reroll)
 	bottom.add_child(_reroll)
 
+	_book = _build_book()
+	_book.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_center.add_child(_book)
+
 	# Seçimden sonra: üstte "Takım seçiyor..." şeridi.
 	_wait_pill = Ui.panel(Ui.padded(Ui.dark_box(30.0, 0.9), 22, 8, 22, 10))
 	_wait_pill.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -141,6 +155,12 @@ func _show_offer(boons: BoonServer, local: Player) -> void:
 		return
 	_shown_key = key
 	_over_title.text = "DALGA %d TEMİZLENDİ" % boons.round_wave
+	var has_evolution := false
+	for id: Variant in ids:
+		has_evolution = has_evolution or BoonRules.is_evolution(str(id))
+	if has_evolution:
+		_over_title.text += "  ·  İKİ LÜTFUN BİRLEŞEBİLİR!"
+	_refresh_book()
 	for child in _cards.get_children():
 		child.queue_free()
 	var levels := boons.levels_of(local.slot)
@@ -156,7 +176,8 @@ func _show_offer(boons: BoonServer, local: Player) -> void:
 ## gelecek seviye). Üst kenarda nadirlik kurdelesi.
 func _make_card(id: String, level: int, index: int) -> Control:
 	var rarity := BoonRules.rarity(id)
-	var epic := rarity == "epic"
+	var evolution := rarity == BoonRules.EVOLUTION
+	var epic := rarity == "epic" or evolution
 	var button := Button.new()
 	button.name = "Card%d" % index
 	button.focus_mode = Control.FOCUS_NONE
@@ -202,14 +223,22 @@ func _make_card(id: String, level: int, index: int) -> Control:
 		skin.set_shader_parameter(&"pressed", 0.0)
 		content.position.y = 0.0)
 
-	var icon := TextureRect.new()
-	icon.texture = ItemIcons.named(BoonRules.icon(id))
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.size = Vector2.ONE * ICON_SIZE
+	var icon: Control
 	var icon_y := ART_HEIGHT * 0.56 - ICON_SIZE * 0.5
-	icon.position = Vector2((CARD_SIZE.x - ICON_SIZE) * 0.5, icon_y)
+	if evolution:
+		# Evrim: iki parçanın resmi arada "+" ile.
+		icon = _evolution_art(id)
+		icon_y = ART_HEIGHT * 0.5 - icon.size.y * 0.5
+		icon.position = Vector2((CARD_SIZE.x - icon.size.x) * 0.5, icon_y)
+	else:
+		var picture := TextureRect.new()
+		picture.texture = ItemIcons.named(BoonRules.icon(id))
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		picture.size = Vector2.ONE * ICON_SIZE
+		picture.position = Vector2((CARD_SIZE.x - ICON_SIZE) * 0.5, icon_y)
+		icon = picture
 	content.add_child(icon)
 	if not LocalProfile.reduce_effects:
 		# Eşya sahnede hafifçe süzülür.
@@ -222,20 +251,20 @@ func _make_card(id: String, level: int, index: int) -> Control:
 	# Ad plakası: sahne ile gövdenin sınırına biner.
 	var plate := Ui.panel(Ui.padded(Ui.box(Ui.INK, Ui.INK, 18.0, 0.0), 16, 2, 16, 4))
 	content.add_child(plate)
-	var title := Ui.text(BoonRules.display_name(id), 24, Color.WHITE, true)
+	var title := Ui.text(BoonRules.display_name(id), 24, Ui.GOLD_LIGHT if evolution else Color.WHITE, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	plate.add_child(title)
 	_pin_center(plate, ART_HEIGHT - PLATE_HEIGHT * 0.5, PLATE_HEIGHT)
 
-	var text := Ui.text(BoonRules.describe(id, level + 1), 19, Color("4a3a6b"), false, false)
+	var text := Ui.text(BoonRules.describe(id, level + 1), 17 if evolution else 19, Color("4a3a6b"), false, false)
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.position = Vector2(18.0, ART_HEIGHT + PLATE_HEIGHT * 0.5 + 8.0)
 	text.size = Vector2(CARD_SIZE.x - 36.0, 96.0)
 	content.add_child(text)
 
-	var foot := _level_foot(id, level)
+	var foot := _evolution_foot() if evolution else _level_foot(id, level)
 	content.add_child(foot)
 	_pin_center(foot, CARD_SIZE.y - ButtonSkin.DROP - 44.0, 28.0)
 
@@ -246,6 +275,68 @@ func _make_card(id: String, level: int, index: int) -> Control:
 	content.add_child(ribbon)
 	_pin_center(ribbon, -15.0, 30.0)
 	return button
+
+
+## Evrim kartının sahnesi: iki parçanın resmi, aralarında altın "+".
+func _evolution_art(id: String) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 2)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pieces := BoonRules.parts(id)
+	for i in pieces.size():
+		if i > 0:
+			var plus := Ui.text("+", 40, Ui.GOLD_LIGHT, true)
+			Ui.outline(plus, 8, ButtonSkin.EDGE)
+			plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(plus)
+		var bubble := Ui.panel(Ui.padded(Ui.box(Color("fff8ea"), Ui.INK, PART_ICON_SIZE * 0.5, 3.0), 6, 6, 6, 6))
+		bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var picture := TextureRect.new()
+		picture.texture = ItemIcons.named(BoonRules.icon(pieces[i]))
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.custom_minimum_size = Vector2.ONE * (PART_ICON_SIZE - 12.0)
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bubble.add_child(picture)
+		row.add_child(bubble)
+	row.size = row.get_combined_minimum_size()
+	return row
+
+
+## Evrim kartının altı: kırmızı "BİRLEŞTİR" çipi.
+func _evolution_foot() -> Control:
+	var chip := Ui.panel(Ui.padded(Ui.box(Color("e0473c"), Ui.INK, 14.0, 3.0), 16, 0, 16, 2))
+	chip.add_child(Ui.text("BİRLEŞTİR", 17, Color.WHITE, true))
+	return chip
+
+
+## Lütuf Defteri şeridi: başlık, "Keşfedilen evrim n / 6" ve evrim yuvaları.
+func _build_book() -> PanelContainer:
+	var panel := Ui.panel(Ui.padded(Ui.cream_card(20.0), 18, 8, 18, 8))
+	panel.name = "BoonBook"
+	var row := Ui.hbox(18)
+	panel.add_child(row)
+	var words := Ui.vbox(0)
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(words)
+	words.add_child(Ui.text("Lütuf Defteri", 22, Ui.INK, true))
+	_book_count = Ui.text("", 16, Color("7a6a9a"), true)
+	words.add_child(_book_count)
+	_book_slots = Ui.hbox(10)
+	row.add_child(_book_slots)
+	return panel
+
+
+## Defteri bu cihazın kaydından yeniden çizer (bulunan: resmi, bulunmayan: ?).
+func _refresh_book() -> void:
+	var found := BoonBook.discovered()
+	var all := BoonRules.evolution_ids()
+	_book.visible = not all.is_empty()
+	_book_count.text = "Keşfedilen evrim %d / %d" % [found.size(), all.size()]
+	for child in _book_slots.get_children():
+		child.queue_free()
+	for id in all:
+		_book_slots.add_child(BoonBook.slot(id, found.has(id), BOOK_SLOT))
 
 
 func _update_team(boons: BoonServer, local: Player) -> void:

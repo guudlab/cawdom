@@ -1,0 +1,11 @@
+{
+	"_note": "Günün Avı (taslak sayılar). Her gün (UTC) bir boss, bir kural ve herkese aynı lütuflar tarihten türetilir. Boss ölmez: süre boyunca verilen hasar puan olur. Günde 'tries' hak; günün en iyi puanı 'chests' eşiklerindeki sandıkları açar. Kurallar tower.json'dan (yalnızca oyuncuyu etkileyenler).",
+	"seconds": 120,
+	"tries": 2,
+	"bosses": [],
+	"rules": ["buz_cagi", "kor_yagmuru", "cam_top", "kan_bagi"],
+	"boons": 3,
+	"boon_level": 2,
+	"refill_below": 0.25,
+	"chests": [[3000, "wood"], [8000, "gold"], [16000, "platinum"]]
+}
