@@ -7,9 +7,12 @@ extends Node3D
 ## süreçte (sunucu, test botu) hiçbir şey kurmaz.
 
 ## Kahraman modelleri 1,6 m boyunda ve +Z'ye bakar gelir; oyunda -Z'ye bakmalı.
+## Haritada kalabalıkta okunsun diye %15 büyük çizilir (yalnızca görsel; çarpışma
+## yarıçapı aynı).
+const VISUAL_SCALE: float = HeroCatalog.MODEL_SCALE * 1.15
 const MODEL_TRANSFORM: Transform3D = Transform3D(
-	Basis(Vector3(-HeroCatalog.MODEL_SCALE, 0, 0), Vector3(0, HeroCatalog.MODEL_SCALE, 0),
-		Vector3(0, 0, -HeroCatalog.MODEL_SCALE)), Vector3.ZERO)
+	Basis(Vector3(-VISUAL_SCALE, 0, 0), Vector3(0, VISUAL_SCALE, 0),
+		Vector3(0, 0, -VISUAL_SCALE)), Vector3.ZERO)
 const SLASH_SECONDS: float = 0.18
 const SKILL_SECONDS: float = 0.36
 ## Yerel oyuncu dönen darbe yapınca kamera bu kadar sarsılır.
@@ -107,6 +110,7 @@ func _process(delta: float) -> void:
 			_shown_costume = "-"
 			if _animator != null:
 				_animator.weapon_changed()
+			HeroOutline.apply(_model)
 	if player.costume != _shown_costume and _model != null:
 		_shown_costume = player.costume
 		CostumeLook.apply(_model, CostumeRules.equipped_or_classic(player.costume, HeroCatalog.id_of(player.hero)))
@@ -202,6 +206,7 @@ func _show_hero(hero: int) -> void:
 	if player.costume != "":
 		_shown_costume = player.costume
 		CostumeLook.apply(_model, CostumeRules.equipped_or_classic(player.costume, HeroCatalog.id_of(hero)))
+	HeroOutline.apply(_model)
 	_animator = HeroAnimator.new()
 	_animator.player = player
 	_animator.model = _model

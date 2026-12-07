@@ -22,6 +22,10 @@ uniform float brightness = 0.8;
 uniform vec3 grass_tint : source_color = vec3(0.9, 0.8, 1.0);
 uniform vec3 path_tint : source_color = vec3(0.76, 0.74, 0.72);
 
+// Zemini sakinleştirir (0..1): renk doygunluğu ve parlaklık düşer, kahramanlar
+// ve düşmanlar öne çıkar.
+uniform float calm = 1.0;
+
 varying vec3 world_position;
 
 void vertex() {
@@ -42,6 +46,8 @@ void fragment() {
 	vec3 color = mix(grass * (1.0 - 0.16 * rim), path, on_path);
 	color *= mix(1.0, 0.6, mask.b);
 
+	float lum = dot(color, vec3(0.299, 0.587, 0.114));
+	color = mix(color, vec3(lum), 0.45 * calm) * (1.0 - 0.18 * calm);
 	ALBEDO = color * brightness;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
