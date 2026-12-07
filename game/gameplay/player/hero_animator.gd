@@ -11,8 +11,10 @@ const BLEND: float = 0.1
 const RUN_SPEED_THRESHOLD: float = 0.6
 ## Modelin kendi "attack" klibinden oynatılacak bölüm: [başlangıç oranı, bitiş
 ## oranı, hız]. Meshy klipleri uzun (okçununki 6 sn); oyunda ~0,9 sn sürmeli.
+## Şövalyenin klibi önce bir tur döner, sonra baş üstünden çapraz keser: normal
+## saldırı yalnızca kesişi (0,6-0,85), Dönen Darbe tüm klibi oynar.
 const ATTACK_SECTIONS: Dictionary = {
-	"hero_knight": [0.0, 1.0, 1.3],
+	"hero_knight": [0.6, 0.85, 1.2],
 	"hero_archer": [0.12, 0.5, 2.6],
 	"hero_mage": [0.05, 0.65, 1.3],
 }
@@ -20,6 +22,8 @@ const ATTACK_SECTIONS: Dictionary = {
 const ATTACK_MOVE_LOCK: float = 0.3
 ## Uzun kliplerin oynatma hızı (Meshy "Stand Up" 6,6 sn sürer).
 const SPEEDS: Dictionary = {&"revive": 2.6, &"down": 1.2}
+## Dönen Darbe'de saldırı klibinin tamamı (kendi içinde bir tur döner).
+const SPIN_SECTION: Array = [0.0, 1.0, 1.3]
 
 @export var player: Player
 @export var model: Node3D
@@ -151,14 +155,14 @@ func _on_skill() -> bool:
 			if _staff_glow() != null:
 				_staff_glow().flash_skill()
 		_:
-			# Dönen darbe: ikinci vuruş animasyonu oynarken model kendi
-			# ekseninde bir tam tur döner.
+			# Dönen darbe: modelin saldırı klibi zaten bir tur döner; eski
+			# modellerde ikinci vuruş oynarken model kendi ekseninde döner.
 			if _anim.has_animation(&"attack"):
-				_play_attack()
+				_play_attack(SPIN_SECTION)
 			else:
 				_play(&"attack_2" if _anim.has_animation(&"attack_2") else &"attack_1", true)
+				_spin_left = SPIN_SECONDS
 			_locked_until_done = true
-			_spin_left = SPIN_SECONDS
 			return true
 	return false
 
@@ -176,9 +180,10 @@ func weapon_changed() -> void:
 
 
 ## Modelin saldırı klibinin oyun için seçilen bölümünü oynatır (ATTACK_SECTIONS).
-func _play_attack() -> void:
+func _play_attack(section: Array = []) -> void:
 	var length := _anim.get_animation(&"attack").length
-	var section: Array = ATTACK_SECTIONS.get(HeroCatalog.id_of(player.hero), [0.0, 1.0, 1.0])
+	if section.is_empty():
+		section = ATTACK_SECTIONS.get(HeroCatalog.id_of(player.hero), [0.0, 1.0, 1.0])
 	_anim.stop()
 	_anim.play_section(&"attack", length * float(section[0]), length * float(section[1]), BLEND, float(section[2]))
 	_locked_until_done = true
