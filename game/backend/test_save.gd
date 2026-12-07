@@ -583,6 +583,51 @@ func _new_uid() -> String:
 	return Crypto.new().generate_random_bytes(8).hex_encode()
 
 
+## Günün Avı kaydı (bkz. DailyRules).
+func daily_state(today: String = "") -> Dictionary:
+	return DailyRules.state_of(data, today if today != "" else LootRules.today_utc())
+
+
+## Günün Avı: bir hak kullanır. Döner: {error, state}.
+func start_daily(today: String = "") -> Dictionary:
+	var state := DailyRules.start(daily_state(today))
+	if state.is_empty():
+		return {"error": "Bugünkü hakların bitti; yarın yenilenir"}
+	data["daily_hunt"] = state
+	save_file()
+	return {"error": "", "state": state}
+
+
+## Günün Avı bitti: puanı günün rekoruna ve haftalık toplama yazar.
+func record_daily(score: int, today: String = "") -> Dictionary:
+	var state := DailyRules.record(daily_state(today), score)
+	data["daily_hunt"] = state
+	save_file()
+	return state
+
+
+## Günün Avı puan sandığını açar. Döner: {error, cards, chest}.
+func claim_daily_hunt(threshold: int, hero_id: String, today: String = "") -> Dictionary:
+	var state := daily_state(today)
+	var chest := DailyRules.claim(state, threshold)
+	if chest == "":
+		return {"error": "Bu sandık şimdi alınamaz"}
+	data["daily_hunt"] = state
+	var result := _quest_reward({"chest": chest}, hero_id)
+	save_file()
+	return result
+
+
+## Lütuf Defteri: evrimi deftere yazar. Döner: yeni bulundu mu (bkz. BoonBook).
+func record_evolution(id: String) -> bool:
+	var book: Array = data["boon_book"]
+	if book.has(id) or not BoonRules.is_evolution(id):
+		return false
+	book.append(id)
+	save_file()
+	return true
+
+
 ## Eksik ya da bozuk alanları boş değerle doldurur.
 func _normalize() -> void:
 	var base := LootRules.empty_progress()
@@ -599,6 +644,8 @@ func _normalize() -> void:
 	base["pet"] = {}
 	base["tower"] = {}
 	base["kingdom"] = {}
+	base["boon_book"] = []
+	base["daily_hunt"] = {}
 	for key: String in base:
 		var value: Variant = data.get(key)
 		if (key == "gold" or key == "chapters_cleared" or key == "trophies") and (value is int or value is float):

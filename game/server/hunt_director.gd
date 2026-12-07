@@ -56,6 +56,20 @@ var tower_start: int = 1
 var tower_rules: PackedStringArray = PackedStringArray()
 ## Kulede son koşunun geçtiği en yüksek kat (sonuç ekranı için; 0: hiçbiri).
 var last_floor: int = 0
+## Günün Avı: bu oda günün boss puanı koşusu mu (bkz. DailyRules). Sunucu
+## Session'dan alır. Tek dalga, tek boss; boss ölmez, verilen hasar puandır.
+var daily: bool = false:
+	set(value):
+		daily = value
+		ArenaMap.use_hunt_layout(map_name())
+## Günün Avı: günün kuralı (TowerRules kuralı; arayüz gösterir).
+var daily_rule: String = ""
+## Günün Avı: takımın bu koşudaki puanı (bossa verilen toplam hasar).
+var daily_score: int = 0
+## Günün Avı: sürenin dolduğu tick (0: koşu başlamadı).
+var daily_end_tick: int = 0
+## Sunucu: Günün Avı'nın günü (tarih; koşu başlarken sabitlenir).
+var daily_day: String = ""
 ## Sunucu: kule koşusu bir sonraki tick'te yarıda bırakılacak (bkz. end_tower_run).
 var _retreat_requested: bool = false
 
@@ -107,6 +121,7 @@ func _ready() -> void:
 	for child in enemy_root.get_children():
 		if child is AiEnemy:
 			(child as AiEnemy).struck.connect(_on_enemy_struck)
+			(child as AiEnemy).damaged.connect(_on_enemy_damaged.bind(child))
 		if child is AiEnemy:
 			var enemy := child as AiEnemy
 			if not _pools.has(enemy.kind()):
@@ -132,6 +147,8 @@ const TOWER_FLOORS: int = 9999
 
 
 func wave_count() -> int:
+	if daily:
+		return 1
 	return TOWER_FLOORS if tower else HuntChapters.wave_count(chapter)
 
 
@@ -147,6 +164,8 @@ func floor_number() -> int:
 
 ## Şu anki dalgada boss var mı? (Arayüz için; `wave` eşitlenir.)
 func is_boss_wave() -> bool:
+	if daily:
+		return true
 	if tower:
 		return TowerRules.is_boss_floor(floor_number())
 	return HuntChapters.is_boss_wave(chapter, wave)
@@ -165,6 +184,8 @@ func _boss_kind() -> String:
 func _wave_amounts(index: int) -> Dictionary:
 	if tower:
 		return TowerRules.floor_wave(tower_start + index, rule_effects)
+	if daily:
+		return {"boss": 1, "elite": 0}
 	var result: Dictionary = {}
 	for kind: String in HuntChapters.KINDS + ["boss", "elite"]:
 		result[kind] = HuntChapters.wave_amount(chapter, index, kind)
@@ -174,7 +195,7 @@ func _wave_amounts(index: int) -> Dictionary:
 ## Büyük haritada sıradaki dalga, oyuncular yerine varmayı mı bekliyor? Her
 ## süreç eşitlenen konumlardan kendisi hesaplar (arayüz, işaret ve test botu için).
 func needs_advance() -> bool:
-	if tower or phase != HuntRules.Phase.INTERMISSION or HuntChapters.wave_gate(chapter, wave) <= 0.0:
+	if tower or daily or phase != HuntRules.Phase.INTERMISSION or HuntChapters.wave_gate(chapter, wave) <= 0.0:
 		return false
 	var positions: Array[Vector3] = []
 	for avatar: Player in roster.avatars.values():
@@ -194,6 +215,8 @@ func advance_radius() -> float:
 
 ## Bölümün adı ve bossunun adı (arayüz için).
 func chapter_name() -> String:
+	if daily:
+		return "Günün Avı"
 	var text := HuntChapters.display_name(chapter)
 	if not tower and tier > DifficultyRules.NORMAL:
 		text += " · " + DifficultyRules.display_name(tier)
@@ -345,7 +368,17 @@ func _on_server_start() -> void:
 ## koşu başlarken çağrılır.
 func _apply_mode() -> void:
 	tower = Session.tower and not Session.duel
-	if tower:
+	daily = Session.daily and not Session.duel and not tower
+	daily_score = 0
+	daily_end_tick = 0
+	if daily:
+		daily_day = LootRules.today_utc()
+		daily_rule = DailyRules.rule_id(daily_day)
+		tower_start = 1
+		tower_rules = PackedStringArray()
+		rule_effects = TowerRules.effects([daily_rule] if daily_rule != "" else [])
+		chapter = DailyRules.boss_chapter(daily_day)
+	elif tower:
 		tower_start = maxi(Session.tower_start, 1)
 		var week := QuestRules.week_of(LootRules.today_utc())
 		var ids := TowerRules.weekly_rule_ids(week)
@@ -357,13 +390,18 @@ func _apply_mode() -> void:
 		tower_rules = PackedStringArray()
 		rule_effects = {}
 		chapter = HuntChapters.clamp_index(Session.chapter)
-	tier = DifficultyRules.NORMAL if tower else DifficultyRules.clamp_tier(Session.tier)
+	if not daily:
+		daily_rule = ""
+	tier = DifficultyRules.NORMAL if tower or daily else DifficultyRules.clamp_tier(Session.tier)
 	# Bölüm değiştiyse ("Sonraki bölüm") herkese hemen ve güvenilir bildir.
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server() and not multiplayer.get_peers().is_empty():
 		_client_chapter.rpc(chapter)
 
 
 func _mode_text() -> String:
+	if daily:
+		return "günün avı: %s, boss %s (bölüm %d), kural %s, lütuflar %s" % [daily_day,
+				_boss_kind(), chapter + 1, daily_rule, BoonRules.encode(DailyRules.boons(daily_day))]
 	if tower:
 		return "kule modu: kat %d'den, kurallar %s" % [tower_start, ",".join(tower_rules)]
 	return "av modu, bölüm %d: %s, kademe %s" % [chapter + 1, HuntChapters.display_name(chapter), DifficultyRules.display_name(tier)]
@@ -409,6 +447,8 @@ func _on_tick(delta: float, tick: int) -> void:
 					other_positions.append(other.position)
 					other_radii.append(other.radius())
 			enemy.server_tick(delta, tick, targets, other_positions, other_radii)
+		if daily:
+			_tick_daily(tick)
 		_end_boss_wave_if_boss_down()
 		_tick_clouds(tick, alive)
 		_tick_elite_drops(tick)
@@ -422,6 +462,11 @@ func _on_tick(delta: float, tick: int) -> void:
 		_elites.clear()
 
 	_update_ready(players)
+	# Günün Avı kendiliğinden yeniden başlamaz: her deneme bir hak ister, yeni
+	# koşu ancak herkes "Tekrar dene" deyince başlar (oda da öyle döner).
+	if daily and (phase == HuntRules.Phase.VICTORY or phase == HuntRules.Phase.DEFEAT) \
+			and ready_count < players.size():
+		_phase_ticks = mini(_phase_ticks, Balance.HUNT_RESTART_DELAY_TICKS - 2)
 	# Lütuf seçimi: istekleri işler; herkes seçene kadar sıradaki dalga başlamaz.
 	var picked := true
 	if boons != null:
@@ -534,6 +579,11 @@ func _on_tick(delta: float, tick: int) -> void:
 			changed = true
 	if result["spawn_wave"]:
 		_spawn_wave(wave, players.size())
+		if wave == 0:
+			_grant_start_boons(players)
+		if daily:
+			daily_score = 0
+			daily_end_tick = tick + DailyRules.fight_ticks(LaunchOptions.daily_seconds)
 		_drop_wave_pickup(tick)
 	if changed:
 		print("[hunt] canlar=%s" % [players.map(func(p: Player) -> int: return p.health)])
@@ -572,6 +622,45 @@ func _retreat(players: Array[Player], tick: int) -> void:
 	hunt_ended.emit(_new_hunt_id(), players, false, maxi(last_floor - tower_start + 1, 0), false)
 
 
+## Sunucu, Günün Avı: süre dolunca koşu biter. Boss ve yardımcıları
+## havuza döner; dalga temizlenmiş sayılır ve av zaferle biter (puan kalır).
+func _tick_daily(tick: int) -> void:
+	if daily_end_tick <= 0 or tick < daily_end_tick:
+		return
+	daily_end_tick = 0
+	_boss_spawned = false
+	for enemy in _ai_enemies():
+		if enemy.is_targetable():
+			enemy.despawn()
+	print("[daily] süre doldu: puan %d" % daily_score)
+
+
+## Günün Avı: bossa verilen hasar puana eklenir; canı eşiğin altına inince
+## (ya da bir vuruşta sıfıra inince) yeniden dolar: boss ölmez.
+func _on_enemy_damaged(amount: int, health_left: int, enemy: AiEnemy) -> void:
+	if not daily or phase != HuntRules.Phase.FIGHT or daily_end_tick <= 0:
+		return
+	if enemy.kind() != _boss_kind():
+		return
+	daily_score += amount
+	if float(health_left) < float(enemy.max_health()) * DailyRules.refill_below():
+		enemy.health = enemy.max_health()
+
+
+## Avın başında herkese verilen lütuflar: Günün Avı'nda günün lütufları,
+## testte `--boons`.
+func _grant_start_boons(players: Array[Player]) -> void:
+	if boons == null:
+		return
+	var levels: Dictionary = {}
+	if daily:
+		levels = DailyRules.boons(daily_day)
+	elif LaunchOptions.start_boons != "":
+		levels = BoonRules.decode(LaunchOptions.start_boons)
+	if not levels.is_empty():
+		boons.grant_all(players, levels)
+
+
 func _new_hunt_id() -> String:
 	return "hunt-" + Crypto.new().generate_random_bytes(12).hex_encode()
 
@@ -602,7 +691,7 @@ func waves_cleared_this_hunt() -> int:
 
 ## Avın son dalgalarından birinde boss var mı.
 func has_boss() -> bool:
-	return not tower and HuntChapters.has_boss(chapter)
+	return not tower and not daily and HuntChapters.has_boss(chapter)
 
 
 ## Hazır isteklerini işler. Yalnızca av bitmişken ve odadaki oyunculardan

@@ -69,6 +69,12 @@ jobs:
       - name: Tek başına av ve yapay zekâ takım arkadaşı
         run: python3 tools/hunt_check.py --godot "$GODOT" --solo
 
+      - name: Lütuf Evrimi (iki parçayla başla, Buzul Alevi seçilir)
+        run: python3 tools/hunt_check.py --godot "$GODOT" --evolve --port 24590
+
+      - name: Günün Avı (tek boss, puan ve kayıt)
+        run: python3 tools/hunt_check.py --godot "$GODOT" --daily --duration 70
+
       - name: Karga Kulesi (tek başına, 4. kattan, boss katı ve rekor)
         run: python3 tools/hunt_check.py --godot "$GODOT" --tower --duration 110
 

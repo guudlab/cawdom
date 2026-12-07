@@ -22,6 +22,8 @@ signal join_requested(address: String)
 signal room_requested(team_size: int)
 ## Karga Kulesi: tek başına (`team` false) ya da kule odası kurarak.
 signal tower_requested(team: bool)
+## Günün Avı: tek başına (`team` false) ya da oda kurarak (hak düşülmüştür).
+signal daily_requested(team: bool)
 signal guest_requested(backend_address: String)
 signal host_only_requested()
 signal hero_selected(hero: int)
@@ -33,6 +35,7 @@ const MENU: Array[Dictionary] = [
 	{"id": "heroes", "label": "Kahramanlar", "icon": "heroes", "soon": ""},
 	{"id": "gear", "label": "Ekipman", "icon": "gear", "soon": ""},
 	{"id": "tower", "label": "Kule", "icon": "tower", "soon": ""},
+	{"id": "daily", "label": "Günün Avı", "icon": "attack", "soon": ""},
 	{"id": "shop", "label": "Dükkân", "icon": "shop",
 		"soon": "Altınla alınan eşyalar ve teklifler burada olacak."},
 	{"id": "season", "label": "Sezon Yolu", "icon": "season", "soon": "",
@@ -98,6 +101,8 @@ var _season_modal: SeasonModal
 var _costume_modal: CostumeModal
 var _trophy_modal: TrophyModal
 var _tower_modal: TowerModal
+var _daily_modal: DailyModal
+var _daily_badge: PanelContainer
 var _kingdom_screen: KingdomScreen
 var _trophy_label: Label
 var _trophy_badge: PanelContainer
@@ -224,6 +229,14 @@ func _show_level() -> void:
 		var chests := TowerRules.claimable(TowerRules.state_of(progress, today)).size()
 		_tower_badge.visible = chests > 0
 		(_tower_badge.get_child(0) as Label).text = str(chests)
+	if _daily_badge != null:
+		# Günün Avı: açılacak sandık varsa onların sayısı, yoksa kalan hak.
+		var daily := DailyRules.state_of(progress, today)
+		var count := DailyRules.claimable(daily).size()
+		if count == 0:
+			count = DailyRules.tries_left(daily)
+		_daily_badge.visible = count > 0
+		(_daily_badge.get_child(0) as Label).text = str(count)
 	_trophy_label.text = Ui.number(TrophyRules.trophies_of(progress))
 	var leagues := TrophyRules.claimable_count(progress)
 	_trophy_badge.visible = leagues > 0
@@ -415,6 +428,10 @@ func _build_menu() -> void:
 			button.pressed.connect(func() -> void: _tower_modal.open())
 			_tower_badge = _count_badge(button)
 			_tower_badge.name = "TowerBadge"
+		elif entry["id"] == "daily":
+			button.pressed.connect(func() -> void: _daily_modal.open())
+			_daily_badge = _count_badge(button)
+			_daily_badge.name = "DailyBadge"
 		elif entry["id"] == "season":
 			button.pressed.connect(func() -> void: _season_modal.open())
 			_season_badge = _count_badge(button)
@@ -810,6 +827,10 @@ func _build_modals() -> void:
 	add_child(_tower_modal)
 	_tower_modal.climb_requested.connect(func() -> void: tower_requested.emit(false))
 	_tower_modal.team_requested.connect(func() -> void: tower_requested.emit(true))
+	_daily_modal = DailyModal.new()
+	add_child(_daily_modal)
+	_daily_modal.solo_requested.connect(func() -> void: daily_requested.emit(false))
+	_daily_modal.team_requested.connect(func() -> void: daily_requested.emit(true))
 
 	# Henüz olmayan bölümler.
 	_soon_modal = UiModal.new("Yakında", 600.0, "lock")
@@ -836,6 +857,8 @@ func _build_modals() -> void:
 	_trophy_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
 	_tower_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
+		_chest_opening.show_cards(title, chest_id, cards))
+	_daily_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
 
 

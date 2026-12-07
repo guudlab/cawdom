@@ -388,10 +388,13 @@ func _update_boons(local: Player) -> void:
 	for child in _boon_row.get_children():
 		child.queue_free()
 	var levels := BoonRules.decode(text)
-	for id: String in BoonRules.ids():
+	for id: String in BoonRules.all_ids():
 		if not levels.has(id):
 			continue
 		_boon_row.add_child(_boon_chip(id, int(levels[id])))
+		# Lütuf Evrimi alındı: bu cihazın Lütuf Defteri'ne yazılır.
+		if BoonRules.is_evolution(id) and BoonBook.record(id):
+			print("[boon] Lütuf Defteri: yeni evrim %s" % id)
 
 
 ## Seçilen lütuf: krem yuvarlak çip (kenarı nadirlik renginde), içinde
@@ -484,8 +487,15 @@ func _update_hunt() -> void:
 		var enraged := boss.is_enraged()
 		_boss_name.text = boss.display_name() + ("  ·  ÖFKELİ" if enraged else "")
 		_boss_name.add_theme_color_override("font_color", Color("ff8a5c") if enraged else Ui.CREAM)
-		_boss_bar.set_text("%s / %s" % [Ui.number(boss.health), Ui.number(boss.max_health())])
-		_boss_bar.ratio = float(boss.health) / float(maxi(boss.max_health(), 1))
+		if hunt.daily:
+			# Günün Avı: boss ölmez; çubuk kalan süreyi, yazı takımın puanını gösterir.
+			var left := maxi(hunt.daily_end_tick - NetworkTime.tick, 0)
+			_boss_name.text = "%s  ·  %s" % [boss.display_name(), Ui.clock(left)]
+			_boss_bar.set_text("PUAN  %s" % DailyRules.format_score(hunt.daily_score))
+			_boss_bar.ratio = float(left) / float(maxi(DailyRules.fight_ticks(LaunchOptions.daily_seconds), 1))
+		else:
+			_boss_bar.set_text("%s / %s" % [Ui.number(boss.health), Ui.number(boss.max_health())])
+			_boss_bar.ratio = float(boss.health) / float(maxi(boss.max_health(), 1))
 
 	# Ekran ortası bildirimi: en önemli tek durum gösterilir.
 	var title := ""
@@ -508,6 +518,9 @@ func _update_hunt() -> void:
 			title = "Boss geliyor"
 			sub = hunt.boss_name()
 			color = Ui.RED
+		elif hunt.daily:
+			title = "Günün Avı"
+			sub = "2 dakikada verebildiğin kadar hasar ver"
 		elif hunt.tower:
 			title = "Kat %d" % hunt.floor_number()
 			sub = "Karga Kulesi" if hunt.wave == 0 else "Bir üst kata çıktın"
@@ -516,6 +529,9 @@ func _update_hunt() -> void:
 			sub = hunt.chapter_name()
 		else:
 			title = "Dalga %d" % (hunt.wave + 1)
+	elif hunt.daily and (hunt.phase == HuntRules.Phase.VICTORY or hunt.phase == HuntRules.Phase.DEFEAT):
+		title = "Süre doldu!" if hunt.phase == HuntRules.Phase.VICTORY else "Takım düştü"
+		sub = "Puanın: %s" % DailyRules.format_score(hunt.daily_score)
 	elif hunt.phase == HuntRules.Phase.VICTORY:
 		title = "Av tamamlandı!"
 		sub = "Yeni av birazdan başlıyor"
@@ -545,7 +561,7 @@ func _update_callout() -> void:
 		key = ""
 	elif hunt.phase == HuntRules.Phase.INTERMISSION and hunt.is_boss_wave() and not hunt.needs_advance():
 		key = "intro"
-	elif hunt.phase == HuntRules.Phase.VICTORY:
+	elif hunt.phase == HuntRules.Phase.VICTORY and not hunt.daily:
 		key = "win"
 	if key == _callout_key:
 		return

@@ -42,6 +42,7 @@ var rounds_opened: int = 0
 var picks_made: int = 0
 var auto_picks: int = 0
 var rerolls_used: int = 0
+var evolutions_made: int = 0
 ## Yuva -> o yuvaya sunulan kartlar.
 var _offers: Dictionary = {}
 ## RPC'ler tick dışında gelir; tick içinde işlenir (can yalnızca tick içinde değişmeli).
@@ -72,6 +73,7 @@ func _on_server_start() -> void:
 	picks_made = 0
 	auto_picks = 0
 	rerolls_used = 0
+	evolutions_made = 0
 
 
 # --- Sorgular (her süreç) ---
@@ -176,8 +178,14 @@ func _process(delta: float) -> void:
 		print("[boon] bot: kartlar yenileniyor")
 		request_reroll()
 		return
-	print("[boon] bot: kart seçiliyor (%s)" % [local_offer.get("ids", [])])
-	request_pick(0)
+	# Evrim kartı varsa bot onu seçer (evrim akışının uçtan uca denemesi).
+	var ids: Array = local_offer.get("ids", [])
+	var index := 0
+	for i in ids.size():
+		if BoonRules.is_evolution(str(ids[i])):
+			index = i
+	print("[boon] bot: kart seçiliyor (%s)" % [ids])
+	request_pick(index)
 
 
 # --- Sunucu ---
@@ -250,6 +258,20 @@ func reset_hunt(players: Array[Player]) -> void:
 	_requests.clear()
 
 
+## Sunucu: avın başında herkese aynı lütufları verir (Günün Avı; testte --boons).
+func grant_all(players: Array[Player], levels: Dictionary) -> void:
+	if not multiplayer.is_server():
+		return
+	var texts := slot_boons
+	for avatar in players:
+		if avatar.peer_id == 0:
+			continue
+		avatar.set_boons(levels)
+		texts[avatar.slot] = BoonRules.encode(avatar.boons)
+	slot_boons = texts
+	print("[boon] başlangıç lütufları: %s" % BoonRules.encode(levels))
+
+
 func _send_offer(avatar: Player) -> void:
 	var ids := PackedStringArray(_offers.get(avatar.slot, []))
 	if avatar.peer_id == multiplayer.get_unique_id():
@@ -276,6 +298,9 @@ func _apply_pick(avatar: Player, index: int, automatic: bool) -> void:
 	var id := ids[clampi(index, 0, ids.size() - 1)]
 	avatar.set_boons(BoonRules.add(avatar.boons, id))
 	picks_made += 1
+	if BoonRules.is_evolution(id) and avatar.boons.has(id):
+		evolutions_made += 1
+		print("[boon] oyuncu %d evrim aldı: %s" % [avatar.peer_id, id])
 	if automatic:
 		auto_picks += 1
 	var states := picking

@@ -38,6 +38,9 @@ static func defaults() -> Dictionary:
 		"tower_floor": 0,
 		"tower_fall": 0,
 		"tower_quit": 0,
+		"daily": false,
+		"daily_seconds": 0.0,
+		"start_boons": "",
 		"room_start": 0.0,
 		"backend": "",
 		"login": false,
@@ -120,6 +123,16 @@ static func parse(args: PackedStringArray) -> Dictionary:
 				# Test içindir: kulede bu kat başlarken oyuncu koşuyu yarıda bırakır.
 				if value.is_valid_int() and int(value) >= 1:
 					options["tower_quit"] = int(value)
+			"--daily":
+				# Sunucu (ya da tek başına): Günün Avı (2 dakikalık boss puanı).
+				options["daily"] = true
+			"--daily-seconds":
+				# Test içindir: Günün Avı süresi (saniye) veri dosyası yerine bu olur.
+				if value.is_valid_float() and float(value) > 0.0:
+					options["daily_seconds"] = float(value)
+			"--boons":
+				# Test içindir: avın başında herkese verilen lütuflar, "id=2;id=1".
+				options["start_boons"] = value
 			"--duel-seconds":
 				# Test içindir: maç süresi (saniye) veri dosyası yerine bu olur.
 				if value.is_valid_float() and float(value) > 0.0:

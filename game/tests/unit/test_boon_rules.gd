@@ -52,9 +52,15 @@ func test_offer_shrinks_when_almost_everything_is_maxed() -> void:
 	var levels: Dictionary = {}
 	for id in BoonRules.ids():
 		levels[id] = BoonRules.max_level(id)
+	# Kılıç Fırtınası dışındaki evrimler alınmış (parçaları artık sunulmaz).
+	for id in BoonRules.evolution_ids():
+		if id != "kilic_firtinasi":
+			levels[id] = 1
 	levels.erase("keskin_celik")
 	assert_eq(BoonRules.offer(levels, _rng()), ["keskin_celik"] as Array[String])
 	levels["keskin_celik"] = BoonRules.max_level("keskin_celik")
+	assert_eq(BoonRules.offer(levels, _rng()), ["kilic_firtinasi"] as Array[String], "yalnızca evrim kaldı")
+	levels = BoonRules.add(levels, "kilic_firtinasi")
 	assert_true(BoonRules.offer(levels, _rng()).is_empty())
 
 

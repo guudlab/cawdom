@@ -182,6 +182,7 @@ func _build() -> void:
 	_lobby.duel_requested.connect(_on_duel)
 	_lobby.room_requested.connect(_on_room)
 	_lobby.tower_requested.connect(_on_tower)
+	_lobby.daily_requested.connect(_on_daily)
 	_lobby.join_requested.connect(_on_join)
 	_lobby.guest_requested.connect(_on_guest)
 	_lobby.host_only_requested.connect(_on_host_only)
@@ -500,6 +501,7 @@ func _refresh_safe_area() -> void:
 ## Bu cihaz oda kurar ve oynar. Aynı Wi-Fi'daki arkadaşlar adresle katılabilir.
 func _on_play() -> void:
 	Session.tower = false
+	Session.daily = false
 	Session.duel = false
 	Session.room_wait = false
 	Session.start_host_and_play(LaunchOptions.port)
@@ -509,6 +511,7 @@ func _on_play() -> void:
 ## Wi-Fi'daki arkadaşın oda koduyla katılırsa bir bot ona yer açar.
 func _on_duel(team_size: int) -> void:
 	Session.tower = false
+	Session.daily = false
 	Session.duel = true
 	Session.duel_size = clampi(team_size, 1, 2)
 	Session.room_wait = false
@@ -520,6 +523,7 @@ func _on_duel(team_size: int) -> void:
 ## `team_size` 0 ise av, 1-2 ise düello.
 func _on_room(team_size: int) -> void:
 	Session.tower = false
+	Session.daily = false
 	Session.duel = team_size > 0
 	Session.duel_size = clampi(team_size, 1, 2)
 	Session.room_wait = true
@@ -534,6 +538,17 @@ func _on_tower(team: bool) -> void:
 	Session.room_wait = team
 	Session.room_bots = false
 	Session.tower = true
+	Session.daily = false
+	Session.start_host_and_play(LaunchOptions.port)
+
+
+## Günün Avı: tek başına ya da oda kurarak (hak lobide düşülmüştür).
+func _on_daily(team: bool) -> void:
+	Session.duel = false
+	Session.room_wait = team
+	Session.room_bots = false
+	Session.tower = false
+	Session.daily = true
 	Session.start_host_and_play(LaunchOptions.port)
 
 
@@ -670,6 +685,13 @@ func _on_again_pressed() -> void:
 	if _again_sent:
 		return
 	_again_sent = true
+	# Günün Avı: yeni deneme bir hak ister (oda sahibinin test kaydından düşer).
+	if hunt.daily and not RoomGate.is_room() and TestSave.enabled():
+		var started: Dictionary = await Backend.season("daily_start")
+		if str(started.get("error", "")) != "":
+			_again_sent = false
+			_show_status(str(started["error"]))
+			return
 	hunt.request_play_again()
 
 

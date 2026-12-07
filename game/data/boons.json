@@ -119,5 +119,56 @@
 			"per": 0.5,
 			"text": "Yere düşeceğin an bir kez canının %{v} kadarıyla kalkarsın."
 		}
+	],
+	"_evolutions_not": "Lütuf Evrimleri: iki lütfun ikisi de en yüksek seviyedeyse seçimde altın EVRİM kartı çıkar. Seçilince iki parça gider, yerine evrim gelir (effects: etkinin toplam değeri, parçaların en yüksek seviyesinden güçlü). Bulunan evrimler Lütuf Defteri'ne yazılır. Sayılar ilk tahmin.",
+	"evolutions": [
+		{
+			"id": "buzul_alevi",
+			"name": "Buzul Alevi",
+			"icon": "snowflake",
+			"from": ["ayaz_dokunusu", "kor_alevi"],
+			"effects": {"frostfire_every": 3},
+			"text": "Her 3. vuruşun düşmanı hem yakar hem yavaşlatır, yakındakilere de sıçrar."
+		},
+		{
+			"id": "kilic_firtinasi",
+			"name": "Kılıç Fırtınası",
+			"icon": "arrow_golden",
+			"from": ["keskin_celik", "cifte_vurus"],
+			"effects": {"damage": 0.45, "double": 0.6},
+			"text": "Hasarın %45 artar, saldırıların %60 ihtimalle iki kez vurur."
+		},
+		{
+			"id": "kale_duvari",
+			"name": "Kale Duvarı",
+			"icon": "armor_metal",
+			"from": ["demir_deri", "kalin_kabuk"],
+			"effects": {"health": 0.6, "defense": 0.3},
+			"text": "En yüksek canın %60 artar, aldığın hasar %30 azalır."
+		},
+		{
+			"id": "kan_pinari",
+			"name": "Kan Pınarı",
+			"icon": "necklace_heart",
+			"from": ["kan_emici", "taze_nefes"],
+			"effects": {"leech": 0.2, "wave_heal": 200},
+			"text": "Verdiğin hasarın %20'si canına döner, her dalga sonunda 200 can daha dolar."
+		},
+		{
+			"id": "yikim_buyusu",
+			"name": "Yıkım Büyüsü",
+			"icon": "book_red",
+			"from": ["guc_dalgasi", "dev_avcisi"],
+			"effects": {"skill_damage": 1.0, "big_damage": 0.6},
+			"text": "Özel gücün iki kat sert vurur, elitlere ve bosslara %60 fazla hasar."
+		},
+		{
+			"id": "kullerden_dogus",
+			"name": "Küllerden Doğuş",
+			"icon": "star",
+			"from": ["anka_tuyu", "demir_deri"],
+			"effects": {"phoenix": 1.0, "health": 0.6},
+			"text": "En yüksek canın %60 artar; yere düşeceğin an bir kez canın tam dolu kalkarsın."
+		}
 	]
 }

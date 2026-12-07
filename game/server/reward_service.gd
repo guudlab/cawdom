@@ -94,7 +94,7 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		# Daha önce bossu yenilmiş bölümü tekrar oynayan az ödül alır (bkz. LootRules.replay).
 		# Kulede bölüm yalnızca haritadır; tekrar indirimi uygulanmaz.
 		# Zor ve Kâbus tekrar indirimi almaz: kademenin kendisi zorluk ister.
-		var replay := known and not hunt.tower and tier == DifficultyRules.NORMAL \
+		var replay := known and not hunt.tower and not hunt.daily and tier == DifficultyRules.NORMAL \
 				and LootRules.is_replay(chapter, cleared)
 		var loot := LootRules.roll(victory, boss_defeated, chests, _rng)
 		var hero_xp := xp

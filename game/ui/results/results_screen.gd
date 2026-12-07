@@ -93,6 +93,8 @@ var _gold_card: Dictionary
 var _xp_card: Dictionary
 var _material_card: Dictionary
 var _chest_card: Dictionary
+## Günün Avı'nda kalan hak (-1: Günün Avı değil).
+var _daily_tries: int = -1
 var _again: ShinyButton
 var _next: ShinyButton
 ## "Sonraki bölüm" görünürken "Tekrar oyna"nın küçük hali.
@@ -433,6 +435,20 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 	if in_tower:
 		_info.text = "Karga Kulesi  ·  %s ulaştın    •    Süre %s" % [TowerRules.to_floor(tower_floor),
 				Ui.clock(summary["ticks"])]
+	_daily_tries = -1
+	if HuntDirector.current != null and HuntDirector.current.daily:
+		# Günün Avı: başlıkta takımın puanı, altta günün rekoru ve kalan hak.
+		var score := HuntDirector.current.daily_score
+		var best := score
+		_daily_tries = 1
+		if TestSave.enabled():
+			var state := TestSave.shared().daily_state()
+			best = maxi(best, int(state["best"]))
+			_daily_tries = DailyRules.tries_left(state)
+		_title.text = "PUAN %s" % DailyRules.format_score(score)
+		_title.add_theme_color_override("font_color", Ui.GOLD)
+		_info.text = "Günün Avı  ·  %s    •    Bugünkü en iyi %s    •    Kalan hak %d/%d" % [
+				HuntDirector.current.boss_name(), DailyRules.format_score(best), _daily_tries, DailyRules.tries()]
 
 	_clear_reward()
 
@@ -462,7 +478,7 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 	_fit_width()
 
 	_again.title = _again_text()
-	_again.disabled = false
+	_again.disabled = _daily_tries == 0
 	_next_chosen = false
 	_next_unlocked = false
 	set_next_chapter("")
@@ -798,6 +814,13 @@ func set_ready_state(ready: int, players: int, seconds_left: int, local_ready: b
 		_replay.disabled = true
 		if _next_chosen:
 			_next.title = "Hazırsın"
+	if _daily_tries >= 0:
+		# Günün Avı kendiliğinden yeniden başlamaz: her deneme bir hak ister.
+		_again.subtitle = "Bugünkü hakların bitti" if _daily_tries == 0 \
+				else "Bir hak kullanılır  ·  kalan %d" % _daily_tries
+		if _daily_tries == 0:
+			_again.disabled = true
+		return
 	var waiting := "Hazır %d/%d" % [ready, players] if players > 1 else ""
 	var timer := "%d sn" % seconds_left if seconds_left > 0 else "Başlıyor"
 	if local_ready and players > 1 and ready < players:
@@ -831,7 +854,11 @@ func set_next_chapter(chapter_name: String) -> void:
 
 ## Bekleme odasında oyun bitince yeni av yerine odaya dönülür.
 func _again_text() -> String:
-	return "Odaya dön" if RoomGate.is_room() else "Tekrar oyna"
+	if RoomGate.is_room():
+		return "Odaya dön"
+	if _daily_tries >= 0:
+		return "Tekrar dene" if _daily_tries > 0 else "Hak kalmadı"
+	return "Tekrar oyna"
 
 
 func _row(row: Dictionary, is_mvp: bool, compact: bool) -> Control:
