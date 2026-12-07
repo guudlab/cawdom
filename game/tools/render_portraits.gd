@@ -1,6 +1,8 @@
 extends SceneTree
 ## Arayüzdeki portreleri ve boydan görselleri oyunun kendi modellerinden üretir.
 ## Yeni bir model geldiğinde yeniden çalıştırılır; çıktı depoya işlenir.
+## Kahramanlar ve yeni (Meshy) bosslar artık tools/render_portraits_blender.py ile
+## çizilir; burada yalnızca henüz eski modeli olanlar kaldı.
 ##
 ## Kullanım (ekran gerekir; sunucuda `xvfb-run` ile):
 ##   godot --path game -s tools/render_portraits.gd [-- ad1 ad2]   (adlar: yalnızca bunlar)
@@ -17,25 +19,6 @@ const SUPERSAMPLE: int = 3
 ## turn: modelin kameraya göre dönüşü (derece), rest: animasyonsuz düz duruş,
 ## texture: modele giydirilecek doku (isteğe bağlı).
 const SUBJECTS: Array[Dictionary] = [
-	{"name": "hero_knight", "path": "res://assets/characters/heroes/hero_knight/hero_knight.glb",
-		"look": Vector3(0.0, 0.64, 0.0), "distance": 1.5, "turn": -18.0, "full": true},
-	{"name": "hero_archer", "path": "res://assets/characters/heroes/hero_archer/hero_archer.glb",
-		"look": Vector3(0.0, 0.6, 0.0), "distance": 1.7, "turn": 28.0, "full": true},
-	{"name": "hero_mage", "path": "res://assets/characters/heroes/hero_mage/hero_mage.glb",
-		"look": Vector3(0.0, 0.64, 0.0), "distance": 1.6, "turn": -16.0, "full": true, "rest": true},
-	{"name": "boss_bramble_king", "path": "res://assets/characters/bosses/boss_bramble_king/boss_bramble_king.glb",
-		"look": Vector3(0.0, 0.42, 0.0), "distance": 2.7, "turn": -14.0, "full": false},
-	{"name": "boss_fog_beast", "path": "res://assets/characters/um/big_fish.glb",
-		"texture": "res://assets/characters/um/atlas_monsters.png",
-		"look": Vector3(0.0, 2.4, 0.0), "distance": 6.5, "turn": -14.0, "full": false},
-	{"name": "boss_frost_giant", "path": "res://assets/characters/um/big_yeti.glb",
-		"texture": "res://assets/characters/um/atlas_monsters.png",
-		"look": Vector3(0.0, 1.9, 0.0), "distance": 6.5, "turn": -14.0, "full": false},
-	{"name": "boss_ash_dragon", "path": "res://assets/characters/bosses/boss_ash_dragon/boss_ash_dragon.fbx",
-		"look": Vector3(0.0, 2.55, 0.9), "distance": 6.4, "turn": -24.0, "full": false},
-	{"name": "boss_cyclops", "path": "res://assets/characters/um/big_tribal.glb",
-		"texture": "res://assets/characters/um/atlas_monsters.png",
-		"look": Vector3(0.0, 2.5, 0.0), "distance": 6.5, "turn": -14.0, "full": false},
 	{"name": "boss_old_root", "path": "res://assets/characters/um/big_mushroomking.glb",
 		"texture": "res://assets/characters/um/atlas_monsters.png",
 		"look": Vector3(0.0, 2.4, 0.0), "distance": 6.5, "turn": -14.0, "full": false},
