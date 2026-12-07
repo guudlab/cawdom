@@ -128,7 +128,6 @@ var _tier_chip: Button
 var _difficulty_modal: DifficultyModal
 ## Sezon Yolu karosundaki ilerleme çubuğu ve "Kademe N · X gün" satırı.
 var _season_bar: UiBar
-var _season_line: Label
 ## Oynanabilecek en son bölüm (ilerleme kaydından; yeni oyuncuda 0).
 var _unlocked: int = 0
 var _progress_seen: bool = false
@@ -215,12 +214,8 @@ func _show_level() -> void:
 	# Rozet: alınabilir Sezon Yolu basamakları + bitmiş görevler ve günün sandığı.
 	var today := LootRules.today_utc()
 	var season := SeasonRules.state_of(progress, today)
-	var tier := SeasonRules.tier_for_points(int(season.get("points", 0)))
 	var step_points := SeasonRules.tier_progress(int(season.get("points", 0)))
 	_season_bar.ratio = float(step_points[0]) / float(maxi(1, step_points[1]))
-	# Üzerinde çalışılan kademe (Sezon Yolu penceresindeki "sıradaki" ile aynı).
-	_season_line.text = "Kademe %d  ·  %d gün" % [mini(tier + 1, SeasonRules.tier_count()),
-		SeasonRules.days_left(today)]
 	var claimable := SeasonRules.claimable_count(season) \
 			+ QuestRules.claimable_count(progress, LootRules.today_utc())
 	_season_badge.visible = claimable > 0
@@ -1011,8 +1006,8 @@ func _feature_tile(entry: Dictionary) -> Button:
 	return button
 
 
-## Sezon Yolu karosu: yıldız, ad, sıradaki kademeye ilerleme çubuğu ve
-## "Kademe N · X gün" (sezon kaydından; bkz. `_show_level`).
+## Sezon Yolu karosu: yıldız, ad ve sıradaki kademeye ilerleme çubuğu (sezon
+## kaydından; bkz. `_show_level`). Kademe ve kalan gün pencerenin içinde yazar.
 func _season_tile(entry: Dictionary) -> Button:
 	var button := Ui.button("", ButtonSkin.Role.NEUTRAL)
 	button.name = "Season"
@@ -1027,14 +1022,14 @@ func _season_tile(entry: Dictionary) -> Button:
 	button.add_child(row)
 	button.button_down.connect(func() -> void: row.position.y = ButtonSkin.SINK)
 	button.button_up.connect(func() -> void: row.position.y = 0.0)
-	var star := UiArt.picture(ButtonSkin.art(entry["icon"]), Vector2(46.0, 46.0))
+	var star := UiArt.picture(ButtonSkin.art(entry["icon"]), Vector2(54.0, 54.0))
 	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(star)
-	var info := Ui.vbox(-2)
+	var info := Ui.vbox(2)
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(info)
-	var title := Ui.text(entry["label"], 21, Color.WHITE, true, true)
+	var title := Ui.text(entry["label"], 25, Color.WHITE, true, true)
 	Ui.outline(title, 5)
 	info.add_child(title)
 	_season_bar = UiBar.new(12.0, Color.WHITE)
@@ -1043,10 +1038,6 @@ func _season_tile(entry: Dictionary) -> Button:
 	_season_bar.frame = 2.0
 	_season_bar.custom_minimum_size.x = 130.0
 	info.add_child(_season_bar)
-	_season_line = Ui.text("", 15, Color.WHITE, false, true)
-	_season_line.name = "SeasonLine"
-	Ui.outline(_season_line, 4)
-	info.add_child(_season_line)
 	return button
 
 
