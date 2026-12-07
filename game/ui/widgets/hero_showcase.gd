@@ -7,10 +7,10 @@ extends Control
 ##
 ## Ekransız süreçte (testler, sunucu) model kurulmaz; hazır portre gösterilir.
 
-const HERO_SCALE: float = 1.634
+const HERO_SCALE: float = HeroCatalog.MODEL_SCALE
 ## Bekleme animasyonu yüzünü kapatan kahramanlar duruş pozunda kalır ve salınır
 ## (bkz. LobbyStage).
-const REST_POSE_HEROES: Array[String] = ["hero_mage"]
+const REST_POSE_HEROES: Array[String] = []
 ## Sınıf renkleri: [açık, koyu, sancak resmi].
 const LOOKS: Dictionary = {
 	"hero_knight": [Color("7cc4ff"), Color("2a5fd0"), "banner_blue"],

@@ -78,11 +78,26 @@ func level_of(user_id: String, hero: int) -> int:
 	return ProgressionRules.level_for_xp(LootRules.hero_xp(_progress[user_id], HeroCatalog.id_of(hero)))
 
 
+## Oyuncunun kahramanına takılı eşyalar (kayıt yoksa boş).
+func items_of(user_id: String, hero: int) -> Array[Dictionary]:
+	if not _progress.has(user_id):
+		return []
+	return GearRules.equipped_items(_progress[user_id], HeroCatalog.id_of(hero))
+
+
+## Takılı silahın şablon sırası (silah yoksa -1); elde görünen modeli seçer.
+static func _weapon_skin(items: Array[Dictionary]) -> int:
+	for item in items:
+		if GearRules.slot_of(item) == "weapon":
+			return GearRules.template_index(str(item.get("template", "")))
+	return -1
+
+
 ## Oyuncunun kahramanına takılı ekipmanın toplam bonusu (bkz. GearRules.totals).
 func gear_of(user_id: String, hero: int) -> Dictionary:
 	if not _progress.has(user_id):
 		return {}
-	var items := GearRules.equipped_items(_progress[user_id], HeroCatalog.id_of(hero))
+	var items := items_of(user_id, hero)
 	var totals := GearRules.totals(items)
 	totals["perks"] = GearRules.perks_of(items)
 	return totals
@@ -131,6 +146,7 @@ func apply_levels() -> void:
 			roster.set_costume(roster.slot_of(avatar.peer_id),
 				CostumeRules.equipped_of(progress_of(user_id), HeroCatalog.id_of(avatar.hero)))
 			avatar.pet_skin = PetRules.index_of(PetRules.equipped(progress_of(user_id), LootRules.today_utc()))
+			avatar.weapon_skin = _weapon_skin(items_of(user_id, avatar.hero))
 			if [avatar.level, avatar.max_health(), avatar.gear_damage, avatar.perks, _skill_state(avatar)] != before:
 				print("[progress] oyuncu=%d kahraman=%s seviye=%d can=%d silah=%.3f tılsım=%.3f perk=%s yetenek=%s" % [
 					avatar.peer_id, HeroCatalog.id_of(avatar.hero), avatar.level, avatar.max_health(),
@@ -140,6 +156,7 @@ func apply_levels() -> void:
 		if avatar.peer_id == 0 or CompanionRules.is_companion(avatar.peer_id):
 			roster.set_costume(roster.slots.find(avatar), "")
 			avatar.pet_skin = -1
+			avatar.weapon_skin = -1
 		if CompanionRules.is_companion(avatar.peer_id):
 			avatar.set_level(top)
 		elif avatar.peer_id == 0:

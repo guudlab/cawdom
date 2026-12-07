@@ -1,15 +1,13 @@
 class_name StaffGlow
-extends BoneAttachment3D
+extends Node3D
 ## Büyücü asasının ucundaki küre: saldırıda kısa, özel güçte (Meteor) uzun ve
 ## güçlü parlar. Yalnızca görseldir.
 ##
-## Asa modelin bir parçasıdır (ayrı kemiği yok); küre sağ elin kemiğine bağlanır
-## ve elin dinlenme duruşuna göre asanın ucuna konur. Konum hero_mage.glb'nin
-## ağından ölçüldü; model değişirse TIP_OFFSET güncellenmeli.
+## Asa, modelde el kemiğine bağlı ayrı bir ağdır (adı "_Silah" ile biter, bkz.
+## WeaponLook). Silahlar tutuş noktası kökende, ucu Godot'ta -Z yönünde (Blender'da
+## +Y) hazırlandı; küre ağın sınır kutusunun o ucuna konur. Ekipmanla silah
+## değişse de uca oturur.
 
-const HAND_BONE: String = "mixamorig_RightHand"
-## Asanın ucu, sağ el kemiğinin uzayında (model ölçeğinde).
-const TIP_OFFSET: Vector3 = Vector3(0.027, 0.261, 0.311)
 const ATTACK_COLOR: Color = Color(1.0, 0.72, 0.25)
 const SKILL_COLOR: Color = Color(1.0, 0.42, 0.12)
 
@@ -19,22 +17,29 @@ var _light: OmniLight3D
 var _left: float = 0.0
 var _total: float = 0.0
 var _strength: float = 0.0
+var _weapon: MeshInstance3D
 
 
-## Modelin iskeletine asa parlamasını ekler; iskelet ya da el kemiği yoksa null.
-static func attach(skeleton: Skeleton3D) -> StaffGlow:
-	if skeleton == null or skeleton.find_bone(HAND_BONE) < 0:
+## Modelin elindeki silaha parlamayı ekler; silah yoksa null.
+static func attach(model: Node) -> StaffGlow:
+	var weapon := WeaponLook.weapon_node(model)
+	if weapon == null:
 		return null
 	var glow := StaffGlow.new()
-	glow.bone_name = HAND_BONE
-	skeleton.add_child(glow)
+	glow._weapon = weapon
+	weapon.add_child(glow)
+	glow.fit_to_weapon()
 	return glow
 
 
+## Küreyi silahın ucuna taşır (silah değiştiğinde de çağrılır).
+func fit_to_weapon() -> void:
+	if _weapon != null and _weapon.mesh != null:
+		position = Vector3(0.0, 0.0, _weapon.mesh.get_aabb().position.z + 0.04)
+
+
 func _ready() -> void:
-	var tip := Node3D.new()
-	tip.position = TIP_OFFSET
-	add_child(tip)
+	var tip := self
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.09
 	sphere.height = 0.18
