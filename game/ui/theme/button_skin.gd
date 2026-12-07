@@ -10,9 +10,9 @@ extends RefCounted
 ## gridir. Ekranlar renk seçmez, rol seçer; böylece palet tek yerden değişir.
 
 enum Role {
-	## Ekrandaki ana eylem ("Ava çık", "Bağlan"), turuncu. Ekranda bir tane olmalı.
+	## Ekrandaki ana eylem ("Ava çık", "Bağlan"), koyu turuncu. Ekranda bir tane olmalı.
 	PRIMARY,
-	## Olağan düğme (menü, ayar, geri dön), mor.
+	## Olağan düğme (menü, ayar, geri dön), turuncumsu sarı (Kaan, 2026-12-07).
 	NEUTRAL,
 	## Olumlu seçim ya da açık ayar ("Seç", "Ses: Açık").
 	POSITIVE,
@@ -52,8 +52,8 @@ const EDGE: Color = Color("2b1d44")
 ## Rol -> yüzün üst, alt ve en alt tonu, alt kenar (kalınlık), dış çizgi ve
 ## yazı rengi. Yazının gölgesi dış çizgi rengindedir.
 const COLORS: Dictionary[Role, Dictionary] = {
-	Role.PRIMARY: {"top": "ffd23c", "bottom": "ffa514", "deep": "f68a06", "lip": "d96a00", "edge": "a84a00", "text": "ffffff", "text_outline": "a84a00"},
-	Role.NEUTRAL: {"top": "c06bff", "bottom": "9236ec", "deep": "7a22d4", "lip": "5c16a8", "edge": "441080", "text": "ffffff", "text_outline": "441080"},
+	Role.PRIMARY: {"top": "ffb43a", "bottom": "ff8414", "deep": "f06a08", "lip": "cc4f00", "edge": "9a3600", "text": "ffffff", "text_outline": "9a3600"},
+	Role.NEUTRAL: {"top": "ffe05a", "bottom": "ffb81e", "deep": "f79c0c", "lip": "d97a00", "edge": "a85400", "text": "ffffff", "text_outline": "a85400"},
 	Role.POSITIVE: {"top": "9af06a", "bottom": "4ccf48", "deep": "34b13c", "lip": "23902f", "edge": "176e22", "text": "ffffff", "text_outline": "176e22"},
 	Role.DANGER: {"top": "ff8676", "bottom": "f0483f", "deep": "d6302f", "lip": "a81e28", "edge": "7e1220", "text": "ffffff", "text_outline": "7e1220"},
 	Role.QUIET: {"top": "e4e1ef", "bottom": "bdb8d2", "deep": "a8a2c2", "lip": "8a84a8", "edge": "625c84", "text": "ffffff", "text_outline": "625c84"},
