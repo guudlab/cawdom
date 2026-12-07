@@ -21,30 +21,41 @@ const PLOTS: Dictionary = {
 	"kutuphane": [Vector2i(0, 2), 0.0],
 	"karga_yuvasi": [Vector2i(2, 1), -30.0],
 }
-## Seviyeye göre model: [en düşük seviye, model]. Kale büyüdükçe kuleden
-## kaleye döner; diğerleri seviyeyle biraz büyür (bkz. _scale_for).
+## Seviyeye göre model: [en düşük seviye, model]. Binalar Meshy ile yapılan
+## boyalı modellerdir (assets/kingdom/meshy_*.glb, tabanı altıgenin üstünde);
+## seviyeyle biraz büyürler (bkz. _scale_for).
 const MODELS: Dictionary = {
-	"kale": [[1, "building_tower_A_blue"], [3, "building_castle_blue"]],
-	"altin_madeni": [[1, "building_mine_yellow"]],
-	"demirci": [[1, "building_blacksmith_blue"]],
-	"avci_kampi": [[1, "building_archeryrange_green"]],
-	"kutuphane": [[1, "building_church_red"]],
-	"karga_yuvasi": [[1, "building_tower_B_blue"]],
+	"kale": [[1, "meshy_kale"]],
+	"altin_madeni": [[1, "meshy_altin_madeni"]],
+	"demirci": [[1, "meshy_demirci"]],
+	"avci_kampi": [[1, "meshy_avci_kampi"]],
+	"kutuphane": [[1, "meshy_kutuphane"]],
+	"karga_yuvasi": [[1, "meshy_karga_yuvasi"]],
 }
+## Yükselen binanın yanındaki ve kurulmakta olan arsadaki iskele.
+const SCAFFOLD: String = "meshy_iskele"
+## Meshy binalarının ek boyu (altıgen karoya göre biraz taşarlar, ada daha dolu görünür).
+const BUILDING_SCALE: float = 1.3
 ## Süs karoları: köyün geri kalanı (dokunulmaz).
 const DECO: Dictionary = {
-	Vector2i(-1, -2): "mountain_A_grass_trees", Vector2i(0, -3): "mountain_B_grass",
-	Vector2i(1, -3): "trees_A_large", Vector2i(3, -3): "hills_A_trees", Vector2i(-3, 1): "trees_B_medium",
-	Vector2i(3, -1): "trees_A_medium", Vector2i(-3, 3): "hills_B_trees", Vector2i(1, 2): "trees_B_small",
+	Vector2i(-1, -2): "rocks3", Vector2i(0, -3): "rocks2",
+	Vector2i(1, -3): "grove5", Vector2i(3, -3): "grove4", Vector2i(-3, 1): "grove4",
+	Vector2i(3, -1): "grove3", Vector2i(-3, 3): "grove4", Vector2i(1, 2): "grove2",
 	Vector2i(-1, 3): "building_windmill_yellow", Vector2i(2, -3): "building_home_A_blue",
-	Vector2i(-3, 0): "trees_A_small", Vector2i(3, 0): "building_well_blue",
+	Vector2i(-3, 0): "grove3", Vector2i(3, 0): "building_well_blue",
 	Vector2i(-2, -1): "building_home_B_red", Vector2i(-2, 0): "building_tavern_green",
 }
 
 ## Boş karolara serpilen küçük süsler (model, boy). Hep aynı yere düşer.
+const ENV: String = "res://assets/environment/"
 const SCATTER: Array[Array] = [
-	["tree_single_A", 0.9], ["tree_single_B", 0.9], ["rock_single_A", 0.8], ["rock_single_B", 0.8],
-	["rock_single_C", 0.8], ["hill_single_A", 0.55],
+	[ENV + "env_tree_oak_a.glb", 1.5], [ENV + "env_tree_pine_a.glb", 1.6], [ENV + "env_rock_mossy_a.glb", 0.45],
+	[ENV + "env_bush_round_a.glb", 0.45], [ENV + "env_rock_small_a.glb", 0.3], [ENV + "env_mushroom_a.glb", 0.4],
+]
+## Koru karolarındaki ağaçlar (model, boy); sırayla dönülür.
+const GROVE: Array[Array] = [
+	[ENV + "env_tree_pine_a.glb", 1.9], [ENV + "env_tree_oak_a.glb", 1.7], [ENV + "env_tree_pine_a.glb", 1.5],
+	[ENV + "env_tree_oak_a.glb", 1.4], [ENV + "env_bush_round_a.glb", 0.5],
 ]
 ## Çimen öbekleri ve çiçekler (oyunun doğa paketinden, KayKit karolarının üstünde).
 const TUFTS: Array[String] = ["res://assets/environment/env_grass_tuft_a.glb",
@@ -53,6 +64,11 @@ const TUFTS: Array[String] = ["res://assets/environment/env_grass_tuft_a.glb",
 const COAST_TURN: float = 0.0
 const CLOUD_ALPHA: float = 0.55
 
+const GROUND_SHADER: Shader = preload("res://assets/kingdom/ground/hex_ground.gdshader")
+const GROUND_GRASS: Texture2D = preload("res://assets/environment/ground/ground_grass.png")
+const GROUND_DIRT: Texture2D = preload("res://assets/environment/ground/ground_path.png")
+
+var _ground_mats: Dictionary = {}
 var _viewport: SubViewport
 var _world: Node3D
 var _camera: Camera3D
@@ -128,7 +144,6 @@ func ensure_built() -> void:
 	_world.add_child(sea)
 
 	# Çimen karoları üç tonda: düz yeşil yerine hafif alacalı bir zemin.
-	var tones: Array[Dictionary] = [{}, {}, {}]
 	var plot_keys := {}
 	for id: String in PLOTS:
 		plot_keys[PLOTS[id][0]] = true
@@ -139,9 +154,12 @@ func ensure_built() -> void:
 			var key := Vector2i(q, r)
 			var tone := posmod(q * 7 + r * 13, 3)
 			var grass := _piece("hex_grass", hex(q, r))
-			if tone > 0:
-				_tint(grass, Color.WHITE * [1.0, 0.88, 1.1][tone], tones[tone])
-			if DECO.has(key):
+			_ground(grass, [1.0, 0.9, 1.08][tone])
+			if DECO.has(key) and str(DECO[key]).begins_with("grove"):
+				_grove(key, int(str(DECO[key]).substr(5)))
+			elif DECO.has(key) and str(DECO[key]).begins_with("rocks"):
+				_rocks(key, int(str(DECO[key]).substr(5)))
+			elif DECO.has(key):
 				_piece(DECO[key], hex(q, r), float((q * 37 + r * 91) % 6) * 60.0)
 			_scatter(key, DECO.has(key) or plot_keys.has(key))
 	_build_coast()
@@ -195,12 +213,59 @@ func _build_coast() -> void:
 				continue
 			var at := hex(q, r)
 			var outward := rad_to_deg(atan2(at.x, at.z))
-			_piece("hex_coast_A", at, outward + COAST_TURN)
+			_ground(_piece("hex_coast_A", at, outward + COAST_TURN), 1.0)
 			var seed := posmod(q * 31 + r * 17, 7)
 			if seed == 0:
 				_piece("waterlily_A", at + Vector3(at.normalized().x, 0, at.normalized().z) * 0.6, float(seed) * 40.0)
 			elif seed == 3:
 				_piece("waterplant_A", at + Vector3(at.normalized().x, 0, at.normalized().z) * 0.5)
+
+
+## Koru karosu: birkaç boyalı ağaç ve çalı (konumlar karodan çıkar).
+func _grove(key: Vector2i, count: int) -> void:
+	var center := hex(key.x, key.y)
+	var seed := posmod(key.x * 7919 + key.y * 104729, 997)
+	for i in count:
+		var pick: Array = GROVE[(seed + i) % GROVE.size()]
+		var angle := float(seed) * 0.37 + TAU * float(i) / float(count)
+		var reach := 0.0 if count == 1 else 0.55
+		var prop := _piece(str(pick[0]), center + Vector3(cos(angle), 0, sin(angle)) * reach, float((seed * (i + 3)) % 360))
+		prop.scale = Vector3.ONE * float(pick[1]) * (0.85 + 0.1 * float((seed + i) % 3))
+
+
+## Kayalık karo: büyük ve yosunlu kayalar, arkada bir çam (eski dağların yerine).
+func _rocks(key: Vector2i, count: int) -> void:
+	var center := hex(key.x, key.y)
+	var seed := posmod(key.x * 4111 + key.y * 7013, 991)
+	var models: Array[Array] = [[ENV + "env_rock_big_a.glb", 1.3], [ENV + "env_rock_mossy_a.glb", 0.9],
+		[ENV + "env_rock_big_a.glb", 0.9]]
+	for i in count:
+		var pick: Array = models[i % models.size()]
+		var angle := float(seed) * 0.21 + TAU * float(i) / float(count)
+		var prop := _piece(str(pick[0]), center + Vector3(cos(angle), 0, sin(angle)) * 0.45, float((seed * (i + 2)) % 360))
+		prop.scale = Vector3.ONE * float(pick[1])
+	var pine := _piece(ENV + "env_tree_pine_a.glb", center + Vector3(0.2, 0, -0.6), 0.0)
+	pine.scale = Vector3.ONE * 1.6
+
+
+## Altıgen karoya boyalı zemin malzemesini giydirir (üst: çimen, yan: toprak).
+## Aynı tondaki karolar tek malzemeyi paylaşır.
+func _ground(tile: Node3D, tone: float) -> void:
+	if not _ground_mats.has(tone):
+		var atlas: Texture2D = null
+		for mesh_node in tile.find_children("*", "MeshInstance3D", true, false):
+			var source := (mesh_node as MeshInstance3D).mesh.surface_get_material(0) as BaseMaterial3D
+			if source != null and source.albedo_texture != null:
+				atlas = source.albedo_texture
+		var mat := ShaderMaterial.new()
+		mat.set_shader_parameter("atlas_tex", atlas)
+		mat.shader = GROUND_SHADER
+		mat.set_shader_parameter("grass_tex", GROUND_GRASS)
+		mat.set_shader_parameter("dirt_tex", GROUND_DIRT)
+		mat.set_shader_parameter("tint", Color(tone, tone, tone))
+		_ground_mats[tone] = mat
+	for mesh_node in tile.find_children("*", "MeshInstance3D", true, false):
+		(mesh_node as MeshInstance3D).material_override = _ground_mats[tone]
 
 
 ## Karoya küçük süsler serper: boş karoda ağaç ya da kaya, her karoda çimen
@@ -268,16 +333,16 @@ func set_building(id: String, level: int, locked: bool, upgrading: bool) -> void
 	if locked or level <= 0:
 		_piece("building_dirt", Vector3.ZERO, 0.0, holder)
 		if not locked:
-			_piece("building_scaffolding" if upgrading else "building_stage_A", Vector3.ZERO, 0.0, holder)
+			_piece(SCAFFOLD if upgrading else "building_stage_A", Vector3.ZERO, 0.0, holder)
 		plot["top"] = 1.2 if upgrading else 0.6
 		return
 	var model := _piece(model_for(id, level), Vector3.ZERO, 0.0, holder)
-	var size := _scale_for(level)
+	var size := _scale_for(level) * BUILDING_SCALE
 	model.scale = Vector3.ONE * size
 	plot["top"] = _height(model) * size
 	if upgrading:
-		var scaffold := _piece("building_scaffolding", Vector3(0.15, 0, 0.2), 0.0, holder)
-		scaffold.scale = Vector3.ONE * 0.8
+		var scaffold := _piece(SCAFFOLD, Vector3(0.45, 0, 0.45), 0.0, holder)
+		scaffold.scale = Vector3.ONE * 0.55
 
 
 func select(id: String) -> void:
@@ -439,7 +504,8 @@ func _process(delta: float) -> void:
 
 
 func _piece(model: String, at: Vector3, turn: float = 0.0, parent: Node3D = null) -> Node3D:
-	var scene: PackedScene = load(DIR + model + ".gltf")
+	var path := model if model.begins_with("res://") else DIR + model + (".glb" if model.begins_with("meshy_") else ".gltf")
+	var scene: PackedScene = load(path)
 	var node: Node3D = scene.instantiate() if scene != null else Node3D.new()
 	node.position = at
 	node.rotation_degrees.y = turn

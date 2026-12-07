@@ -1,8 +1,8 @@
 class_name PickupMarker
 extends Node3D
 ## Haritadaki güçlendirmeleri çizer (HuntDirector.pickups). Her biri:
-##   - havada süzülüp para gibi dönen şeker rozet (türün rengi ve dolu
-##     simgesi; HUD'daki çiplerle aynı resim, bkz. `badge`),
+##   - havada süzülüp dönen 3D obje (Öfke iksiri, Kalkan rozeti, Dev miğferi,
+##     Rüzgâr tılsımı; HUD çipleri hâlâ `badge` resmini kullanır),
 ##   - yerden yükselen, yukarı doğru silinen yumuşak ışık sütunu,
 ##   - zeminde türün renginde parıltı ve nabız atan halka,
 ##   - rozetin çevresinden yukarı uçuşan küçük kıvılcımlar.
@@ -10,6 +10,16 @@ extends Node3D
 
 ## Tür sırasıyla rozet resimleri (PowerupRules.NAMES ile aynı sıra).
 const BADGES: Array[String] = ["rage", "shield", "giant", "wind"]
+## Tür sırasıyla yerdeki 3D modeller (boyu 1 m, tabanı 0'da).
+const MODELS: Array[PackedScene] = [
+	preload("res://assets/props/pickups/pickup_rage.glb"),
+	preload("res://assets/props/pickups/pickup_shield.glb"),
+	preload("res://assets/props/pickups/pickup_giant.glb"),
+	preload("res://assets/props/pickups/pickup_wind.glb"),
+]
+## 3D modelin görünen boyu (metre) ve saniyedeki dönüşü (radyan).
+const MODEL_SIZE: float = 1.0
+const SPIN: float = 1.8
 ## Kaybolmadan önceki bu kadar tick'te yanıp söner.
 const BLINK_TICKS: int = 150
 ## Rozetin yerden yüksekliği ve süzülme genliği.
@@ -110,13 +120,7 @@ func _build_orb() -> Dictionary:
 	sparks.position.y = 0.2
 	orb.add_child(sparks)
 
-	var token := Sprite3D.new()
-	token.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	token.pixel_size = 0.0105
-	token.shaded = false
-	token.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
-	token.render_priority = 2
-	token.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var token := Node3D.new()
 	orb.add_child(token)
 
 	# Alınınca: rozetin yerinde bir anlık renkli patlama (düğüm yerinde kalır).
@@ -211,10 +215,9 @@ func _process(delta: float) -> void:
 			_paint(entry, kind)
 		var phase := _time + float(i) * 1.3
 		orb.position = Vector3(p.x, 0.0, p.z)
-		var token := entry["token"] as Sprite3D
-		token.position.y = HOVER + BOB * sin(phase * 3.0)
-		# Para gibi döner: yüz kısalıp uzar, ama hiç tamamen kaybolmaz.
-		token.scale = Vector3(maxf(0.28, absf(cos(phase * 1.7))), 1.0, 1.0)
+		var token := entry["token"] as Node3D
+		token.position.y = HOVER - MODEL_SIZE * 0.5 + BOB * sin(phase * 3.0)
+		token.rotation.y = phase * SPIN
 		var pulse := 1.0 + 0.08 * sin(phase * 4.0)
 		(entry["ring"] as Node3D).scale = Vector3(pulse, 1.0, pulse)
 		var glow := entry["glow"] as StandardMaterial3D
@@ -248,7 +251,14 @@ func _burst_taken(list: PackedVector4Array, tick: int) -> void:
 func _paint(entry: Dictionary, kind: int) -> void:
 	entry["kind"] = kind
 	var color := PowerupRules.COLORS[kind]
-	(entry["token"] as Sprite3D).texture = badge(kind)
+	var token := entry["token"] as Node3D
+	for child in token.get_children():
+		child.queue_free()
+	var model := MODELS[kind].instantiate() as Node3D
+	model.scale = Vector3.ONE * MODEL_SIZE
+	token.add_child(model)
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	(entry["glow"] as StandardMaterial3D).albedo_color = Color(color.lightened(0.25), 0.45)
 	(entry["beam"] as StandardMaterial3D).albedo_color = color.lightened(0.35)
 	var ring := entry["ring"] as MeshInstance3D
