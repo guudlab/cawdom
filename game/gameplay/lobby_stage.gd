@@ -12,7 +12,7 @@ extends Node3D
 
 ## Sahne arenanın görüş alanına girmesin diye uzağa kurulur.
 const STAGE_ORIGIN: Vector3 = Vector3(0.0, 0.0, 300.0)
-const HERO_SCALE: float = 1.634
+const HERO_SCALE: float = HeroCatalog.MODEL_SCALE
 ## Seçili kahraman sahnenin önünde, ortada durur; diğerleri gizlidir.
 const HERO_SPOT: Vector3 = Vector3(0.0, 0.0, 1.5)
 const HERO_SIZE: float = 1.3
@@ -26,7 +26,7 @@ const CAMERA_TARGET: Vector3 = Vector3(0.0, 0.85, 0.0)
 const MOVE_SECONDS: float = 0.3
 ## Bekleme animasyonu yüzünü kapatan kahramanlar (asayı yüzünün önünde tutuyor)
 ## lobide duruş pozunda kalır ve hafifçe salınır.
-const REST_POSE_HEROES: Array[String] = ["hero_mage"]
+const REST_POSE_HEROES: Array[String] = []
 
 const TREE: PackedScene = preload("res://assets/environment/env_tree_round_a.glb")
 const HUT: PackedScene = preload("res://assets/environment/env_hut_crow_a.glb")

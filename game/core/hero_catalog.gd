@@ -9,6 +9,9 @@ extends RefCounted
 ## eder. Saldırı ve özel güç sayıları WeaponStats / SkillStats'tadır.
 
 ## Pasif kimlikleri (heroes.json "passive.id").
+## Kahraman modelleri (Meshy + Blender, 2026-12-07) 1,6 m boyunda gelir.
+const MODEL_SCALE: float = 1.0
+
 const PASSIVE_STEADFAST: String = "sarsilmaz"
 const PASSIVE_KEEN_EYE: String = "keskin_goz"
 const PASSIVE_EMBER_CHAIN: String = "kor_zinciri"
