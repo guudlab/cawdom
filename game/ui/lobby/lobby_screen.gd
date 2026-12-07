@@ -1024,7 +1024,7 @@ func _feature_tile(entry: Dictionary) -> Button:
 	column.add_child(picture)
 	var label := Ui.text(entry["label"], TILE_TEXT, Color.WHITE, true, true)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Ui.outline(label, 5)
+	Ui.outline(label, ButtonSkin.TEXT_OUTLINE + 3, ButtonSkin.text_outline_color(ButtonSkin.Role.NEUTRAL))
 	column.add_child(label)
 	return button
 
@@ -1053,7 +1053,7 @@ func _season_tile(entry: Dictionary) -> Button:
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(info)
 	var title := Ui.text(entry["label"], 25, Color.WHITE, true, true)
-	Ui.outline(title, 5)
+	Ui.outline(title, ButtonSkin.TEXT_OUTLINE + 3, ButtonSkin.text_outline_color(ButtonSkin.Role.NEUTRAL))
 	info.add_child(title)
 	_season_bar = UiBar.new(12.0, Color.WHITE)
 	_season_bar.name = "SeasonBar"

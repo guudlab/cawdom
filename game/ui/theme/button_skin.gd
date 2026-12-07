@@ -96,9 +96,10 @@ static func text_outline_color(role: Role) -> Color:
 	return color(role, "text_outline")
 
 
-## Düğme yazısının gölgesi: rolün dış çizgi rengi.
+## Düğme yazısının düz gölgesi: rolün dış çizgi rengi, "Ava çık" yazısıyla aynı
+## saydamlıkta (bkz. ButtonTextShadow, Ui.outline).
 static func text_shadow_color(role: Role) -> Color:
-	return Color(color(role, "edge"), 0.9)
+	return Color(color(role, "edge"), 0.6)
 
 
 ## Gövdenin köşe yarıçapı. `box`, düğmenin kapladığı alandır (alt kenar dahil).

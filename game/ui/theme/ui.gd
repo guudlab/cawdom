@@ -253,12 +253,14 @@ static func _style_button(target: Button, role: ButtonSkin.Role, margins: Vector
 		target.add_theme_color_override(state, color)
 	target.add_theme_color_override("font_disabled_color", Color(color, 0.75))
 	target.add_theme_color_override("icon_disabled_color", Color(color, 0.75))
-	# Şeker 2.0: yazıda dış çizgi yok, altında yumuşak koyu gölge var.
+	# Yazıda dış çizgi yok, altında rolün koyu tonunda düz gölge var.
 	target.add_theme_constant_override("outline_size", 0)
 	target.add_theme_color_override("font_shadow_color", ButtonSkin.text_shadow_color(role))
 	target.add_theme_constant_override("shadow_offset_x", 0)
 	target.add_theme_constant_override("shadow_offset_y", ButtonSkin.TEXT_SHADOW)
 	target.add_theme_constant_override("shadow_outline_size", 0)
+	# Button yazı gölgesi çizmez: düz gölgeyi ayrı katman çizer ("Ava çık" gibi).
+	ButtonTextShadow.attach(target, ButtonSkin.text_shadow_color(role))
 	# Gövdenin alt kenarı içerik alanına girmez; basılınca içerik gövdeyle iner.
 	var rest := StyleBoxEmpty.new()
 	rest.content_margin_left = margins.x
