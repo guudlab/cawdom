@@ -2,7 +2,7 @@ class_name AlienEnemy
 extends AiEnemy
 ## Uzaylı gözcü (bölüm 7): uzakta durur, oyuncunun bulunduğu yere nişan alır
 ## (yerde daire) ve oraya yeşil bir enerji topu atar. Buz onu yavaşlatıp kırar.
-## Model: Quaternius "Ultimate Monsters" (CC0), big_alien.
+## Model: Meshy AI ile üretildi (assets/characters/meshy/alien).
 
 
 func _make_attacks() -> Array[EnemyStats]:
@@ -15,22 +15,6 @@ func display_name() -> String:
 
 func kind() -> String:
 	return "alien"
-
-
-func texture_path() -> String:
-	return "res://assets/characters/um/atlas_monsters.png"
-
-
-func clip_names() -> Dictionary:
-	return {
-		&"idle": &"Idle",
-		&"walk": &"Walk",
-		&"windup": &"Duck",
-		&"strike": &"Punch",
-		&"recover": &"Idle",
-		&"hit": &"HitReact",
-		&"die": &"Death",
-	}
 
 
 func _lobs_projectile() -> bool:

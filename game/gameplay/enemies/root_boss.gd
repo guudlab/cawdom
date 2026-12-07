@@ -4,7 +4,7 @@ extends BossEnemy
 ## geniş bir süpürme (yayın dışına kaçmak gerekir), uzaktaki oyuncunun altından
 ## kök dikenleri ve çevresine çürük mantar çağırma (çağırılanları HuntDirector
 ## doğurur). Canı yarıya inince öfkelenir.
-## Model: Quaternius "Ultimate Monsters" (CC0), big_mushroomking.
+## Model: Meshy AI ile üretildi (assets/characters/meshy/old_root).
 
 const ROOT_ATTACK_NAMES: Array[String] = ["ŞAPKA SAVURMASI", "SPOR DİKENLERİ", "MANTAR ÇAĞRISI"]
 
@@ -23,22 +23,6 @@ func kind() -> String:
 
 func attack_names() -> Array[String]:
 	return ROOT_ATTACK_NAMES
-
-
-func texture_path() -> String:
-	return "res://assets/characters/um/atlas_monsters.png"
-
-
-func clip_names() -> Dictionary:
-	return {
-		&"idle": &"Idle",
-		&"walk": &"Walk",
-		&"windup": &"Duck",
-		&"strike": &"Weapon",
-		&"recover": &"Idle",
-		&"hit": &"HitReact",
-		&"die": &"Death",
-	}
 
 
 func _pose_scale(progress: float) -> Vector3:

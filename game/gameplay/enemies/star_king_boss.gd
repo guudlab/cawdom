@@ -3,7 +3,7 @@ extends BossEnemy
 ## Bölüm 7 bossu (Yıldız Kralı). Üç saldırıyı sırayla kullanır: uzaktaki
 ## oyuncunun üstüne göktaşı yağdırır, kendi çevresinde yıldız patlaması yapar ve
 ## uzaylı gözcü çağırır. Canı yarıya inince öfkelenir.
-## Model: Quaternius "Ultimate Monsters" (CC0), flying_goleling_evolved.
+## Model: Meshy AI ile üretildi (assets/characters/meshy/star_king).
 
 const STAR_KING_ATTACK_NAMES: Array[String] = ["GÖKTAŞI YAĞMURU", "YILDIZ PATLAMASI", "GÖZCÜ ÇAĞRISI"]
 
@@ -22,26 +22,6 @@ func kind() -> String:
 
 func attack_names() -> Array[String]:
 	return STAR_KING_ATTACK_NAMES
-
-
-func texture_path() -> String:
-	return "res://assets/characters/um/atlas_monsters.png"
-
-
-func clip_names() -> Dictionary:
-	return {
-		&"idle": &"Flying_Idle",
-		&"walk": &"Fast_Flying",
-		&"windup": &"Flying_Idle",
-		&"strike": &"Punch",
-		&"recover": &"Flying_Idle",
-		&"hit": &"HitReact",
-		&"die": &"Death",
-	}
-
-
-func _hover_height() -> float:
-	return 0.3
 
 
 func _pose_scale(progress: float) -> Vector3:

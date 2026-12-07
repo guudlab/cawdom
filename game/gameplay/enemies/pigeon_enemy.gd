@@ -2,7 +2,7 @@ class_name PigeonEnemy
 extends AiEnemy
 ## Zirve güvercini (bölüm 8): sürü halinde gelir, canı az ama çok hızlıdır.
 ## Yakında kısa bir şerit boyunca gagasıyla dalar.
-## Model: Quaternius "Ultimate Monsters" (CC0), flying_pigeon.
+## Model: Meshy AI ile üretildi (assets/characters/meshy/pigeon).
 
 
 func _make_attacks() -> Array[EnemyStats]:
@@ -15,22 +15,6 @@ func display_name() -> String:
 
 func kind() -> String:
 	return "pigeon"
-
-
-func texture_path() -> String:
-	return "res://assets/characters/um/atlas_monsters.png"
-
-
-func clip_names() -> Dictionary:
-	return {
-		&"idle": &"Flying_Idle",
-		&"walk": &"Fast_Flying",
-		&"windup": &"Flying_Idle",
-		&"strike": &"Headbutt",
-		&"recover": &"Flying_Idle",
-		&"hit": &"HitReact",
-		&"die": &"Death",
-	}
 
 
 func _hover_height() -> float:

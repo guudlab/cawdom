@@ -2,7 +2,7 @@ class_name HywirlEnemy
 extends AiEnemy
 ## Fırtına ruhu (bölüm 10): uzakta süzülür, oyuncunun bulunduğu yere nişan
 ## alır ve oraya kızgın bir kor topu atar. Buz onu söndürür.
-## Model: Quaternius "Ultimate Monsters" (CC0), flying_hywirl.
+## Model: Meshy AI ile üretildi (assets/characters/meshy/hywirl).
 
 
 func _make_attacks() -> Array[EnemyStats]:
@@ -15,22 +15,6 @@ func display_name() -> String:
 
 func kind() -> String:
 	return "hywirl"
-
-
-func texture_path() -> String:
-	return "res://assets/characters/um/atlas_monsters.png"
-
-
-func clip_names() -> Dictionary:
-	return {
-		&"idle": &"Flying_Idle",
-		&"walk": &"Fast_Flying",
-		&"windup": &"Flying_Idle",
-		&"strike": &"Headbutt",
-		&"recover": &"Flying_Idle",
-		&"hit": &"HitReact",
-		&"die": &"Death",
-	}
 
 
 func _lobs_projectile() -> bool:

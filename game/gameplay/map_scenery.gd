@@ -28,19 +28,19 @@ const MODELS: Dictionary = {
 	ArenaMap.Kind.BARREL: preload("res://assets/props/prop_barrel.glb"),
 	ArenaMap.Kind.CRATE: preload("res://assets/props/prop_crate_a.glb"),
 	# Bataklık (Quaternius Stylized Nature MegaKit, CC0).
-	ArenaMap.Kind.DEAD_TREE: preload("res://assets/environment/marsh/env_marsh_deadtree_a.gltf"),
-	ArenaMap.Kind.DEAD_TREE_TALL: preload("res://assets/environment/marsh/env_marsh_deadtree_b.gltf"),
-	ArenaMap.Kind.MARSH_ROCK: preload("res://assets/environment/marsh/env_marsh_rock_a.gltf"),
+	ArenaMap.Kind.DEAD_TREE: preload("res://assets/environment/marsh/env_marsh_deadtree_a.glb"),
+	ArenaMap.Kind.DEAD_TREE_TALL: preload("res://assets/environment/marsh/env_marsh_deadtree_b.glb"),
+	ArenaMap.Kind.MARSH_ROCK: preload("res://assets/environment/marsh/env_marsh_rock_a.glb"),
 	ArenaMap.Kind.MARSH_ROCK_FLAT: preload("res://assets/environment/marsh/env_marsh_rock_b.gltf"),
 	# Donmuş Geçit (aynı paket; dokular karlı olacak şekilde açıldı).
-	ArenaMap.Kind.FROST_PINE: preload("res://assets/environment/frost/env_frost_pine_a.gltf"),
-	ArenaMap.Kind.FROST_PINE_TALL: preload("res://assets/environment/frost/env_frost_pine_b.gltf"),
-	ArenaMap.Kind.ICE_ROCK: preload("res://assets/environment/frost/env_frost_rock_a.gltf"),
-	ArenaMap.Kind.ICE_ROCK_BIG: preload("res://assets/environment/frost/env_frost_rock_b.gltf"),
+	ArenaMap.Kind.FROST_PINE: preload("res://assets/environment/frost/env_frost_pine_a.glb"),
+	ArenaMap.Kind.FROST_PINE_TALL: preload("res://assets/environment/frost/env_frost_pine_b.glb"),
+	ArenaMap.Kind.ICE_ROCK: preload("res://assets/environment/frost/env_frost_rock_a.glb"),
+	ArenaMap.Kind.ICE_ROCK_BIG: preload("res://assets/environment/frost/env_frost_rock_b.glb"),
 	# Kor Kanyonu (Kenney Nature Kit ve Quaternius, CC0; renkleri tools/glb_recolor.py ile).
-	ArenaMap.Kind.BASALT_ROCK: preload("res://assets/environment/marsh/env_marsh_rock_a.gltf"),
+	ArenaMap.Kind.BASALT_ROCK: preload("res://assets/environment/marsh/env_marsh_rock_a.glb"),
 	ArenaMap.Kind.BASALT_SPIRE: preload(CANYON + "env_canyon_rock_tallB.glb"),
-	ArenaMap.Kind.CHARRED_TREE: preload("res://assets/environment/marsh/env_marsh_deadtree_a.gltf"),
+	ArenaMap.Kind.CHARRED_TREE: preload("res://assets/environment/marsh/env_marsh_deadtree_a.glb"),
 	# Kum Harabeleri (Kenney Nature Kit, CC0; kum rengine boyandı).
 	ArenaMap.Kind.STATUE_HEAD: preload(DESERT + "env_desert_statue_head.glb"),
 	ArenaMap.Kind.RUIN_WALL: preload(DESERT + "env_desert_wall.glb"),
@@ -48,8 +48,8 @@ const MODELS: Dictionary = {
 	ArenaMap.Kind.DESERT_ROCK: preload(DESERT + "env_desert_cliff_a.glb"),
 	ArenaMap.Kind.PALM: preload(DESERT + "env_desert_palm_a.glb"),
 	# Çürük Koru (Kenney Nature Kit ve Quaternius, CC0; mor tonlara boyandı).
-	ArenaMap.Kind.GIANT_MUSHROOM: preload(MARSH + "env_marsh_mushroom.gltf"),
-	ArenaMap.Kind.TWISTED_TREE: preload("res://assets/environment/marsh/env_marsh_deadtree_b.gltf"),
+	ArenaMap.Kind.GIANT_MUSHROOM: preload(MARSH + "env_marsh_mushroom.glb"),
+	ArenaMap.Kind.TWISTED_TREE: preload("res://assets/environment/marsh/env_marsh_deadtree_b.glb"),
 	ArenaMap.Kind.GROVE_ROCK: preload(GROVE + "env_grove_stone_a.glb"),
 	# Karga Kulesi tepesi (Kenney Graveyard Kit, CC0).
 	ArenaMap.Kind.OBELISK: preload(ABYSS + "env_abyss_pillar_obelisk.glb"),
@@ -235,10 +235,10 @@ const THEMES: Dictionary = {
 			preload("res://assets/environment/ground/marsh_mask.png"),
 		],
 		"decor": [
-			{"model": preload(MARSH + "env_marsh_reeds.gltf"), "native": 1.67, "count": 26, "min": 0.8, "max": 1.2},
+			{"model": preload(MARSH + "env_marsh_reeds.glb"), "native": 1.67, "count": 26, "min": 0.8, "max": 1.2},
 			{"model": preload(MARSH + "env_marsh_fern.gltf"), "native": 0.84, "count": 10, "min": 0.45, "max": 0.65,
 				"tint": Color(0.62, 0.72, 0.56)},
-			{"model": preload(MARSH + "env_marsh_mushroom.gltf"), "native": 0.46, "count": 8, "min": 0.3, "max": 0.45},
+			{"model": preload(MARSH + "env_marsh_mushroom.glb"), "native": 0.46, "count": 8, "min": 0.3, "max": 0.45},
 			{"model": preload(MARSH + "env_marsh_shelf_mushroom.gltf"), "native": 0.77, "count": 4, "min": 0.4, "max": 0.55},
 			{"model": ROCK_SMALL, "count": 6, "min": 0.3, "max": 0.45, "tint": Color(0.7, 0.74, 0.66)},
 		],
@@ -384,9 +384,9 @@ const THEMES: Dictionary = {
 		"outer": [],
 		"walls": true,
 		"wall_models": [
-			{"model": preload(FROST + "env_frost_rock_a.gltf"), "native": Vector3(2.3, 2.26, 2.3)},
-			{"model": preload(FROST + "env_frost_pine_a.gltf"), "native": Vector3(5.0, 7.3, 5.0)},
-			{"model": preload(FROST + "env_frost_rock_b.gltf"), "native": Vector3(2.4, 2.3, 2.4)},
+			{"model": preload(FROST + "env_frost_rock_a.glb"), "native": Vector3(2.3, 2.26, 2.3)},
+			{"model": preload(FROST + "env_frost_pine_a.glb"), "native": Vector3(5.0, 7.3, 5.0)},
+			{"model": preload(FROST + "env_frost_rock_b.glb"), "native": Vector3(2.4, 2.3, 2.4)},
 		],
 		"block_props": true,
 	},
@@ -469,13 +469,13 @@ const THEMES: Dictionary = {
 ## Çürük Koru'nun dış ve iç duvarlarının parçaları: model ve doğal ölçüsü (metre).
 const GROVE_WALL_MODELS: Array[Dictionary] = [
 	{"model": preload(GROVE + "env_grove_stone_a.glb"), "native": Vector3(0.77, 0.88, 0.77)},
-	{"model": preload(MARSH + "env_marsh_mushroom.gltf"), "native": Vector3(0.56, 0.46, 0.78),
+	{"model": preload(MARSH + "env_marsh_mushroom.glb"), "native": Vector3(0.56, 0.46, 0.78),
 		"tint": Color(0.78, 0.6, 0.9)},
 	{"model": preload(GROVE + "env_grove_stone_a.glb"), "native": Vector3(0.77, 0.88, 0.77),
 		"tint": Color(0.75, 0.7, 0.85)},
 	{"model": preload(MARSH + "env_marsh_shelf_mushroom.gltf"), "native": Vector3(1.37, 0.77, 1.1),
 		"tint": Color(0.7, 0.6, 0.85)},
-	{"model": preload(MARSH + "env_marsh_mushroom.gltf"), "native": Vector3(0.56, 0.46, 0.78),
+	{"model": preload(MARSH + "env_marsh_mushroom.glb"), "native": Vector3(0.56, 0.46, 0.78),
 		"tint": Color(0.62, 0.78, 0.9)},
 ]
 ## Bataklıktaki sığ su birikintileri (yürünür, yalnızca görsel): x, z, yarıçap x, yarıçap z.

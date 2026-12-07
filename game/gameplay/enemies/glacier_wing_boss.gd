@@ -3,7 +3,7 @@ extends BossEnemy
 ## Bölüm 8 bossu (Zirve Hükümdarı). Üç saldırıyı sırayla kullanır: önüne uzun
 ## bir buz soluğu (şerit), kanatlarıyla önündeki geniş yayı süpürme ve güvercin
 ## sürüsü çağırma. Canı yarıya inince öfkelenir.
-## Model: Quaternius "Ultimate Monsters" (CC0), flying_alpaking_evolved.
+## Model: Meshy AI ile üretildi (assets/characters/meshy/glacier_wing).
 
 const GLACIER_WING_ATTACK_NAMES: Array[String] = ["BUZ SOLUĞU", "KANAT SAVURMASI", "SÜRÜ ÇAĞRISI"]
 
@@ -22,26 +22,6 @@ func kind() -> String:
 
 func attack_names() -> Array[String]:
 	return GLACIER_WING_ATTACK_NAMES
-
-
-func texture_path() -> String:
-	return "res://assets/characters/um/atlas_monsters.png"
-
-
-func clip_names() -> Dictionary:
-	return {
-		&"idle": &"Flying_Idle",
-		&"walk": &"Fast_Flying",
-		&"windup": &"Flying_Idle",
-		&"strike": &"Punch",
-		&"recover": &"Flying_Idle",
-		&"hit": &"HitReact",
-		&"die": &"Death",
-	}
-
-
-func _hover_height() -> float:
-	return 0.3
 
 
 func _pose_scale(progress: float) -> Vector3:
