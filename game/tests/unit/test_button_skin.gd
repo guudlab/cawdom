@@ -41,13 +41,24 @@ func test_big_buttons_keep_a_capped_corner() -> void:
 	assert_eq(ButtonSkin.radius(Vector2(362.0, 122.0)), ButtonSkin.MAX_RADIUS)
 
 
-func test_every_role_has_a_rim_metal() -> void:
+func test_every_role_has_a_darker_edge_than_its_face() -> void:
 	for role: ButtonSkin.Role in ButtonSkin.COLORS:
-		assert_true(ButtonSkin.RIMS.has(str(ButtonSkin.COLORS[role]["rim"])), "rol %d" % role)
+		var edge := ButtonSkin.color(role, "edge")
+		var face := ButtonSkin.color(role, "bottom")
+		assert_lt(edge.get_luminance(), face.get_luminance(), "rol %d" % role)
 
 
-func test_inner_radius_leaves_room_for_the_rim() -> void:
-	assert_lt(ButtonSkin.inner_radius(60.0), 60.0 - ButtonSkin.OUTLINE - ButtonSkin.RIM + 0.001)
+func test_inner_radius_stays_inside_the_outline() -> void:
+	assert_almost_eq(ButtonSkin.inner_radius(60.0), 60.0 - ButtonSkin.OUTLINE - ButtonSkin.INSET, 0.001)
+
+
+func test_button_text_gets_a_flat_shadow_layer() -> void:
+	var button := Ui.button("Kahramanlar")
+	add_child_autofree(button)
+	var shadow := button.get_node_or_null(^"TextShadow") as ButtonTextShadow
+	assert_not_null(shadow)
+	assert_true(shadow.show_behind_parent)
+	assert_gt(shadow.get_index(), button.get_node(^"Face").get_index())
 
 
 func test_round_buttons_are_full_circles() -> void:

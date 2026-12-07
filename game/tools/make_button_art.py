@@ -1,13 +1,10 @@
-"""Düğmelerin üstündeki 3B görünümlü simgeleri üretir (assets/ui/buttons/*.png).
+"""Düğmelerin üstündeki simgeleri üretir (assets/ui/buttons/*.png).
 
-Simgelerin çoğu depodaki düz SVG'lerden (assets/ui/icons) kabartılır ("Altın
-Mine" seti): lobi karolarında altın, av ve küçük düğmelerde beyaz. İfade
-çarkındaki kılıç ve kalp ise oyunda zaten bulunan CC0 model resimleridir
-(assets/ui/items; bkz. assets/LICENSES-CC0.md).
-
-Kabartma şöyle yapılır: şekil bir yükseklik alanına
-çevrilir, sol üstten ışıklandırılır, altına kalınlık ve çevresine çizgi eklenir.
-Böylece onlar da düz çizim değil, şişkin 3B parça gibi durur (glyph_*.png).
+Simgelerin çoğu depodaki düz SVG'lerden (assets/ui/icons) çıkar ve "Casual"
+düğme tarzına uygun olarak düzdür: beyaz dolgu, altında yarı saydam gölge
+(glyph_*.png ve lobi karoları). İfade çarkındaki kılıç ve kalp ise oyunda zaten
+bulunan CC0 model resimleridir (assets/ui/items; bkz. assets/LICENSES-CC0.md).
+Eski kabartma (emboss) kodu duruyor ama kullanılmıyor.
 
 Kullanım (depo kökünden):  python3 game/tools/make_button_art.py --godot <godot>
 (--godot, SVG'leri büyütüp PNG'ye çevirmek için gerekir; bkz. rasterize_icons.gd.)
@@ -91,7 +88,7 @@ def _ramp(value: np.ndarray, codes: tuple[str, ...]) -> np.ndarray:
 
 def glyph_mask(name: str, scale: float = 0.8) -> Image.Image:
     """Düz simgenin 512 piksellik tuvale ortalanmış alfa maskesi."""
-    assert RASTER is not None, "kabartma simgeler için --godot gerekir"
+    assert RASTER is not None, "düz simgeler için --godot gerekir"
     alpha = Image.open(RASTER / f"{name}.png").convert("RGBA").getchannel("A")
     alpha = alpha.crop(alpha.getbbox())
     ratio = 512 * scale / max(alpha.size)
@@ -133,8 +130,28 @@ def emboss(mask: Image.Image, tone: str = "white", depth: int = 22) -> Image.Ima
     return canvas((made, 0, 0.02))
 
 
+# "Casual" düğmelerde (Kaan'ın referansı, 2026-12-07) simgeler düzdür: tek renk
+# dolgu ve altında yarı saydam koyu gölge; kabartma ve 3B yoktur.
+FLAT = {"white": "#ffffff", "gold": "#ffffff", "fire": "#ffd23c", "green": "#ffffff"}
+
+
+def flat(mask: Image.Image, tone: str = "white") -> Image.Image:
+    """512 piksellik maskeyi düz, gölgeli simgeye çevirir (SIZE boyunda döner)."""
+    fill = Image.new("RGBA", mask.size, ImageColor_rgb(FLAT[tone]) + (0,))
+    fill.putalpha(mask)
+    shadow = Image.new("RGBA", mask.size, INK + (0,))
+    shadow.putalpha(ImageChops.offset(mask, 0, 16).filter(ImageFilter.GaussianBlur(2)).point(lambda v: int(v * 0.4)))
+    made = Image.alpha_composite(shadow, fill)
+    made = made.resize((SIZE - 12, SIZE - 12), Image.LANCZOS)
+    return canvas((made, 0, 0.02))
+
+
+def ImageColor_rgb(code: str) -> tuple:
+    return tuple(int(code.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
+
+
 def glyph(name: str, tone: str = "white", scale: float = 0.8) -> Image.Image:
-    return emboss(glyph_mask(name, scale), tone)
+    return flat(glyph_mask(name, scale), tone)
 
 
 ART = {
@@ -143,11 +160,18 @@ ART = {
     "emote_heart_fill": lambda: canvas((load("items/heart.png", 0.92), 0, 0)),
 }
 
-# Bitmiş (çizgisi ve gölgesi üstünde) gelen simgeler: kabartmalar ve birleşimler.
+# Bitmiş (gölgesi üstünde) gelen simgeler.
 READY = {
-    # Lobi karoları, Ava çık / Saldır kılıcı ve altın 3B render'dır (Kaan'ın
-    # seçimi, "B: büyük ve taşan"): tools/render_icons_blender.py üretir, bu
-    # betik onlara dokunmaz. Av düğmelerinin kalan simgeleri beyaz kabartmadır.
+    # Lobi karolarının ve av düğmelerinin simgeleri düz beyazdır ("Casual").
+    "heroes": lambda: glyph("heroes", "gold"),
+    "gear": lambda: glyph("shield", "gold"),
+    "tower": lambda: glyph("tower", "gold"),
+    "shop": lambda: glyph("shop", "gold"),
+    "duel": lambda: glyph("duel", "gold"),
+    "party": lambda: glyph("party", "gold"),
+    "kingdom": lambda: glyph("castle", "gold"),
+    "season": lambda: glyph("star_fill", "gold", 0.84),
+    "attack": lambda: glyph("sword", "white", 0.86),
     "skill_spin": lambda: glyph("spin", "white"),
     "skill_snowflake": lambda: glyph("snowflake", "white"),
     "skill_meteor": lambda: glyph("meteor", "fire", 0.84),
@@ -165,7 +189,7 @@ READY = {
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--godot", help="Godot çalıştırılabilir dosyası (kabartma simgeler için)")
+    parser.add_argument("--godot", help="Godot çalıştırılabilir dosyası (düz simgeler için)")
     options = parser.parse_args()
     OUT.mkdir(exist_ok=True)
     for name, make in ART.items():

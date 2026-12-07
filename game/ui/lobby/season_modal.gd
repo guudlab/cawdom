@@ -180,7 +180,7 @@ func _build_top() -> void:
 	gold.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var gold_row := Ui.hbox(8)
 	gold.add_child(gold_row)
-	gold_row.add_child(Ui.coin_icon(32.0))
+	gold_row.add_child(Ui.icon_rect("coin", 32.0))
 	_gold_label = Ui.text("", 22, Color.WHITE, true)
 	gold_row.add_child(_gold_label)
 	_top.add_child(gold)
