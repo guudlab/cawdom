@@ -176,21 +176,6 @@ static func vbox(separation: int = 8) -> VBoxContainer:
 
 
 ## Simge (beyaz çizilmiş SVG) verilen renge boyanır.
-## Altın: 3B karga parası (tools/render_icons_blender.py). Yer kaplaması
-## `size` kadardır; resim biraz daha büyüktür ve çevresine taşar, böylece hap
-## şeklindeki kutular büyümez.
-static func coin_icon(size: float) -> Control:
-	var slot := Control.new()
-	slot.custom_minimum_size = Vector2(size, size)
-	slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var side := size * 1.3
-	var picture := UiArt.picture(ButtonSkin.art("coin"), Vector2(side, side))
-	picture.position = Vector2.ONE * (size - side) * 0.5
-	slot.add_child(picture)
-	return slot
-
-
 static func icon_rect(icon_name: String, size: float, color: Color = Color.WHITE) -> TextureRect:
 	var node := TextureRect.new()
 	node.texture = icon(icon_name)

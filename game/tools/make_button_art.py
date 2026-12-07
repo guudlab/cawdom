@@ -145,9 +145,18 @@ ART = {
 
 # Bitmiş (çizgisi ve gölgesi üstünde) gelen simgeler: kabartmalar ve birleşimler.
 READY = {
-    # Lobi karoları, Ava çık / Saldır kılıcı ve altın 3B render'dır (Kaan'ın
-    # seçimi, "B: büyük ve taşan"): tools/render_icons_blender.py üretir, bu
-    # betik onlara dokunmaz. Av düğmelerinin kalan simgeleri beyaz kabartmadır.
+    # "Altın Mine" seti (Kaan'ın seçimi): lobi karolarının simgeleri çerçeveyle
+    # aynı altından kabartılır; av düğmelerinde simgeler beyazdır (hareket
+    # halinde daha rahat seçilir).
+    "heroes": lambda: glyph("heroes", "gold"),
+    "gear": lambda: glyph("shield", "gold"),
+    "tower": lambda: glyph("tower", "gold"),
+    "shop": lambda: glyph("shop", "gold"),
+    "duel": lambda: glyph("duel", "gold"),
+    "party": lambda: glyph("party", "gold"),
+    "kingdom": lambda: glyph("castle", "gold"),
+    "season": lambda: glyph("star_fill", "gold", 0.84),
+    "attack": lambda: glyph("sword", "white", 0.86),
     "skill_spin": lambda: glyph("spin", "white"),
     "skill_snowflake": lambda: glyph("snowflake", "white"),
     "skill_meteor": lambda: glyph("meteor", "fire", 0.84),
