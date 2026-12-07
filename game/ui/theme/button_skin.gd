@@ -72,6 +72,17 @@ static func art(art_name: String) -> Texture2D:
 	return load(ART_DIR + art_name + ".png") as Texture2D
 
 
+static func has_art(art_name: String) -> bool:
+	return ResourceLoader.exists(ART_DIR + art_name + ".png")
+
+
+## Düz simgenin kabartmalı 3B karşılığı (glyph_<ad>); yoksa düz simgenin kendisi.
+static func glyph(icon_name: String) -> Texture2D:
+	if has_art("glyph_" + icon_name):
+		return art("glyph_" + icon_name)
+	return Ui.icon(icon_name)
+
+
 ## Yuvarlak düğmede metal çerçevenin iç kenarı (bekleme dilimi buraya kadar dolar).
 static func inner_radius(radius_px: float) -> float:
 	return radius_px - OUTLINE - clampf(radius_px * 2.0 * 0.085, RIM, 11.0)

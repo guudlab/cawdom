@@ -5,6 +5,9 @@ extends BaseButton
 ## ButtonSkin); basılınca alt kenarına doğru çöker.
 
 const ROLE: ButtonSkin.Role = ButtonSkin.Role.PRIMARY
+## İçeriğin yan kenarlardan ve alttan (çerçeveden) uzak durduğu pay.
+const EDGE_INSET: float = 12.0
+const BOTTOM_INSET: float = 9.0
 
 var title: String = "":
 	set(value):
@@ -45,7 +48,7 @@ func _init(text: String = "", sub: String = "", title_size: int = 46) -> void:
 	focus_mode = Control.FOCUS_NONE
 	ButtonFace.attach(self, ROLE)
 
-	_content = Ui.vbox(-8)
+	_content = Ui.vbox(-13)
 	_content.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(_content)
 	_title = Ui.text(text, title_size, ButtonSkin.text_color(ROLE), true)
@@ -80,6 +83,8 @@ func _layout() -> void:
 		_art.position = Vector2(6.0, (face_height - side) * 0.5 + sunk)
 		_art.modulate.a = 0.7 if disabled else 1.0
 		art_room = side * 0.62
-	_content.position = Vector2(art_room, sunk)
-	_content.size = Vector2(size.x - art_room - 8.0 * signf(art_room), face_height)
+	# Metal çerçeve yüzün altından ve yanlarından yer aldığı için içerik biraz
+	# yukarıda ve içeride durur; açıklama satırı çerçeveye değmez.
+	_content.position = Vector2(art_room + EDGE_INSET, sunk)
+	_content.size = Vector2(size.x - art_room - 2.0 * EDGE_INSET, face_height - BOTTOM_INSET)
 	_content.modulate.a = 0.7 if disabled else 1.0

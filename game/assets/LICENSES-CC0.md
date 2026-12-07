@@ -195,7 +195,7 @@ ve github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0.
 
 ## Düğme simgeleri (assets/ui/buttons)
 
-Lobi karolarındaki ve saldırı düğmesindeki 3B görünümlü simgeler yeni bir kaynak
-değildir: yukarıda sayılan CC0 resimlerden (assets/ui/items, portraits, art,
-rewards) `tools/make_button_art.py` ile birleştirilip çevrelerine çizgi eklenerek
-üretilir.
+Düğmelerin üstündeki kabartmalı simgeler ("Altın Mine" seti) yeni bir kaynak
+değildir: depodaki kendi SVG simgelerimizden (assets/ui/icons)
+`tools/make_button_art.py` ile kabartılır. İfade çarkındaki kılıç ve kalp,
+yukarıda sayılan CC0 resimlerden (assets/ui/items) aynı betikle üretilir.
