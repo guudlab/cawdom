@@ -9,8 +9,8 @@ extends Node3D
 ## verisindeki "map" alanından gelir; ChapterLook değişince `set_theme` çağırır
 ## ve sahne baştan kurulur. Engeller ArenaMap'in o temadaki yerleşimidir.
 ##
-## PLACEHOLDER: Zemin dokuları tools/gen_ground.py ile üretilen geçici
-## görsellerdir; son haritalarla birlikte değişecek.
+## Zemin dokuları Meshy (nano-banana) ile üretilip döşenebilir yapıldı; maskeler
+## hâlâ tools/gen_ground.py ile üretilir.
 
 const MODELS: Dictionary = {
 	ArenaMap.Kind.ROCK: preload("res://assets/environment/env_rock_big_a.glb"),
@@ -349,13 +349,13 @@ const THEMES: Dictionary = {
 	# çevresinde halka yol; kenarlarda bazalt kayalıklar.
 	"crater": {
 		"ground": [
-			preload("res://assets/environment/ground/canyon_ash.png"),
-			preload("res://assets/environment/ground/canyon_path.png"),
+			preload("res://assets/environment/ground/crater_rock.png"),
+			preload("res://assets/environment/ground/crater_path.png"),
 			preload("res://assets/environment/ground/desert_mask.png"),
 		],
 		"mask_center": Vector2(0.0, -12.0),
 		"mask_extent": 30.0,
-		"grass_tint": Color(0.86, 0.8, 1.0),
+		"grass_tint": Color.WHITE,
 		"decor": [
 			{"model": preload(CANYON + "env_canyon_pebble.glb"), "native": 0.19, "count": 40, "min": 0.15, "max": 0.35},
 			{"model": preload(FROST + "env_frost_pebble.gltf"), "native": 0.1, "count": 16, "min": 0.14, "max": 0.24},
@@ -369,13 +369,13 @@ const THEMES: Dictionary = {
 	# ayrılır (ArenaMap.GLACIER_BLOCKS).
 	"glacier": {
 		"ground": [
-			preload("res://assets/environment/ground/frost_snow.png"),
-			preload("res://assets/environment/ground/frost_ice.png"),
+			preload("res://assets/environment/ground/glacier_snow.png"),
+			preload("res://assets/environment/ground/glacier_ice.png"),
 			preload("res://assets/environment/ground/canyon_mask.png"),
 		],
 		"mask_center": Vector2(0.0, -34.0),
 		"mask_extent": 46.0,
-		"grass_tint": Color(0.84, 0.87, 0.93),
+		"grass_tint": Color.WHITE,
 		"decor": [
 			{"model": preload(FROST + "env_frost_grass.gltf"), "count": 24, "min": 0.35, "max": 0.55},
 			{"model": preload(FROST + "env_frost_pebble.gltf"), "native": 0.1, "count": 16, "min": 0.12, "max": 0.2},
@@ -393,10 +393,14 @@ const THEMES: Dictionary = {
 	# Lanetli Çiftlik: dört tarla; aralarında çalı, sandık ve fıçı sıraları
 	# (ArenaMap.FARM_BLOCKS). Solgun, lanetli renkler.
 	"farm": {
-		"ground": [GROUND_GRASS, GROUND_PATH, preload("res://assets/environment/ground/grove_mask.png")],
+		"ground": [
+			preload("res://assets/environment/ground/farm_grass.png"),
+			preload("res://assets/environment/ground/farm_dirt.png"),
+			preload("res://assets/environment/ground/grove_mask.png"),
+		],
 		"mask_center": Vector2(0.0, -16.0),
 		"mask_extent": 30.0,
-		"grass_tint": Color(0.8, 0.82, 0.62),
+		"grass_tint": Color.WHITE,
 		"decor": [
 			{"model": GRASS, "count": 30, "min": 0.3, "max": 0.45, "tint": Color(0.75, 0.72, 0.45)},
 			{"model": MUSHROOMS, "count": 10, "min": 0.3, "max": 0.45},
@@ -419,13 +423,13 @@ const THEMES: Dictionary = {
 	# (ArenaMap.THRONE_BLOCKS), altın tonlu kayalıklar.
 	"throne": {
 		"ground": [
-			preload("res://assets/environment/ground/canyon_ash.png"),
-			preload("res://assets/environment/ground/desert_paving.png"),
+			preload("res://assets/environment/ground/throne_ash.png"),
+			preload("res://assets/environment/ground/throne_paving.png"),
 			preload("res://assets/environment/ground/canyon_mask.png"),
 		],
 		"mask_center": Vector2(0.0, -45.0),
 		"mask_extent": 58.0,
-		"grass_tint": Color(1.0, 0.9, 0.78),
+		"grass_tint": Color.WHITE,
 		"decor": [
 			{"model": preload(CANYON + "env_canyon_pebble.glb"), "native": 0.19, "count": 50, "min": 0.15, "max": 0.35},
 			{"model": ROCK_SMALL, "count": 18, "min": 0.3, "max": 0.5, "tint": Color(0.6, 0.5, 0.35)},
