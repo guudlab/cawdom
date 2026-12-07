@@ -4,7 +4,7 @@ extends BossEnemy
 ## ateş nefesi (koninin dışına kaçmak gerekir), uzaktaki oyuncunun noktasına
 ## lav topu ve çevresine kor iblisi çağırma (çağırılanları HuntDirector
 ## doğurur). Canı yarıya inince öfkelenir.
-## Model: Quaternius "Animated Monster Pack" (CC0); havada süzülür.
+## Model: Meshy AI ile üretildi (assets/characters/meshy/ash_dragon).
 
 const DRAGON_ATTACK_NAMES: Array[String] = ["ATEŞ NEFESİ", "LAV TOPU", "İBLİS ÇAĞRISI"]
 
@@ -25,24 +25,8 @@ func attack_names() -> Array[String]:
 	return DRAGON_ATTACK_NAMES
 
 
-func clip_names() -> Dictionary:
-	return {
-		&"idle": &"DragonArmature|Dragon_Flying",
-		&"walk": &"DragonArmature|Dragon_Flying",
-		&"windup": &"DragonArmature|Dragon_Flying",
-		&"strike": &"DragonArmature|Dragon_Attack",
-		&"recover": &"DragonArmature|Dragon_Flying",
-		&"hit": &"DragonArmature|Dragon_Hit",
-		&"die": &"DragonArmature|Dragon_Death",
-	}
-
-
 func _projectile_color() -> Color:
 	return Color(1.0, 0.45, 0.1)
-
-
-func _hover_height() -> float:
-	return 0.5
 
 
 func _pose_scale(progress: float) -> Vector3:

@@ -3,7 +3,7 @@ extends AiEnemy
 ## Sis yarasası (bölüm 2): hızlı ve canı az. Oyuncuya yaklaşınca yerde önünden
 ## uzanan bir şerit belirir; hazırlık bitince şerit boyunca dalar ve ucuna varır.
 ## Şeritten yana kaçan kurtulur. Ateşe değil buza zayıftır.
-## Model: Quaternius "Ultimate Monsters" (CC0), flying_glub.
+## Model: Meshy AI ile üretildi (assets/characters/meshy/bat).
 
 
 func _make_attacks() -> Array[EnemyStats]:
@@ -18,27 +18,5 @@ func kind() -> String:
 	return "bat"
 
 
-func texture_path() -> String:
-	return "res://assets/characters/um/atlas_monsters.png"
-
-
-func clip_names() -> Dictionary:
-	return {
-		&"idle": &"Flying_Idle",
-		&"walk": &"Fast_Flying",
-		&"windup": &"Flying_Idle",
-		&"strike": &"Headbutt",
-		&"recover": &"Flying_Idle",
-		&"hit": &"HitReact",
-		&"die": &"Death",
-	}
-
-
 func _hover_height() -> float:
 	return 0.55
-
-
-## Dalıştan önce geriye çekilip gerilir (PLACEHOLDER: modelin hazırlık klibi yok).
-func _pose_scale(progress: float) -> Vector3:
-	var squash := 1.0 - 0.18 * progress
-	return Vector3(1.0 + 0.12 * progress, squash, 1.0 + 0.12 * progress)

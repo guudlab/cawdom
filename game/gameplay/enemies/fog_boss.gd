@@ -4,8 +4,7 @@ extends BossEnemy
 ## yaya dokunaç darbesi, uzaktaki oyuncunun noktasına zehir yağmuru ve çevresine
 ## zehir balçığı çağırma (çağırılanları HuntDirector doğurur). Canı yarıya
 ## inince Diken Kral gibi öfkelenir.
-## Model: Quaternius "Ultimate Monsters" (CC0), big_fish.
-## vurulma klibi var; hazırlık gövdenin şişmesiyle gösterilir (PLACEHOLDER).
+## Model: Meshy AI ile üretildi (assets/characters/meshy/fog_beast).
 
 const FOG_ATTACK_NAMES: Array[String] = ["DOKUNAÇ DARBESİ", "ZEHİR YAĞMURU", "BALÇIK ÇAĞRISI"]
 
@@ -24,22 +23,6 @@ func kind() -> String:
 
 func attack_names() -> Array[String]:
 	return FOG_ATTACK_NAMES
-
-
-func texture_path() -> String:
-	return "res://assets/characters/um/atlas_monsters.png"
-
-
-func clip_names() -> Dictionary:
-	return {
-		&"idle": &"Idle",
-		&"walk": &"Walk",
-		&"windup": &"Duck",
-		&"strike": &"Punch",
-		&"recover": &"Idle",
-		&"hit": &"HitReact",
-		&"die": &"Death",
-	}
 
 
 func _hover_height() -> float:

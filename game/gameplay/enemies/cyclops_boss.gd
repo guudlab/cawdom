@@ -4,7 +4,7 @@ extends BossEnemy
 ## bir ışın (şeridin dışına kaçmak gerekir), kendi çevresine yer tepmesi ve
 ## çevresine kum yengeci çağırma (çağırılanları HuntDirector doğurur). Canı
 ## yarıya inince öfkelenir.
-## Model: Quaternius "Ultimate Monsters" (CC0), big_tribal.
+## Model: Meshy AI ile üretildi (assets/characters/meshy/cyclops).
 
 const CYCLOPS_ATTACK_NAMES: Array[String] = ["TOTEM IŞINI", "YER TEPMESİ", "KERTENKELE ÇAĞRISI"]
 
@@ -23,22 +23,6 @@ func kind() -> String:
 
 func attack_names() -> Array[String]:
 	return CYCLOPS_ATTACK_NAMES
-
-
-func texture_path() -> String:
-	return "res://assets/characters/um/atlas_monsters.png"
-
-
-func clip_names() -> Dictionary:
-	return {
-		&"idle": &"Idle",
-		&"walk": &"Walk",
-		&"windup": &"Duck",
-		&"strike": &"Punch",
-		&"recover": &"Idle",
-		&"hit": &"HitReact",
-		&"die": &"Death",
-	}
 
 
 func _pose_scale(progress: float) -> Vector3:
