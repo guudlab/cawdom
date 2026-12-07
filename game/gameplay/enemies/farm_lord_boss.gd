@@ -3,7 +3,7 @@ extends BossEnemy
 ## Bölüm 9 bossu (Çiftlik Ağası). Üç saldırıyı sırayla kullanır: silahıyla
 ## önündeki geniş yayı süpürme, kendi çevresinde yer sarsıntısı ve lanetli tavşan
 ## çağırma. Canı yarıya inince öfkelenir.
-## Model: Quaternius "Ultimate Monsters" (CC0), big_orc.
+## Model: Meshy AI ile üretildi (assets/characters/meshy/farm_lord).
 
 const FARM_LORD_ATTACK_NAMES: Array[String] = ["TIRPAN SAVURMASI", "YER SARSINTISI", "TAVŞAN ÇAĞRISI"]
 
@@ -22,22 +22,6 @@ func kind() -> String:
 
 func attack_names() -> Array[String]:
 	return FARM_LORD_ATTACK_NAMES
-
-
-func texture_path() -> String:
-	return "res://assets/characters/um/atlas_monsters.png"
-
-
-func clip_names() -> Dictionary:
-	return {
-		&"idle": &"Idle",
-		&"walk": &"Walk",
-		&"windup": &"Duck",
-		&"strike": &"Weapon",
-		&"recover": &"Idle",
-		&"hit": &"HitReact",
-		&"die": &"Death",
-	}
 
 
 func _pose_scale(progress: float) -> Vector3:

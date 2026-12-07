@@ -3,7 +3,7 @@ extends AiEnemy
 ## Çürük mantar (bölüm 6): yanına gelince kendi çevresinde bir daire belirir;
 ## hazırlık bitince spor püskürtür ve yerde birkaç saniye kalan bir zehir
 ## bulutu bırakır (bkz. HuntDirector.clouds). Bulutun içinde kalmamak gerekir.
-## Model: Quaternius "Ultimate Monsters" (CC0), blob_mushnub_evolved.
+## Model: Meshy AI ile üretildi (assets/characters/meshy/mushroom).
 ## klibi var; yürüme ve hazırlık gövdenin oynamasıyla gösterilir.
 
 
@@ -17,22 +17,6 @@ func display_name() -> String:
 
 func kind() -> String:
 	return "mushroom"
-
-
-func texture_path() -> String:
-	return "res://assets/characters/um/atlas_monsters.png"
-
-
-func clip_names() -> Dictionary:
-	return {
-		&"idle": &"Idle",
-		&"walk": &"Walk",
-		&"windup": &"Jump",
-		&"strike": &"Bite_Front",
-		&"recover": &"Idle",
-		&"hit": &"HitRecieve",
-		&"die": &"Death",
-	}
 
 
 ## Spor püskürtmeden önce şişer ve titrer.

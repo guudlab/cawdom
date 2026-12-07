@@ -2,7 +2,7 @@ class_name BlueDemonEnemy
 extends AiEnemy
 ## Buz iblisi (bölüm 8): ağır ve dayanıklı. Yakına gelince önündeki geniş yayı
 ## silahıyla süpürür. Ateşte erir, buz ona pek işlemez.
-## Model: Quaternius "Ultimate Monsters" (CC0), big_bluedemon.
+## Model: Meshy AI ile üretildi (assets/characters/meshy/blue_demon).
 
 
 func _make_attacks() -> Array[EnemyStats]:
@@ -15,22 +15,6 @@ func display_name() -> String:
 
 func kind() -> String:
 	return "blue_demon"
-
-
-func texture_path() -> String:
-	return "res://assets/characters/um/atlas_monsters.png"
-
-
-func clip_names() -> Dictionary:
-	return {
-		&"idle": &"Idle",
-		&"walk": &"Walk",
-		&"windup": &"Duck",
-		&"strike": &"Weapon",
-		&"recover": &"Idle",
-		&"hit": &"HitReact",
-		&"die": &"Death",
-	}
 
 
 ## Saldırıdan önce gerilir (PLACEHOLDER: modelin hazırlık klibi kısa).

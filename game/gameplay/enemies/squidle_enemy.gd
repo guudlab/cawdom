@@ -2,7 +2,7 @@ class_name SquidleEnemy
 extends AiEnemy
 ## Yıldız mürekkepçisi (bölüm 7): hızlı uçar, yakına gelince önünde uzun bir
 ## şerit belirir ve şerit boyunca dalar. Ateş onu kolay düşürür.
-## Model: Quaternius "Ultimate Monsters" (CC0), flying_squidle.
+## Model: Meshy AI ile üretildi (assets/characters/meshy/squidle).
 
 
 func _make_attacks() -> Array[EnemyStats]:
@@ -15,22 +15,6 @@ func display_name() -> String:
 
 func kind() -> String:
 	return "squidle"
-
-
-func texture_path() -> String:
-	return "res://assets/characters/um/atlas_monsters.png"
-
-
-func clip_names() -> Dictionary:
-	return {
-		&"idle": &"Flying_Idle",
-		&"walk": &"Fast_Flying",
-		&"windup": &"Flying_Idle",
-		&"strike": &"Headbutt",
-		&"recover": &"Flying_Idle",
-		&"hit": &"HitReact",
-		&"die": &"Death",
-	}
 
 
 func _hover_height() -> float:

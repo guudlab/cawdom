@@ -3,7 +3,7 @@ extends BossEnemy
 ## Bölüm 10 bossu (Altın Ejder). Üç saldırıyı sırayla kullanır: önündeki
 ## yaya altın soluk, uzaktaki oyuncunun üstüne kor yağmuru ve gölge ninja
 ## çağırma. Canı yarıya inince öfkelenir.
-## Model: Quaternius "Ultimate Monsters" (CC0), flying_dragon_evolved.
+## Model: Meshy AI ile üretildi (assets/characters/meshy/gold_dragon).
 
 const GOLD_DRAGON_ATTACK_NAMES: Array[String] = ["ALTIN SOLUK", "KOR YAĞMURU", "NİNJA ÇAĞRISI"]
 
@@ -22,26 +22,6 @@ func kind() -> String:
 
 func attack_names() -> Array[String]:
 	return GOLD_DRAGON_ATTACK_NAMES
-
-
-func texture_path() -> String:
-	return "res://assets/characters/um/atlas_monsters.png"
-
-
-func clip_names() -> Dictionary:
-	return {
-		&"idle": &"Flying_Idle",
-		&"walk": &"Fast_Flying",
-		&"windup": &"Flying_Idle",
-		&"strike": &"Punch",
-		&"recover": &"Flying_Idle",
-		&"hit": &"HitReact",
-		&"die": &"Death",
-	}
-
-
-func _hover_height() -> float:
-	return 0.3
 
 
 func _pose_scale(progress: float) -> Vector3:

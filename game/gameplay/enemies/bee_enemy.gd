@@ -2,7 +2,7 @@ class_name BeeEnemy
 extends AiEnemy
 ## Öfkeli arı (bölüm 6): sürü hâlinde gelir; canı az, çok hızlı. Yakına gelince
 ## önünde kısa bir şerit belirir ve iğnesiyle atılır. Ok ve buz kolay düşürür.
-## Model: Quaternius "Ultimate Monsters" (CC0), flying_armabee.
+## Model: Meshy AI ile üretildi (assets/characters/meshy/bee).
 
 
 func _make_attacks() -> Array[EnemyStats]:
@@ -15,22 +15,6 @@ func display_name() -> String:
 
 func kind() -> String:
 	return "bee"
-
-
-func texture_path() -> String:
-	return "res://assets/characters/um/atlas_monsters.png"
-
-
-func clip_names() -> Dictionary:
-	return {
-		&"idle": &"Flying_Idle",
-		&"walk": &"Fast_Flying",
-		&"windup": &"Flying_Idle",
-		&"strike": &"Headbutt",
-		&"recover": &"Flying_Idle",
-		&"hit": &"HitReact",
-		&"die": &"Death",
-	}
 
 
 func _hover_height() -> float:
