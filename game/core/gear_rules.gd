@@ -37,6 +37,24 @@ static func template(id: String) -> Dictionary:
 	return {}
 
 
+## Şablonun items.json "templates" sırası (-1: bilinmiyor). Ağda elde görünen
+## silahı göndermek için (bkz. Player.weapon_skin).
+static func template_index(id: String) -> int:
+	var all: Array = _items().get("templates", [])
+	for i in all.size():
+		if (all[i] as Dictionary).get("id", "") == id:
+			return i
+	return -1
+
+
+## Sıradaki şablonun kimliği ("" geçersiz sırada).
+static func template_id_at(index: int) -> String:
+	var all: Array = _items().get("templates", [])
+	if index < 0 or index >= all.size():
+		return ""
+	return str((all[index] as Dictionary).get("id", ""))
+
+
 static func rarity(id: String) -> Dictionary:
 	for entry: Dictionary in _items().get("rarities", []):
 		if entry.get("id", "") == id:

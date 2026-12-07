@@ -6,9 +6,10 @@ extends Node3D
 ## Yalnızca görseldir: oyuncunun durumunu okur, hiçbir şeyi değiştirmez. Ekransız
 ## süreçte (sunucu, test botu) hiçbir şey kurmaz.
 
-## Tripo modelleri yaklaşık 1 birim gelir; kahraman 1,6 m olmalı ve -Z'ye bakmalı.
+## Kahraman modelleri 1,6 m boyunda ve +Z'ye bakar gelir; oyunda -Z'ye bakmalı.
 const MODEL_TRANSFORM: Transform3D = Transform3D(
-	Basis(Vector3(-1.634, 0, 0), Vector3(0, 1.634, 0), Vector3(0, 0, -1.634)), Vector3.ZERO)
+	Basis(Vector3(-HeroCatalog.MODEL_SCALE, 0, 0), Vector3(0, HeroCatalog.MODEL_SCALE, 0),
+		Vector3(0, 0, -HeroCatalog.MODEL_SCALE)), Vector3.ZERO)
 const SLASH_SECONDS: float = 0.18
 const SKILL_SECONDS: float = 0.36
 ## Yerel oyuncu dönen darbe yapınca kamera bu kadar sarsılır.
@@ -22,6 +23,7 @@ var _model: Node3D
 var _animator: HeroAnimator
 var _shown_hero: int = -1
 var _shown_costume: String = ""
+var _shown_weapon: int = -2
 var _ring: MeshInstance3D
 var _ring_color: Color = Color.TRANSPARENT
 var _revive_ring: MeshInstance3D
@@ -98,6 +100,13 @@ func _process(delta: float) -> void:
 	rotation.y = atan2(-player.facing.x, -player.facing.z)
 	if player.hero != _shown_hero:
 		_show_hero(player.hero)
+	if player.weapon_skin != _shown_weapon and _model != null:
+		_shown_weapon = player.weapon_skin
+		if WeaponLook.apply(_model, GearRules.template_id_at(player.weapon_skin)):
+			# Yeni silaha kostüm rengi yeniden uygulanır.
+			_shown_costume = "-"
+			if _animator != null:
+				_animator.weapon_changed()
 	if player.costume != _shown_costume and _model != null:
 		_shown_costume = player.costume
 		CostumeLook.apply(_model, CostumeRules.equipped_or_classic(player.costume, HeroCatalog.id_of(player.hero)))
@@ -184,7 +193,11 @@ func _show_hero(hero: int) -> void:
 	_model = scene.instantiate() as Node3D
 	_model.transform = MODEL_TRANSFORM
 	add_child(_model)
-	# Yeni modele kostüm yeniden uygulanır.
+	# Yeni modele silah ve kostüm yeniden uygulanır.
+	_shown_weapon = -1
+	if player.weapon_skin >= 0:
+		_shown_weapon = player.weapon_skin
+		WeaponLook.apply(_model, GearRules.template_id_at(player.weapon_skin))
 	_shown_costume = ""
 	if player.costume != "":
 		_shown_costume = player.costume

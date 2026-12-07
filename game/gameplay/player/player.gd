@@ -39,6 +39,9 @@ var costume: String = ""
 ## Karga Yoldaş görünüşü (PetRules sırası; -1: karga yok, ör. yapay zekâ takım
 ## arkadaşı). Yalnızca görünüş. Sunucu kayıttan seçer (ProgressService), eşitlenir.
 var pet_skin: int = -1
+## Elde görünen ekipman silahı (items.json şablon sırası; -1: kahramanın kendi
+## silahı). Yalnızca görünüş. Sunucu kayıttan seçer (ProgressService), eşitlenir.
+var weapon_skin: int = -1
 
 const DEFAULT_FACING: Vector3 = Vector3(0.0, 0.0, -1.0)
 

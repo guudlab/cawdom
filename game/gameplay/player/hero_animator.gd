@@ -9,6 +9,17 @@ const LOOPING: Array[StringName] = [&"idle", &"run"]
 const BLEND: float = 0.1
 ## Bu hızın (m/sn) üstünde koşu animasyonu oynar.
 const RUN_SPEED_THRESHOLD: float = 0.6
+## Modelin kendi "attack" klibinden oynatılacak bölüm: [başlangıç oranı, bitiş
+## oranı, hız]. Meshy klipleri uzun (okçununki 6 sn); oyunda ~0,9 sn sürmeli.
+const ATTACK_SECTIONS: Dictionary = {
+	"hero_knight": [0.0, 1.0, 1.3],
+	"hero_archer": [0.12, 0.5, 2.6],
+	"hero_mage": [0.05, 0.65, 1.3],
+}
+## Koşarken saldırı klibi en az bu kadar oynar, sonra koşu devralır.
+const ATTACK_MOVE_LOCK: float = 0.3
+## Uzun kliplerin oynatma hızı (Meshy "Stand Up" 6,6 sn sürer).
+const SPEEDS: Dictionary = {&"revive": 2.6, &"down": 1.2}
 
 @export var player: Player
 @export var model: Node3D
@@ -28,6 +39,7 @@ var _model_yaw: float = 0.0
 var _was_downed: bool = false
 var _locked_until_done: bool = false
 var _last_health: int = 0
+var _attack_started: float = -10.0
 
 
 func _ready() -> void:
@@ -87,6 +99,9 @@ func _process(delta: float) -> void:
 			if _on_attack():
 				return
 
+	if _locked_until_done and speed > RUN_SPEED_THRESHOLD and _anim.current_animation == &"attack" \
+			and _now() - _attack_started > ATTACK_MOVE_LOCK:
+		_locked_until_done = false
 	if _locked_until_done:
 		return
 	if hurt:
@@ -101,6 +116,11 @@ func _process(delta: float) -> void:
 ## asa koşu ya da bekleme animasyonunun üstüne kol pozu ekler. Animasyon
 ## kilitlendiyse true döner.
 func _on_attack() -> bool:
+	if _anim.has_animation(&"attack"):
+		_play_attack()
+		if player.weapon().shape == WeaponStats.Shape.BLAST and _staff_glow() != null:
+			_staff_glow().flash_attack()
+		return true
 	match player.weapon().shape:
 		WeaponStats.Shape.LINE:
 			_play_pose(HeroPose.Kind.BOW_SHOT)
@@ -118,6 +138,11 @@ func _on_attack() -> bool:
 ## Özel güç kullanıldı: Şövalye ikinci vuruş animasyonunu (varsa) oynatır,
 ## Okçu yaylım pozu, Büyücü iki kolu kaldırıp meteor çağırma pozu alır.
 func _on_skill() -> bool:
+	if _anim.has_animation(&"attack") and player.skill().shape != SkillStats.Shape.NOVA:
+		_play_attack()
+		if player.skill().shape == SkillStats.Shape.METEOR and _staff_glow() != null:
+			_staff_glow().flash_skill()
+		return true
 	match player.skill().shape:
 		SkillStats.Shape.FAN:
 			_play_pose(HeroPose.Kind.BOW_VOLLEY)
@@ -128,8 +153,10 @@ func _on_skill() -> bool:
 		_:
 			# Dönen darbe: ikinci vuruş animasyonu oynarken model kendi
 			# ekseninde bir tam tur döner.
-			var spin := &"attack_2" if _anim.has_animation(&"attack_2") else &"attack_1"
-			_play(spin, true)
+			if _anim.has_animation(&"attack"):
+				_play_attack()
+			else:
+				_play(&"attack_2" if _anim.has_animation(&"attack_2") else &"attack_1", true)
 			_locked_until_done = true
 			_spin_left = SPIN_SECONDS
 			return true
@@ -138,8 +165,28 @@ func _on_skill() -> bool:
 
 func _staff_glow() -> StaffGlow:
 	if _glow == null and player.weapon().shape == WeaponStats.Shape.BLAST:
-		_glow = StaffGlow.attach(_find_skeleton(model))
+		_glow = StaffGlow.attach(model)
 	return _glow
+
+
+## Elde görünen silah değişti (ekipman): asa parlaması yeni ucun yerine geçer.
+func weapon_changed() -> void:
+	if _glow != null:
+		_glow.fit_to_weapon()
+
+
+## Modelin saldırı klibinin oyun için seçilen bölümünü oynatır (ATTACK_SECTIONS).
+func _play_attack() -> void:
+	var length := _anim.get_animation(&"attack").length
+	var section: Array = ATTACK_SECTIONS.get(HeroCatalog.id_of(player.hero), [0.0, 1.0, 1.0])
+	_anim.stop()
+	_anim.play_section(&"attack", length * float(section[0]), length * float(section[1]), BLEND, float(section[2]))
+	_locked_until_done = true
+	_attack_started = _now()
+
+
+static func _now() -> float:
+	return float(Time.get_ticks_msec()) * 0.001
 
 
 ## Dönüşte modelin yönü: hızlı başlayıp yavaşlayan bir tam tur.
@@ -185,7 +232,7 @@ func _play(anim_name: StringName, restart: bool = false) -> void:
 		_anim.stop()
 	elif _anim.current_animation == anim_name:
 		return
-	_anim.play(anim_name, BLEND)
+	_anim.play(anim_name, BLEND, float(SPEEDS.get(anim_name, 1.0)))
 
 
 func _on_animation_finished(_anim_name: StringName) -> void:
