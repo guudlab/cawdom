@@ -232,7 +232,7 @@ func _build_top_right() -> void:
 	row.add_child(_gold_pill)
 	var gold_row := Ui.hbox(12)
 	_gold_pill.add_child(gold_row)
-	gold_row.add_child(Ui.icon_rect("coin", 36.0))
+	gold_row.add_child(Ui.coin_icon(36.0))
 	_gold_label = Ui.text("", 25, Color.WHITE, true)
 	gold_row.add_child(_gold_label)
 
