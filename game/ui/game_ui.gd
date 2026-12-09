@@ -778,7 +778,7 @@ func _update_room(server_only: bool) -> bool:
 ## Bekleme odasında kahraman seçildi: kaydedilir ve sunucuya bildirilir.
 func _on_room_hero(hero: int) -> void:
 	var clean := ProfileRules.clean_hero(hero)
-	if clean == LocalProfile.hero:
+	if clean == LocalProfile.hero or not HeroUnlockRules.is_unlocked(Backend.progress, clean):
 		return
 	LocalProfile.hero = clean
 	LocalProfile.save()
