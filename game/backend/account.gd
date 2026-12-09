@@ -119,9 +119,10 @@ func play_as_guest() -> Dictionary:
 		return _ok()
 	var result := await client.sign_in_anonymously()
 	if not result["ok"]:
-		if str(result["code"]) != "offline":
+		if not str(result["code"]) in ["offline", "anonymous_provider_disabled"]:
 			return result
-		# İnternet yok: şimdilik bu cihazda misafir; sonraki açılışta buluta taşınır.
+		# İnternet yok (ya da sunucuda misafir girişi kapalı): şimdilik bu cihazda
+		# misafir; sonraki açılışta buluta taşınır.
 		user_id = "local-" + _random_hex(16)
 		is_guest = true
 		_save()
