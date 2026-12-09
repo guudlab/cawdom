@@ -89,6 +89,16 @@ var dodge_cooldown: float = 0.0:
 			queue_redraw()
 
 ## Düğme gövdeleri (bkz. ButtonSkin) ve üstlerine çizilen simge katmanı.
+## Öğretici kilidi: "" hepsi açık; "stick", "attack", "dodge" ya da "skill"
+## yalnızca o kontrol çalışır, diğerleri kararır ve dokunuşu almaz.
+var allowed: String = "":
+	set(value):
+		if allowed == value:
+			return
+		allowed = value
+		if allowed != "":
+			reset()
+		queue_redraw()
 var _knob_face: ColorRect
 var _attack_face: ColorRect
 var _dodge_face: ColorRect
@@ -202,7 +212,18 @@ func _to_local(screen_position: Vector2) -> Vector2:
 	return get_global_transform_with_canvas().affine_inverse() * screen_position
 
 
+## Öğretici kilidine göre bu kontrol kullanılabilir mi?
+func can_use(control: String) -> bool:
+	return allowed == "" or allowed == control
+
+
 func _on_press(index: int, point: Vector2) -> void:
+	if not can_use("attack") and point.distance_to(attack_center()) <= ATTACK_RADIUS * 1.25:
+		return
+	if not can_use("dodge") and point.distance_to(dodge_center()) <= DODGE_RADIUS * 1.25:
+		return
+	if not can_use("skill") and point.distance_to(skill_center()) <= SKILL_RADIUS * 1.25:
+		return
 	if _attack_touch < 0 and point.distance_to(attack_center()) <= ATTACK_RADIUS * 1.25:
 		_attack_touch = index
 		attack_pressed = true
@@ -212,7 +233,7 @@ func _on_press(index: int, point: Vector2) -> void:
 	elif _skill_touch < 0 and point.distance_to(skill_center()) <= SKILL_RADIUS * 1.25:
 		_skill_touch = index
 		skill_pressed = true
-	elif _stick_touch < 0 and point.x < size.x * 0.5:
+	elif _stick_touch < 0 and point.x < size.x * 0.5 and can_use("stick"):
 		_stick_touch = index
 		_stick_center = point
 		_stick_position = point
@@ -393,6 +414,17 @@ func _draw_top() -> void:
 	_draw_tag("SALDIR", attack_center() + Vector2(0.0, ATTACK_RADIUS + drop))
 	_draw_tag("ATIL", dodge_center() + Vector2(0.0, DODGE_RADIUS + drop))
 	_draw_tag(_skill_tag, skill_center() - Vector2(0.0, SKILL_RADIUS + 12.0))
+	# Öğretici kilidi: kullanılamayan kontrollerin üstüne koyu örtü.
+	if allowed != "":
+		var shade := Color(Ui.NIGHT, 0.62)
+		if not can_use("stick"):
+			_top.draw_circle(stick_rest(), JOYSTICK_RADIUS + 8.0, shade)
+		if not can_use("attack"):
+			_top.draw_circle(attack_center(), ATTACK_RADIUS + 10.0, shade)
+		if not can_use("dodge"):
+			_top.draw_circle(dodge_center(), DODGE_RADIUS + 10.0, shade)
+		if not can_use("skill"):
+			_top.draw_circle(skill_center(), SKILL_RADIUS + 10.0, shade)
 
 
 ## Düğmenin adı: küçük, aralıklı beyaz harfler, altında koyu gölge.

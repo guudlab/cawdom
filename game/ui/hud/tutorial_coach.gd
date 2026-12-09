@@ -6,16 +6,19 @@ extends Control
 ## yetenek tick'i). Avı bekletmez ve sunucuya hiçbir şey göndermez.
 ##
 ## Yalnızca ilk bölümde, Normal kademede, kulede ve düelloda değilken ve daha
-## önce bitirilmediyse çıkar; "Atla" ya da son adım bir daha göstermez
+## önce bitirilmediyse çıkar; son adım bir daha göstermez
 ## (LocalProfile.tutorial_done). `--tutorial` argümanı her seferinde gösterir
 ## (ekran görüntüsü ve deneme için).
 
 ## Adımlar: ekranın üstünde tek satır, vurgulu başlık ve vurgulanan düğme.
-## Kaan 2026-12-10: öğretici yazısı yalnızca üstte, tek başlık olsun.
+## Kaan 2026-12-10: öğretici yazısı yalnızca üstte, tek başlık olsun; "Atla"
+## yok. Her adımda yalnızca `target` kontrolü çalışır (TouchControls.allowed),
+## diğerleri kararır; oyuncu onu yapınca sıradaki adım gelir. Hedefi olmayan
+## son adım her şeyi açar ve kendiliğinden kapanır.
 const STEPS: Array[Dictionary] = [
 	{"id": "move", "title": "Sol alttaki çubukla yürü", "target": "stick"},
 	{"id": "attack", "title": "SALDIR'a dokun ve vur!", "target": "attack"},
-	{"id": "dash", "title": "ATIL ile ileri fırla!", "target": "dash"},
+	{"id": "dash", "title": "ATIL ile ileri fırla!", "target": "dodge"},
 	{"id": "skill", "title": "Yeteneğini kullan!", "target": "skill"},
 	{"id": "revive", "title": "Düşen arkadaşının yanında bekle ve kaldır!", "target": ""},
 ]
@@ -53,8 +56,8 @@ func _init() -> void:
 	_ring.draw.connect(_draw_ring)
 	add_child(_ring)
 
-	# Koyu, yarı saydam şerit; içinde altın renkli tek başlık ve küçük "Atla".
-	var style := Ui.padded(Ui.dark_box(30.0, 0.72), 30, 6, 18, 8)
+	# Koyu, yarı saydam şerit; içinde altın renkli tek başlık.
+	var style := Ui.padded(Ui.dark_box(30.0, 0.72), 30, 6, 30, 8)
 	style.border_color = Color(Ui.GOLD_LIGHT, 0.9)
 	style.set_border_width_all(3)
 	_banner = Ui.panel(style)
@@ -69,17 +72,6 @@ func _init() -> void:
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	Ui.drop_shadow(_title, 4)
 	row.add_child(_title)
-	var skip := Button.new()
-	skip.name = "TutorialSkip"
-	skip.text = "Atla ›"
-	skip.flat = true
-	skip.focus_mode = Control.FOCUS_NONE
-	skip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	Ui.style_label(skip, 18, Ui.MUTED, true)
-	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		skip.add_theme_color_override(color_name, Ui.MUTED)
-	skip.pressed.connect(finish)
-	row.add_child(skip)
 
 
 ## Bu av için öğretici gösterilmeli mi?
@@ -94,11 +86,9 @@ static func wanted(hunt: HuntDirector) -> bool:
 ## Her kare GameUi çağırır. `story_busy`: Gak'ın hikâye kartı ya da lütuf
 ## seçimi açık (öğretici o sırada gizlenir, sonra kaldığı adımdan sürer).
 func update(delta: float, local: Player, hunt: HuntDirector, playing: bool, story_busy: bool) -> void:
-	if _finished or local == null or not playing or not wanted(hunt):
+	if _finished or local == null or not playing or not wanted(hunt) or story_busy:
 		visible = false
-		return
-	if story_busy:
-		visible = false
+		_lock("")
 		return
 	if _step < 0:
 		_begin(0, local)
@@ -119,6 +109,7 @@ func update(delta: float, local: Player, hunt: HuntDirector, playing: bool, stor
 func finish() -> void:
 	_finished = true
 	visible = false
+	_lock("")
 	if not LocalProfile.tutorial_done:
 		LocalProfile.tutorial_done = true
 		LocalProfile.save()
@@ -135,11 +126,18 @@ func _begin(index: int, local: Player) -> void:
 	_start_position = local.position
 	_marks = {"attack": local.last_attack_tick, "dash": local.dodge_tick, "skill": local.last_skill_tick}
 	_title.text = str(STEPS[index]["title"])
+	_lock(str(STEPS[index]["target"]))
 	# Yeni adımda başlık hafifçe büyüyüp yerine oturur.
 	_banner.pivot_offset = _banner.size * 0.5
 	_banner.scale = Vector2(1.15, 1.15)
 	var tween := _banner.create_tween()
 	tween.tween_property(_banner, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Dokunmatik kontrolleri adımın hedefine kilitler ("" = hepsi açık).
+func _lock(target: String) -> void:
+	if touch_controls != null:
+		touch_controls.allowed = target
 
 
 func _done(id: String, local: Player) -> bool:
@@ -181,7 +179,7 @@ func _draw_ring() -> void:
 		"attack":
 			center = touch_controls.attack_center()
 			radius = TouchControls.ATTACK_RADIUS
-		"dash":
+		"dodge":
 			center = touch_controls.dodge_center()
 			radius = TouchControls.DODGE_RADIUS
 		"skill":
