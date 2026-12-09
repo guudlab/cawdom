@@ -45,6 +45,9 @@ const SOUNDS: Dictionary = {
 	&"down": [-3.0, 0.0, 400],
 	&"revive": [-4.0, 0.0, 400],
 	# Av durumu
+	# Av başlangıcı geri sayımı: 3-2-1 tıkı ve "Başla!" (kendi sentezimiz, bkz. docs/ses.md).
+	&"countdown_tick": [-6.0, 0.0, 400],
+	&"countdown_go": [-4.0, 0.0, 1000],
 	&"wave_start": [-5.0, 0.0, 1000],
 	&"boss_warning": [-3.0, 0.0, 1500],
 	&"victory": [-3.0, 0.0, 2000],

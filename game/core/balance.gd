@@ -76,6 +76,10 @@ const STRIKE_GRACE_TICKS: int = 5
 const HUNT_ENEMIES_PER_EXTRA_PLAYER: float = 0.5
 const HUNT_BOSS_HEALTH_PER_EXTRA_PLAYER: float = 0.6
 const HUNT_WAVE_DELAY_TICKS: int = 60
+## Yeni av başlarken ekranda 3-2-1 geri sayımı (3 sn). Bu sürede oyuncular
+## yerinde bekler, ilk dalga sayım bitince ("Başla!") doğar. Sunucu sayar;
+## herkes aynı tick'te başlar (bkz. HuntDirector.start_tick).
+const HUNT_COUNTDOWN_TICKS: int = 3 * TICKRATE
 ## Bir dalga temizlenince ayaktaki oyunculara verilen can. Yerdeki oyuncular da
 ## PLAYER_REVIVE_HEALTH ile kalkar.
 const HUNT_WAVE_CLEAR_HEAL: int = 30
