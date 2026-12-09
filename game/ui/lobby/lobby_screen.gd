@@ -17,6 +17,8 @@ extends Control
 signal play_requested()
 ## Dost Düellosu odası kur (tek başına bota karşı, ya da Wi-Fi'da arkadaşla).
 signal duel_requested(team_size: int)
+## Kuzgun Kapışı: 10 kişilik tekli kapışma.
+signal showdown_requested()
 signal join_requested(address: String)
 ## Bekleme odası kur: 0 av, 1-2 düello (takım başına oyuncu).
 signal room_requested(team_size: int)
@@ -559,6 +561,11 @@ func _build_side_buttons() -> void:
 	_side_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_side_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	add_child(_side_box)
+	var showdown := _wide_button("Kapışma", "emote_sword", ButtonSkin.Role.PRIMARY)
+	showdown.name = "ShowdownButton"
+	showdown.custom_minimum_size = SIDE_SIZE
+	showdown.pressed.connect(func() -> void: showdown_requested.emit())
+	_side_box.add_child(showdown)
 	var duel := _wide_button("Düello", "duel", ButtonSkin.Role.NEUTRAL)
 	duel.name = "DuelButton"
 	duel.custom_minimum_size = SIDE_SIZE
@@ -720,7 +727,7 @@ func _build_modals() -> void:
 	_duel_modal.name = "DuelModal"
 	add_child(_duel_modal)
 	var duel_note := Ui.text(
-		"Hemen başlar, boş yerlere bot gelir. Arkadaşlarınla oynamak için \"Arkadaşlarla oyna\"dan oda kur. Kupa ve Sezon Yolu puanı kazandırır (bota karşı kupa yarıdır).",
+		"Hemen eşleşir ve başlar. Arkadaşlarınla oynamak için \"Arkadaşlarla oyna\"dan oda kur. Kupa ve Sezon Yolu puanı kazandırır.",
 		20, Ui.MUTED, false, true)
 	duel_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_duel_modal.content.add_child(duel_note)
@@ -742,7 +749,7 @@ func _build_modals() -> void:
 	add_child(_join_modal)
 	_join_modal.content.add_child(Ui.text("Oda kur", 26, Ui.CREAM, true, true))
 	var create_note := Ui.text(
-		"Oda açılır ama oyun hemen başlamaz: ekranda bir oda kodu görünür, arkadaşların o kodla katılır. Herkes gelince başlatırsın; gelen olmazsa botlarla başla.",
+		"Oda açılır ama oyun hemen başlamaz: ekranda bir oda kodu görünür, arkadaşların o kodla katılır. Herkes gelince başlatırsın; gelen olmazsa boş yerleri doldurup başla.",
 		20, Ui.MUTED, false, true)
 	create_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_join_modal.content.add_child(create_note)

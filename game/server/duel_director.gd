@@ -18,6 +18,8 @@ static var current: DuelDirector
 
 @export var roster: PlayerRoster
 @export var combat_server: CombatServer
+## Kuzgun Kapışı'nın haritadaki işleri (alan, sandık, tüy, eleme).
+@export var showdown_director: ShowdownDirector
 
 # --- Eşitlenen durum ---
 ## Bu oda düello modunda mı? Değişince harita düello yerleşimine geçer
@@ -25,7 +27,13 @@ static var current: DuelDirector
 var enabled: bool = false:
 	set(value):
 		enabled = value
-		ArenaMap.use_duel(value)
+		ArenaMap.use_duel(value, showdown)
+## Bu oda Kuzgun Kapışı mı (10 kişilik tekli kapışma; bkz. ShowdownRules).
+## Herkes kendi takımıdır, yere düşen elenir, son kalan kazanır.
+var showdown: bool = false:
+	set(value):
+		showdown = value
+		ArenaMap.use_duel(enabled, value)
 ## Takım başına oyuncu (1: 1v1, 2: 2v2).
 var team_size: int = 1
 var phase: int = DuelRules.Phase.WAITING
@@ -69,6 +77,9 @@ static func is_fighting() -> bool:
 
 ## Oyuncunun takımı (yuvasından).
 static func team_of(player: Player) -> int:
+	# Kuzgun Kapışı'nda herkes kendi takımıdır.
+	if current != null and current.showdown:
+		return player.slot
 	return DuelRules.team_of_slot(player.slot)
 
 
@@ -107,7 +118,8 @@ func _ready() -> void:
 
 
 func _on_server_start() -> void:
-	enabled = Session.duel
+	showdown = Session.showdown and not Session.duel
+	enabled = Session.duel or showdown
 	team_size = clampi(Session.duel_size, 1, 2)
 	DuelRules.match_seconds_override = LaunchOptions.duel_seconds
 	phase = DuelRules.Phase.WAITING
@@ -123,7 +135,9 @@ func _on_server_start() -> void:
 	_ready_requests.clear()
 	ready_count = 0
 	seconds_left = DuelRules.seconds_left(phase, 0)
-	if enabled:
+	if showdown:
+		print("[showdown] Kuzgun Kapışı: %d oyuncu" % ShowdownRules.player_count())
+	elif enabled:
 		print("[duel] düello modu: %dv%d, %d sn maç" % [team_size, team_size, seconds_left])
 
 
@@ -151,7 +165,7 @@ func _on_play_again(peer_id: int) -> void:
 		_ready_requests.append(peer_id)
 
 
-func _on_tick(_delta: float, tick: int) -> void:
+func _on_tick(delta: float, tick: int) -> void:
 	if not enabled:
 		return
 	# Bekleme odası: oda sahibi başlatana kadar oyun durur.
@@ -166,7 +180,11 @@ func _on_tick(_delta: float, tick: int) -> void:
 	var sizes: Array[int] = [0, 0]
 	for avatar: Player in roster.avatars.values():
 		players.append(avatar)
-		sizes[team_of(avatar)] += 1
+		if not showdown:
+			sizes[team_of(avatar)] += 1
+	if showdown:
+		_tick_showdown(players, delta, tick)
+		return
 
 	if phase == DuelRules.Phase.FIGHT:
 		_track_knockdowns(players, tick)
@@ -203,6 +221,48 @@ func _on_tick(_delta: float, tick: int) -> void:
 		_grant_test_rewards(players)
 	if changed:
 		print("[duel] durum=%s takımlar=%s" % [DuelRules.Phase.keys()[phase], sizes])
+
+
+## Kuzgun Kapışı'nın bir tick'i: maçın durumu ShowdownRules ile ilerler,
+## haritadaki işleri ShowdownDirector yapar.
+func _tick_showdown(players: Array[Player], delta: float, tick: int) -> void:
+	_update_ready(players)
+	var standing := 0
+	var humans := 0
+	var human_standing := false
+	for avatar in players:
+		if avatar.is_targetable():
+			standing += 1
+		if avatar.peer_id > 0:
+			humans += 1
+			human_standing = human_standing or avatar.is_targetable()
+	var ready_humans := 0
+	for peer_id: int in _ready_peers.keys():
+		if peer_id > 0:
+			ready_humans += 1
+	var result := ShowdownRules.step(phase, _phase_ticks, players.size(), standing, human_standing,
+		ready_humans, humans)
+	# Test (`--hunt-once`): ilk maç bitince sonuçta kalınır.
+	if LaunchOptions.hunt_once and phase == DuelRules.Phase.FINISHED and result["reset"]:
+		result = {"phase": phase, "phase_ticks": _phase_ticks + 1, "reset": false,
+			"started": false, "finished": false}
+	var changed: bool = result["phase"] != phase
+	phase = result["phase"]
+	_phase_ticks = result["phase_ticks"]
+	countdown_left = maxi(0, ceili(float(ShowdownRules.countdown_ticks() - _phase_ticks) / float(Balance.TICKRATE))) \
+			if phase == DuelRules.Phase.COUNTDOWN else 0
+	seconds_left = 0
+	if result["reset"]:
+		_ready_peers.clear()
+		ready_count = 0
+		showdown_director.start_match(players, tick)
+	if phase == DuelRules.Phase.FIGHT:
+		showdown_director.server_tick(delta, players, tick)
+	if result["finished"]:
+		matches_finished += 1
+		showdown_director.finish(players)
+	if changed:
+		print("[showdown] durum=%s ayakta=%d" % [DuelRules.Phase.keys()[phase], standing])
 
 
 ## Yeni maç: skor sıfırlanır, herkes canı dolu olarak kendi tarafında doğar.

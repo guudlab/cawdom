@@ -102,6 +102,11 @@ static func duel_points(won: bool, royal: bool) -> int:
 	return _with_bonus(points, royal)
 
 
+## Kuzgun Kapışı'ndan kazanılan YP (sıraya göre; bkz. ShowdownRules.pass_points).
+static func showdown_points(rank: int, royal: bool) -> int:
+	return _with_bonus(ShowdownRules.pass_points(rank), royal)
+
+
 static func _with_bonus(points: int, royal: bool) -> int:
 	if royal:
 		return roundi(points * float(_data().get("royal_bonus", 1.0)))

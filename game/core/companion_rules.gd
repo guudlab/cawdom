@@ -39,18 +39,10 @@ static func next_id(used: Array[int]) -> int:
 	return id
 
 
-## Düelloda yapay zekâ rakiptir ve öyle adlandırılır (bot olduğu açıkça yazılır).
-const RIVAL_NAME: String = "Rakip Bot"
-
-
-## Birden çok gerçek oyunculu düelloda botun tarafsız adı (takımı halka
-## renginden ve "rakip" etiketinden anlaşılır).
-const DUEL_BOT_NAME: String = "Bot"
-
-
-static func display_name(index: int, duel: bool = false) -> String:
-	var base := RIVAL_NAME if duel else NAME
-	return _numbered(base, index)
+## Avdaki yoldaşın adı (oyuncunun ayarlardan açtığı yapay zekâ takım arkadaşı;
+## düello ve kapışmada yapay zekâ gerçek oyuncu adı taşır, bkz. RivalNames).
+static func display_name(index: int) -> String:
+	return _numbered(NAME, index)
 
 
 ## Düelloda kaç bot olmalı: iki takım `team_size` kişiye tamamlanır. Yalnızca
@@ -59,16 +51,6 @@ static func duel_count(host_plays: bool, team_size: int, humans: int, free_slots
 	if not host_plays:
 		return 0
 	return clampi(DuelRules.seats(team_size) - humans, 0, maxi(free_slots, 0))
-
-
-## Düello botunun adı. Odada tek gerçek oyuncu varsa (yuva 0, takım 0) onun
-## tarafındaki bot "Yoldaş", karşı taraftaki "Rakip Bot" olur; birden çok
-## oyuncu varken herkes için doğru olsun diye tarafsız "Bot" denir.
-## `index`: aynı adı taşıyan botlar arasındaki sırası.
-static func duel_name(slot: int, solo_human: bool, index: int) -> String:
-	if not solo_human:
-		return _numbered(DUEL_BOT_NAME, index)
-	return _numbered(NAME if DuelRules.team_of_slot(slot) == 0 else RIVAL_NAME, index)
 
 
 static func _numbered(base: String, index: int) -> String:

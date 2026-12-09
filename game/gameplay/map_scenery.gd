@@ -321,6 +321,33 @@ const THEMES: Dictionary = {
 		"pool_color": Color(0.2, 0.62, 0.66, 0.82),
 		"lilies": true,
 	},
+	# Kuzgun Kapışı: Kum Harabeleri'nin dokularıyla 60x60 metrelik tekli
+	# kapışma haritası (engeller ArenaMap.SHOWDOWN_OBSTACLES, havuz yok).
+	"showdown": {
+		"ground": [
+			preload("res://assets/environment/ground/desert_sand.png"),
+			preload("res://assets/environment/ground/desert_paving.png"),
+			preload("res://assets/environment/ground/desert_mask.png"),
+		],
+		"mask_center": Vector2(0.0, 0.0),
+		"mask_extent": 34.0,
+		"grass_tint": Color(1.0, 0.95, 0.86),
+		"decor": [
+			{"model": preload(DESERT + "env_desert_pebble.glb"), "native": 0.19, "count": 72, "min": 0.15, "max": 0.32},
+			{"model": preload(DESERT + "env_desert_cactus_short.glb"), "native": 0.53, "count": 21, "min": 0.5, "max": 0.8},
+			{"model": ROCK_SMALL, "count": 25, "min": 0.3, "max": 0.5, "tint": Color(0.95, 0.8, 0.6)},
+			{"model": GRASS, "count": 43, "min": 0.3, "max": 0.45, "tint": Color(0.9, 0.78, 0.45)},
+		],
+		"outer": [],
+		"walls": true,
+		"wall_models": [
+			{"model": preload(DESERT + "env_desert_cliff_a.glb"), "native": Vector3(0.98, 1.0, 0.68)},
+			{"model": preload(DESERT + "env_desert_cliff_b.glb"), "native": Vector3(0.46, 0.78, 0.44)},
+			{"model": preload(DESERT + "env_desert_cliff_d.glb"), "native": Vector3(0.77, 0.43, 1.0)},
+			{"model": preload(DESERT + "env_desert_palm_b.glb"), "native": Vector3(0.94, 1.38, 1.0)},
+			{"model": preload(DESERT + "env_desert_cliff_a.glb"), "native": Vector3(0.98, 1.0, 0.68)},
+		],
+	},
 	# Çürük Koru: merkez + iki yan oda + boss odası. Odaların arası dev mantar
 	# ve taş sıralarıyla örülü (ArenaMap.GROVE_BLOCKS); kapılar açık kalır.
 	"grove": {

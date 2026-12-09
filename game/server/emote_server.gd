@@ -115,7 +115,7 @@ func _broadcast(slot: int, emote: int) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _show(slot: int, emote: int, at: Vector3) -> void:
-	if emote < 0 or emote >= TEXTS.size() or slot < 0 or slot >= Session.MAX_PLAYERS:
+	if emote < 0 or emote >= TEXTS.size() or slot < 0 or slot >= Session.SLOTS:
 		return
 	emotes_seen += 1
 	shown.emit(slot, emote, at)

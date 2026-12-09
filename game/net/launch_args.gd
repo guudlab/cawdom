@@ -40,6 +40,7 @@ static func defaults() -> Dictionary:
 		"tower_quit": 0,
 		"daily": false,
 		"tutorial_hunt": false,
+		"showdown": false,
 		"daily_seconds": 0.0,
 		"start_boons": "",
 		"room_start": 0.0,
@@ -127,6 +128,9 @@ static func parse(args: PackedStringArray) -> Dictionary:
 			"--daily":
 				# Sunucu (ya da tek başına): Günün Avı (2 dakikalık boss puanı).
 				options["daily"] = true
+			"--showdown":
+				# Sunucu (ya da tek başına): Kuzgun Kapışı, 10 kişilik tekli kapışma.
+				options["showdown"] = true
 			"--tutorial-hunt":
 				# Sunucu (ya da tek başına): ilk açılıştaki Eğitim Avı (Bölüm 1'in kısa sürümü).
 				options["tutorial_hunt"] = true

@@ -158,7 +158,8 @@ func apply_levels() -> void:
 			avatar.pet_skin = -1
 			avatar.weapon_skin = -1
 		if CompanionRules.is_companion(avatar.peer_id):
-			avatar.set_level(top)
+			# Kapışmada rakipler oyuncunun seviyesinin çevresinde, her biri farklı.
+			avatar.set_level(ShowdownDirector.companion_level(avatar.slot, top))
 		elif avatar.peer_id == 0:
 			avatar.set_level(1)
 			avatar.set_gear({})
