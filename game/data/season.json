@@ -1,5 +1,5 @@
 {
-	"_not": "PLACEHOLDER: Sezon Yolu (battle pass) sayıları, ilk tahmin. Sezonlar first_start tarihinden başlayıp days günde bir yenilenir; basamak tablosu her sezon aynıdır (sonraki sezonlarda değişecek). Ücretli şeritte ekipman yoktur (Kaan, 2026-12-04: güç ücretsiz şeritte, ücretli şerit kostüm ve büyük sandık). points: av/düello başına Yol Puanı (YP). royal_bonus: Kraliyet Yolu'nda YP çarpanı.",
+	"_not": "PLACEHOLDER: Sezon Yolu (battle pass) sayıları, ilk tahmin. Sezonlar first_start tarihinden başlayıp days günde bir yenilenir; basamak tablosu her sezon aynıdır (sonraki sezonlarda değişecek). Ücretli şeritte ekipman yoktur (Kaan, 2026-12-04: güç ücretsiz şeritte, ücretli şerit kostüm ve büyük sandık). points: av/düello başına Yol Puanı (YP). royal_bonus: Kraliyet Yolu'nda YP çarpanı. Kaan (2026-12-09): ücretsiz şeritte Seviye Puanı ve Mavi Tüy, Kraliyet şeridinde Mavi Elmas da var ({\"type\": \"currency\", \"id\": ..., \"amount\": ...}, bkz. WalletRules).",
 	"first_start": "2026-12-01",
 	"days": 28,
 	"points_per_tier": 100,
@@ -32,8 +32,9 @@
 		{
 			"tier": 2,
 			"free": {
-				"type": "gold",
-				"amount": 112
+				"type": "currency",
+				"id": "level_points",
+				"amount": 40
 			},
 			"royal": {
 				"type": "gold",
@@ -58,15 +59,17 @@
 				"chest": "wood"
 			},
 			"royal": {
-				"type": "gold",
-				"amount": 182
+				"type": "currency",
+				"id": "gems",
+				"amount": 10
 			}
 		},
 		{
 			"tier": 5,
 			"free": {
-				"type": "gold",
-				"amount": 75
+				"type": "currency",
+				"id": "feathers",
+				"amount": 20
 			},
 			"royal": {
 				"type": "shards",
@@ -87,8 +90,9 @@
 		{
 			"tier": 7,
 			"free": {
-				"type": "gold",
-				"amount": 81
+				"type": "currency",
+				"id": "level_points",
+				"amount": 50
 			},
 			"royal": {
 				"type": "gold",
@@ -113,8 +117,9 @@
 				"amount": 6
 			},
 			"royal": {
-				"type": "gold",
-				"amount": 222
+				"type": "currency",
+				"id": "gems",
+				"amount": 10
 			}
 		},
 		{
@@ -131,8 +136,9 @@
 		{
 			"tier": 11,
 			"free": {
-				"type": "gold",
-				"amount": 166
+				"type": "currency",
+				"id": "feathers",
+				"amount": 30
 			},
 			"royal": {
 				"type": "gold",
@@ -164,8 +170,9 @@
 		{
 			"tier": 14,
 			"free": {
-				"type": "gold",
-				"amount": 102
+				"type": "currency",
+				"id": "level_points",
+				"amount": 60
 			},
 			"royal": {
 				"type": "gold",
@@ -190,15 +197,17 @@
 				"amount": 196
 			},
 			"royal": {
-				"type": "gold",
-				"amount": 278
+				"type": "currency",
+				"id": "gems",
+				"amount": 15
 			}
 		},
 		{
 			"tier": 17,
 			"free": {
-				"type": "gold",
-				"amount": 111
+				"type": "currency",
+				"id": "feathers",
+				"amount": 30
 			},
 			"royal": {
 				"type": "gold",
@@ -219,8 +228,9 @@
 		{
 			"tier": 19,
 			"free": {
-				"type": "gold",
-				"amount": 117
+				"type": "currency",
+				"id": "level_points",
+				"amount": 70
 			},
 			"royal": {
 				"type": "gold",
@@ -252,8 +262,9 @@
 		{
 			"tier": 22,
 			"free": {
-				"type": "gold",
-				"amount": 232
+				"type": "currency",
+				"id": "feathers",
+				"amount": 40
 			},
 			"royal": {
 				"type": "gold",
@@ -278,8 +289,9 @@
 				"chest": "wood"
 			},
 			"royal": {
-				"type": "gold",
-				"amount": 342
+				"type": "currency",
+				"id": "gems",
+				"amount": 20
 			}
 		},
 		{
@@ -307,8 +319,9 @@
 		{
 			"tier": 27,
 			"free": {
-				"type": "gold",
-				"amount": 262
+				"type": "currency",
+				"id": "level_points",
+				"amount": 90
 			},
 			"royal": {
 				"type": "gold",
@@ -351,12 +364,14 @@
 		{
 			"tier": 31,
 			"free": {
-				"type": "gold",
-				"amount": 153
+				"type": "currency",
+				"id": "feathers",
+				"amount": 50
 			},
 			"royal": {
-				"type": "gold",
-				"amount": 398
+				"type": "currency",
+				"id": "gems",
+				"amount": 25
 			}
 		},
 		{
@@ -373,8 +388,9 @@
 		{
 			"tier": 33,
 			"free": {
-				"type": "gold",
-				"amount": 159
+				"type": "currency",
+				"id": "level_points",
+				"amount": 100
 			},
 			"royal": {
 				"type": "shards",
@@ -406,8 +422,9 @@
 		{
 			"tier": 36,
 			"free": {
-				"type": "gold",
-				"amount": 168
+				"type": "currency",
+				"id": "feathers",
+				"amount": 60
 			},
 			"royal": {
 				"type": "gold",
@@ -432,15 +449,17 @@
 				"chest": "gold"
 			},
 			"royal": {
-				"type": "gold",
-				"amount": 454
+				"type": "currency",
+				"id": "gems",
+				"amount": 30
 			}
 		},
 		{
 			"tier": 39,
 			"free": {
-				"type": "gold",
-				"amount": 177
+				"type": "currency",
+				"id": "level_points",
+				"amount": 120
 			},
 			"royal": {
 				"type": "gold",

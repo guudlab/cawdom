@@ -13,6 +13,8 @@ uniform float glow_radius = 0.36;
 uniform float glow_strength = 0.55;
 uniform float shine_phase = 0.0;
 uniform float shine_period = 4.0;
+// 0: parıltı ve iç koyu hat yok (konturlu olmayan sade kart).
+uniform float detail = 1.0;
 
 float rounded_box(vec2 p, vec2 half_size, float r) {
 	vec2 q = abs(p) - half_size + vec2(r);
@@ -36,7 +38,7 @@ void fragment() {
 	vec3 rim_color = mix(rim.rgb, vec3(1.0), 0.45 * (1.0 - UV.y));
 	color = mix(color, rim_color, rim_mask);
 	float inner_line = smoothstep(-rim_width - 2.6, -rim_width - 1.2, d) * (1.0 - rim_mask);
-	color = mix(color, color * 0.82, inner_line * 0.6);
+	color = mix(color, color * 0.82, inner_line * 0.6 * detail);
 
 	// Çapraz parıltı bandı: her shine_period saniyede bir soldan sağa geçer.
 	float t = fract((TIME + shine_phase) / shine_period);
@@ -44,7 +46,7 @@ void fragment() {
 	float band = UV.x + UV.y * 0.45 - sweep;
 	float shine = (1.0 - smoothstep(0.0, 0.09, abs(band))) * 0.35;
 	shine += (1.0 - smoothstep(0.0, 0.025, abs(band - 0.14))) * 0.25;
-	color = mix(color, vec3(1.0), shine);
+	color = mix(color, vec3(1.0), shine * detail);
 
 	COLOR = vec4(color, inside);
 }
