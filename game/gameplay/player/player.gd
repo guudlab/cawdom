@@ -382,15 +382,16 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		last_attack_tick = -100000
 
 	# Yerdeki karakter hareket edemez ve saldıramaz. Can sunucudan geldiği için
-	# istemci bu geçişi en fazla bir gecikme kadar geç görür.
-	var downed := is_downed()
-	var movement := Vector2.ZERO if downed else input.movement
+	# istemci bu geçişi en fazla bir gecikme kadar geç görür. Av başlangıcının
+	# 3-2-1 geri sayımında da herkes yerinde bekler (bkz. HuntDirector.is_counting).
+	var frozen := is_downed() or HuntDirector.is_counting(tick)
+	var movement := Vector2.ZERO if frozen else input.movement
 
-	if not downed and input.dodge and DodgeRules.can_start(dodge_tick, tick):
+	if not frozen and input.dodge and DodgeRules.can_start(dodge_tick, tick):
 		dodge_tick = tick
 		dodge_dir = DodgeRules.direction(movement, facing)
 
-	var dodging := DodgeRules.is_dodging(dodge_tick, tick) and not downed
+	var dodging := DodgeRules.is_dodging(dodge_tick, tick) and not frozen
 	if dodging:
 		position = MovementRules.step(
 			position, Vector2(dodge_dir.x, dodge_dir.z), Balance.DODGE_SPEED, delta,
@@ -411,7 +412,7 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 	if rollback_synchronizer.is_predicting():
 		return
 
-	var wants_attack := input.attack and not downed and not dodging and CombatRules.cooldown_ready(
+	var wants_attack := input.attack and not frozen and not dodging and CombatRules.cooldown_ready(
 		last_attack_tick, tick, weapon().cooldown_ticks
 	)
 	attack_action.set_active(wants_attack)
@@ -430,7 +431,7 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		RewindableAction.CANCELLING:
 			attack_action.erase_context()
 
-	var wants_skill := input.skill and not downed and not dodging and CombatRules.cooldown_ready(
+	var wants_skill := input.skill and not frozen and not dodging and CombatRules.cooldown_ready(
 		last_skill_tick, tick, skill_cooldown_ticks()
 	)
 	skill_action.set_active(wants_skill)

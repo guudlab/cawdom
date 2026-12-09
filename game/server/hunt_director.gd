@@ -17,6 +17,14 @@ signal tower_floor_cleared(floor_number: int, players: Array[Player])
 ## Sahnedeki av yöneticisi (arayüz okur).
 static var current: HuntDirector
 
+
+## Av başlangıcının geri sayımı `tick` anında sürüyor mu? Sürerken oyuncular
+## yürüyemez, kaçamaz, saldıramaz (bkz. Player._rollback_tick). Sunucuda ve
+## istemcinin tahmininde aynı eşitlenmiş `start_tick`e bakılır.
+static func is_counting(tick: int) -> bool:
+	return current != null and not LaunchOptions.training and not DuelDirector.is_on() \
+			and not RoomGate.is_gathering() and tick < current.start_tick
+
 @export var roster: PlayerRoster
 @export var combat_server: CombatServer
 @export var enemy_root: Node
@@ -33,6 +41,10 @@ var next_chapter: int = -1
 var ready_count: int = 0
 ## Hazır olmayanlar beklenirken yeni avın en geç başlayacağı tick.
 var restart_deadline_tick: int = 0
+## Yeni avın 3-2-1 geri sayımının bittiği tick ("Başla!"). Bundan önceki
+## tick'lerde oyuncular yerinde bekler ve ilk dalga doğmaz (bkz. is_counting).
+## Sunucu av sıfırlanırken yazar; istemcide arayüz sayımı buna göre gösterir.
+var start_tick: int = 0
 ## Oynanan av bölümü (bkz. HuntChapters). Sunucu odayı açarken Session'dan alır.
 ## Bölüm değişince harita (engeller) da değişir; istemcide eşitleme tetikler.
 var chapter: int = 0:
@@ -476,7 +488,8 @@ func _on_tick(delta: float, tick: int) -> void:
 	var result := HuntRules.step(
 		phase, wave, _phase_ticks, players.size(), alive.size(), alive_enemy_count(),
 		wave_count(), not LaunchOptions.hunt_once, ready_count,
-		(tower or HuntChapters.gate_reached(chapter, wave, targets)) and picked)
+		(tower or HuntChapters.gate_reached(chapter, wave, targets)) and picked
+				and tick >= start_tick)
 	var changed: bool = result["phase"] != phase or result["wave"] != wave
 	phase = result["phase"]
 	wave = result["wave"]
@@ -577,6 +590,11 @@ func _on_tick(delta: float, tick: int) -> void:
 			wave = 0
 			_phase_ticks = 0
 			changed = true
+		elif phase == HuntRules.Phase.INTERMISSION:
+			# Yeni av: 3-2-1 geri sayımı. İlk dalga sayım bitince doğar
+			# (HUNT_WAVE_DELAY_TICKS sayımın içinde kalır).
+			start_tick = tick + 1 + Balance.HUNT_COUNTDOWN_TICKS
+			print("[hunt] geri sayım başladı: tick %d -> %d" % [tick, start_tick])
 	if result["spawn_wave"]:
 		_spawn_wave(wave, players.size())
 		if wave == 0:

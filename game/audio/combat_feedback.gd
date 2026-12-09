@@ -59,7 +59,9 @@ func _process(_delta: float) -> void:
 				Sfx.play(&"boss_warning")
 				Haptics.bump()
 		HuntRules.Phase.FIGHT:
-			Sfx.play(&"wave_start")
+			# İlk dalga geri sayımın "BAŞLA!" sesiyle gelir (bkz. StartCountdown).
+			if hunt.wave > 0 or hunt.tower:
+				Sfx.play(&"wave_start")
 		HuntRules.Phase.VICTORY:
 			Sfx.play(&"victory")
 			Haptics.thud()

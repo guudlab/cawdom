@@ -127,3 +127,10 @@ orkestra; buzlu tırmanış). Bu sırada ElevenLabs aylık kotası (10.000 kredi
 `boss_glacier`, `hunt_farm`, `boss_farm`, `hunt_throne`, `boss_throne` henüz yok ve
 `MusicCatalog.BORROW` ile frost, grove ve canyon parçalarını çalar. Kota yenilenince
 üretilip BORROW'dan silinmeli.
+
+## Av başlangıcı geri sayımı (2026-12-09)
+
+`countdown_tick` (3-2-1'in her rakamı, ahşap marimba "tok") ve `countdown_go` ("BAŞLA!",
+yükselen majör arpej ve parıltı) ElevenLabs ile değil, kendi sentezimizle yapıldı; lisans
+sorunu yoktur. Yeniden üretmek için: `python3 tools/audio/countdown_sfx.py game/assets/audio/sfx`.
+İlk dalganın `wave_start` sesi çalmaz, onun yerine "BAŞLA!" sesi duyulur.

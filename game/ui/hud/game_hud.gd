@@ -46,6 +46,8 @@ var _wave_left: Label
 
 var _boss_box: HBoxContainer
 var _callout: BossCallout
+## Av başlarken 3-2-1 geri sayımı ve "BAŞLA!".
+var _countdown: StartCountdown
 ## Son gösterilen boss anı ("intro", "win"); aynı an iki kez gösterilmez.
 var _callout_key: String = ""
 var _boss_name: Label
@@ -86,6 +88,8 @@ func _init() -> void:
 	_build_duel_actions()
 	_callout = BossCallout.new()
 	add_child(_callout)
+	_countdown = StartCountdown.new()
+	add_child(_countdown)
 	# Hikâye: Gak'ın av başı ve boss öncesi kartı (bkz. StoryCard).
 	add_child(StoryCard.new(true))
 	apply_safe_area()
@@ -323,6 +327,7 @@ func _process(_delta: float) -> void:
 		return
 	_update_cards()
 	if DuelDirector.is_on():
+		_countdown.hide_now()
 		_update_duel()
 	else:
 		_duel_board.visible = false
@@ -543,8 +548,10 @@ func _update_hunt() -> void:
 		title = "Av başarısız"
 		sub = "Yeni av birazdan başlıyor"
 		color = Ui.RED
-	_update_callout()
-	if _callout.visible or (BoonServer.current != null and BoonServer.current.is_open()):
+	var counting := _update_countdown(local)
+	if not counting:
+		_update_callout()
+	if counting or _callout.visible or (BoonServer.current != null and BoonServer.current.is_open()):
 		# Boss anı bandı ya da lütuf seçimi gösterilirken ortadaki bildirim onunla yarışmasın.
 		title = ""
 		sub = ""
@@ -552,6 +559,28 @@ func _update_hunt() -> void:
 	_banner.add_theme_color_override("font_color", color)
 	_banner_sub.text = sub
 	_banner_sub.visible = sub != ""
+
+
+## Av başlangıcının 3-2-1 geri sayımı. Sayımı sunucu yürütür: kalan süre
+## eşitlenen `start_tick`ten hesaplanır, böylece odadaki herkes aynı anda
+## "BAŞLA!" görür. Döner: sayım sürüyor (ortadaki bildirim gizlenir).
+func _update_countdown(local: Player) -> bool:
+	var left := hunt.start_tick - NetworkTime.tick
+	var counting := local != null and not LaunchOptions.training \
+			and hunt.phase == HuntRules.Phase.INTERMISSION and left > 0
+	if counting:
+		_countdown.show_number(ceili(float(left) / float(Balance.TICKRATE)))
+	elif _countdown.shown > 0:
+		if hunt.phase == HuntRules.Phase.INTERMISSION or hunt.phase == HuntRules.Phase.FIGHT:
+			_countdown.show_go()
+		else:
+			_countdown.hide_now()
+	return counting
+
+
+## Geri sayımın göstergesi (araçlar ve testler için).
+func countdown() -> StartCountdown:
+	return _countdown
 
 
 ## Boss dalgası başlarken giriş, boss yenilince zafer bandı.
