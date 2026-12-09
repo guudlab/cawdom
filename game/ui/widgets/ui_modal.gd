@@ -44,6 +44,14 @@ var _closing: bool = false
 ## Kapanma solması sırasında dokunuşları yutan katman: solan pencerenin
 ## düğmelerine ikinci kez basılamasın.
 var _shield: Control
+## Ekran klavyesi açıkken gizlenen süs parçaları (kuzgun resmi, açıklama
+## yazısı): pencere kısalır, yazı kutusu ve altındaki düğme klavyenin üstüne
+## sığar. Bkz. hide_while_typing.
+var _typing_hidden: Array[Control] = []
+var _typing: bool = false
+## Ekran görüntüsü ve deneme için sahte klavye: `--fake-keyboard=0.55`
+## (ekran yüksekliğinin oranı). Klavyesi olan cihazda kullanılmaz.
+static var _fake_keyboard: float = -1.0
 
 
 ## `icon_name`: başlığın solundaki dolu simge (Ui.icon adı; boşsa simge yok).
@@ -51,6 +59,9 @@ func _init(title: String, width: float = 620.0, icon_name: String = "") -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	set_process(false)
+	# Lobi karolarının rozetleri (z_index 5) ve Sezon Yolu eli (6) pencerenin
+	# üstüne taşmasın.
+	z_index = 10
 
 	var dim := ColorRect.new()
 	dim.color = Color(Ui.NIGHT, 0.72)
@@ -241,6 +252,10 @@ func _finish_close() -> void:
 	modulate.a = 1.0
 	_set_pop(1.0)
 	_set_shift(0.0)
+	if _typing:
+		_typing = false
+		for part in _typing_hidden:
+			part.visible = true
 
 
 func _stop_tween() -> void:
@@ -256,7 +271,18 @@ func _set_pop(amount: float) -> void:
 	_center.scale = Vector2.ONE * amount
 
 
+## Klavye açıkken bu parçayı gizler (yalnızca süs; düğme ya da hata yazısı
+## gibi görünürlüğü başka yerde yönetilen parçalar verilmemeli).
+func hide_while_typing(part: Control) -> void:
+	_typing_hidden.append(part)
+
+
 func _process(delta: float) -> void:
+	var typing := _keyboard_height() > 0.0 and _focused_field() != null
+	if typing != _typing:
+		_typing = typing
+		for part in _typing_hidden:
+			part.visible = not typing
 	var target := _keyboard_shift()
 	if not is_equal_approx(target, _shift):
 		_set_shift(move_toward(_shift, target, KEYBOARD_SLIDE_SPEED * delta))
@@ -268,23 +294,76 @@ func _set_shift(shift: float) -> void:
 	_center.offset_bottom = -shift
 
 
-## Ekran klavyesi yazılan kutunun üstüne geliyorsa pencerenin ne kadar yukarı
-## kayması gerektiği (tuval birimi). Klavyesi olmayan cihazlarda hep 0'dır.
-func _keyboard_shift() -> float:
-	if not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
-		return 0.0
-	var keyboard := float(DisplayServer.virtual_keyboard_get_height())
-	var window := float(DisplayServer.window_get_size().y)
-	if keyboard <= 0.0 or window <= 0.0:
-		return 0.0
-	var focused := get_viewport().gui_get_focus_owner()
-	if focused == null or not is_ancestor_of(focused):
-		return 0.0
+## Ekran klavyesinin tuvaldeki yüksekliği (yoksa 0).
+func _keyboard_height() -> float:
 	var canvas := get_viewport_rect().size.y
-	var keyboard_top := canvas - keyboard * canvas / window
-	# Kutunun, pencere hiç kaydırılmamışken durduğu yer.
-	var field_bottom := focused.get_global_rect().end.y + _shift
-	return maxf(0.0, field_bottom + KEYBOARD_GAP - keyboard_top)
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		var keyboard := float(DisplayServer.virtual_keyboard_get_height())
+		var window := float(DisplayServer.window_get_size().y)
+		if keyboard > 0.0 and window > 0.0:
+			return keyboard * canvas / window
+		return 0.0
+	if _fake_keyboard < 0.0:
+		_fake_keyboard = 0.0
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--fake-keyboard="):
+				_fake_keyboard = clampf(float(arg.substr(16)), 0.0, 0.8)
+	return _fake_keyboard * canvas if _focused_field() != null else 0.0
+
+
+## Bu pencerede yazı yazılan kutu (odakta bir LineEdit yoksa null).
+func _focused_field() -> Control:
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused is LineEdit and is_ancestor_of(focused) and focused.is_visible_in_tree():
+		return focused
+	return null
+
+
+## Klavye açıkken pencerenin ne kadar yukarı kayması gerektiği (tuval birimi).
+## Önce pencerenin alt kenarı (yazı kutusunun altındaki "Kaydet", "Giriş yap"
+## gibi düğmeler) klavyenin üstüne çıkarılır; pencere çok uzunsa kayma, yazı
+## kutusu ekranın üstünden taşmayacak kadarla sınırlanır.
+func _keyboard_shift() -> float:
+	var keyboard := _keyboard_height()
+	var field := _focused_field()
+	if keyboard <= 0.0 or field == null:
+		return 0.0
+	var keyboard_top := get_viewport_rect().size.y - keyboard
+	# Kutunun ve pencerenin, pencere hiç kaydırılmamışken durduğu yer.
+	var field_rect := field.get_global_rect()
+	var field_top := field_rect.position.y + _shift
+	var field_bottom := field_rect.end.y + _shift
+	var window_bottom := (_center.get_child(0) as Control).get_global_rect().end.y + _shift
+	var need := window_bottom + KEYBOARD_GAP - keyboard_top
+	var limit := field_top - SafeArea.top_margin(KEYBOARD_GAP)
+	var shift := minf(need, limit)
+	# Kutunun kendisi her durumda klavyenin üstünde kalır.
+	shift = maxf(shift, field_bottom + KEYBOARD_GAP - keyboard_top)
+	return maxf(0.0, shift)
+
+
+## Klavye açıkken kutunun ve düğmelerin dışına dokunmak klavyeyi kapatır
+## (iPhone'da "Bitti" tuşu yok; sayı klavyesinde Enter da yok).
+func _input(event: InputEvent) -> void:
+	if not _typing or not visible:
+		return
+	var point := Vector2.ZERO
+	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		point = (event as InputEventScreenTouch).position
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		point = (event as InputEventMouseButton).position
+	else:
+		return
+	var field := _focused_field()
+	if field == null or field.get_global_rect().has_point(point):
+		return
+	for node in find_children("*", "BaseButton", true, false):
+		var button := node as Control
+		if button.is_visible_in_tree() and button.get_global_rect().has_point(point):
+			return
+	field.release_focus()
+	# Karanlık alana dokunmak bu sefer yalnızca klavyeyi kapatır, pencereyi değil.
+	get_viewport().set_input_as_handled()
 
 
 ## Pencere gövdesini ve üst şeridi üst üste yerleştiren kap: gövde TOP_GAP kadar

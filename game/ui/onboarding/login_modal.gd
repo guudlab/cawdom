@@ -33,6 +33,7 @@ func _init() -> void:
 	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(_subtitle)
+	hide_while_typing(_subtitle)
 
 	_pages.append(_build_choices())
 	_pages.append(_build_email())

@@ -14,7 +14,10 @@ extends SceneTree
 ##   --shot-dir=<klasör>    Görüntülerin yazılacağı klasör.
 ##   --do=<sn>:press:<yol>  O saniyede, yolu verilen düğmeye basılmış gibi yap.
 ##   --do=<sn>:call:<yol>:<metot>   O saniyede düğümün metodunu çağır.
-##   <yol> tam düğüm yolu ya da yalnızca düğümün adı olabilir (ör. PlayButton).
+##   <yol> tam düğüm yolu ya da yalnızca düğümün adı olabilir (ör. PlayButton);
+##   "FirstLaunch/Nickname" gibi adlar sırayla iç içe aranır.
+##   --fake-keyboard=0.55   Yazı kutusu odaktayken ekranın bu oranında sahte
+##                          ekran klavyesi varmış gibi davran (UiModal).
 ## Çentikli bir telefonu taklit etmek için oyunun `--safe-area=sol,üst,sağ,alt`
 ## argümanı da verilebilir (tuval pikseli; iPhone'da yatayda yaklaşık 108,0,108,38).
 ## Son görüntüden yarım saniye sonra kapanır.
@@ -78,6 +81,12 @@ func _run(action: Dictionary) -> void:
 		# Arayüz kodla kurulduğu için ara düğümlerin adı belli değildir; yol
 		# bulunamazsa düğüm adıyla aranır (ör. "MenuButton").
 		node = root.find_child(path, true, false)
+	if node == null and path.contains("/"):
+		# "FirstLaunch/Nickname": her parça bir öncekinin içinde adıyla aranır
+		# (aynı adlı düğümler farklı pencerelerde olduğunda).
+		node = root
+		for part in path.split("/", false):
+			node = node.find_child(part, true, false) if node != null else null
 	if node == null:
 		push_warning("[capture] düğüm bulunamadı: %s" % path)
 		return
