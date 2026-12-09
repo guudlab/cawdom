@@ -186,6 +186,8 @@ func show_room(is_host: bool, code: String, duel: bool, team_size: int, seats: A
 
 	for i in _hero_buttons.size():
 		Ui.set_button_role(_hero_buttons[i], ButtonSkin.Role.PRIMARY if i == my_hero else ButtonSkin.Role.QUIET)
+		# Kilitli kahraman odada seçilemez (Mavi Tüy ile Kahramanlar'dan açılır).
+		_hero_buttons[i].disabled = not HeroUnlockRules.is_unlocked(Backend.progress, i)
 
 	_draw_seats(duel, seats)
 

@@ -9,6 +9,7 @@
 	"heroes": [
 		{
 			"id": "hero_knight",
+			"unlock_feathers": 0,
 			"name": "Şövalye",
 			"given_name": "Bora",
 			"role": "Ön saf, koruyucu",
@@ -28,6 +29,7 @@
 		},
 		{
 			"id": "hero_archer",
+			"unlock_feathers": 50,
 			"name": "Okçu",
 			"given_name": "Ayça",
 			"role": "Uzak nişancı, yavaşlatıcı",
@@ -47,6 +49,7 @@
 		},
 		{
 			"id": "hero_mage",
+			"unlock_feathers": 120,
 			"name": "Büyücü",
 			"given_name": "Alaz",
 			"role": "Alan hasarı",

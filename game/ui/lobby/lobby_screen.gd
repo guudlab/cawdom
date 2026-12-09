@@ -209,6 +209,11 @@ func _on_progress(progress: Dictionary) -> void:
 	if stage != null:
 		stage.set_costumes(progress)
 	_heroes_modal.show_costumes(progress)
+	_heroes_modal.show_progress(progress)
+	# Seçili kahraman kilitliyse (ör. kayıt değişti) Şövalye'ye dönülür.
+	var usable := HeroUnlockRules.usable(progress, LocalProfile.hero)
+	if usable != LocalProfile.hero:
+		_select_hero(usable)
 
 
 ## Seçili kahramanın seviyesi, XP'si ve harcanmamış yetenek puanı. Kayıt
