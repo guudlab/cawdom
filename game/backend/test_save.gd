@@ -247,6 +247,18 @@ func unlock_royal() -> String:
 	return ""
 
 
+## Kahramanın kilidini Mavi Tüy ile açar (bkz. HeroUnlockRules).
+func unlock_hero(hero: int) -> String:
+	var error := HeroUnlockRules.problem(data, hero)
+	if error != "":
+		return error
+	var wallet: Dictionary = data["wallet"]
+	wallet["feathers"] = WalletRules.amount(data, "feathers") - HeroUnlockRules.price(hero)
+	(data["heroes_unlocked"] as Array).append(HeroCatalog.id_of(hero))
+	save_file()
+	return ""
+
+
 ## Basamak ödülünü alır. `hero_id`: eşya ödülü bu kahramana göre seçilir.
 ## Döner: {error, reward, cards, chest} (chest: sandık ödülüyse türü, yoksa "").
 func claim_tier(track: String, tier: int, hero_id: String) -> Dictionary:
@@ -660,6 +672,7 @@ func _normalize() -> void:
 	base["boon_book"] = []
 	base["daily_hunt"] = {}
 	base["wallet"] = {}
+	base["heroes_unlocked"] = []
 	for key: String in base:
 		var value: Variant = data.get(key)
 		if (key == "gold" or key == "chapters_cleared" or key == "trophies") and (value is int or value is float):

@@ -209,6 +209,11 @@ func _on_progress(progress: Dictionary) -> void:
 	if stage != null:
 		stage.set_costumes(progress)
 	_heroes_modal.show_costumes(progress)
+	_heroes_modal.show_progress(progress)
+	# Seçili kahraman kilitliyse (ör. kayıt değişti) Şövalye'ye dönülür.
+	var usable := HeroUnlockRules.usable(progress, LocalProfile.hero)
+	if usable != LocalProfile.hero:
+		_select_hero(usable)
 
 
 ## Seçili kahramanın seviyesi, XP'si ve harcanmamış yetenek puanı. Kayıt
@@ -760,6 +765,7 @@ func _build_modals() -> void:
 		20, Ui.MUTED, false, true)
 	join_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_join_modal.content.add_child(join_note)
+	_join_modal.hide_while_typing(join_note)
 	var join_row := Ui.hbox(14)
 	_join_modal.content.add_child(join_row)
 	_join_address = Ui.line_edit("Oda kodu (ör. K7QM)")

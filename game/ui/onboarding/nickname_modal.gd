@@ -29,6 +29,7 @@ func _init() -> void:
 	crow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	crow.custom_minimum_size = Vector2(0, 86)
 	content.add_child(crow)
+	hide_while_typing(crow)
 
 	var title := Ui.text("Sana ne diyelim, varis?", 36, Ui.CREAM, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -37,6 +38,7 @@ func _init() -> void:
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(note)
+	hide_while_typing(note)
 
 	var row := Ui.hbox(12)
 	_edit = Ui.line_edit("Adını yaz")
@@ -60,6 +62,7 @@ func _init() -> void:
 	_hint.name = "TagHint"
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(_hint)
+	hide_while_typing(_hint)
 
 	_error = Ui.text("", 20, Ui.RED, false, true)
 	_error.name = "Error"
