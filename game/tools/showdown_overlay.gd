@@ -1,13 +1,16 @@
 extends Control
 ## TASLAK (oyuna girmez): Kuzgun Kapışı tekli modunun arayüzü, showdown_preview
 ## için. Üstte kalan oyuncu ve zehir sayacı, sağda kim kimi düşürdü akışı,
-## sol altta toplanan Güç Tüyü. "Bot" yazan hiçbir yer yok.
+## sol altta toplanan Güç Tüyü, sandıkların üstünde can çubuğu ve sayısı.
+## Başlangıçta "Hayatta kalan tek kişi ol!" ve 3-2-1. "Bot" yazan hiçbir yer yok.
 
 const FEATHER: String = "res://assets/ui/rewards/reward_feather.png"
 
 var _feed: VBoxContainer
 var _overview_note: Label
 var _power: Control
+var _crate_bars: Array[Control] = []
+var _start_parts: Array[Node] = []
 
 
 func _ready() -> void:
@@ -16,9 +19,9 @@ func _ready() -> void:
 	var screen := get_viewport_rect().size
 
 	# Üst orta: kalan oyuncu ve zehir sayacı (dalga kartının yerine).
-	var top := Ui.panel(Ui.padded(Ui.cream_card(26.0), 18, 8, 22, 8))
-	top.position = Vector2(screen.x * 0.5 - 230, 22)
-	top.custom_minimum_size = Vector2(460, 84)
+	var top := Ui.panel(Ui.padded(Ui.cream_card(26.0), 18, 8, 26, 8))
+	top.position = Vector2(screen.x * 0.5 - 120, 22)
+	top.custom_minimum_size = Vector2(240, 84)
 	add_child(top)
 	var row := Ui.hbox(16)
 	top.add_child(row)
@@ -28,16 +31,6 @@ func _ready() -> void:
 	row.add_child(count)
 	count.add_child(Ui.text("KALAN", 16, Color("6e6590"), true))
 	count.add_child(Ui.text("8 / 10", 34, Ui.INK, true))
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(gap)
-	var zone := Ui.panel(Ui.padded(Ui.box(Color("3f8f3a"), Color("2b6a28"), 18.0, 3.0), 14, 4, 14, 4))
-	zone.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(zone)
-	var zone_row := Ui.hbox(8)
-	zone.add_child(zone_row)
-	zone_row.add_child(Ui.icon_rect("clock", 26.0, Color.WHITE))
-	zone_row.add_child(Ui.text("Zehir 0:45", 24, Color.WHITE, true))
 
 	# Sağ: kim kimi düşürdü.
 	_feed = Ui.vbox(6)
@@ -73,9 +66,65 @@ func _ready() -> void:
 	add_child(_overview_note)
 
 
+## Sandık can çubukları: ekrandaki yerleri (3B konumdan izdüşüm) ve canları.
+func set_crates(list: Array) -> void:
+	for item: Dictionary in list:
+		var bar := CrateBar.new()
+		bar.hp = int(item["hp"])
+		bar.max_hp = int(item["max"])
+		bar.trail = int(item.get("trail", item["hp"]))
+		bar.position = (item["at"] as Vector2) - Vector2(CrateBar.WIDTH * 0.5, CrateBar.HEIGHT)
+		# Ekran kenarındaki kutunun barı dışarı taşmasın.
+		var limit := get_viewport_rect().size.x - CrateBar.WIDTH - 12.0
+		bar.position.x = clampf(bar.position.x, 12.0, limit)
+		add_child(bar)
+		_crate_bars.append(bar)
+
+
+## Oyun başı: ortada büyük hedef yazısı ve oyunun kendi 3-2-1 sayacı.
+func show_start() -> void:
+	var screen := get_viewport_rect().size
+	var ribbon := Ui.panel(Ui.padded(Ui.dark_box(34.0, 0.78), 46, 10, 46, 14))
+	var style := ribbon.get_theme_stylebox("panel") as StyleBoxFlat
+	style.border_color = Ui.GOLD_LIGHT
+	style.set_border_width_all(4)
+	add_child(ribbon)
+	var column := Ui.vbox(0)
+	ribbon.add_child(column)
+	var small := Ui.text("KUZGUN KAPIŞI", 22, Ui.MUTED, true)
+	small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(small)
+	var title := Ui.text("Hayatta kalan tek kişi ol!", 54, Ui.GOLD_LIGHT, true)
+	Ui.drop_shadow(title, 5)
+	column.add_child(title)
+	ribbon.reset_size()
+	ribbon.position = Vector2((screen.x - ribbon.size.x) * 0.5, screen.y * 0.33 + 118.0)
+	_start_parts.append(ribbon)
+	var countdown := StartCountdown.new()
+	add_child(countdown)
+	countdown.size = screen
+	countdown.call("_layout")
+	countdown.show_number(3)
+	_start_parts.append(countdown)
+	_feed.visible = false
+	for bar in _crate_bars:
+		bar.visible = false
+
+
+func hide_start() -> void:
+	for part in _start_parts:
+		part.queue_free()
+	_start_parts.clear()
+	_feed.visible = true
+	for bar in _crate_bars:
+		bar.visible = true
+
+
 func set_overview(on: bool) -> void:
 	_overview_note.visible = on
 	_feed.visible = not on
+	for bar in _crate_bars:
+		bar.visible = not on
 	_power.visible = not on
 
 
@@ -88,3 +137,67 @@ func _feed_row(killer: String, victim: String) -> void:
 	row.add_child(Ui.icon_rect("skull_fill", 22.0, Ui.CREAM))
 	row.add_child(Ui.text(victim, 20, Ui.CREAM, true))
 	_feed.add_child(panel)
+
+
+## Sandığın can çubuğu: üstte kalan can sayısı, altında kalın kenarlı hap
+## biçimli çubuk. Renk cana göre yeşilden sarıya, sonra turuncu-kırmızıya
+## döner; son vuruşla giden kısım açık renkli iz olarak bir süre kalır; çubuk
+## dörde bölünmüştür ki oyuncu kaç vuruş kaldığını gözle tahmin etsin.
+class CrateBar extends Control:
+	const WIDTH: float = 140.0
+	const HEIGHT: float = 64.0
+	const BAR_H: float = 22.0
+	var hp: int = 100
+	var max_hp: int = 100
+	var trail: int = 100
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size = Vector2(WIDTH, HEIGHT)
+
+	func _ratio(value: int) -> float:
+		return clampf(float(value) / float(maxi(max_hp, 1)), 0.0, 1.0)
+
+	func _fill_color(ratio: float) -> Color:
+		if ratio > 0.6:
+			return Color("8fdc4a")
+		if ratio > 0.3:
+			return Color("ffc23a")
+		return Color("ff6a3d")
+
+	func _draw() -> void:
+		var font := Ui.FONT_DISPLAY
+		# Sayı: kalın, koyu gölgeli; çubuğun ortasının üstünde.
+		var text := str(hp)
+		var size_px := 30
+		var text_w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+		var base := Vector2((WIDTH - text_w) * 0.5, HEIGHT - BAR_H - 8.0)
+		draw_string_outline(font, base + Vector2(0, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, 7, Ui.NIGHT)
+		draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, 6, Ui.NIGHT)
+		draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, Color.WHITE)
+		# Çubuk: dış kenar, iç zemin, iz, dolgu, parlama, bölmeler.
+		var outer := Rect2(0, HEIGHT - BAR_H, WIDTH, BAR_H)
+		_round(outer.grow(2.0), Color(Ui.NIGHT, 0.95))
+		var inner := outer.grow(-2.0)
+		_round(inner, Color("3a2f55"))
+		var trail_w := inner.size.x * _ratio(trail)
+		if trail > hp:
+			_round(Rect2(inner.position, Vector2(trail_w, inner.size.y)), Color("fff1c9"))
+		var ratio := _ratio(hp)
+		var fill_w := inner.size.x * ratio
+		if fill_w > 1.0:
+			var fill := _fill_color(ratio)
+			_round(Rect2(inner.position, Vector2(fill_w, inner.size.y)), fill.darkened(0.18))
+			_round(Rect2(inner.position, Vector2(fill_w, inner.size.y * 0.62)), fill)
+			_round(Rect2(inner.position + Vector2(3, 2), Vector2(maxf(fill_w - 6.0, 0.0), 3.0)),
+				Color(1, 1, 1, 0.45))
+		for i in range(1, 4):
+			var x := inner.position.x + inner.size.x * float(i) / 4.0
+			draw_line(Vector2(x, inner.position.y + 2), Vector2(x, inner.end.y - 2), Color(Ui.NIGHT, 0.55), 2.0)
+
+	func _round(rect: Rect2, color: Color) -> void:
+		var box := StyleBoxFlat.new()
+		box.bg_color = color
+		box.set_corner_radius_all(int(minf(rect.size.y * 0.5, 10.0)))
+		box.anti_aliasing = true
+		draw_style_box(box, rect)

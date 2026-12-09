@@ -16,6 +16,11 @@ var _elapsed: float = 0.0
 var _done: bool = false
 var _out: String = "/tmp/showdown"
 var _zone_radius: float = 15.0
+var _crates: Array[Vector3] = []
+## Sandıkların canları (taslak): 1400 tam, biri vurulmuş, biri neredeyse kırık.
+const CRATE_HP: Array[Dictionary] = [{"hp": 1400, "trail": 1400}, {"hp": 560, "trail": 880},
+	{"hp": 1400, "trail": 1400}, {"hp": 1050, "trail": 1050}, {"hp": 1400, "trail": 1400},
+	{"hp": 1400, "trail": 1400}, {"hp": 300, "trail": 300}]
 
 
 func _initialize() -> void:
@@ -75,16 +80,15 @@ func _shoot() -> void:
 			_feather_badge(world, center + spots[i] + Vector3(0, 3.05, 0), feathers)
 	_feather_badge(world, me.position + Vector3(0, 3.05, 0), 3)
 	# Kırılır sandıklar: belli yerlerde, canı biten sandık Güç Tüyü düşürür.
-	var crate_spots := [Vector3(-2.2, 0, -3.4), Vector3(8.2, 0, 0.8), Vector3(-8.2, 0, 1.0), Vector3(9, 0, -9),
-		Vector3(1, 0, 12), Vector3(-7, 0, 12), Vector3(-12, 0, -6)]
+	var crate_spots := [Vector3(-3.4, 0, -2.6), Vector3(8.2, 0, 0.8), Vector3(-8.2, 0, 1.0), Vector3(9, 0, -9),
+		Vector3(1, 0, 12), Vector3(-7, 0, 12), Vector3(2.4, 0, 4.2)]
 	for i in crate_spots.size():
 		var crate := (load(CRATE) as PackedScene).instantiate() as Node3D
 		world.add_child(crate)
 		crate.position = center + crate_spots[i]
 		crate.scale = Vector3.ONE * 0.9
 		crate.rotation.y = rng.randf_range(-0.4, 0.4)
-		var hp := 1.0 if i != 1 else 0.35
-		_bar(world, center + crate_spots[i] + Vector3(0, 1.6, 0), hp)
+		_crates.append(center + crate_spots[i] + Vector3(0, 1.55, 0))
 	# Kırılmış bir sandık: yerde parlayan Güç Tüyü.
 	_pickup(world, center + Vector3(1.8, 0.0, -2.6))
 	_pickup(world, center + Vector3(-1.2, 0.0, 3.2))
@@ -104,6 +108,25 @@ func _shoot() -> void:
 	root.add_child(layer)
 	var hud := (load("res://tools/showdown_overlay.gd") as GDScript).new() as Control
 	layer.add_child(hud)
+	await process_frame
+	var camera := root.get_viewport().get_camera_3d()
+	var bars: Array = []
+	for i in _crates.size():
+		if camera.is_position_behind(_crates[i]):
+			continue
+		var item := CRATE_HP[i].duplicate()
+		item["max"] = 1400
+		item["at"] = camera.unproject_position(_crates[i])
+		bars.append(item)
+	hud.call("set_crates", bars)
+	# Oyun başı: hedef yazısı ve 3-2-1.
+	hud.call("show_start")
+	for i in 20:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(_out + "/0-baslangic.png")
+	print("[kapışma] ", _out + "/0-baslangic.png")
+	hud.call("hide_start")
 	for i in 8:
 		await process_frame
 	await RenderingServer.frame_post_draw
@@ -263,4 +286,4 @@ func _zone(world: Node3D, center: Vector3, radius: float) -> void:
 
 
 func _zone_labels(world: Node3D, center: Vector3) -> void:
-	_label(world, center + Vector3(0, 1, -_zone_radius - 3.0), "ZEHİR · 0:45 sonra daralır", Color("b6ff8a"))
+	_label(world, center + Vector3(0, 1, -_zone_radius - 3.0), "ZEHİR", Color("b6ff8a"))
