@@ -152,6 +152,8 @@ func _draw_showdown(camera: Camera3D) -> void:
 		if at == Vector2.INF:
 			continue
 		at.x = clampf(at.x, 12.0 + HpPlate.CRATE_WIDTH * 0.5, limit - HpPlate.CRATE_WIDTH * 0.5)
+		if _under_corner_hud(at):
+			continue
 		HpPlate.draw_crate(self, at, crate.health, crate.max_health(), _trail_of(crate, crate.health))
 	var mine: Player = null
 	for node in get_tree().get_nodes_in_group(&"players"):
@@ -171,8 +173,18 @@ func _draw_player_plate(camera: Camera3D, avatar: Player, mine: bool) -> void:
 	if at == Vector2.INF:
 		return
 	at.x = clampf(at.x, 40.0 + HpPlate.PLAYER_WIDTH * 0.5, size.x - 12.0 - HpPlate.PLAYER_WIDTH * 0.5)
+	if not mine and _under_corner_hud(at):
+		return
 	HpPlate.draw_player(self, at, "%s · Sv %d" % [avatar.shown_name(), avatar.level], avatar.health,
 		avatar.max_health(), _trail_of(avatar, avatar.health), mine, avatar.power_feathers)
+
+
+## Üst köşelerdeki HUD (profil kartı, altın + duraklat) altına düşen gösterge
+## çizilmez: üst üste binip ikisini de okunmaz yapmasın.
+func _under_corner_hud(at: Vector2) -> bool:
+	if at.y > 135.0:
+		return false
+	return at.x < 420.0 or at.x > size.x - 300.0
 
 
 ## Göstergenin hasar izi: can azalınca iz bir an eski yerinde kalır, sonra erir.
