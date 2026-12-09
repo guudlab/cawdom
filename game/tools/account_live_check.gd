@@ -18,6 +18,23 @@ func _check(ok: bool, label: String) -> void:
 		_failures += 1
 
 
+## Bulut deneme ortamı gibi vekil sunucu (HTTPS_PROXY) arkasındaysa onu ve
+## CA_BUNDLE sertifikalarını kullan.
+func _use_proxy_from_env(client: Node) -> void:
+	var proxy := OS.get_environment("HTTPS_PROXY")
+	if proxy == "":
+		return
+	var address := proxy.trim_prefix("http://").trim_suffix("/")
+	address = address.substr(address.rfind("@") + 1)
+	client.proxy_host = address.get_slice(":", 0)
+	client.proxy_port = int(address.get_slice(":", 1))
+	var bundle := OS.get_environment("CA_BUNDLE")
+	if bundle != "":
+		var cert := X509Certificate.new()
+		if cert.load(bundle) == OK:
+			client.tls_options = TLSOptions.client(cert)
+
+
 func _run() -> void:
 	var account: Node = root.get_node("/root/Account")
 	# Ad yerine yükleme: bu betik derlenirken autoload'lar henüz tanımlı değildir.
@@ -29,6 +46,9 @@ func _run() -> void:
 	save._normalize()
 
 	_check(account.client.configured(), "Supabase adresi ve anahtarı var")
+	_use_proxy_from_env(account.client)
+	# Bu cihazda önceden kalmış hesap bilgisi denemeyi etkilemesin.
+	account.sign_out()
 	var guest: Dictionary = await account.play_as_guest()
 	_check(guest["ok"] and account.online(), "misafir (anonim) hesap açıldı: %s" % str(guest.get("code", "")))
 	if not account.online():
