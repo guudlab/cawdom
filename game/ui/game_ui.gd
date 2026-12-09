@@ -476,6 +476,7 @@ func _apply_screen() -> void:
 		_stats.visible = false
 		touch_controls.visible = false
 		_coach.visible = false
+		touch_controls.allowed = ""
 		_lobby.set_busy(false)
 		_lobby.refresh_profile()
 		# Lobi kaldığın bölümü göstersin diye ilerleme yeniden okunur.

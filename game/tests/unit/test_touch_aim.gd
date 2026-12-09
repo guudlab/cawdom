@@ -97,3 +97,36 @@ func test_composite_forwards_aim_and_preview() -> void:
 	c._on_release(2)
 	assert_true(composite.get_attack())
 	assert_eq(composite.get_aim(), Vector2(0.5, 0))
+
+
+func test_tutorial_lock_blocks_other_controls() -> void:
+	var c := _controls()
+	c.allowed = "stick"
+	c._on_press(1, c.attack_center())
+	c._on_release(1)
+	assert_false(c.take_attack(), "kilitliyken saldırı çalışmamalı")
+	c._on_press(2, c.dodge_center())
+	assert_false(c.dodge_pressed)
+	c._on_press(3, c.stick_rest())
+	c._input(_drag_event(3, c.stick_rest() + Vector2(80, 0)))
+	assert_gt(c.movement.x, 0.0, "çubuk açık olmalı")
+
+
+func test_tutorial_lock_only_target_button_and_unlock() -> void:
+	var c := _controls()
+	c.allowed = "attack"
+	c._on_press(1, c.stick_rest())
+	assert_eq(c.movement, Vector2.ZERO)
+	c._on_press(2, c.attack_center())
+	c._on_release(2)
+	assert_true(c.take_attack())
+	c.allowed = ""
+	c._on_press(4, c.dodge_center())
+	assert_true(c.dodge_pressed)
+
+
+func _drag_event(index: int, position: Vector2) -> InputEventScreenDrag:
+	var drag := InputEventScreenDrag.new()
+	drag.index = index
+	drag.position = position
+	return drag
