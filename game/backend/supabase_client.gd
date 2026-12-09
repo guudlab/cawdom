@@ -17,6 +17,12 @@ var url: String = ""
 var anon_key: String = ""
 
 ## Oturum. `expires_at` Unix saniyesi.
+## Yalnızca geliştirme araçları için (ör. vekil sunucu arkasındaki deneme):
+## boşsa doğrudan bağlanılır, null ise Godot'nun kendi sertifikaları kullanılır.
+var proxy_host: String = ""
+var proxy_port: int = 0
+var tls_options: TLSOptions = null
+
 var access_token: String = ""
 var refresh_token: String = ""
 var expires_at: int = 0
@@ -131,6 +137,10 @@ func _request(method: HTTPClient.Method, path: String, body: Variant, with_token
 		return _error("GUUDLAB ID henüz bağlı değil", "not_configured")
 	var http := HTTPRequest.new()
 	http.timeout = REQUEST_TIMEOUT_SECONDS
+	if proxy_host != "":
+		http.set_https_proxy(proxy_host, proxy_port)
+	if tls_options != null:
+		http.set_tls_options(tls_options)
 	add_child(http)
 	var headers := PackedStringArray(["apikey: " + anon_key, "Content-Type: application/json"])
 	# Oturum yoksa yalnızca `apikey` gider: yeni "publishable" anahtarlar
