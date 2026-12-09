@@ -50,6 +50,12 @@ const SOUNDS: Dictionary = {
 	&"victory": [-3.0, 0.0, 2000],
 	&"defeat": [-4.0, 0.0, 2000],
 	&"coin": [-6.0, 0.0, 200],
+	# Ödül açılışı (ChestOpening)
+	&"chest_land": [-5.0, 0.0, 200],
+	&"chest_shake": [-7.0, 0.06, 120],
+	&"chest_burst": [-2.0, 0.0, 600],
+	&"card_flip": [-8.0, 0.05, 60],
+	&"reward_shine": [-5.0, 0.0, 300],
 	# Düşmanlar: her türün kendi saldırı (hazırlık), vuruş ve ölüm sesi.
 	&"enemy_chaser_attack": [-13.0, 0.08, 250],
 	&"enemy_chaser_hit": [-9.0, 0.08, 60],

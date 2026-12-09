@@ -11,6 +11,9 @@ extends Control
 
 signal closed()
 
+## Üst çubuktaki malzeme sayaçlarının sırası (altından sonra).
+const RESOURCE_MATERIALS: Array[String] = ["diken_lifi", "yosun_kabugu", "bogurtlen_taci_parcasi"]
+
 const TOP_BAR: float = 96.0
 const PANEL_WIDTH: float = 390.0
 ## Binaya dokunma alanı (tabanın üstünde).
@@ -444,7 +447,7 @@ func _rebuild_resources() -> void:
 		child.queue_free()
 	_resources.add_child(_chip(ItemIcons.named("coin"), Ui.number(maxi(Backend.gold, 0))))
 	var materials := LootRules.materials_of(Backend.progress)
-	for id in ["diken_lifi", "yosun_kabugu", "bogurtlen_taci_parcasi"]:
+	for id in RESOURCE_MATERIALS:
 		_resources.add_child(_chip(ItemIcons.for_material(id), str(int(materials.get(id, 0)))))
 
 
@@ -604,17 +607,41 @@ func _collect(id: String) -> void:
 	if _busy:
 		return
 	_busy = true
+	# Uçuş, basılan balondan (yoksa ekranın ortasından) başlar.
+	var from := get_global_rect().get_center()
+	var pressed := find_child("Collect_" + id, true, false) as Control
+	if pressed != null and pressed.is_visible_in_tree():
+		from = pressed.get_global_rect().get_center()
 	var result: Dictionary = await Backend.season("kingdom_collect", {"building": id})
 	_busy = false
 	var error := str(result.get("error", ""))
 	if error != "":
 		_status.text = error
-	elif result.has("gold"):
+		_refresh(true)
+		return
+	var texture: Texture2D
+	var chip_index := 0
+	if result.has("gold"):
 		_status.text = "+%d altın toplandı" % int(result["gold"])
-		Sfx.play(&"coin")
+		texture = ItemIcons.named("coin")
 	else:
 		var total := 0
-		for amount: Variant in (result.get("materials", {}) as Dictionary).values():
-			total += int(amount)
+		var most := ""
+		var materials: Dictionary = result.get("materials", {})
+		for material_id: String in materials:
+			total += int(materials[material_id])
+			if most == "" or int(materials[material_id]) > int(materials[most]):
+				most = material_id
 		_status.text = "+%d malzeme toplandı" % total
+		texture = ItemIcons.for_material(most) if most != "" else ItemIcons.named("crystal_green")
+		chip_index = 1 + maxi(RESOURCE_MATERIALS.find(most), 0)
 	_refresh(true)
+	# Sayaçlar yeniden kurulup yerleşsin, sonra ikonlar oraya uçsun (bkz. RewardFx).
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	var chips := _resources.get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion())
+	var target: Control = chips[mini(chip_index, chips.size() - 1)] as Control if not chips.is_empty() else null
+	var to := target.get_global_rect().get_center() if target != null else from + Vector2(0, -200)
+	RewardFx.fly_icons(self, texture, from, to, 7, target)
