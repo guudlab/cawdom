@@ -46,7 +46,7 @@ begin
 			v_gain := coalesce((p_data -> 'wallet' ->> v_key)::numeric, 0)
 				- coalesce((v_row.data -> 'wallet' ->> v_key)::numeric, 0);
 			v_cap := case v_key
-				when 'gems' then 100 + 20 * v_minutes
+				when 'gems' then 150 + 20 * v_minutes
 				when 'feathers' then 300 + 60 * v_minutes
 				else 600 + 120 * v_minutes
 			end;
