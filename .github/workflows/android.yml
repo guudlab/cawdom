@@ -1,0 +1,106 @@
+name: Android derlemesi
+
+# Telefona doğrudan kurulabilen .apk üretir (yalnızca arm64).
+# İmza: .github/android/cawdom-test.keystore — YALNIZCA TEST anahtarı.
+# Parolası bilerek açık; mağaza (Google Play) için gerçek anahtar ileride
+# GitHub Secrets'tan okunacak. Aynı anahtar her derlemede kullanıldığı için
+# yeni .apk eskisinin üstüne kurulur (kayıt silinmez).
+on:
+  workflow_dispatch:
+  push:
+    branches: [android-build]
+  pull_request:
+    paths:
+      - .github/workflows/android.yml
+      - game/export_presets.cfg
+
+env:
+  GODOT_VERSION: 4.7.1-stable
+  GODOT_TEMPLATE_DIR: 4.7.1.stable
+
+jobs:
+  apk:
+    name: .apk derle
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Android şablonu önbelleği
+        id: template-cache
+        uses: actions/cache@v4
+        with:
+          path: android-template
+          key: godot-android-template-${{ env.GODOT_VERSION }}
+
+      - name: Godot'yu indir
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot"
+          echo "GODOT=$RUNNER_TEMP/godot" >> "$GITHUB_ENV"
+
+      - name: Android dışa aktarım şablonunu indir
+        if: steps.template-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -sSL -o "$RUNNER_TEMP/templates.tpz" "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          mkdir -p android-template
+          unzip -q -j "$RUNNER_TEMP/templates.tpz" templates/android_debug.apk templates/android_release.apk templates/version.txt -d android-template
+          rm "$RUNNER_TEMP/templates.tpz"
+
+      - name: Şablonu yerleştir
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          cp android-template/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+
+      - name: Godot'ya Android SDK yolunu ver
+        # Godot apksigner'ı SDK'nın build-tools klasöründen kullanır.
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          ls "$SDK/build-tools"
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.7.tres" <<TRES
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$SDK"
+          export/android/java_sdk_path = "$JAVA_HOME_17_X64"
+          TRES
+          cat "$HOME/.config/godot/editor_settings-4.7.tres"
+
+      - name: Sürüm bilgisini yaz
+        working-directory: game
+        # BuildInfo bu dosyayı okur (lobinin köşesindeki sürüm satırı).
+        run: echo "$(git rev-parse --short HEAD) · $(date -u +%Y-%m-%d)" > build_info.txt
+
+      - name: Projeyi içe aktar
+        working-directory: game
+        run: $GODOT --headless --import
+
+      - name: .apk dışa aktar
+        working-directory: game
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/.github/android/cawdom-test.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: cawdomtest
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: cawdomtest
+        run: |
+          mkdir -p ../build/android
+          # Sürüm kodu her çalıştırmada artar; Android yeni .apk'yı güncelleme sayar.
+          sed -i "s/^version\/code=.*/version\/code=${GITHUB_RUN_NUMBER}/" export_presets.cfg
+          $GODOT --headless --export-release "Android" ../build/android/Cawdom.apk
+          test -f ../build/android/Cawdom.apk
+          ls -lh ../build/android/Cawdom.apk
+
+      - name: İmzayı doğrula
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -n 1)
+          "$BT/apksigner" verify --print-certs build/android/Cawdom.apk | head -n 5
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cawdom-android-apk
+          path: build/android/Cawdom.apk
+          retention-days: 30
+          compression-level: 0
