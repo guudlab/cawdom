@@ -66,12 +66,18 @@ func load_file() -> void:
 	_normalize()
 
 
-func save_file() -> void:
+## `notify`: GUUDLAB ID hesabı bağlıysa kayıt kısa süre sonra buluta da yazılır
+## (bkz. Account.progress_saved). Buluttan gelen kayıt yazılırken kapalıdır.
+func save_file(notify: bool = true) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		push_warning("[test-kayıt] yazılamadı: %s" % path)
 		return
 	file.store_string(JSON.stringify(data))
+	if notify and path == PATH:
+		var account: Node = Engine.get_main_loop().root.get_node_or_null("/root/Account")
+		if account != null:
+			account.progress_saved()
 
 
 func gold() -> int:

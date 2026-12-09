@@ -95,7 +95,13 @@ var _duel_modal: UiModal
 var _version: Label
 var _join_address: LineEdit
 var _settings_modal: UiModal
-var _name_edit: LineEdit
+var _account_name: Label
+var _account_status: Label
+var _link_button: Button
+var _sign_out_button: Button
+var _nickname_modal: NicknameModal
+var _login_modal: LoginModal
+var _delete_modal: UiModal
 var _backend_edit: LineEdit
 var _soon_modal: UiModal
 var _gear_modal: GearModal
@@ -781,17 +787,13 @@ func _build_modals() -> void:
 	dev_column.size_flags_stretch_ratio = 1.0
 	settings_columns.add_child(dev_column)
 
-	player_column.add_child(Ui.text("Oyuncu adın", 21, Ui.GOLD))
-	_name_edit = Ui.line_edit("Adını yaz (en fazla %d harf)" % ProfileRules.NAME_MAX_LENGTH)
-	_name_edit.name = "Name"
-	_name_edit.max_length = ProfileRules.NAME_MAX_LENGTH
-	_name_edit.text = LocalProfile.player_name
-	_name_edit.text_changed.connect(func(_text: String) -> void: _save_name())
-	player_column.add_child(_name_edit)
-	for setting: StringName in [SettingToggle.SOUND, SettingToggle.MUSIC, SettingToggle.HAPTICS, SettingToggle.REDUCE_EFFECTS]:
+	_build_account(player_column)
+	for setting: StringName in [SettingToggle.SOUND, SettingToggle.MUSIC, SettingToggle.HAPTICS]:
 		player_column.add_child(SettingToggle.create_row(setting))
 
 	dev_column.add_child(Ui.text("Oyun", 21, Ui.GOLD))
+	# Hesap bölümü sola girince "Efektleri azalt" sağa geçti (pencere taşmasın).
+	dev_column.add_child(SettingToggle.create_row(SettingToggle.REDUCE_EFFECTS))
 	dev_column.add_child(SettingToggle.create_row(SettingToggle.COMPANION, "Yapay zekâ arkadaş"))
 	# Geliştirici araçları oyuncuya görünmez: geliştirme derlemesinde açıktır,
 	# telefondaki derlemede sürüm yazısına art arda 5 kez dokununca açılır.
@@ -978,11 +980,104 @@ func _select_hero(hero: int) -> void:
 	hero_selected.emit(LocalProfile.hero)
 
 
-func _save_name() -> void:
-	LocalProfile.player_name = ProfileRules.clean_name(_name_edit.text)
-	LocalProfile.save()
+## Ayarlardaki hesap bölümü: ad ve gizli etiket (Kaan#3447), hesap durumu,
+## adı değiştir, hesabı bağla / çıkış yap ve hesabı sil (App Store kuralı).
+func _build_account(column: VBoxContainer) -> void:
+	var head := Ui.hbox(10)
+	head.add_child(Ui.text("Hesabın", 21, Ui.GOLD))
+	var name_row := Ui.hbox(10)
+	_account_name = Ui.text("", 30, Ui.CREAM, true)
+	_account_name.name = "AccountName"
+	_account_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_account_name.clip_text = true
+	name_row.add_child(_account_name)
+	var rename := Ui.button("Adı değiştir", ButtonSkin.Role.NEUTRAL, 21)
+	rename.name = "Rename"
+	rename.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
+	rename.pressed.connect(func() -> void: _nickname_modal.open_for(false))
+	name_row.add_child(rename)
+	_account_status = Ui.text("", 19, Ui.MUTED, false, true)
+	_account_status.name = "AccountStatus"
+	head.add_child(_account_status)
+	column.add_child(head)
+	column.add_child(name_row)
+	var buttons := Ui.hbox(10)
+	_link_button = Ui.button("Hesabı bağla", ButtonSkin.Role.POSITIVE, 21)
+	_link_button.name = "LinkAccount"
+	_link_button.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
+	_link_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_link_button.pressed.connect(func() -> void: _login_modal.open_for(true))
+	buttons.add_child(_link_button)
+	_sign_out_button = Ui.button("Çıkış yap", ButtonSkin.Role.NEUTRAL, 21)
+	_sign_out_button.name = "SignOut"
+	_sign_out_button.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
+	_sign_out_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sign_out_button.pressed.connect(func() -> void:
+		_settings_modal.close()
+		Account.sign_out())
+	buttons.add_child(_sign_out_button)
+	var delete := Ui.button("Hesabı sil", ButtonSkin.Role.DANGER, 21)
+	delete.name = "DeleteAccount"
+	delete.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
+	delete.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	delete.pressed.connect(func() -> void: _delete_modal.open())
+	buttons.add_child(delete)
+	column.add_child(buttons)
+
+	_nickname_modal = NicknameModal.new()
+	_nickname_modal.saved.connect(func() -> void:
+		refresh_profile()
+		profile_changed.emit())
+	add_child(_nickname_modal)
+	_login_modal = LoginModal.new()
+	add_child(_login_modal)
+
+	_delete_modal = UiModal.new("Hesabı sil?", 640.0)
+	_delete_modal.name = "DeleteModal"
+	add_child(_delete_modal)
+	var warning := Ui.text("Hesabın, kahramanların, eşyaların ve tüm ilerlemen kalıcı olarak silinir. Bu geri alınamaz.",
+			22, Ui.CREAM, false, true)
+	warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_delete_modal.content.add_child(warning)
+	var delete_error := Ui.text("", 20, Ui.RED, false, true)
+	delete_error.visible = false
+	_delete_modal.content.add_child(delete_error)
+	var delete_row := Ui.hbox(12)
+	var keep := Ui.button("Vazgeç", ButtonSkin.Role.NEUTRAL, 24)
+	keep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	keep.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
+	keep.pressed.connect(_delete_modal.close)
+	delete_row.add_child(keep)
+	var confirm := Ui.button("Kalıcı olarak sil", ButtonSkin.Role.DANGER, 24)
+	confirm.name = "ConfirmDelete"
+	confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	confirm.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
+	confirm.pressed.connect(func() -> void:
+		confirm.disabled = true
+		var result: Dictionary = await Account.delete_account()
+		confirm.disabled = false
+		if not result["ok"]:
+			delete_error.text = str(result["error"])
+			delete_error.visible = true
+			return
+		_delete_modal.close()
+		_settings_modal.close())
+	delete_row.add_child(confirm)
+	_delete_modal.content.add_child(delete_row)
+
+	Account.changed.connect(_refresh_account)
+	_refresh_account()
+
+
+func _refresh_account() -> void:
+	var shown: String = Account.full_name()
+	if shown == "" or Account.tag_local:
+		shown = LocalProfile.player_name if LocalProfile.player_name != "" else "Oyuncu"
+	_account_name.text = shown
+	_account_status.text = "· " + Account.status_text()
+	_link_button.visible = Account.is_guest
+	_sign_out_button.visible = not Account.is_guest and Account.signed_in()
 	refresh_profile()
-	profile_changed.emit()
 
 
 func _submit_join() -> void:

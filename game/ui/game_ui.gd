@@ -90,6 +90,11 @@ func _ready() -> void:
 	Session.reconnecting.connect(func(attempt: int, attempts: int) -> void:
 		_show_status("Bağlantı koptu, yeniden bağlanılıyor (%d/%d)..." % [attempt, attempts]))
 	Backend.status_changed.connect(_show_status)
+	# Çıkış yapınca ya da hesap silinince ilk açılış ekranına dön.
+	Account.changed.connect(func() -> void:
+		if not _in_game and get_node_or_null("FirstLaunch") == null \
+				and FirstLaunch.wanted(LaunchOptions.mode, DisplayServer.get_name() == "headless"):
+			_show_first_launch())
 	Backend.gold_changed.connect(_set_gold)
 	multiplayer.server_disconnected.connect(func() -> void:
 		# Sunucu az önce bir neden bildirdiyse (ör. bilet reddi) onu ezme.
@@ -99,10 +104,23 @@ func _ready() -> void:
 
 	_in_game = Session.is_active()
 	_apply_screen()
+	if not _in_game and FirstLaunch.wanted(LaunchOptions.mode, DisplayServer.get_name() == "headless"):
+		# İlk açılış: giriş ve takma ad. Açılış animasyonunun altında durur.
+		_show_first_launch()
 	if not _in_game and StudioIntro.wanted(LaunchOptions.mode, DisplayServer.get_name() == "headless"):
 		# En üstte durur; bitince kendini siler ve lobi görünür.
 		_intro = StudioIntro.new()
 		add_child(_intro)
+
+
+## İlk açılış akışını (giriş, takma ad) lobinin üstünde açar; bitince lobi görünür.
+func _show_first_launch() -> void:
+	var first := FirstLaunch.new()
+	_lobby.visible = false
+	first.finished.connect(func() -> void:
+		_lobby.visible = not _in_game
+		_lobby.refresh_profile())
+	add_child(first)
 
 
 # --- Kurulum ---

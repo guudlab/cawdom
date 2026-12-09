@@ -1,0 +1,5 @@
+{
+	"_not": "GUUDLAB ID (Supabase) bağlantısı. Boşsa hesap yalnızca bu cihazda tutulur. anon_key gizli değildir; service_role anahtarı ASLA buraya yazılmaz. Kurulum: docs/supabase.md",
+	"url": "",
+	"anon_key": ""
+}
