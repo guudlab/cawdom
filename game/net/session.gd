@@ -49,6 +49,10 @@ var tower_start: int = 1
 ## Sunucu: bu odada Günün Avı oynanır (bkz. DailyRules). Lobi ya da `--daily`.
 var daily: bool = false
 
+## Sunucu: ilk açılıştaki Eğitim Avı (Bölüm 1'in kısa sürümü, bkz.
+## HuntChapters.tutorial). İlk açılış akışı (FirstLaunch) ya da `--tutorial-hunt`.
+var tutorial: bool = false
+
 ## Sunucu: oda "Oda oluştur" ile açıldı; oyun oda sahibi başlatana kadar
 ## bekler (bkz. RoomGate). Tek başına "Ava çık" ve düelloda false'tur.
 var room_wait: bool = false
@@ -82,6 +86,7 @@ func _ready() -> void:
 	tower = LaunchOptions.tower_floor > 0
 	tower_start = maxi(LaunchOptions.tower_floor, 1)
 	daily = LaunchOptions.daily
+	tutorial = LaunchOptions.tutorial_hunt
 	room_wait = LaunchOptions.room_start > 0.0
 	guest_token = Crypto.new().generate_random_bytes(16).hex_encode()
 	multiplayer.connected_to_server.connect(_on_connected)

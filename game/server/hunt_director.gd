@@ -229,6 +229,8 @@ func advance_radius() -> float:
 func chapter_name() -> String:
 	if daily:
 		return "Günün Avı"
+	if HuntChapters.tutorial:
+		return "Eğitim Avı"
 	var text := HuntChapters.display_name(chapter)
 	if not tower and tier > DifficultyRules.NORMAL:
 		text += " · " + DifficultyRules.display_name(tier)
@@ -402,6 +404,8 @@ func _apply_mode() -> void:
 		tower_rules = PackedStringArray()
 		rule_effects = {}
 		chapter = HuntChapters.clamp_index(Session.chapter)
+	# Eğitim Avı: ilk açılışta Bölüm 1'in kısa sürümü (hep tek kişilik, cihazda).
+	HuntChapters.tutorial = Session.tutorial and not tower and not daily and not Session.duel and chapter == 0
 	if not daily:
 		daily_rule = ""
 	tier = DifficultyRules.NORMAL if tower or daily else DifficultyRules.clamp_tier(Session.tier)
@@ -416,6 +420,8 @@ func _mode_text() -> String:
 				_boss_kind(), chapter + 1, daily_rule, BoonRules.encode(DailyRules.boons(daily_day))]
 	if tower:
 		return "kule modu: kat %d'den, kurallar %s" % [tower_start, ",".join(tower_rules)]
+	if HuntChapters.tutorial:
+		return "eğitim avı: bölüm 1'in kısa sürümü (%d dalga)" % wave_count()
 	return "av modu, bölüm %d: %s, kademe %s" % [chapter + 1, HuntChapters.display_name(chapter), DifficultyRules.display_name(tier)]
 
 
@@ -487,7 +493,8 @@ func _on_tick(delta: float, tick: int) -> void:
 	var before := phase
 	var result := HuntRules.step(
 		phase, wave, _phase_ticks, players.size(), alive.size(), alive_enemy_count(),
-		wave_count(), not LaunchOptions.hunt_once, ready_count,
+		# Eğitim Avı zaferden sonra yeniden başlamaz: oyuncu "Devam" der.
+		wave_count(), not LaunchOptions.hunt_once and not HuntChapters.tutorial, ready_count,
 		(tower or HuntChapters.gate_reached(chapter, wave, targets)) and picked
 				and tick >= start_tick)
 	var changed: bool = result["phase"] != phase or result["wave"] != wave
@@ -554,7 +561,7 @@ func _on_tick(delta: float, tick: int) -> void:
 	if result["victory"] or result["defeat"]:
 		restart_deadline_tick = tick + Balance.HUNT_RESTART_DELAY_TICKS
 		_next_requested = false
-		next_chapter = chapter + 1 if result["victory"] and has_boss() \
+		next_chapter = chapter + 1 if result["victory"] and has_boss() and not HuntChapters.tutorial \
 				and chapter + 1 < HuntChapters.count() else -1
 	if _next_requested:
 		_next_requested = false
