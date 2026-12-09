@@ -9,6 +9,7 @@ extends SceneTree
 ##
 ## Ek argümanlar:
 ##   --intro                Açılış animasyonunu (stüdyo logosu) atlama.
+##   --first-launch         İlk açılış akışını (giriş, takma ad) göster.
 ##   --shots=4,9            Bu saniyelerde görüntü al (dosya: shot_<saniye>.png).
 ##   --shot-dir=<klasör>    Görüntülerin yazılacağı klasör.
 ##   --do=<sn>:press:<yol>  O saniyede, yolu verilen düğmeye basılmış gibi yap.
@@ -27,6 +28,7 @@ var _busy: bool = false
 
 func _initialize() -> void:
 	var show_intro := false
+	var show_first_launch := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
 			for part in arg.substr(8).split(",", false):
@@ -40,10 +42,16 @@ func _initialize() -> void:
 					"method": parts[3] if parts.size() > 3 else ""})
 		elif arg == "--intro":
 			show_intro = true
+		elif arg == "--first-launch":
+			show_first_launch = true
 	_shots.sort()
 	# Açılış animasyonu (stüdyo logosu) olağan çekimlerde lobiyi örtmesin.
 	# (Ad yerine yükleme: bu betik derlenirken autoload'lar henüz tanımlı değildir.)
 	(load("res://ui/studio_intro.gd") as Script).set("skip", not show_intro)
+	# İlk açılış (giriş, takma ad) da yalnızca istenince: --first-launch.
+	(load("res://ui/onboarding/first_launch.gd") as Script).set("skip", not show_first_launch)
+	if show_first_launch:
+		(load("res://backend/account.gd") as Script).set("force_onboarding", 1)
 	DirAccess.make_dir_recursive_absolute(_dir)
 	# Sahne hemen eklenir: oturum açılış olayları ilk karede yayılır ve sahnenin
 	# o sırada hazır olması gerekir (oyunun normal açılışındaki sıra).

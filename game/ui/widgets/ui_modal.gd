@@ -24,6 +24,9 @@ const TOP_GAP: float = 34.0
 const CLOSE_SIDE: float = 62.0
 
 var content: VBoxContainer
+## false ise karanlık alana dokunmak pencereyi kapatmaz ve çarpı gizlenir
+## (ilk açılıştaki takma ad gibi atlanamayan adımlar). Bkz. set_dismissable.
+var dismissable: bool = true
 ## Başlık bandının sağ tarafı, kapatma düğmesinin solu: pencereler buraya
 ## küçük göstergeler koyabilir (ör. Ekipman'da güç). Yalnızca Oyuncak stilinde.
 var header: HBoxContainer
@@ -53,7 +56,7 @@ func _init(title: String, width: float = 620.0, icon_name: String = "") -> void:
 	dim.color = Color(Ui.NIGHT, 0.72)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		if dismissable and event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 			close()
 	)
 	add_child(dim)
@@ -142,6 +145,14 @@ func _build_ribbon(top: Control, title: String) -> void:
 	close_button.pressed.connect(close)
 	top.add_child(close_button)
 	header = Ui.hbox(10)
+
+
+## Pencere oyuncu tarafından kapatılabilir mi (çarpı ve karanlık alan)?
+func set_dismissable(value: bool) -> void:
+	dismissable = value
+	var close_button := find_child("Close", true, false) as Control
+	if close_button != null:
+		close_button.visible = value
 
 
 ## Başlığın solundaki simgeyi değiştirir (Oyuncak stilinde).
