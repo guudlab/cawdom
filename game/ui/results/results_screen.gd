@@ -29,6 +29,21 @@ const NAME_MIN_WIDTH: float = 72.0
 ## sıkışır.
 const COMPACT_ROWS: int = 4
 const LEFT_MIN_WIDTH: float = 400.0
+## Dar ekranda sol sütun (başlık ve kahramanlar) en çok buna kadar daralır.
+const LEFT_TIGHT_WIDTH: float = 300.0
+## Başlığın yazı boyu: normalde ve yer daraldığında en küçük hali.
+const TITLE_SIZE: int = 60
+const TITLE_SIZE_MIN: int = 42
+## Bilgi hapının iç boşluğu (sol + sağ); yazı bu pay düşülüp kaydırılır.
+const INFO_PAD: float = 52.0
+## Bilgi satırındaki bölümlerin ayracı; yer yetmezse satır buradan bölünür.
+const INFO_SEP: String = "    •    "
+## Düğme satırı: Lobiye dön ve küçük Tekrar oyna düğmesinin normal ve dar
+## ekrandaki genişliği.
+const LOBBY_WIDTH: float = 250.0
+const LOBBY_WIDTH_TIGHT: float = 190.0
+const REPLAY_WIDTH: float = 220.0
+const REPLAY_WIDTH_TIGHT: float = 170.0
 ## Takım dizilimindeki resimlerin boyu: öndeki (bu cihazın oyuncusu) ve diğerleri.
 const LINEUP_FRONT: float = 250.0
 const LINEUP_SIDE: float = 222.0
@@ -87,6 +102,7 @@ var _lineup: HBoxContainer
 var _info: Label
 var _info_pill: PanelContainer
 var _right: VBoxContainer
+var _left: VBoxContainer
 var _rows: VBoxContainer
 ## Ödül kartları (bkz. `_card`).
 var _gold_card: Dictionary
@@ -96,6 +112,12 @@ var _chest_card: Dictionary
 ## Günün Avı'nda kalan hak (-1: Günün Avı değil).
 var _daily_tries: int = -1
 var _again: ShinyButton
+var _lobby: Button
+var _buttons: HBoxContainer
+## Sığdırma bir sonraki kareye ertelendi (bkz. `_queue_fit`).
+var _fit_queued: bool = false
+## Kahraman dizilimini en son kuran ölçü; değişmediyse dizilim yeniden kurulmaz.
+var _lineup_key: String = ""
 var _next: ShinyButton
 ## "Sonraki bölüm" görünürken "Tekrar oyna"nın küçük hali.
 var _replay: Button
@@ -181,9 +203,10 @@ func _set_mood(victory: bool) -> void:
 func _build_left(columns: HBoxContainer) -> void:
 	var column := Ui.vbox(4)
 	column.custom_minimum_size = Vector2(LEFT_MIN_WIDTH, 0)
+	_left = column
 	columns.add_child(column)
 
-	_title = Ui.text("", 60, Ui.GOLD, true)
+	_title = Ui.text("", TITLE_SIZE, Ui.GOLD, true)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Ui.outline(_title, 12)
 	Ui.drop_shadow(_title, 6, Ui.INK)
@@ -234,6 +257,10 @@ func _build_left(columns: HBoxContainer) -> void:
 	_info_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(_info_pill)
 	_info = Ui.text("", 20)
+	# Uzun bilgi satırı (bölüm, süre, "Zor tamamlandı") sütuna sığmazsa alt
+	# satıra geçer; sütunu genişletip sağ sütunu ekrandan itmez.
+	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_info_pill.add_child(_info)
 
 
@@ -309,9 +336,11 @@ func _build_right(columns: HBoxContainer) -> void:
 
 	var buttons := Ui.hbox(20)
 	column.add_child(buttons)
+	_buttons = buttons
 	var lobby := Ui.button("Lobiye dön", ButtonSkin.Role.NEUTRAL, 32)
+	_lobby = lobby
 	lobby.name = "LobbyButton"
-	lobby.custom_minimum_size = Vector2(250, 92)
+	lobby.custom_minimum_size = Vector2(LOBBY_WIDTH, 92)
 	lobby.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	lobby.pressed.connect(func() -> void: lobby_pressed.emit())
 	buttons.add_child(lobby)
@@ -331,7 +360,7 @@ func _build_right(columns: HBoxContainer) -> void:
 		next_pressed.emit())
 	_replay = Ui.button(_again_text(), ButtonSkin.Role.NEUTRAL, 28)
 	_replay.name = "ReplayButton"
-	_replay.custom_minimum_size = Vector2(220, 92)
+	_replay.custom_minimum_size = Vector2(REPLAY_WIDTH, 92)
 	_replay.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_replay.visible = false
 	_replay.pressed.connect(func() -> void: again_pressed.emit())
@@ -621,6 +650,7 @@ func set_reward(reward: Dictionary) -> void:
 				DifficultyRules.color(tier).darkened(0.25))
 	if reward.has("tier_cleared"):
 		_info.text += "    •    %s tamamlandı: yeni yıldız!" % str(reward["tier_cleared"])
+		_queue_fit()
 	if reward.get("replay", false):
 		# Daha önce temizlenen bölüm: ödül azaltılmış (bkz. LootRules.REPLAY_SCALE).
 		_set_corner(_gold_card, "Tekrar: %%%d" % roundi(LootRules.REPLAY_SCALE * 100.0), Color("6b6b7a"))
@@ -838,6 +868,8 @@ func set_ready_state(ready: int, players: int, seconds_left: int, local_ready: b
 	if _next.visible:
 		_next.subtitle = ("Yeni: %s" if _next_unlocked else "%s") % _next_name + "  ·  " + timer
 		_replay.text = _again_text()
+	# Düğme yazıları değişti; satır hâlâ sığıyor mu bakılır.
+	_queue_fit()
 
 
 ## Bossu yenilen bölümden sonra açılan bölümün adı; boşsa düğme gizlenir.
@@ -938,16 +970,22 @@ func _fill_lineup(rows: Array[Dictionary], local_slot: int, room: float) -> void
 ## İki sütunu, kenar boşlukları düşüldükten sonra kalan genişliğe sığdırır.
 ## Tablo en zengin halinden (geniş sütunlar, sınıf adları) en yalın haline doğru
 ## denenir; kahraman dizilimine yer bırakan ilk hal kalır, dizilim de artan yere
-## göre küçülür. O da yetmezse önce sütun arası boşluk daralır, sonra uzun adlar
-## kısaltılır. Böylece uzun adlar ya da çentik yüzünden daralan ekran tabloyu
-## güvenli alanın dışına taşırmaz.
+## göre küçülür. Yine yetmezse sırayla: düğmeler daralır, başlık küçülür, sol
+## sütun `LEFT_TIGHT_WIDTH`'e kadar daralır, sütun arası boşluk daralır ve en
+## son uzun adlar kısaltılır. Bilgi hapı sol sütuna göre alt satıra geçer.
+## Böylece uzun adlar, uzun bilgi satırı ya da çentik yüzünden daralan ekran
+## sağ sütunu güvenli alanın dışına taşırmaz.
 func _fit_width() -> void:
+	_fit_queued = false
 	if not is_inside_tree():
 		return
 	_limit_names(INF)
+	# Bilgi hapı ölçüme karışmasın: genişliği en sonda sol sütuna göre verilir.
+	_info.custom_minimum_size.x = 0.0
+	_set_tight_buttons(false)
+	_title.add_theme_font_size_override("font_size", TITLE_SIZE)
 	var room := size.x - SafeArea.left - SafeArea.right - COLUMN_GAP
-	var left_min := maxf(LEFT_MIN_WIDTH, maxf(
-		_title.get_combined_minimum_size().x, _info_pill.get_combined_minimum_size().x))
+	var left_min := maxf(LEFT_MIN_WIDTH, _title.get_combined_minimum_size().x)
 	var layouts: Array[Array] = [[COLUMNS_WIDE, true], [COLUMNS_WIDE, false], [COLUMNS_NARROW, false]]
 	var lineup_room := left_min
 	for layout in layouts:
@@ -955,12 +993,70 @@ func _fit_width() -> void:
 		lineup_room = room - _right.get_combined_minimum_size().x
 		if lineup_room >= left_min:
 			break
+	if lineup_room < left_min:
+		_set_tight_buttons(true)
+		lineup_room = room - _right.get_combined_minimum_size().x
+	if lineup_room < left_min:
+		# Başlık yere göre küçülür; sol sütun da başlıkla birlikte daralır.
+		var title_size := TITLE_SIZE
+		while title_size > TITLE_SIZE_MIN and _title.get_combined_minimum_size().x > maxf(lineup_room, LEFT_TIGHT_WIDTH):
+			title_size -= 2
+			_title.add_theme_font_size_override("font_size", title_size)
+		left_min = clampf(lineup_room, maxf(LEFT_TIGHT_WIDTH, _title.get_combined_minimum_size().x), left_min)
+	_left.custom_minimum_size.x = left_min
 	var over := maxf(0.0, left_min - lineup_room)
 	var gap := COLUMN_GAP - minf(over, COLUMN_GAP - COLUMN_GAP_MIN)
 	_columns.add_theme_constant_override("separation", roundi(gap))
 	if over > COLUMN_GAP - gap:
 		_limit_names(room + COLUMN_GAP - gap - left_min)
-	_fill_lineup(_lineup_rows, _lineup_local, maxf(lineup_room, left_min))
+	var left_width := maxf(lineup_room, left_min)
+	_fit_info(left_width)
+	var key := "%d|%d|%d" % [_lineup_rows.size(), _lineup_local, roundi(left_width)]
+	if key != _lineup_key:
+		_lineup_key = key
+		_fill_lineup(_lineup_rows, _lineup_local, left_width)
+
+
+## Sığdırmayı bu karenin sonuna erteler; aynı karedeki birden çok değişiklik
+## (ödül, düğme yazıları) tek ölçüme düşer.
+func _queue_fit() -> void:
+	if _fit_queued:
+		return
+	_fit_queued = true
+	_fit_width.call_deferred()
+
+
+## Bilgi hapı yazısı tek satıra sığıyorsa tek satır kalır; sığmıyorsa "•"
+## ayraçlarından alt satırlara bölünür (parçanın ortasından kırılmaz). Tek bir
+## parça bile sığmazsa sözcükten kaydırılır.
+func _fit_info(width: float) -> void:
+	var limit := maxf(width - INFO_PAD, 0.0)
+	var parts := _info.text.replace("\n", INFO_SEP).split(INFO_SEP)
+	var lines: Array[String] = []
+	for part in parts:
+		if not lines.is_empty() and _info_width(lines[-1] + INFO_SEP + part) <= limit:
+			lines[-1] += INFO_SEP + part
+		else:
+			lines.append(part)
+	_info.text = "\n".join(lines)
+	var widest := 0.0
+	for line in lines:
+		widest = maxf(widest, _info_width(line))
+	_info.custom_minimum_size.x = ceilf(minf(widest, limit))
+
+
+func _info_width(line: String) -> float:
+	var font := _info.get_theme_font("font")
+	return font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			_info.get_theme_font_size("font_size")).x + 2.0
+
+
+## Dar ekranda Lobiye dön ve küçük Tekrar oyna düğmeleri daralır ki Sonraki
+## bölüm düğmesine yer kalsın.
+func _set_tight_buttons(tight: bool) -> void:
+	_lobby.custom_minimum_size.x = LOBBY_WIDTH_TIGHT if tight else LOBBY_WIDTH
+	_replay.custom_minimum_size.x = REPLAY_WIDTH_TIGHT if tight else REPLAY_WIDTH
+	_buttons.add_theme_constant_override("separation", 12 if tight else 20)
 
 
 ## Tablonun satırlarını `width` genişliğe sığdırır: sığmayan satırdaki oyuncu

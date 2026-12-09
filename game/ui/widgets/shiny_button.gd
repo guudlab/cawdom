@@ -14,6 +14,7 @@ var title: String = "":
 		title = value
 		if _title != null:
 			_title.text = value
+			update_minimum_size()
 
 var subtitle: String = "":
 	set(value):
@@ -21,6 +22,7 @@ var subtitle: String = "":
 		if _subtitle != null:
 			_subtitle.text = value
 			_subtitle.visible = value != ""
+			update_minimum_size()
 
 ## Başlığın solunda duran 3B simge (ör. "AVA ÇIK"ta kılıç); boşsa simge yoktur.
 var art: Texture2D = null:
@@ -68,6 +70,17 @@ func _init(text: String = "", sub: String = "", title_size: int = 46) -> void:
 	# Zaten alt kenarına doğru çöktüğü için ölçeği az oynar.
 	PressFeel.attach(self, &"ui_confirm", 0.97)
 	_layout()
+
+
+## En küçük boy, başlığın ve açıklamanın sığacağı kadardır; böylece kutular
+## düğmeyi yazısından dar yapamaz ve yazı düğmenin dışına taşmaz.
+func _get_minimum_size() -> Vector2:
+	if _content == null:
+		return Vector2.ZERO
+	var art_room := 0.0
+	if _art != null and _art.visible:
+		art_room = maxf(size.y - ButtonSkin.DROP, 0.0) * 1.02 * 0.62
+	return Vector2(_content.get_combined_minimum_size().x + art_room + 2.0 * EDGE_INSET, 0.0)
 
 
 func _layout() -> void:
