@@ -10,6 +10,8 @@ extends SceneTree
 ## --case=win      Boss yenildi: 2 oyuncu, seviye atladı, taç parçası, destansı eşya, sonraki bölüm.
 ## --case=plain    Bosssuz zafer: 3 oyuncu, seviye atlamadı, eşya yok.
 ## --case=loss     Yenilgi: 4 oyuncu, az ödül.
+## --case=hard    Kaan'ın iPhone'daki durumu: Zor kademe ilk kez bitti (uzun bilgi
+##                 satırı), 4 ödül kartı, uzun adlı sonraki bölüm.
 ## --case=feather  Bölüm 4'ün bossu ilk kez yenildi: Taç Tüyü ve Gak'ın zafer kartı
 ##                 (--at=3.5 ile tüy ekranı görünür).
 ## --safe-area=L,T,R,B  Çentikli telefon taklidi (bkz. capture.gd).
@@ -47,9 +49,11 @@ func _show() -> void:
 		(load("res://ui/theme/safe_area.gd") as GDScript).refresh(root, _safe)
 		_screen.apply_safe_area()
 	var rows: Array[Dictionary] = []
-	var summary := {"victory": _case != "loss", "stars": 3 if _case == "win" else (2 if _case == "plain" else 0),
+	var summary := {"victory": _case != "loss", "stars": 3 if _case in ["win", "hard"] else (2 if _case == "plain" else 0),
 		"ticks": 56 * 30, "rows": rows}
 	var people: Array = [["Kaan", 0, 1038, 0, 175], ["Yoldaş", 1, 1292, 1, 36]]
+	if _case == "hard":
+		people[0][0] = "Şövalye Kaan"
 	if _case == "plain":
 		people.append(["Mehmet", 2, 640, 2, 210])
 	elif _case == "loss":
@@ -59,6 +63,9 @@ func _show() -> void:
 		var p: Array = people[i]
 		rows.append({"slot": i, "name": p[0], "hero": p[1], "damage": p[2], "revives": p[3], "taken": p[4]})
 	_screen.show_summary(summary, 0)
+	if _case == "hard":
+		# Önizlemede av yok (HuntDirector.current boş); bilgi satırı elle yazılır.
+		_screen._info.text = "Çürük Koru  ·  Bölüm 6  ·  Zor    •    Süre 01:11"
 	var reward := {"gold": 120, "xp": 250, "level_known": true, "level_before": 4, "level": 5,
 		"level_xp": 80, "level_xp_needed": 400, "persisted": true,
 		"materials": {"diken_lifi": 3, "bogurtlen_taci_parcasi": 1},
@@ -74,9 +81,14 @@ func _show() -> void:
 			"materials": {"diken_lifi": 1}, "boss_chest": false}
 	if _case == "feather":
 		reward["feather"] = 3
+	if _case == "hard":
+		reward["tier"] = 1
+		reward["tier_cleared"] = "Zor"
 	_screen.set_reward(reward)
 	if _case == "win":
 		_screen.set_next_chapter("Sisli Bataklık")
+	elif _case == "hard":
+		_screen.set_next_chapter("Göktaşı Krateri")
 	_screen.set_ready_state(0, rows.size(), 12, false)
 
 
