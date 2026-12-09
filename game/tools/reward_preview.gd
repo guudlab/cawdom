@@ -6,6 +6,7 @@ extends SceneTree
 ## Video (Movie Maker):
 ##   xvfb-run godot --path game --resolution 1280x720 --fixed-fps 30 \
 ##       --write-movie /tmp/odul.avi -s tools/reward_preview.gd
+## Sonda krallıktaki toplama gibi altınlar sol üstteki sayaca uçar.
 ## Tek kare: -- --shot=/tmp/odul.png --at=4.0
 
 var _shot: String = ""
@@ -15,7 +16,9 @@ var _opening: Control
 var _buzz: Label
 var _buzz_left: float = 0.0
 var _steps: Array = []
-var _end: float = 15.5
+var _end: float = 17.5
+var _chip: Label
+var _bg: TextureRect
 
 
 func _initialize() -> void:
@@ -34,6 +37,7 @@ func _initialize() -> void:
 	bg.texture = tex
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(bg)
+	_bg = bg
 	_opening = (load("res://ui/lobby/chest_opening.gd") as GDScript).new()
 	root.add_child(_opening)
 	_buzz = Label.new()
@@ -46,6 +50,12 @@ func _initialize() -> void:
 	_buzz.modulate.a = 0.0
 	root.add_child(_buzz)
 	(load("res://audio/haptics.gd") as GDScript).set("listener", _on_buzz)
+	# Krallıktaki toplama gibi: altınlar sayaca uçar (RewardFx.fly_icons).
+	_chip = Label.new()
+	_chip.text = "🪙 12.480"
+	_chip.add_theme_font_size_override("font_size", 30)
+	_chip.position = Vector2(40, 24)
+	root.add_child(_chip)
 	var sample: Array = [
 		{"type": "gold", "amount": 1250},
 		{"type": "materials", "materials": {"diken_lifi": 6, "yosun_kabugu": 3}},
@@ -62,6 +72,12 @@ func _initialize() -> void:
 		[10.2, func() -> void: _opening.close()],
 		[10.6, func() -> void: _opening.show_cards("SEZON YOLU · KADEME 12", "",
 				[{"type": "item", "item": {"template": "yay_altin", "rarity": "rare"}}])],
+		[14.6, func() -> void: _opening.close()],
+		[15.0, func() -> void:
+			var fx: GDScript = load("res://ui/widgets/reward_fx.gd")
+			var icons: GDScript = load("res://ui/theme/item_icons.gd")
+			fx.call("fly_icons", _bg, icons.call("named", "coin"), Vector2(640, 420),
+					_chip.get_global_rect().get_center(), 7, _chip)],
 	]
 
 

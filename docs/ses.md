@@ -57,6 +57,11 @@ Bir sesi değiştirmek için aynı adla yeni dosya koymak yeter; kod adlara bağ
 | staff_cast | 0,7 s | Magic staff casting a small fire bolt: fiery whoosh ending in a small flame burst |
 | frost_fan | 1 s | Several arrows released at once in a fan volley with a frosty crystalline shimmer |
 | meteor | 1 s | Small meteor: deep descending whistle into a heavy fiery explosion impact |
+| chest_land | 0,8 s | Heavy wooden treasure chest dropping onto a stone floor, solid deep thump with a short metallic clank of iron bands, mobile game UI, no reverb tail |
+| chest_shake | 0,6 s | Wooden treasure chest rattling and shaking violently, coins and gems jingling inside, short burst, mobile game |
+| chest_burst | 1,5 s | Magical treasure chest bursting open, bright sparkling whoosh with a punchy impact and shimmering magic chime, rewarding, mobile game UI |
+| card_flip | 0,5 s | Quick crisp playing card flip swish with a light magical sparkle, mobile game UI |
+| reward_shine | 1,6 s | Rare legendary item reveal, shimmering ascending magical chime with a warm choir sparkle, triumphant, short, mobile game |
 | burn_tick | 0,5 s | Very short soft crackle of small flames burning, quiet, subtle |
 | freeze_hit | 0,5 s | Short sharp ice crack and frost crystallizing on impact |
 

@@ -225,7 +225,7 @@ func _chest_sequence(run: int) -> void:
 	fall.tween_property(_chest, "position:y", 0.0, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	fall.tween_callback(func() -> void:
 		Haptics.tap()
-		Sfx.play(&"ui_confirm"))
+		Sfx.play(&"chest_land"))
 	fall.tween_property(_chest, "scale", Vector2(1.22, 0.78), 0.07)
 	fall.tween_property(_chest, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	await fall.finished
@@ -246,7 +246,7 @@ func _chest_sequence(run: int) -> void:
 			Haptics.bump()
 		else:
 			Haptics.tap()
-		Sfx.play(&"ui_tap")
+		Sfx.play(&"chest_shake", -4.0 + 2.0 * hit)
 		await shake.finished
 		if run != _run:
 			return
@@ -255,8 +255,7 @@ func _chest_sequence(run: int) -> void:
 			return
 	# Patlama.
 	Haptics.thud()
-	Sfx.play(&"coin")
-	Sfx.play(&"skill")
+	Sfx.play(&"chest_burst")
 	_chest_burst.play()
 	_flash.color.a = 0.5
 	var flash := create_tween()
@@ -291,7 +290,7 @@ func _deal_cards(from_chest: bool) -> void:
 		back.set_meta("fly", fly)
 		fly.tween_interval(delay)
 		fly.tween_callback(func() -> void:
-			Sfx.play(&"ui_tap")
+			Sfx.play(&"card_flip", -6.0)
 			if index % 2 == 0:
 				Haptics.tap())
 		fly.tween_property(back, "modulate:a", 1.0, 0.08)
@@ -345,7 +344,8 @@ func _reveal_next() -> void:
 	_revealed += 1
 	var card := _cards[index]
 	var rarity := RewardArt.rarity(card)
-	Sfx.play(&"coin")
+	Sfx.play(&"card_flip")
+	Sfx.play(&"reward_shine" if rarity == "epic" or rarity == "legendary" else &"coin")
 	Haptics.reward(rarity)
 	var back := _shown[index]
 	if back.has_meta("fly"):
