@@ -57,6 +57,8 @@ const SIDE_SIZE := Vector2(170, 66)
 ## Davet elipsinin, sahnedeki davet noktasından yukarı kayması (kahramanın
 ## ayak hizasına gelsin).
 const INVITE_LIFT := 70.0
+## Döndürme alanının genişliği, kahramanın ekrandaki boyuna oranla.
+const SPIN_AREA_WIDTH := 0.6
 
 const STAR_GOLD: Texture2D = preload("res://assets/ui/rewards/star_gold.png")
 const STAR_EMPTY: Texture2D = preload("res://assets/ui/rewards/star_empty.png")
@@ -113,6 +115,9 @@ var _season_badge_label: Label
 ## Kule: alınmayı bekleyen kat sandıkları.
 var _tower_badge: PanelContainer
 var _soon_text: Label
+## Kahramanı parmakla döndürme alanı (görünmez) ve son sürükleme hızı (piksel/sn).
+var _spin_area: Control
+var _spin_velocity: float = 0.0
 
 # Kenarlara göre konumlanan kaplar; güvenli alan değişince yeniden yerleşir.
 var _profile_button: Button
@@ -142,6 +147,8 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_shade()
+	# Düğmelerin altında kalsın diye ilk eklenir: düğmeler her zaman önceliklidir.
+	_build_spin_area()
 	_build_profile()
 	_build_top_right()
 	_build_menu()
@@ -473,6 +480,34 @@ func _count_badge(button: Control) -> PanelContainer:
 	badge.resized.connect(place)
 	button.resized.connect(place)
 	return badge
+
+
+## Kahramanın üstünde görünmez bir dokunma alanı: basılı tutup yana sürükleyince
+## kahraman 360° döner, bırakınca biraz süzülüp durur. Yeri her karede
+## kahramanı izler (bkz. `_process`).
+func _build_spin_area() -> void:
+	_spin_area = Control.new()
+	_spin_area.name = "HeroSpinArea"
+	_spin_area.mouse_filter = Control.MOUSE_FILTER_STOP
+	_spin_area.gui_input.connect(_on_spin_input)
+	add_child(_spin_area)
+
+
+func _on_spin_input(event: InputEvent) -> void:
+	if stage == null:
+		return
+	var button := event as InputEventMouseButton
+	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
+		if not button.pressed:
+			stage.spin_release(_spin_velocity)
+		_spin_velocity = 0.0
+		_spin_area.accept_event()
+		return
+	var motion := event as InputEventMouseMotion
+	if motion != null and (motion.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		stage.spin_drag(motion.relative.x)
+		_spin_velocity = motion.velocity.x
+		_spin_area.accept_event()
 
 
 ## Kahramanın çevresi: başının üstünde seviye + ad etiketi ve hemen yanında
@@ -895,6 +930,12 @@ func _process(_delta: float) -> void:
 	_head_tag.position = Vector2(head.x - width * 0.5, top)
 	_costume_button.position = Vector2(head.x - width * 0.5 + _head_tag.size.x + 10.0,
 		top + (_head_tag.size.y - _costume_button.size.y + ButtonSkin.DROP) * 0.5)
+	# Döndürme alanı: baş etiketinin altından ayak ucunun biraz altına kadar.
+	var feet := stage.hero_anchor(hero)
+	var tall := maxf(feet.y - head.y, 120.0)
+	var wide := maxf(tall * SPIN_AREA_WIDTH, Ui.TOUCH_MIN)
+	_spin_area.position = Vector2(head.x - wide * 0.5, head.y)
+	_spin_area.size = Vector2(wide, tall * 1.08)
 	for slot in _invites.size():
 		var invite := _invites[slot]
 		# Elips kahramanın ayak hizasına çekilir (bkz. INVITE_LIFT).

@@ -27,6 +27,11 @@ const MOVE_SECONDS: float = 0.3
 ## Bekleme animasyonu yüzünü kapatan kahramanlar (asayı yüzünün önünde tutuyor)
 ## lobide duruş pozunda kalır ve hafifçe salınır.
 const REST_POSE_HEROES: Array[String] = []
+## Parmakla döndürme: yatay sürüklemede piksel başına dönüş (radyan).
+const SPIN_PER_PIXEL: float = 0.011
+## Bırakınca süzülmenin en yüksek hızı (radyan/sn) ve yavaşlama katsayısı (1/sn).
+const SPIN_MAX_SPEED: float = 14.0
+const SPIN_FRICTION: float = 4.5
 
 const TREE: PackedScene = preload("res://assets/environment/env_tree_round_a.glb")
 const HUT: PackedScene = preload("res://assets/environment/env_hut_crow_a.glb")
@@ -46,6 +51,10 @@ var _selected: int = 0
 var _built: bool = false
 var _swaying: Array[Node3D] = []
 var _time: float = 0.0
+## Seçili kahramanın parmakla verilen dönüşü (Y ekseni, radyan) ve süzülme hızı.
+var _spin: float = 0.0
+var _spin_speed: float = 0.0
+var _spin_held: bool = false
 
 
 func _ready() -> void:
@@ -61,6 +70,35 @@ func _process(delta: float) -> void:
 	for model in _swaying:
 		model.scale = Vector3(1.0, 1.0 + 0.012 * sin(_time * 2.2), 1.0) * HERO_SCALE
 		model.rotation.y = 0.06 * sin(_time * 1.1)
+	if not _spin_held and absf(_spin_speed) > 0.01:
+		_spin += _spin_speed * delta
+		_spin_speed *= exp(-SPIN_FRICTION * delta)
+		_apply_spin()
+
+
+## Oyuncu kahramana basıp yana sürükledi: `pixels` kadar döndürür.
+func spin_drag(pixels: float) -> void:
+	_spin_held = true
+	_spin_speed = 0.0
+	_spin += pixels * SPIN_PER_PIXEL
+	_apply_spin()
+
+
+## Parmak kalktı: son sürükleme hızıyla (piksel/sn) bir süre süzülür.
+func spin_release(pixels_per_second: float) -> void:
+	_spin_held = false
+	_spin_speed = clampf(pixels_per_second * SPIN_PER_PIXEL, -SPIN_MAX_SPEED, SPIN_MAX_SPEED)
+
+
+## Seçili kahramanın parmakla verilen dönüşü (test ve ekran görüntüsü için).
+func spin_angle() -> float:
+	return _spin
+
+
+func _apply_spin() -> void:
+	_spin = wrapf(_spin, -PI, PI)
+	if _built and _selected >= 0 and _selected < _heroes.size():
+		_heroes[_selected].rotation.y = _spin
 
 
 ## Sahneyi açar ya da kapatır. Açıkken kamera lobi kamerasıdır.
@@ -97,10 +135,15 @@ func _apply_costumes() -> void:
 func set_selected(hero: int, animate: bool = true) -> void:
 	var changed := hero != _selected
 	_selected = hero
+	if changed:
+		# Yeni kahraman yüzü kameraya dönük gelir.
+		_spin = 0.0
+		_spin_speed = 0.0
 	if not _built:
 		return
 	for i in _heroes.size():
 		var node := _heroes[i]
+		node.rotation.y = _spin if i == hero else 0.0
 		node.visible = i == hero
 		node.position = HERO_SPOT
 		node.scale = Vector3.ONE * HERO_SIZE
