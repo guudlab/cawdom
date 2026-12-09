@@ -22,6 +22,8 @@ const PAGE: int = 5
 const PAD: float = 9.0
 const ORB: float = 116.0
 const NAV_H: float = 112.0
+## Ödül görünümü (taslak karşılaştırma için): "a" kaide, "b" sade disk, "c" kart.
+static var look: String = "b"
 const PITCH: float = 52.0
 const INK: Color = Color("2b1d44")
 const ORB_SHADER: Shader = preload("res://ui/lobby/reward_orb.gdshader")
@@ -57,6 +59,9 @@ var _dim_material: StandardMaterial3D
 
 func _init() -> void:
 	name = "SeasonRoad"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--road-look="):
+			look = arg.trim_prefix("--road-look=")
 	clip_contents = true
 	_container = SubViewportContainer.new()
 	_container.name = "World"
@@ -271,10 +276,10 @@ func _build_world() -> void:
 		var cyl := CylinderMesh.new()
 		cyl.top_radius = 1.05
 		cyl.bottom_radius = 1.15
-		cyl.height = 0.22
+		cyl.height = 0.75 if look == "a" else 0.22
 		cyl.radial_segments = 32
 		disc.mesh = cyl
-		disc.position = Vector3(_tier_x(tier), 0.1, 0)
+		disc.position = Vector3(_tier_x(tier), cyl.height * 0.5, 0)
 		_world.add_child(disc)
 		_discs.append(disc)
 	# Süsler: her basamak arasında arkada ve önde birer-ikişer parça; plaza
@@ -285,7 +290,7 @@ func _build_world() -> void:
 		var tx := _tier_x(tier) + STEP * 0.5
 		var lobe := posmod(tier, 3)
 		if lobe == 0:
-			_piece("fountain-round", Vector3(tx, 0.02, -3.3), 0.0, 1.25)
+			_piece("bench", Vector3(tx, 0.02, -4.2), 180.0, 1.4)
 		else:
 			_piece(back_set[_rng.randi() % back_set.size()], Vector3(tx + _rng.randf_range(-0.6, 0.6), 0.02, -3.6), _rng.randf_range(150, 210), 1.45)
 		_piece(front_set[_rng.randi() % front_set.size()], Vector3(tx + _rng.randf_range(-1.2, 1.2), 0.02, 5.4 + _rng.randf_range(-0.4, 0.6)), _rng.randf_range(0, 360), 1.9)
@@ -408,6 +413,33 @@ func _rebuild_overlay() -> void:
 		_strip.add_child(number)
 
 
+## Yumuşak yazı gölgesi (kontur yok).
+static func _soft(label: Label, strength: float = 0.3) -> void:
+	label.add_theme_constant_override("outline_size", 0)
+	label.add_theme_constant_override("shadow_outline_size", 0)
+	label.add_theme_color_override("font_shadow_color", Color(0.1, 0.05, 0.2, strength))
+	label.add_theme_constant_override("shadow_offset_x", 0)
+	label.add_theme_constant_override("shadow_offset_y", 2)
+
+
+## Konturu soyulmuş ödül resmi (assets/ui/rewards/flat), yoksa asıl resim.
+static func _picture(reward: Dictionary, side: float) -> TextureRect:
+	var rect := RewardArt.picture(reward, side)
+	if rect.texture != null and rect.texture.resource_path != "":
+		var flat := rect.texture.resource_path.replace("/rewards/", "/rewards/flat/")
+		if flat != rect.texture.resource_path and ResourceLoader.exists(flat):
+			rect.texture = load(flat)
+	return rect
+
+
+## Yerde yumuşak gölge.
+func _shadow(center: Vector2, width: float) -> TextureRect:
+	var shadow := _glow(Color(0.12, 0.06, 0.2, 0.32), width)
+	shadow.size = Vector2(width, width * 0.32)
+	shadow.position = center - shadow.size * 0.5
+	return shadow
+
+
 func _free_node(tier: int, ground: Vector2, take: bool) -> Control:
 	var reward := SeasonRules.reward(tier, "free")
 	var claimed := (_state.get("claimed_free", []) as Array).has(tier)
@@ -418,7 +450,7 @@ func _free_node(tier: int, ground: Vector2, take: bool) -> Control:
 	holder.position = ground
 	var center := Vector2(0, -84)
 	if claimable and not LocalProfile.reduce_effects:
-		var glow := _glow(Color(1.0, 0.92, 0.5, 0.9), 250.0)
+		var glow := _glow(Color(1.0, 0.94, 0.6, 0.75), 240.0)
 		glow.position = center - glow.size * 0.5
 		holder.add_child(glow)
 	var button := Button.new()
@@ -429,20 +461,35 @@ func _free_node(tier: int, ground: Vector2, take: bool) -> Control:
 	button.position = center - button.size * 0.5
 	for state_name: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 		button.add_theme_stylebox_override(state_name, StyleBoxEmpty.new())
-	button.add_child(_orb(_orb_fill(reward), ORB, claimed))
-	var picture := RewardArt.picture(reward, ORB * 0.78)
-	picture.position = Vector2(ORB * 0.11, ORB * 0.09)
-	picture.size = Vector2(ORB * 0.78, ORB * 0.78)
+	var picture_side := ORB * 0.78
+	match look:
+		"a":
+			# Kaide: daire yok; ödül yoldaki kaidenin üstünde, altında gölge.
+			holder.add_child(_shadow(Vector2(0, -6), ORB * 0.9))
+			picture_side = ORB * 1.0
+		"b":
+			holder.add_child(_shadow(Vector2(0, -16), ORB * 0.95))
+			button.add_child(_orb(_orb_fill(reward), ORB, claimed))
+		"c":
+			holder.add_child(_shadow(Vector2(0, -10), ORB * 0.95))
+			button.size = Vector2(ORB * 0.92, ORB * 1.12)
+			button.position = center - button.size * 0.5 + Vector2(0, 6)
+			button.add_child(_flat_card(button.size, _orb_fill(reward), tier, claimed))
+	var picture := _picture(reward, picture_side)
+	picture.size = Vector2(picture_side, picture_side)
+	picture.position = (button.size - picture.size) * 0.5
+	if look == "a":
+		picture.position.y -= 6.0
 	if claimed:
-		picture.modulate = Color(1, 1, 1, 0.6)
+		picture.modulate = Color(1, 1, 1, 0.55)
 	button.add_child(picture)
 	button.pressed.connect(func() -> void: tier_pressed.emit("free", tier))
 	PressFeel.attach(button, &"ui_confirm" if claimable else &"ui_tap")
 	holder.add_child(button)
 	if claimed:
-		holder.add_child(_check(Vector2(6, -14)))
+		holder.add_child(_check(Vector2(0, -18)))
 	else:
-		holder.add_child(_tag(reward, center + Vector2(0, -ORB * 0.5 - 6)))
+		holder.add_child(_tag(reward, Vector2(button.position.x + button.size.x * 0.5, button.position.y - 4)))
 	if take:
 		var take_button := Ui.button("AL", ButtonSkin.Role.PRIMARY, 30, &"ui_confirm")
 		take_button.name = "Take"
@@ -455,8 +502,32 @@ func _free_node(tier: int, ground: Vector2, take: bool) -> Control:
 	return holder
 
 
+## Kontursuz, yumuşak geçişli kart yüzü.
+func _flat_card(card: Vector2, fill: Color, tier: int, dim: bool) -> ColorRect:
+	var face := ColorRect.new()
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face.size = card
+	var material := ShaderMaterial.new()
+	material.shader = CARD_SHADER
+	material.set_shader_parameter("card_size", card)
+	material.set_shader_parameter("radius", 18.0)
+	material.set_shader_parameter("fill_top", fill.lightened(0.28))
+	material.set_shader_parameter("fill_bottom", fill.darkened(0.08))
+	material.set_shader_parameter("rim", fill.lightened(0.28))
+	material.set_shader_parameter("rim_width", 0.0)
+	material.set_shader_parameter("glow_center", Vector2(0.5, 0.45))
+	material.set_shader_parameter("glow_radius", 0.4)
+	material.set_shader_parameter("glow_strength", 0.45)
+	material.set_shader_parameter("shine_phase", -tier * 0.22)
+	material.set_shader_parameter("detail", 0.0)
+	face.material = material
+	if dim:
+		face.modulate = Color(0.8, 0.8, 0.85)
+	return face
+
+
 func _royal_node(tier: int, center: Vector2) -> Control:
-	const CARD: Vector2 = Vector2(108, 120)
+	var card := Vector2(108, 120)
 	var reward := SeasonRules.reward(tier, "royal")
 	var claimed := (_state.get("claimed_royal", []) as Array).has(tier)
 	var claimable := SeasonRules.can_claim(_state, tier, "royal")
@@ -466,66 +537,55 @@ func _royal_node(tier: int, center: Vector2) -> Control:
 	button.flat = true
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
-	button.size = CARD
-	button.position = center - CARD * 0.5 + Vector2(0, 24)
-	var back := Ui.box(INK, INK, 16.0, 0.0)
-	back.shadow_color = Color(1.0, 0.85, 0.4, 0.9) if claimable else Color(INK, 0.55)
-	back.shadow_size = 10 if claimable else 1
-	back.shadow_offset = Vector2.ZERO if claimable else Vector2(0, 5)
-	for state_name: String in ["normal", "hover", "pressed", "disabled"]:
-		button.add_theme_stylebox_override(state_name, back)
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	var face := ColorRect.new()
-	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	face.position = Vector2(4, 4)
-	face.size = CARD - Vector2(8, 8)
-	var material := ShaderMaterial.new()
-	material.shader = CARD_SHADER
-	material.set_shader_parameter("card_size", face.size)
-	material.set_shader_parameter("radius", 12.0)
-	material.set_shader_parameter("fill_top", Color("ffd86a"))
-	material.set_shader_parameter("fill_bottom", Color("f08a24"))
-	material.set_shader_parameter("rim", Color("fff0b0"))
-	material.set_shader_parameter("rim_width", 4.0)
-	material.set_shader_parameter("glow_center", Vector2(0.5, 0.45))
-	material.set_shader_parameter("glow_radius", 0.42)
-	material.set_shader_parameter("glow_strength", 0.9)
-	material.set_shader_parameter("shine_phase", -tier * 0.22)
-	face.material = material
-	if claimed:
-		face.modulate = Color(0.75, 0.75, 0.8)
-	button.add_child(face)
-	var picture := RewardArt.picture(reward, 70.0)
-	picture.position = Vector2(CARD.x * 0.5 - 35, 18)
-	picture.size = Vector2(70, 70)
+	for state_name: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		button.add_theme_stylebox_override(state_name, StyleBoxEmpty.new())
+	button.size = card
+	button.position = center - card * 0.5 + Vector2(0, 24)
+	var picture_side := 70.0
+	if look == "a":
+		# Kaide görünümünde Kraliyet ödülü de kartsız: altın ışık halesi üstünde.
+		var halo := _glow(Color(1.0, 0.78, 0.25, 0.85 if claimable else 0.55), 130.0)
+		halo.position = card * 0.5 - halo.size * 0.5 + Vector2(0, -4)
+		button.add_child(halo)
+		picture_side = 84.0
+	else:
+		if claimable:
+			var glow := _glow(Color(1.0, 0.9, 0.5, 0.8), 170.0)
+			glow.position = card * 0.5 - glow.size * 0.5
+			button.add_child(glow)
+		var shadow := _shadow(Vector2(card.x * 0.5, card.y + 2), card.x * 1.05)
+		button.add_child(shadow)
+		button.add_child(_flat_card(card, Color("f3a93a"), tier, claimed))
+	var picture := _picture(reward, picture_side)
+	picture.size = Vector2(picture_side, picture_side)
+	picture.position = Vector2(card.x * 0.5 - picture_side * 0.5, 14 if look != "a" else 6)
 	if claimed:
 		picture.modulate = Color(1, 1, 1, 0.5)
 	button.add_child(picture)
 	var label := Ui.text(RewardArt.short_label(reward), 19, Color.WHITE, true)
-	Ui.outline(label, 5)
+	_soft(label, 0.45)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.size = Vector2(CARD.x, 26)
-	label.position = Vector2(0, CARD.y - 34)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.size = Vector2(card.x + 40, 26)
+	label.position = Vector2(-20, card.y - 32)
 	button.add_child(label)
-	var ribbon := Ui.panel(Ui.padded(Ui.box(Ui.RED, INK, 9.0, 3.0), 7, 0, 7, 1))
+	var ribbon := Ui.panel(Ui.padded(Ui.box(Color("e2465a"), Color("e2465a"), 9.0, 0.0), 8, 1, 8, 2))
 	ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ribbon_text := Ui.text("KRALİYET", 13, Color.WHITE, true)
-	Ui.outline(ribbon_text, 3)
 	ribbon.add_child(ribbon_text)
 	button.add_child(ribbon)
-	ribbon.position = Vector2(CARD.x * 0.5 - 38, -11)
+	ribbon.reset_size()
+	ribbon.position = Vector2(card.x * 0.5 - ribbon.size.x * 0.5, -10)
 	if claimed:
-		button.add_child(_check(Vector2(CARD.x - 30, CARD.y - 30)))
+		button.add_child(_check(Vector2(card.x - 22, card.y - 26)))
 	elif locked:
 		var lock := TextureRect.new()
 		lock.texture = LOCK_BADGE
 		lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		lock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		lock.size = Vector2(44, 44)
+		lock.size = Vector2(40, 40)
 		lock.pivot_offset = lock.size * 0.5
 		lock.rotation_degrees = 14.0
-		lock.position = Vector2(CARD.x - 32, -16)
+		lock.position = Vector2(card.x - 28, -14)
 		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_child(lock)
 	button.pressed.connect(func() -> void: tier_pressed.emit("royal", tier))
@@ -548,33 +608,40 @@ func _orb(fill: Color, side: float, dim: bool) -> ColorRect:
 	material.shader = ORB_SHADER
 	material.set_shader_parameter("fill", fill)
 	material.set_shader_parameter("side", side)
-	material.set_shader_parameter("outline_px", 5.0 if side > 90.0 else 4.0)
+	material.set_shader_parameter("outline_px", 0.0)
+	material.set_shader_parameter("flat_look", 1.0)
 	material.set_shader_parameter("dim", 0.35 if dim else 0.0)
 	orb.material = material
 	return orb
 
 
 func _tag(reward: Dictionary, bottom_center: Vector2) -> Control:
-	const BLUE: Color = Color("29b3f0")
+	const BLUE: Color = Color("2a9fe0")
 	var holder := Control.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tag := Ui.panel(Ui.padded(Ui.box(BLUE, INK, 9.0, 3.0), 8, 0, 12, 1))
+	var box := Ui.box(BLUE, BLUE, 10.0, 0.0)
+	box.shadow_color = Color(0.1, 0.05, 0.2, 0.25)
+	box.shadow_size = 4
+	box.shadow_offset = Vector2(0, 3)
+	var tag := Ui.panel(Ui.padded(box, 8, 1, 12, 2))
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := Ui.hbox(4)
 	tag.add_child(row)
 	var kind := str(reward.get("type", ""))
 	if kind == "gold" or kind == "currency" or kind == "shards":
-		row.add_child(UiArt.picture(RewardArt.texture(reward), Vector2(30, 30)))
-	var label := Ui.text(RewardArt.short_label(reward), 24, Color.WHITE, true)
-	Ui.outline(label, 6)
+		var icon := _picture(reward, 28.0)
+		icon.custom_minimum_size = Vector2(28, 28)
+		row.add_child(icon)
+	var label := Ui.text(RewardArt.short_label(reward), 23, Color.WHITE, true)
+	_soft(label)
 	row.add_child(label)
 	holder.add_child(tag)
 	tag.reset_size()
 	tag.position = bottom_center - Vector2(tag.size.x * 0.5, tag.size.y + 10)
 	var tail := Polygon2D.new()
 	tail.color = BLUE
-	var b := bottom_center + Vector2(0, -12)
-	tail.polygon = PackedVector2Array([b + Vector2(-9, 0), b + Vector2(9, 0), b + Vector2(0, 11)])
+	var b := bottom_center + Vector2(0, -11)
+	tail.polygon = PackedVector2Array([b + Vector2(-8, 0), b + Vector2(8, 0), b + Vector2(0, 9)])
 	holder.add_child(tail)
 	return holder
 
@@ -583,10 +650,12 @@ func _check(at: Vector2) -> Control:
 	var holder := Control.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.position = at
-	for i in 2:
-		var icon := Ui.icon_rect("check", 54.0 if i == 0 else 46.0, INK if i == 0 else Color("3ddc4e"))
-		icon.position = Vector2(-27, -27) if i == 0 else Vector2(-23, -25)
-		holder.add_child(icon)
+	var disc := _orb(Color("3fcf5a"), 44.0, false)
+	disc.position = Vector2(-22, -22)
+	holder.add_child(disc)
+	var icon := Ui.icon_rect("check", 26.0, Color.WHITE)
+	icon.position = Vector2(-13, -13)
+	holder.add_child(icon)
 	return holder
 
 
@@ -637,7 +706,7 @@ func _rebuild_nav() -> void:
 		var done := (page + 1) * PAGE <= _reached
 		button.add_child(_orb(Color("ffc933") if big else (Color("3f6fd8") if not done else Color("2f9fd0")), side, false))
 		var number := Ui.text(str(page + 1), 44 if big else 38, Color.WHITE, true)
-		Ui.outline(number, 9)
+		_soft(number, 0.35)
 		number.set_anchors_preset(Control.PRESET_FULL_RECT)
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
