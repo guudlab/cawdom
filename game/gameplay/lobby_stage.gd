@@ -32,6 +32,12 @@ const SPIN_PER_PIXEL: float = 0.011
 ## Bırakınca süzülmenin en yüksek hızı (radyan/sn) ve yavaşlama katsayısı (1/sn).
 const SPIN_MAX_SPEED: float = 14.0
 const SPIN_FRICTION: float = 4.5
+## Döndürme bittikten bu kadar saniye sonra kahraman arkası ya da yanı dönük
+## kaldıysa (SPIN_RETURN_ANGLE'dan fazla) yavaşça yüzünü kameraya döner.
+const SPIN_RETURN_DELAY: float = 1.2
+const SPIN_RETURN_ANGLE: float = deg_to_rad(35.0)
+## Geri dönüşün hızı (1/sn; büyüdükçe daha çabuk döner).
+const SPIN_RETURN_RATE: float = 3.0
 
 const TREE: PackedScene = preload("res://assets/environment/env_tree_round_a.glb")
 const HUT: PackedScene = preload("res://assets/environment/env_hut_crow_a.glb")
@@ -55,6 +61,9 @@ var _time: float = 0.0
 var _spin: float = 0.0
 var _spin_speed: float = 0.0
 var _spin_held: bool = false
+## Döndürme durduktan beri geçen süre ve kahraman şu an öne dönüyor mu.
+var _spin_idle: float = 0.0
+var _spin_returning: bool = false
 
 
 func _ready() -> void:
@@ -70,9 +79,24 @@ func _process(delta: float) -> void:
 	for model in _swaying:
 		model.scale = Vector3(1.0, 1.0 + 0.012 * sin(_time * 2.2), 1.0) * HERO_SCALE
 		model.rotation.y = 0.06 * sin(_time * 1.1)
-	if not _spin_held and absf(_spin_speed) > 0.01:
+	if _spin_held:
+		return
+	if absf(_spin_speed) > 0.3:
 		_spin += _spin_speed * delta
 		_spin_speed *= exp(-SPIN_FRICTION * delta)
+		_spin_idle = 0.0
+		_apply_spin()
+		return
+	_spin_speed = 0.0
+	_spin_idle += delta
+	if not _spin_returning and _spin_idle >= SPIN_RETURN_DELAY and absf(_spin) > SPIN_RETURN_ANGLE:
+		_spin_returning = true
+	if _spin_returning:
+		# Kısa yoldan öne döner (_spin her zaman -PI..PI arasındadır).
+		_spin = lerpf(_spin, 0.0, 1.0 - exp(-SPIN_RETURN_RATE * delta))
+		if absf(_spin) < 0.005:
+			_spin = 0.0
+			_spin_returning = false
 		_apply_spin()
 
 
@@ -80,6 +104,8 @@ func _process(delta: float) -> void:
 func spin_drag(pixels: float) -> void:
 	_spin_held = true
 	_spin_speed = 0.0
+	_spin_idle = 0.0
+	_spin_returning = false
 	_spin += pixels * SPIN_PER_PIXEL
 	_apply_spin()
 
@@ -87,6 +113,7 @@ func spin_drag(pixels: float) -> void:
 ## Parmak kalktı: son sürükleme hızıyla (piksel/sn) bir süre süzülür.
 func spin_release(pixels_per_second: float) -> void:
 	_spin_held = false
+	_spin_idle = 0.0
 	_spin_speed = clampf(pixels_per_second * SPIN_PER_PIXEL, -SPIN_MAX_SPEED, SPIN_MAX_SPEED)
 
 
@@ -139,6 +166,7 @@ func set_selected(hero: int, animate: bool = true) -> void:
 		# Yeni kahraman yüzü kameraya dönük gelir.
 		_spin = 0.0
 		_spin_speed = 0.0
+		_spin_returning = false
 	if not _built:
 		return
 	for i in _heroes.size():
