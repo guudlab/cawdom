@@ -81,6 +81,27 @@ func set_crates(list: Array) -> void:
 		_crate_bars.append(bar)
 
 
+## Oyuncuların baş üstü: ad + seviye solda, can sayısı sağda, altında çubuk.
+## Sen yeşil ve altın çerçeveli, rakipler kırmızı; renk tek işaret değil
+## (çerçeve, yazı rengi ve tüy rozeti de farklı).
+func set_players(list: Array) -> void:
+	for item: Dictionary in list:
+		var bar := PlayerBar.new()
+		bar.hp = int(item["hp"])
+		bar.max_hp = int(item["max"])
+		bar.trail = int(item.get("trail", item["hp"]))
+		bar.who = "%s · Sv %d" % [item["name"], int(item["level"])]
+		bar.mine = bool(item["me"])
+		bar.feathers = int(item.get("feathers", 0))
+		bar.position = (item["at"] as Vector2) - Vector2(PlayerBar.WIDTH * 0.5, PlayerBar.HEIGHT)
+		var limit := get_viewport_rect().size.x - PlayerBar.WIDTH - 12.0
+		bar.position.x = clampf(bar.position.x, 12.0, limit)
+		add_child(bar)
+		if bar.mine:
+			move_child(bar, get_child_count() - 1)
+		_crate_bars.append(bar)
+
+
 ## Oyun başı: ortada büyük hedef yazısı ve oyunun kendi 3-2-1 sayacı.
 func show_start() -> void:
 	var screen := get_viewport_rect().size
@@ -158,12 +179,11 @@ class CrateBar extends Control:
 	func _ratio(value: int) -> float:
 		return clampf(float(value) / float(maxi(max_hp, 1)), 0.0, 1.0)
 
+	## Sandık tarafsızdır: yeşil (sen) ve kırmızı (rakip) ona verilmez.
 	func _fill_color(ratio: float) -> Color:
-		if ratio > 0.6:
-			return Color("8fdc4a")
 		if ratio > 0.3:
 			return Color("ffc23a")
-		return Color("ff6a3d")
+		return Color("ff9a3d")
 
 	func _draw() -> void:
 		var font := Ui.FONT_DISPLAY
@@ -194,6 +214,82 @@ class CrateBar extends Control:
 		for i in range(1, 4):
 			var x := inner.position.x + inner.size.x * float(i) / 4.0
 			draw_line(Vector2(x, inner.position.y + 2), Vector2(x, inner.end.y - 2), Color(Ui.NIGHT, 0.55), 2.0)
+
+	func _round(rect: Rect2, color: Color) -> void:
+		var box := StyleBoxFlat.new()
+		box.bg_color = color
+		box.set_corner_radius_all(int(minf(rect.size.y * 0.5, 10.0)))
+		box.anti_aliasing = true
+		draw_style_box(box, rect)
+
+
+## Oyuncu can çubuğu: sandık çubuğunun aynı dili (koyu kenar, açık hasar izi,
+## üst parlama, bölmeler, kalın sayı), üstüne ad ve Güç Tüyü rozeti.
+class PlayerBar extends Control:
+	const WIDTH: float = 156.0
+	const HEIGHT: float = 84.0
+	const BAR_H: float = 20.0
+	const FEATHER_ICON: Texture2D = preload("res://assets/ui/rewards/reward_feather.png")
+	var hp: int = 100
+	var max_hp: int = 100
+	var trail: int = 100
+	var who: String = ""
+	var mine: bool = false
+	var feathers: int = 0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size = Vector2(WIDTH, HEIGHT)
+
+	func _ratio(value: int) -> float:
+		return clampf(float(value) / float(maxi(max_hp, 1)), 0.0, 1.0)
+
+	func _draw() -> void:
+		var body := Ui.FONT_BODY
+		var display := Ui.FONT_DISPLAY
+		# Üstte küçük ad + seviye, altında sandıktaki gibi ortada büyük can sayısı.
+		var name_color := Color("b8ff8a") if mine else Color("ffb0a3")
+		var name_w := body.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+		_outlined(body, Vector2((WIDTH - name_w) * 0.5, 18.0), who, 19, name_color, 6)
+		var number := str(hp)
+		var number_w := display.get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+		_outlined(display, Vector2((WIDTH - number_w) * 0.5, HEIGHT - BAR_H - 8.0), number, 30, Color.WHITE, 7)
+		# Çubuk.
+		var outer := Rect2(0, HEIGHT - BAR_H, WIDTH, BAR_H)
+		_round(outer.grow(2.0), Ui.GOLD_LIGHT if mine else Color(Ui.NIGHT, 0.95))
+		if mine:
+			_round(outer, Color(Ui.NIGHT, 0.95))
+		var inner := outer.grow(-2.0)
+		_round(inner, Color("3a2f55"))
+		if trail > hp:
+			_round(Rect2(inner.position, Vector2(inner.size.x * _ratio(trail), inner.size.y)), Color("fff1c9"))
+		var fill_w := inner.size.x * _ratio(hp)
+		if fill_w > 1.0:
+			var fill := Color("7ee04a") if mine else Color("ff5a4e")
+			_round(Rect2(inner.position, Vector2(fill_w, inner.size.y)), fill.darkened(0.2))
+			_round(Rect2(inner.position, Vector2(fill_w, inner.size.y * 0.62)), fill)
+			_round(Rect2(inner.position + Vector2(3, 2), Vector2(maxf(fill_w - 6.0, 0.0), 3.0)),
+				Color(1, 1, 1, 0.45))
+		# Bölmeler: her biri 25 can; çok canlı oyuncunun çubuğu daha sık bölünür.
+		var step := 25.0 / float(maxi(max_hp, 1))
+		var t := step
+		while t < 0.999:
+			var x := inner.position.x + inner.size.x * t
+			draw_line(Vector2(x, inner.position.y + 2), Vector2(x, inner.end.y - 2), Color(Ui.NIGHT, 0.55), 2.0)
+			t += step
+		# Güç Tüyü rozeti: çubuğun solunda.
+		if feathers > 0:
+			var badge := Vector2(-26.0, HEIGHT - BAR_H * 0.5 - 4.0)
+			draw_circle(badge, 21.0, Color(Ui.NIGHT, 0.95))
+			draw_circle(badge, 18.0, Color("2c4f86"))
+			draw_texture_rect(FEATHER_ICON, Rect2(badge - Vector2(17, 19), Vector2(30, 30)), false)
+			_outlined(display, badge + Vector2(4.0, 22.0), str(feathers), 22, Color("bfe4ff"), 6)
+
+	func _outlined(font: Font, at: Vector2, text: String, px: int, color: Color, outline: int,
+			room: float = -1.0) -> void:
+		draw_string_outline(font, at + Vector2(0, 2), text, HORIZONTAL_ALIGNMENT_LEFT, room, px, outline + 1, Ui.NIGHT)
+		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, room, px, outline, Ui.NIGHT)
+		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, room, px, color)
 
 	func _round(rect: Rect2, color: Color) -> void:
 		var box := StyleBoxFlat.new()

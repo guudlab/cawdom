@@ -17,10 +17,14 @@ var _done: bool = false
 var _out: String = "/tmp/showdown"
 var _zone_radius: float = 15.0
 var _crates: Array[Vector3] = []
+## Oyuncu başı can çubukları: ad, seviye, can sayısı, Güç Tüyü.
+var _players: Array[Dictionary] = []
+## Rakiplerin örnek can oranları (biri yeni hasar yemiş).
+const RIVAL_HP: Array[float] = [1.0, 0.82, 0.38, 0.64, 1.0, 0.9, 0.55, 1.0, 0.2]
 ## Sandıkların canları (taslak): 1400 tam, biri vurulmuş, biri neredeyse kırık.
-const CRATE_HP: Array[Dictionary] = [{"hp": 1400, "trail": 1400}, {"hp": 560, "trail": 880},
-	{"hp": 1400, "trail": 1400}, {"hp": 1050, "trail": 1050}, {"hp": 1400, "trail": 1400},
-	{"hp": 1400, "trail": 1400}, {"hp": 300, "trail": 300}]
+const CRATE_HP: Array[Dictionary] = [{"hp": 240, "trail": 240}, {"hp": 96, "trail": 150},
+	{"hp": 240, "trail": 240}, {"hp": 180, "trail": 180}, {"hp": 240, "trail": 240},
+	{"hp": 240, "trail": 240}, {"hp": 52, "trail": 52}]
 
 
 func _initialize() -> void:
@@ -64,7 +68,7 @@ func _shoot() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	# Rakipler: oyuncunun çevresinde, gerçek oyuncu gibi ad ve seviye.
-	var spots := [Vector3(-5.5, 0, -1.2), Vector3(5.8, 0, -2.4), Vector3(-4.2, 0, 2.8), Vector3(3.6, 0, 2.6),
+	var spots := [Vector3(-6.6, 0, -0.9), Vector3(5.8, 0, -2.4), Vector3(-4.6, 0, 1.4), Vector3(3.6, 0, 2.6),
 		Vector3(3, 0, -12), Vector3(-3, 0, 11), Vector3(13, 0, -12), Vector3(-14, 0, -10), Vector3(16, 0, 9)]
 	for i in RIVALS.size():
 		var hero := rng.randi_range(0, HeroCatalog.count() - 1)
@@ -74,11 +78,13 @@ func _shoot() -> void:
 		model.rotation.y = rng.randf_range(0.0, TAU)
 		_play_idle(model)
 		var feathers := rng.randi_range(0, 4)
-		_label(world, center + spots[i] + Vector3(0, 2.5, 0),
-			"%s · Sv %d" % [RIVALS[i], rng.randi_range(3, 14)], Color("ff7a6b"))
-		if feathers > 0:
-			_feather_badge(world, center + spots[i] + Vector3(0, 3.05, 0), feathers)
-	_feather_badge(world, me.position + Vector3(0, 3.05, 0), 3)
+		var top_hp := int(round([130, 90, 80][hero % 3] * (1.0 + 0.08 * feathers)))
+		var hp := int(top_hp * RIVAL_HP[i])
+		_players.append({"at3": center + spots[i] + Vector3(0, 2.05, 0), "name": RIVALS[i],
+			"level": rng.randi_range(3, 14), "hp": hp, "max": top_hp,
+			"trail": mini(top_hp, hp + (30 if i == 2 else 0)), "feathers": feathers, "me": false})
+	_players.append({"at3": me.position + Vector3(0, 2.05, 0), "name": "GizliŞövalye", "level": 3,
+		"hp": 130, "max": 138, "trail": 130, "feathers": 3, "me": true})
 	# Kırılır sandıklar: belli yerlerde, canı biten sandık Güç Tüyü düşürür.
 	var crate_spots := [Vector3(-3.4, 0, -2.6), Vector3(8.2, 0, 0.8), Vector3(-8.2, 0, 1.0), Vector3(9, 0, -9),
 		Vector3(1, 0, 12), Vector3(-7, 0, 12), Vector3(2.4, 0, 4.2)]
@@ -115,10 +121,23 @@ func _shoot() -> void:
 		if camera.is_position_behind(_crates[i]):
 			continue
 		var item := CRATE_HP[i].duplicate()
-		item["max"] = 1400
+		item["max"] = 240
 		item["at"] = camera.unproject_position(_crates[i])
 		bars.append(item)
 	hud.call("set_crates", bars)
+	var heads: Array = []
+	for item in _players:
+		if camera.is_position_behind(item["at3"]):
+			continue
+		var entry: Dictionary = item.duplicate()
+		entry["at"] = camera.unproject_position(item["at3"])
+		heads.append(entry)
+	hud.call("set_players", heads)
+	# Oyunun kendi baş üstü yazısı yerine yeni çubuklar çizilir.
+	for node in root.find_children("*", "Control", true, false):
+		var own := node.get_script() as Script
+		if own != null and own.resource_path.ends_with("world_overlay.gd"):
+			(node as Control).modulate.a = 0.0
 	# Oyun başı: hedef yazısı ve 3-2-1.
 	hud.call("show_start")
 	for i in 20:
