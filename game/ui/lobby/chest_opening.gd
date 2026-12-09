@@ -3,7 +3,8 @@ extends Control
 ## Oyundaki bütün ödül açılışlarının ortak ekranı (Sezon Yolu, görevler, günün
 ## sandığı, kule, günlük av, kupa yolu...). Akış:
 ##   1. Sandık yukarıdan düşer, yere çarpıp ezilir (hafif titreşim).
-##   2. Gittikçe sertleşen üç sarsıntı (titreşim her seferinde güçlenir).
+##   2. Oyuncu sandığa ya da ekrana dokundukça sandık sarsılır; her dokunuş
+##      öncekinden sert (titreşim de güçlenir). 3. dokunuşta sandık patlar.
 ##   3. Patlama: beyaz flaş, ışık halkası, sandık açılır (güçlü titreşim).
 ##   4. Kartlar sandıktan uçup arka yüzleriyle dizilir.
 ##   5. Her dokunuş sıradaki kartı çevirir: nadirlik renginde ışık halkası,
@@ -16,12 +17,16 @@ extends Control
 ## yalnızca gösterir.
 
 signal closed()
+## Açılış sırasında sandığa dokunuldu (yalnızca içeride kullanılır).
+signal _chest_tapped()
 
 const CARD_SIZE: Vector2 = Vector2(180, 228)
 const CARD_GAP: int = 18
 const FLIP_SECONDS: float = 0.22
 const CHEST_SIZE: float = 200.0
 const CHEST_AREA: float = 170.0
+## Sandık açılmak için bu kadar dokunuş bekler.
+const TAPS_TO_OPEN: int = 3
 const SWEEP_SHADER: Shader = preload("res://ui/widgets/card_sweep.gdshader")
 ## Nadirliğe göre ışık rengi.
 const GLOW: Dictionary = {
@@ -48,6 +53,10 @@ var _dim: ColorRect
 var _busy: bool = false
 var _run: int = 0
 var _rays_home_y: float = 0.0
+var _taps: int = 0
+var _waiting_taps: bool = false
+var _shake: Tween
+var _wobble: Tween
 
 
 func _init() -> void:
@@ -215,8 +224,10 @@ func _play_intro(has_chest: bool, run: int) -> void:
 		_reveal_next()
 
 
-## Düşüş, üç sarsıntı ve patlama. Bitince döner.
+## Düşüş, dokunuşla sarsıntılar ve patlama. Bitince döner.
 func _chest_sequence(run: int) -> void:
+	_taps = 0
+	_update_tap_hint()
 	_chest.position = Vector2(0.0, -420.0)
 	_chest.scale = Vector2.ONE
 	_chest.rotation = 0.0
@@ -231,26 +242,19 @@ func _chest_sequence(run: int) -> void:
 	await fall.finished
 	if run != _run:
 		return
-	# Gittikçe sertleşen sarsıntılar; her birinde sandık biraz şişer.
-	for hit in 3:
-		var power := float(hit + 1) / 3.0
-		var shake := create_tween()
-		shake.tween_property(_chest, "scale", Vector2.ONE * (1.0 + 0.07 * power), 0.08)
-		for i in 4:
-			var side := 1.0 if i % 2 == 0 else -1.0
-			shake.tween_property(_chest, "rotation", (0.05 + 0.09 * power) * side, 0.04)
-		shake.tween_property(_chest, "rotation", 0.0, 0.05)
-		if hit < 2:
-			shake.tween_property(_chest, "scale", Vector2.ONE, 0.12)
-		if hit == 2:
-			Haptics.bump()
-		else:
-			Haptics.tap()
-		Sfx.play(&"chest_shake", -4.0 + 2.0 * hit)
-		await shake.finished
+	# Oyuncu sandığa (ya da ekranın herhangi bir yerine) dokundukça sandık
+	# sarsılır; her dokunuş öncekinden sert. TAPS_TO_OPEN'inci dokunuşta patlar.
+	_taps = 0
+	_waiting_taps = true
+	_update_tap_hint()
+	_start_idle_wobble()
+	while _taps < TAPS_TO_OPEN:
+		await _chest_tapped
 		if run != _run:
 			return
-		await get_tree().create_timer(0.12 - 0.04 * hit).timeout
+	_waiting_taps = false
+	if _shake != null and _shake.is_valid():
+		await _shake.finished
 		if run != _run:
 			return
 	# Patlama.
@@ -303,9 +307,63 @@ func _deal_cards(from_chest: bool) -> void:
 			back.position = Vector2.ZERO
 
 
+## Bir dokunuş: sandık sarsılır, titreşim ve ses her seferinde güçlenir.
+func _tap_chest() -> void:
+	if _taps >= TAPS_TO_OPEN:
+		return
+	_taps += 1
+	if _wobble != null and _wobble.is_valid():
+		_wobble.kill()
+	if _shake != null and _shake.is_valid():
+		_shake.kill()
+	var power := float(_taps) / float(TAPS_TO_OPEN)
+	_chest.rotation = 0.0
+	_shake = create_tween()
+	_shake.tween_property(_chest, "scale", Vector2.ONE * (1.0 + 0.09 * power), 0.06)
+	for i in 4:
+		var side := 1.0 if i % 2 == 0 else -1.0
+		_shake.tween_property(_chest, "rotation", (0.05 + 0.1 * power) * side, 0.04)
+	_shake.tween_property(_chest, "rotation", 0.0, 0.05)
+	if _taps < TAPS_TO_OPEN:
+		# Biraz şişkin kalır: her dokunuşta sandık "dolup taşmaya" yaklaşır.
+		_shake.tween_property(_chest, "scale", Vector2.ONE * (1.0 + 0.04 * power), 0.12)
+		_shake.tween_callback(_start_idle_wobble)
+	if _taps == TAPS_TO_OPEN:
+		Haptics.bump()
+	else:
+		Haptics.tap()
+	Sfx.play(&"chest_shake", -4.0 + 2.0 * float(_taps - 1))
+	_update_tap_hint()
+	_chest_tapped.emit()
+
+
+## Dokunuş beklerken sandık ara ara hafifçe kıpırdar ("beni aç").
+func _start_idle_wobble() -> void:
+	if not _waiting_taps or LocalProfile.reduce_effects:
+		return
+	if _wobble != null and _wobble.is_valid():
+		_wobble.kill()
+	_wobble = create_tween().set_loops()
+	_wobble.tween_interval(0.9)
+	_wobble.tween_property(_chest, "rotation", 0.06, 0.06)
+	_wobble.tween_property(_chest, "rotation", -0.06, 0.08)
+	_wobble.tween_property(_chest, "rotation", 0.0, 0.06)
+
+
+func _update_tap_hint() -> void:
+	var left := TAPS_TO_OPEN - _taps
+	if left > 0:
+		_hint.text = "Sandığa dokun, aç! · %d" % left
+	else:
+		_hint.text = "Açılıyor..."
+
+
 func close() -> void:
 	_run += 1
 	_busy = false
+	_waiting_taps = false
+	# Dokunuş bekleyen açılış varsa uyandır; _run değiştiği için kendini bitirir.
+	_chest_tapped.emit()
 	visible = false
 	closed.emit()
 
@@ -321,7 +379,9 @@ func revealed_count() -> int:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
 			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-		if not _busy and _revealed < _cards.size():
+		if _waiting_taps:
+			_tap_chest()
+		elif not _busy and _revealed < _cards.size():
 			_reveal_next()
 		accept_event()
 

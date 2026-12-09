@@ -65,8 +65,11 @@ func _initialize() -> void:
 	# [saniye, iş]
 	_steps = [
 		[0.3, func() -> void: _opening.show_cards("ELMAS SANDIK", "diamond", sample)],
-		[3.1, func() -> void: _tap()],
+		[1.6, func() -> void: _tap()],
+		[2.2, func() -> void: _tap()],
+		[2.7, func() -> void: _tap()],
 		[4.1, func() -> void: _tap()],
+		[4.6, func() -> void: _tap()],
 		[5.1, func() -> void: _tap()],
 		[6.3, func() -> void: _tap()],
 		[10.2, func() -> void: _opening.close()],
