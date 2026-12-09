@@ -117,7 +117,7 @@ func _init() -> void:
 	content.add_child(_hint)
 	_host_row = Ui.hbox(16)
 	content.add_child(_host_row)
-	_bots = Ui.button("Botlarla başla", ButtonSkin.Role.NEUTRAL, 26)
+	_bots = Ui.button("Doldur ve başla", ButtonSkin.Role.NEUTRAL, 26)
 	_bots.name = "StartWithBots"
 	_bots.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
 	_bots.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -202,11 +202,11 @@ func show_room(is_host: bool, code: String, duel: bool, team_size: int, seats: A
 	if not is_host:
 		_hint.text = ""
 	elif duel and not can_start:
-		_hint.text = "Düello için bir arkadaş daha gerekir; ya da boş yerlere bot koy."
+		_hint.text = "Düello için bir arkadaş daha gerekir; ya da boş yerleri doldurup başla."
 	elif humans <= 1:
-		_hint.text = "Arkadaşını bekle ya da botlarla hemen başla."
+		_hint.text = "Arkadaşını bekle ya da boş yerleri doldurup hemen başla."
 	elif bots_would_join:
-		_hint.text = "Başla: yalnızca odadakiler oynar.  Botlarla başla: boş yerlere bot gelir."
+		_hint.text = "Başla: yalnızca odadakiler oynar.  Doldur ve başla: boş yerler dolar."
 	else:
 		_hint.text = "Herkes hazırsa başlat."
 	_hint.visible = _hint.text != ""

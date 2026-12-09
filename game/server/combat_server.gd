@@ -292,7 +292,8 @@ func _queue_hit(target: Node3D, base_damage: int, element: int, by_peer: int) ->
 		# ölçeklenir. Element etkisi (yanma, üşüme) oyunculara işlemez.
 		_pending_hits.append({
 			"target": target,
-			"amount": maxi(1, int(round(base_damage * DuelRules.damage_scale()))),
+			"amount": maxi(1, int(round(base_damage * (ShowdownRules.damage_scale() if ShowdownDirector.is_on()
+				else DuelRules.damage_scale())))),
 			"by": by_peer,
 			"pvp": true,
 		})
@@ -541,6 +542,7 @@ func _apply_pending_hits(tick: int) -> void:
 					amount = maxi(1, int(round(amount * (1.0 - player.skill_guard))))
 					skill_branch_triggers += 1
 				amount = defended_damage(player, amount)
+				player.last_hit_by = int(hit.get("by", 0))
 				player.take_damage(amount)
 				player_hits += 1
 				player_damaged.emit(player.peer_id, before - player.health, player.is_downed())

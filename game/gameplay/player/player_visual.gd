@@ -117,6 +117,8 @@ func _process(delta: float) -> void:
 
 	_update_buffs(delta)
 	var downed := player.is_downed()
+	# Kapışmada yere düşen elenmiştir: haritadan kalkar (tüyleri yere saçılır).
+	visible = not (downed and ShowdownDirector.is_on())
 	var color := Color(_ring_base(), 0.45 if downed else 0.95)
 	if color != _ring_color:
 		_ring_color = color

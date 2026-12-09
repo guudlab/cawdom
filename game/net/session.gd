@@ -13,6 +13,9 @@ signal reconnecting(attempt: int, attempts: int)
 
 ## Bir odadaki en fazla oyuncu sayısı (co-op: 2-4).
 const MAX_PLAYERS: int = 4
+## Sahnedeki karakter yuvası sayısı. Ağdan en fazla MAX_PLAYERS gerçek oyuncu
+## gelir; fazlası yalnızca Kuzgun Kapışı'nın yapay zekâ rakipleri içindir.
+const SLOTS: int = 10
 ## Bağlantı koparsa yeniden bağlanma denemesi sayısı ve aralığı. Sunucu
 ## oyuncunun yerini RECONNECT_HOLD_SECONDS boyunca tutar (bkz. PlayerRoster).
 const RECONNECT_ATTEMPTS: int = 6
@@ -53,6 +56,13 @@ var daily: bool = false
 ## HuntChapters.tutorial). İlk açılış akışı (FirstLaunch) ya da `--tutorial-hunt`.
 var tutorial: bool = false
 
+## Sunucu: Kuzgun Kapışı, 10 kişilik tekli kapışma (bkz. ShowdownRules). Lobi,
+## ilk açılış akışı ya da `--showdown`. Yalnızca cihazda tek başına açılır;
+## rakipler yapay zekâdır ve gerçek oyuncu gibi görünür.
+var showdown: bool = false
+## Sunucu: ilk açılıştaki ilk kapışma; rakipler daha yavaş ve temkinli oynar.
+var showdown_first: bool = false
+
 ## Sunucu: oda "Oda oluştur" ile açıldı; oyun oda sahibi başlatana kadar
 ## bekler (bkz. RoomGate). Tek başına "Ava çık" ve düelloda false'tur.
 var room_wait: bool = false
@@ -87,6 +97,7 @@ func _ready() -> void:
 	tower_start = maxi(LaunchOptions.tower_floor, 1)
 	daily = LaunchOptions.daily
 	tutorial = LaunchOptions.tutorial_hunt
+	showdown = LaunchOptions.showdown
 	room_wait = LaunchOptions.room_start > 0.0
 	guest_token = Crypto.new().generate_random_bytes(16).hex_encode()
 	multiplayer.connected_to_server.connect(_on_connected)

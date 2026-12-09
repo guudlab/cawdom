@@ -241,6 +241,16 @@ func boss_name() -> String:
 	return HuntChapters.text(boss_chapter(), "boss_name", "Boss")
 
 
+## Türün havuzu (Kuzgun Kapışı'nın canavar kampları da buradan alır).
+func pool(kind: String) -> Array[AiEnemy]:
+	return _pool(kind)
+
+
+## Havuzdaki bütün düşmanlar.
+func all_enemies() -> Array[AiEnemy]:
+	return _ai_enemies()
+
+
 func _pool(kind: String) -> Array[AiEnemy]:
 	if _pools.has(kind):
 		return _pools[kind]

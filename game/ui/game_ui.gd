@@ -36,6 +36,8 @@ var _overlay: WorldOverlay
 var _coach: TutorialCoach
 ## İlk açılışın Eğitim Avı bu cihazda sürüyor (bitince akış takma adla sürer).
 var _tutorial_running: bool = false
+## İlk açılıştaki ilk Kuzgun Kapışı sürüyor (bitince akış takma ada geçer).
+var _first_showdown_running: bool = false
 var _hud: GameHud
 var _lobby: LobbyScreen
 var _results: ResultsScreen
@@ -123,6 +125,7 @@ func _show_first_launch() -> void:
 		_lobby.visible = not _in_game
 		_lobby.refresh_profile())
 	first.tutorial_requested.connect(_on_tutorial)
+	first.showdown_requested.connect(func() -> void: _on_showdown(true))
 	add_child(first)
 
 
@@ -136,6 +139,7 @@ func _on_tutorial() -> void:
 	Session.chapter = 0
 	Session.tier = DifficultyRules.NORMAL
 	Session.tutorial = true
+	Session.showdown = false
 	_tutorial_running = true
 	Session.start_host_and_play(LaunchOptions.port)
 
@@ -215,6 +219,7 @@ func _build() -> void:
 	_lobby.stage = lobby_stage
 	_lobby.play_requested.connect(_on_play)
 	_lobby.duel_requested.connect(_on_duel)
+	_lobby.showdown_requested.connect(func() -> void: _on_showdown(false))
 	_lobby.room_requested.connect(_on_room)
 	_lobby.tower_requested.connect(_on_tower)
 	_lobby.daily_requested.connect(_on_daily)
@@ -398,6 +403,14 @@ func _process(delta: float) -> void:
 			Account.finish_tutorial()
 			if Account.needs_onboarding():
 				_show_first_launch()
+		elif not active and _first_showdown_running:
+			# İlk kapışma bitti: ilk açılış akışı takma adla sürer.
+			_first_showdown_running = false
+			Session.showdown = false
+			Session.showdown_first = false
+			Account.finish_showdown()
+			if Account.needs_onboarding():
+				_show_first_launch()
 	if _in_game and hunt.chapter != _warmed_chapter and arena_camera != null:
 		# Düşman ve efekt gölgelendiricileri ilk dalgada değil, girişte derlensin.
 		_warmed_chapter = hunt.chapter
@@ -545,6 +558,7 @@ func _refresh_safe_area() -> void:
 ## Bu cihaz oda kurar ve oynar. Aynı Wi-Fi'daki arkadaşlar adresle katılabilir.
 func _on_play() -> void:
 	Session.tutorial = false
+	Session.showdown = false
 	Session.tower = false
 	Session.daily = false
 	Session.duel = false
@@ -556,6 +570,7 @@ func _on_play() -> void:
 ## Wi-Fi'daki arkadaşın oda koduyla katılırsa bir bot ona yer açar.
 func _on_duel(team_size: int) -> void:
 	Session.tutorial = false
+	Session.showdown = false
 	Session.tower = false
 	Session.daily = false
 	Session.duel = true
@@ -569,6 +584,7 @@ func _on_duel(team_size: int) -> void:
 ## `team_size` 0 ise av, 1-2 ise düello.
 func _on_room(team_size: int) -> void:
 	Session.tutorial = false
+	Session.showdown = false
 	Session.tower = false
 	Session.daily = false
 	Session.duel = team_size > 0
@@ -582,6 +598,7 @@ func _on_room(team_size: int) -> void:
 ## Tek başına hemen başlar (Yoldaş katılır); takımla kule odası kurulur.
 func _on_tower(team: bool) -> void:
 	Session.tutorial = false
+	Session.showdown = false
 	Session.duel = false
 	Session.room_wait = team
 	Session.room_bots = false
@@ -593,11 +610,27 @@ func _on_tower(team: bool) -> void:
 ## Günün Avı: tek başına ya da oda kurarak (hak lobide düşülmüştür).
 func _on_daily(team: bool) -> void:
 	Session.tutorial = false
+	Session.showdown = false
 	Session.duel = false
 	Session.room_wait = team
 	Session.room_bots = false
 	Session.tower = false
 	Session.daily = true
+	Session.start_host_and_play(LaunchOptions.port)
+
+
+## Kuzgun Kapışı: 10 kişilik tekli kapışma, hemen başlar (rakipler yapay zekâ,
+## gerçek oyuncu gibi görünür). `first`: ilk açılıştaki ilk maç (kolay).
+func _on_showdown(first: bool = false) -> void:
+	Session.tutorial = false
+	Session.tower = false
+	Session.daily = false
+	Session.duel = false
+	Session.room_wait = false
+	Session.room_bots = false
+	Session.showdown = true
+	Session.showdown_first = first
+	_first_showdown_running = first
 	Session.start_host_and_play(LaunchOptions.port)
 
 

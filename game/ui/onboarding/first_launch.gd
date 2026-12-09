@@ -6,7 +6,9 @@ extends Control
 ##   2. Eğitim Avı: Bölüm 1'in kısa sürümü (iki dalga ve küçük boss), Gak'ın
 ##      adım adım öğreticisiyle. Bu pencere `tutorial_requested` der ve kapanır;
 ##      GameUi avı açar, av bitince akışı yeniden açar (Account.tutorial_done).
-##   3. (3. parça) Kuzgun Kapışı: 3v3, canavardan Güç Tüyü.
+##   3. İlk Kuzgun Kapışı: 10 kişilik tekli kapışma (rakipler kolay). Bu
+##      pencere `showdown_requested` der ve kapanır; maç bitince akış sürer
+##      (Account.showdown_done).
 ##   4. Takma ad (gizli etiketle: Kaan#3447), sonra lobi.
 ##
 ## Hesabı olan oyuncu e-postayla girince adı zaten varsa doğrudan lobiye geçer.
@@ -16,6 +18,8 @@ extends Control
 signal finished
 ## Giriş yapıldı ve Eğitim Avı daha oynanmadı: GameUi avı başlatır.
 signal tutorial_requested
+## Eğitim Avı bitti, ilk Kuzgun Kapışı daha oynanmadı: GameUi maçı başlatır.
+signal showdown_requested
 
 ## Ekran görüntüsü aracı ve testler için: hiç gösterme.
 static var skip: bool = false
@@ -226,9 +230,13 @@ func _after_login() -> void:
 	if Account.nickname != "" and not Account.tag_local:
 		_finish()
 		return
-	# Yeni hesap: önce Eğitim Avı. (3. parça Kuzgun Kapışı da buraya girecek.)
+	# Yeni hesap: önce Eğitim Avı, sonra ilk Kuzgun Kapışı, sonra takma ad.
 	if not Account.tutorial_done:
 		tutorial_requested.emit()
+		queue_free()
+		return
+	if not Account.showdown_done:
+		showdown_requested.emit()
 		queue_free()
 		return
 	_nickname.open_for(true)

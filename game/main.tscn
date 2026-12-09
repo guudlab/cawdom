@@ -1,4 +1,4 @@
-[gd_scene load_steps=59 format=3]
+[gd_scene load_steps=62 format=3]
 
 [ext_resource type="Script" path="res://gameplay/arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="2_player"]
@@ -57,6 +57,9 @@
 [ext_resource type="PackedScene" path="res://gameplay/enemies/glacier_wing_boss.tscn" id="59_glacier_wing"]
 [ext_resource type="PackedScene" path="res://gameplay/enemies/farm_lord_boss.tscn" id="60_farm_lord"]
 [ext_resource type="PackedScene" path="res://gameplay/enemies/gold_dragon_boss.tscn" id="61_gold_dragon"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/showdown_crate.tscn" id="62_crate"]
+[ext_resource type="Script" path="res://server/showdown_director.gd" id="63_showdown"]
+[ext_resource type="Script" path="res://gameplay/fx/showdown_marker.gd" id="64_sdmark"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -93,6 +96,9 @@ script = ExtResource("38_hazard")
 [node name="PickupMarker" type="Node3D" parent="."]
 script = ExtResource("39_pickup")
 
+[node name="ShowdownMarker" type="Node3D" parent="."]
+script = ExtResource("64_sdmark")
+
 [node name="Camera" type="Camera3D" parent="."]
 fov = 30.0
 current = true
@@ -107,6 +113,18 @@ current = true
 
 [node name="Slot3" parent="Players" instance=ExtResource("2_player")]
 
+[node name="Slot4" parent="Players" instance=ExtResource("2_player")]
+
+[node name="Slot5" parent="Players" instance=ExtResource("2_player")]
+
+[node name="Slot6" parent="Players" instance=ExtResource("2_player")]
+
+[node name="Slot7" parent="Players" instance=ExtResource("2_player")]
+
+[node name="Slot8" parent="Players" instance=ExtResource("2_player")]
+
+[node name="Slot9" parent="Players" instance=ExtResource("2_player")]
+
 [node name="Enemies" type="Node3D" parent="."]
 
 [node name="DummyA" parent="Enemies" instance=ExtResource("3_dummy")]
@@ -114,6 +132,34 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -3)
 
 [node name="DummyB" parent="Enemies" instance=ExtResource("3_dummy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -3)
+
+[node name="Crate0" parent="Enemies" instance=ExtResource("62_crate")]
+
+[node name="Crate1" parent="Enemies" instance=ExtResource("62_crate")]
+
+[node name="Crate2" parent="Enemies" instance=ExtResource("62_crate")]
+
+[node name="Crate3" parent="Enemies" instance=ExtResource("62_crate")]
+
+[node name="Crate4" parent="Enemies" instance=ExtResource("62_crate")]
+
+[node name="Crate5" parent="Enemies" instance=ExtResource("62_crate")]
+
+[node name="Crate6" parent="Enemies" instance=ExtResource("62_crate")]
+
+[node name="Crate7" parent="Enemies" instance=ExtResource("62_crate")]
+
+[node name="Crate8" parent="Enemies" instance=ExtResource("62_crate")]
+
+[node name="Crate9" parent="Enemies" instance=ExtResource("62_crate")]
+
+[node name="Crate10" parent="Enemies" instance=ExtResource("62_crate")]
+
+[node name="Crate11" parent="Enemies" instance=ExtResource("62_crate")]
+
+[node name="Crate12" parent="Enemies" instance=ExtResource("62_crate")]
+
+[node name="Crate13" parent="Enemies" instance=ExtResource("62_crate")]
 
 [node name="Chaser0" parent="Enemies" instance=ExtResource("10_chaser")]
 
@@ -386,15 +432,29 @@ script = ExtResource("12_state")
 root = NodePath("..")
 properties = Array[String]([":phase", ":wave", ":ready_count", ":restart_deadline_tick", ":chapter", ":tier", ":next_chapter", ":clouds", ":tower", ":tower_start", ":tower_rules", ":last_floor", ":pickups", ":daily", ":daily_rule", ":daily_score", ":daily_end_tick", ":start_tick"])
 
-[node name="DuelDirector" type="Node" parent="." node_paths=PackedStringArray("roster", "combat_server")]
+[node name="DuelDirector" type="Node" parent="." node_paths=PackedStringArray("roster", "combat_server", "showdown_director")]
 script = ExtResource("20_duel")
 roster = NodePath("../PlayerRoster")
 combat_server = NodePath("../CombatServer")
+showdown_director = NodePath("../ShowdownDirector")
 
 [node name="StateSynchronizer" type="Node" parent="DuelDirector" node_paths=PackedStringArray("root")]
 script = ExtResource("12_state")
 root = NodePath("..")
-properties = Array[String]([":enabled", ":team_size", ":phase", ":score_0", ":score_1", ":seconds_left", ":countdown_left", ":winner", ":ready_count"])
+properties = Array[String]([":enabled", ":team_size", ":phase", ":score_0", ":score_1", ":seconds_left", ":countdown_left", ":winner", ":ready_count", ":showdown"])
+
+[node name="ShowdownDirector" type="Node" parent="." node_paths=PackedStringArray("roster", "combat_server", "enemy_root", "duel", "hunt")]
+script = ExtResource("63_showdown")
+roster = NodePath("../PlayerRoster")
+combat_server = NodePath("../CombatServer")
+enemy_root = NodePath("../Enemies")
+duel = NodePath("../DuelDirector")
+hunt = NodePath("../HuntDirector")
+
+[node name="StateSynchronizer" type="Node" parent="ShowdownDirector" node_paths=PackedStringArray("root")]
+script = ExtResource("12_state")
+root = NodePath("..")
+properties = Array[String]([":zone_radius", ":fight_ticks", ":alive", ":feathers", ":feed", ":ranks", ":winner_slot"])
 
 [node name="RoomGate" type="Node" parent="." node_paths=PackedStringArray("roster")]
 script = ExtResource("21_room")

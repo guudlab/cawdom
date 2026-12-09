@@ -3,7 +3,7 @@ extends Node
 ## Oda kadrosu: hangi oyuncunun hangi karakter yuvasını (slot) kullandığını
 ## sunucu belirler ve istemcilere bildirir.
 ##
-## Karakterler çalışma anında oluşturulmaz. Sahnede en baştan MAX_PLAYERS adet
+## Karakterler çalışma anında oluşturulmaz. Sahnede en baştan Session.SLOTS adet
 ## yuva vardır ve her süreçte aynı düğüm yollarıyla bulunur. Böylece bir
 ## istemci, henüz "oluşturmadığı" bir karaktere ait ağ verisi alamaz (Faz 0'da
 ## görülen yarış durumu). Yuvanın sahibi her zaman sunucudur; yalnızca Input
@@ -34,6 +34,9 @@ var avatars: Dictionary[int, Player] = {}
 ## Sunucu: bağlantısı kopan oyuncuların tutulan yuvaları.
 ## user_id -> {"slot": int, "until_ms": int}. Süre dolunca yuva boşalır.
 var _held: Dictionary[String, Dictionary] = {}
+## Yapay zekâ rakiplerin adlarını ve kahramanlarını karıştıran tohum (oda
+## açılınca yenilenir; her maç başka adlar).
+var _name_seed: int = 0
 
 
 func _ready() -> void:
@@ -50,7 +53,7 @@ func _ready() -> void:
 			avatar.melee_swing.connect(combat_server.resolve_attack)
 			avatar.skill_used.connect(combat_server.resolve_skill)
 		slots.append(avatar)
-	assert(slots.size() == Session.MAX_PLAYERS, "Sahnede MAX_PLAYERS kadar yuva olmalı")
+	assert(slots.size() == Session.SLOTS, "Sahnede Session.SLOTS kadar yuva olmalı")
 
 	NetworkEvents.on_server_start.connect(_on_server_start)
 	# Yuva yalnızca sunucunun kabul ettiği (bileti doğrulanan) oyunculara verilir.
@@ -62,7 +65,10 @@ func _ready() -> void:
 
 ## Yuvanın doğuş noktası. Her süreç aynı noktayı hesaplar.
 static func spawn_position(slot: int) -> Vector3:
-	return Vector3((slot - (Session.MAX_PLAYERS - 1) * 0.5) * 2.0, 0.0, 5.0)
+	# MAX_PLAYERS üstündeki yuvalar yalnızca Kuzgun Kapışı içindir; onların
+	# doğuş noktasını ShowdownRules verir.
+	var seat := posmod(slot, Session.MAX_PLAYERS)
+	return Vector3((seat - (Session.MAX_PLAYERS - 1) * 0.5) * 2.0, 0.0, 5.0)
 
 
 func local_avatar() -> Player:
@@ -83,6 +89,7 @@ func free_slot() -> int:
 # --- Sunucu ---
 
 func _on_server_start() -> void:
+	_name_seed = randi() % 100000
 	# Tek başına deneme veya yerel ağda oda kurma: sunucu olan cihaz da oynar.
 	if Session.host_plays:
 		var slot := free_slot()
@@ -99,6 +106,12 @@ func _on_peer_admitted(peer_id: int, user_id: String) -> void:
 	# Düello odası takım boyutuna göre dolar (1v1'de 2 kişi).
 	if Session.duel and _humans() >= DuelRules.seats(Session.duel_size):
 		push_warning("[roster] düello odası dolu, peer %d reddedildi" % peer_id)
+		multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+		return
+	# Ek yuvalar (MAX_PLAYERS üstü) yapay zekâ rakipler içindir: gerçek oyuncu
+	# sayısı ağ sınırını aşmaz. Kuzgun Kapışı'na kimse katılamaz.
+	if Session.showdown or _humans() >= Session.MAX_PLAYERS:
+		push_warning("[roster] oda dolu, peer %d reddedildi" % peer_id)
 		multiplayer.multiplayer_peer.disconnect_peer(peer_id)
 		return
 	# Arkadaş geldi: yoldaşlar yerini ona bırakır.
@@ -212,6 +225,9 @@ func _sync_companions(incoming_humans: int = 0) -> void:
 	if Session.duel:
 		# Düelloda iki takım botlarla tamamlanır (ayar kapalı olsa da).
 		want = CompanionRules.duel_count(Session.host_plays, Session.duel_size, humans, room)
+	if Session.showdown:
+		# Kuzgun Kapışı: 10 kişiye yapay zekâ rakiplerle tamamlanır.
+		want = clampi(ShowdownRules.player_count() - humans, 0, maxi(room, 0)) if Session.host_plays else 0
 	if Session.room_wait:
 		# Bekleme odası: oyun başlamadan bot gelmez; sonra yalnızca oda sahibi
 		# "Botlarla başla" dediyse gelir (bkz. RoomGate).
@@ -233,15 +249,22 @@ func _sync_companions(incoming_humans: int = 0) -> void:
 		_apply(slot, id)
 		_client_assign.rpc(slot, id)
 		var taken: Array[int] = []
+		var names: Array[String] = []
 		for avatar: Player in avatars.values():
 			if avatar.peer_id != id:
 				taken.append(avatar.hero)
-		_set_profile(slot, CompanionRules.pick_hero(taken, companions.size()),
-			CompanionRules.display_name(companions.size()))
+				names.append(avatar.display_name)
+		if Session.duel or Session.showdown:
+			# Kapışma ve düelloda yapay zekâ gerçek oyuncu gibi görünür: kendi
+			# adı ve kahramanı vardır, hiçbir yerde "bot" yazmaz (bkz. RivalNames).
+			var picked := RivalNames.pick(1, _name_seed + companions.size(), names)
+			var hero := posmod(_name_seed + companions.size() * 7, HeroCatalog.count())
+			_set_profile(slot, hero, picked[0] if not picked.is_empty() else "Oyuncu")
+		else:
+			_set_profile(slot, CompanionRules.pick_hero(taken, companions.size()),
+				CompanionRules.display_name(companions.size()))
 		companions.append(id)
 		print("[roster] yapay zekâ takım arkadaşı yuva %d -> %d" % [slot, id])
-	if Session.duel:
-		_name_duel_bots(humans <= 1)
 
 
 func _humans() -> int:
@@ -250,21 +273,6 @@ func _humans() -> int:
 		if avatar.peer_id > 0:
 			count += 1
 	return count
-
-
-## Düello botlarını yuvalarına göre adlandırır (bkz. CompanionRules.duel_name).
-## Oyuncu katılınca ya da ayrılınca adlar yeniden hesaplanır.
-func _name_duel_bots(solo_human: bool) -> void:
-	var counts: Dictionary = {}
-	for i in slots.size():
-		if not CompanionRules.is_companion(slots[i].peer_id):
-			continue
-		var base := CompanionRules.duel_name(i, solo_human, 0)
-		var index: int = counts.get(base, 0)
-		counts[base] = index + 1
-		var wanted := CompanionRules.duel_name(i, solo_human, index)
-		if slots[i].display_name != wanted:
-			_set_profile(i, slots[i].hero, wanted)
 
 
 ## İstemcinin görünüm isteği (kahraman ve ad). Yalnızca sunucuda işlenir;
@@ -357,7 +365,10 @@ func _apply(slot: int, peer_id: int) -> void:
 	input.dodge = false
 	input.skill = false
 	if CompanionRules.is_companion(peer_id) and multiplayer.is_server():
-		input.source = CompanionInputSource.new(avatar, get_tree())
+		if Session.showdown:
+			input.source = ShowdownBotInputSource.new(avatar, get_tree(), posmod(-peer_id * 37 + _name_seed, 1000))
+		else:
+			input.source = CompanionInputSource.new(avatar, get_tree())
 	elif peer_id != 0 and _peer_is_usable() and peer_id == multiplayer.get_unique_id():
 		input.source = _make_input_source(avatar)
 		# Bu cihazın oyuncusu: seçtiği kahramanı ve adını sunucuya bildirir.
