@@ -22,12 +22,9 @@ const PAGE: int = 5
 const PAD: float = 9.0
 const ORB: float = 116.0
 const NAV_H: float = 112.0
-## Ödül görünümü (taslak karşılaştırma için): "a" kaide, "b" sade disk, "c" kart.
-static var look: String = "b"
 const PITCH: float = 52.0
 const INK: Color = Color("2b1d44")
 const ORB_SHADER: Shader = preload("res://ui/lobby/reward_orb.gdshader")
-const CARD_SHADER: Shader = preload("res://ui/lobby/reward_card.gdshader")
 const LOCK_BADGE: Texture2D = preload("res://assets/ui/icons/lock_badge.svg")
 const MODELS: String = "res://assets/season_road/"
 const CLOUD: String = "res://assets/kingdom/cloud_big.gltf"
@@ -59,9 +56,6 @@ var _dim_material: StandardMaterial3D
 
 func _init() -> void:
 	name = "SeasonRoad"
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--road-look="):
-			look = arg.trim_prefix("--road-look=")
 	clip_contents = true
 	_container = SubViewportContainer.new()
 	_container.name = "World"
@@ -276,7 +270,7 @@ func _build_world() -> void:
 		var cyl := CylinderMesh.new()
 		cyl.top_radius = 1.05
 		cyl.bottom_radius = 1.15
-		cyl.height = 0.75 if look == "a" else 0.22
+		cyl.height = 0.75
 		cyl.radial_segments = 32
 		disc.mesh = cyl
 		disc.position = Vector3(_tier_x(tier), cyl.height * 0.5, 0)
@@ -461,25 +455,13 @@ func _free_node(tier: int, ground: Vector2, take: bool) -> Control:
 	button.position = center - button.size * 0.5
 	for state_name: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 		button.add_theme_stylebox_override(state_name, StyleBoxEmpty.new())
-	var picture_side := ORB * 0.78
-	match look:
-		"a":
-			# Kaide: daire yok; ödül yoldaki kaidenin üstünde, altında gölge.
-			holder.add_child(_shadow(Vector2(0, -6), ORB * 0.9))
-			picture_side = ORB * 1.0
-		"b":
-			holder.add_child(_shadow(Vector2(0, -16), ORB * 0.95))
-			button.add_child(_orb(_orb_fill(reward), ORB, claimed))
-		"c":
-			holder.add_child(_shadow(Vector2(0, -10), ORB * 0.95))
-			button.size = Vector2(ORB * 0.92, ORB * 1.12)
-			button.position = center - button.size * 0.5 + Vector2(0, 6)
-			button.add_child(_flat_card(button.size, _orb_fill(reward), tier, claimed))
+	# Kaide görünümü (Kaan, 2026-12-09): daire yok; ödül yoldaki 3B kaidenin
+	# üstünde, altında yumuşak gölge.
+	holder.add_child(_shadow(Vector2(0, -6), ORB * 0.9))
+	var picture_side := ORB
 	var picture := _picture(reward, picture_side)
 	picture.size = Vector2(picture_side, picture_side)
-	picture.position = (button.size - picture.size) * 0.5
-	if look == "a":
-		picture.position.y -= 6.0
+	picture.position = (button.size - picture.size) * 0.5 - Vector2(0, 6)
 	if claimed:
 		picture.modulate = Color(1, 1, 1, 0.55)
 	button.add_child(picture)
@@ -502,30 +484,6 @@ func _free_node(tier: int, ground: Vector2, take: bool) -> Control:
 	return holder
 
 
-## Kontursuz, yumuşak geçişli kart yüzü.
-func _flat_card(card: Vector2, fill: Color, tier: int, dim: bool) -> ColorRect:
-	var face := ColorRect.new()
-	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	face.size = card
-	var material := ShaderMaterial.new()
-	material.shader = CARD_SHADER
-	material.set_shader_parameter("card_size", card)
-	material.set_shader_parameter("radius", 18.0)
-	material.set_shader_parameter("fill_top", fill.lightened(0.28))
-	material.set_shader_parameter("fill_bottom", fill.darkened(0.08))
-	material.set_shader_parameter("rim", fill.lightened(0.28))
-	material.set_shader_parameter("rim_width", 0.0)
-	material.set_shader_parameter("glow_center", Vector2(0.5, 0.45))
-	material.set_shader_parameter("glow_radius", 0.4)
-	material.set_shader_parameter("glow_strength", 0.45)
-	material.set_shader_parameter("shine_phase", -tier * 0.22)
-	material.set_shader_parameter("detail", 0.0)
-	face.material = material
-	if dim:
-		face.modulate = Color(0.8, 0.8, 0.85)
-	return face
-
-
 func _royal_node(tier: int, center: Vector2) -> Control:
 	var card := Vector2(108, 120)
 	var reward := SeasonRules.reward(tier, "royal")
@@ -541,24 +499,14 @@ func _royal_node(tier: int, center: Vector2) -> Control:
 		button.add_theme_stylebox_override(state_name, StyleBoxEmpty.new())
 	button.size = card
 	button.position = center - card * 0.5 + Vector2(0, 24)
-	var picture_side := 70.0
-	if look == "a":
-		# Kaide görünümünde Kraliyet ödülü de kartsız: altın ışık halesi üstünde.
-		var halo := _glow(Color(1.0, 0.78, 0.25, 0.85 if claimable else 0.55), 130.0)
-		halo.position = card * 0.5 - halo.size * 0.5 + Vector2(0, -4)
-		button.add_child(halo)
-		picture_side = 84.0
-	else:
-		if claimable:
-			var glow := _glow(Color(1.0, 0.9, 0.5, 0.8), 170.0)
-			glow.position = card * 0.5 - glow.size * 0.5
-			button.add_child(glow)
-		var shadow := _shadow(Vector2(card.x * 0.5, card.y + 2), card.x * 1.05)
-		button.add_child(shadow)
-		button.add_child(_flat_card(card, Color("f3a93a"), tier, claimed))
+	# Kraliyet ödülü de kartsız: altın ışık halesinin üstünde.
+	var halo := _glow(Color(1.0, 0.78, 0.25, 0.85 if claimable else 0.55), 130.0)
+	halo.position = card * 0.5 - halo.size * 0.5 + Vector2(0, -4)
+	button.add_child(halo)
+	var picture_side := 84.0
 	var picture := _picture(reward, picture_side)
 	picture.size = Vector2(picture_side, picture_side)
-	picture.position = Vector2(card.x * 0.5 - picture_side * 0.5, 14 if look != "a" else 6)
+	picture.position = Vector2(card.x * 0.5 - picture_side * 0.5, 6)
 	if claimed:
 		picture.modulate = Color(1, 1, 1, 0.5)
 	button.add_child(picture)
