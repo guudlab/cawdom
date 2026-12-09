@@ -199,3 +199,17 @@ Düğmelerin üstündeki kabartmalı simgeler ("Altın Mine" seti) yeni bir kayn
 değildir: depodaki kendi SVG simgelerimizden (assets/ui/icons)
 `tools/make_button_art.py` ile kabartılır. İfade çarkındaki kılıç ve kalp,
 yukarıda sayılan CC0 resimlerden (assets/ui/items) aynı betikle üretilir.
+
+## Sezon Yolu kasaba yolu (assets/season_road)
+
+Hepsi CC0 1.0. Yol, çimen, su ve teraslar kodla çizilir (ui/lobby/season_road.gd).
+
+| Dosya | Paket |
+|---|---|
+| fountain-round, stall-red, stall-green, stall-bench, cart, cart-high, lantern, tree-high-round, tree-high, tree, tree-crooked, hedge, hedge-large, wall-arch, banner-red, banner-green, fence (.glb) + Textures/colormap.png | Kenney Fantasy Town Kit (kenney.nl/assets/fantasy-town-kit) |
+| bush, bench, streetlight (.gltf/.bin) + citybits_texture.png | KayKit City Builder Bits 1.0 (github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) |
+| assets/ui/icons/tutorial_hand.svg (hand_point_n, rengi değişti) | Kenney Cursor Pack (kenney.nl/assets/cursor-pack) |
+
+Yeni para resimleri (assets/ui/rewards/reward_gem.png, reward_feather.png,
+reward_level_point.png) bizimdir: `tools/render_currency_art.gd` kodla kurulan
+alçak poligon modellerden üretir.

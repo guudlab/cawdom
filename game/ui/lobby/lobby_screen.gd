@@ -112,6 +112,7 @@ var _chest_opening: ChestOpening
 ## Sezon Yolu karosundaki alınmamış ödül rozeti.
 var _season_badge: PanelContainer
 var _season_badge_label: Label
+var _season_hint: SeasonHint
 ## Kule: alınmayı bekleyen kat sandıkları.
 var _tower_badge: PanelContainer
 var _soon_text: Label
@@ -232,6 +233,7 @@ func _show_level() -> void:
 			+ QuestRules.claimable_count(progress, LootRules.today_utc())
 	_season_badge.visible = claimable > 0
 	_season_badge_label.text = str(claimable)
+	_season_hint.refresh(progress)
 	if _tower_badge != null:
 		var chests := TowerRules.claimable(TowerRules.state_of(progress, today)).size()
 		_tower_badge.visible = chests > 0
@@ -444,6 +446,9 @@ func _build_menu() -> void:
 			_season_badge = _count_badge(button)
 			_season_badge.name = "SeasonBadge"
 			_season_badge_label = _season_badge.get_child(0) as Label
+			# Pencerelerin altında kalsın diye pencerelerden önce eklenir.
+			_season_hint = SeasonHint.new(button)
+			add_child(_season_hint)
 		elif soon == "":
 			button.pressed.connect(func() -> void: _open_heroes())
 		else:

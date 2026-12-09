@@ -42,6 +42,8 @@ static func texture(reward: Dictionary) -> Texture2D:
 			return Ui.portrait(CostumeRules.hero_of(str(reward.get("id", ""))) + "_full")
 		"shards":
 			return ItemIcons.named("star")
+		"currency":
+			return load(WalletRules.texture_path(str(reward.get("id", "")))) as Texture2D
 	return ItemIcons.named("pouch")
 
 
@@ -60,6 +62,8 @@ static func short_label(reward: Dictionary) -> String:
 			return "Kostüm"
 		"shards":
 			return "Parça x%d" % int(reward.get("amount", 0))
+		"currency":
+			return Ui.number(int(reward.get("amount", 0)))
 	return "?"
 
 
@@ -82,6 +86,8 @@ static func rarity(reward: Dictionary) -> String:
 					return "legendary"
 		"shards":
 			return "epic"
+		"currency":
+			return "rare" if str(reward.get("id", "")) == "gems" else "common"
 	return "common"
 
 
@@ -123,6 +129,8 @@ static func card_text(card: Dictionary) -> Array[String]:
 			if card.has("duplicate"):
 				extra = "\n(%s zaten sende)" % CostumeRules.display_name(str(card["duplicate"]))
 			return ["KOSTÜM PARÇASI", "+%d%s" % [int(card.get("amount", 0)), extra]]
+		"currency":
+			return [WalletRules.display_name(str(card.get("id", ""))).to_upper(), "+" + Ui.number(int(card.get("amount", 0)))]
 	return ["?", ""]
 
 

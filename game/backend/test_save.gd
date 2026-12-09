@@ -276,6 +276,8 @@ func reward_cards(reward: Dictionary, hero_id: String, rng: RandomNumberGenerato
 			cards.append({"type": "costume", "id": str(reward.get("id", ""))})
 		"shards":
 			cards.append({"type": "shards", "amount": int(reward.get("amount", 0))})
+		"currency":
+			cards.append({"type": "currency", "id": str(reward.get("id", "")), "amount": int(reward.get("amount", 0))})
 		"chest":
 			cards = ChestRules.open(str(reward.get("chest", "")), hero_id,
 				CostumeRules.state_of(data)["owned"], rng)
@@ -318,6 +320,11 @@ func _apply_cards(cards: Array[Dictionary]) -> Array[Dictionary]:
 					(costumes["owned"] as Array).append(id)
 			"shards":
 				costumes["shards"] = int(costumes["shards"]) + int(card.get("amount", 0))
+			"currency":
+				var id := str(card.get("id", ""))
+				if WalletRules.is_currency(id):
+					var wallet: Dictionary = data["wallet"]
+					wallet[id] = WalletRules.amount(data, id) + maxi(0, int(card.get("amount", 0)))
 	data["costumes"] = costumes
 	return cards
 
@@ -646,6 +653,7 @@ func _normalize() -> void:
 	base["kingdom"] = {}
 	base["boon_book"] = []
 	base["daily_hunt"] = {}
+	base["wallet"] = {}
 	for key: String in base:
 		var value: Variant = data.get(key)
 		if (key == "gold" or key == "chapters_cleared" or key == "trophies") and (value is int or value is float):
