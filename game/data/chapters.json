@@ -9,6 +9,9 @@
 			"boss_portrait": "boss_bramble_king",
 			"boss_intro": "Dikenli Koru'nun efendisi geliyor",
 			"saved_text": "Dikenli Koru kurtuldu",
+			"_tutorial_note": "Eğitim Avı (ilk açılış): iki kısa dalga ve yarı canlı Diken Kral. PLACEHOLDER denge.",
+			"tutorial_waves": [{"chaser": 2}, {"chaser": 2, "spitter": 1}, {"chaser": 1, "boss": 1}],
+			"tutorial_difficulty": 0.5,
 			"waves": [
 				{
 					"chaser": 2

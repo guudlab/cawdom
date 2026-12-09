@@ -57,7 +57,9 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 		return
 	# Bossu yenilen bölüm, sıradakinin kilidini açar (bkz. HuntChapters.cleared_after).
 	var chapter := hunt.chapter
-	var chapter_won := victory and boss_defeated
+	# Eğitim Avı bölümü bitmiş saymaz (Bölüm 1 asıl haliyle oynanmalı); altın,
+	# XP ve Sezon Yolu puanı yine verilir.
+	var chapter_won := victory and boss_defeated and not HuntChapters.tutorial
 	# Zorluk kademesi altını ve XP'yi artırır (kulede hep Normal).
 	var tier := DifficultyRules.NORMAL if hunt.tower else hunt.tier
 

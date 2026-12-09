@@ -121,6 +121,8 @@ var _lineup_key: String = ""
 var _next: ShinyButton
 ## "Sonraki bölüm" görünürken "Tekrar oyna"nın küçük hali.
 var _replay: Button
+## Eğitim Avı kazanıldı: yalnızca "Devam" görünür (bkz. set_tutorial).
+var _tutorial_victory: bool = false
 ## Sonraki bölümün adı ("": düğme gizli) ve yerel oyuncunun ona bastığı.
 var _next_name: String = ""
 var _next_chosen: bool = false
@@ -461,6 +463,8 @@ func show_summary(summary: Dictionary, local_slot: int) -> void:
 	_info.text = "%s  ·  Bölüm %d%s    •    Süre %s" % [
 		HuntChapters.display_name(chapter), chapter + 1,
 		"  ·  " + DifficultyRules.display_name(tier) if tier > 0 else "", Ui.clock(summary["ticks"])]
+	if HuntChapters.tutorial:
+		_info.text = "Eğitim Avı  ·  %s    •    Süre %s" % [HuntChapters.display_name(chapter), Ui.clock(summary["ticks"])]
 	if in_tower:
 		_info.text = "Karga Kulesi  ·  %s ulaştın    •    Süre %s" % [TowerRules.to_floor(tower_floor),
 				Ui.clock(summary["ticks"])]
@@ -878,10 +882,25 @@ func set_next_chapter(chapter_name: String) -> void:
 	_next_name = chapter_name
 	_next.visible = chapter_name != ""
 	# Sonraki bölüm ana düğme olur; tekrar oynamak küçük düğmeyle kalır.
-	_again.visible = not _next.visible
+	_again.visible = not _next.visible and not _tutorial_victory
 	_replay.visible = _next.visible
 	if changed:
 		_fit_width()
+
+
+## Eğitim Avı: zaferde tek düğme "Devam" (ilk açılış akışı sürer), yenilgide
+## "Tekrar dene" ve küçük "Geç". Diğer avlarda düğmeler eski haline döner.
+func set_tutorial(on: bool, victory: bool) -> void:
+	_lobby.text = ("Devam" if victory else "Geç") if on else "Lobiye dön"
+	Ui.set_button_role(_lobby, ButtonSkin.Role.PRIMARY if on and victory else ButtonSkin.Role.NEUTRAL)
+	_lobby.custom_minimum_size = Vector2(LOBBY_WIDTH, 92)
+	_lobby.size_flags_horizontal = Control.SIZE_EXPAND_FILL if on and victory else Control.SIZE_FILL
+	if on and victory:
+		_again.visible = false
+		_replay.visible = false
+		_next.visible = false
+	_tutorial_victory = on and victory
+	_fit_width()
 
 
 ## Bekleme odasında oyun bitince yeni av yerine odaya dönülür.

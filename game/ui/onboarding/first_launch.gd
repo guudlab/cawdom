@@ -3,16 +3,19 @@ extends Control
 ## İlk açılış akışı (Kaan, 2026-12-09; tasarım /mnt/project-files/giris-akisi/):
 ##   1. Giriş ekranı: "Giriş" (GUUDLAB ID: Apple / Google / e-posta) ya da
 ##      "Giriş yapmadan oyna" (misafir hesap, o da buluta kaydolur).
-##   2. (2. parça) Eğitim Avı: Bölüm 1'in kısa sürümü.
+##   2. Eğitim Avı: Bölüm 1'in kısa sürümü (iki dalga ve küçük boss), Gak'ın
+##      adım adım öğreticisiyle. Bu pencere `tutorial_requested` der ve kapanır;
+##      GameUi avı açar, av bitince akışı yeniden açar (Account.tutorial_done).
 ##   3. (3. parça) Kuzgun Kapışı: 3v3, canavardan Güç Tüyü.
 ##   4. Takma ad (gizli etiketle: Kaan#3447), sonra lobi.
-## Bu sürümde 1 ve 4 var; 2 ve 3 sonraki parçalarda araya girecek.
 ##
 ## Hesabı olan oyuncu e-postayla girince adı zaten varsa doğrudan lobiye geçer.
 ## Akış bitince Account.onboarded kaydedilir ve bir daha gösterilmez.
 ## Açılış animasyonunun (StudioIntro) altında durur; o bitince görünür.
 
 signal finished
+## Giriş yapıldı ve Eğitim Avı daha oynanmadı: GameUi avı başlatır.
+signal tutorial_requested
 
 ## Ekran görüntüsü aracı ve testler için: hiç gösterme.
 static var skip: bool = false
@@ -66,6 +69,10 @@ func _ready() -> void:
 	_build()
 	_layout()
 	get_viewport().size_changed.connect(_layout)
+	# Zaten giriş yapılmış (ör. Eğitim Avı'ndan dönüldü ya da uygulama akışın
+	# ortasında kapandı): giriş ekranı atlanır, akış kaldığı yerden sürer.
+	if Account.signed_in():
+		_after_login.call_deferred()
 
 
 func _build() -> void:
@@ -215,9 +222,14 @@ func _play_as_guest() -> void:
 
 
 func _after_login() -> void:
-	# 2. ve 3. parça (Eğitim Avı, Kuzgun Kapışı) burada araya girecek.
+	# Adı olan (eski) hesap: doğrudan lobi.
 	if Account.nickname != "" and not Account.tag_local:
 		_finish()
+		return
+	# Yeni hesap: önce Eğitim Avı. (3. parça Kuzgun Kapışı da buraya girecek.)
+	if not Account.tutorial_done:
+		tutorial_requested.emit()
+		queue_free()
 		return
 	_nickname.open_for(true)
 

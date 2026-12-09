@@ -10,6 +10,12 @@ extends RefCounted
 ## haritanın ortası) ve "gate": metre (dalga, bir
 ## oyuncu bu noktaya bu kadar yaklaşınca başlar; yoksa hemen).
 
+## Eğitim Avı (ilk açılış): açıkken ilk bölüm "tutorial_waves" dalgalarını ve
+## "tutorial_difficulty" zorluğunu kullanır (iki kısa dalga ve küçük bir boss).
+## Sunucu HuntDirector._apply_mode'da ayarlar; Eğitim Avı hep tek kişilik ve
+## cihazda oynandığı için istemci aynı değeri görür.
+static var tutorial: bool = false
+
 ## Sıradan düşman türleri, elitlerin seçildiği sırayla.
 const KINDS: Array[String] = ["chaser", "bat", "slime", "skeleton", "imp", "spitter", "ghost", "flame_skull",
 	"cactus", "crab", "mushroom", "bee", "alien", "squidle", "blue_demon", "pigeon", "bunny", "monkroose", "ninja",
@@ -56,6 +62,8 @@ static func map_name(index: int) -> String:
 ## Zorluk çarpanı: düşmanların canı ve vuruşu bununla çarpılır (bölüm verisinde
 ## "difficulty"; yoksa 1).
 static func difficulty(index: int) -> float:
+	if _tutorial_on(index):
+		return float(chapter(index).get("tutorial_difficulty", 1.0))
 	return float(chapter(index).get("difficulty", 1.0))
 
 
@@ -70,7 +78,14 @@ static func boss_kind(index: int) -> String:
 
 
 static func waves(index: int) -> Array:
+	if _tutorial_on(index):
+		return chapter(index).get("tutorial_waves", [])
 	return chapter(index).get("waves", [])
+
+
+## Eğitim Avı bu bölümün dalgalarını mı değiştiriyor? (Yalnızca ilk bölüm.)
+static func _tutorial_on(index: int) -> bool:
+	return tutorial and clamp_index(index) == 0 and chapter(0).has("tutorial_waves")
 
 
 static func wave_count(index: int) -> int:

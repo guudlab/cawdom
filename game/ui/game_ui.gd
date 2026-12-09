@@ -34,6 +34,8 @@ const SCREEN_FADE_SECONDS: float = 0.32
 var _vignette: TextureRect
 var _overlay: WorldOverlay
 var _coach: TutorialCoach
+## İlk açılışın Eğitim Avı bu cihazda sürüyor (bitince akış takma adla sürer).
+var _tutorial_running: bool = false
 var _hud: GameHud
 var _lobby: LobbyScreen
 var _results: ResultsScreen
@@ -120,7 +122,22 @@ func _show_first_launch() -> void:
 	first.finished.connect(func() -> void:
 		_lobby.visible = not _in_game
 		_lobby.refresh_profile())
+	first.tutorial_requested.connect(_on_tutorial)
 	add_child(first)
+
+
+## İlk açılışın Eğitim Avı: Bölüm 1'in kısa sürümü, tek başına (Yoldaş katılır).
+## Bitince ya da bırakılınca ilk açılış akışı takma adla sürer (bkz. _process).
+func _on_tutorial() -> void:
+	Session.tower = false
+	Session.daily = false
+	Session.duel = false
+	Session.room_wait = false
+	Session.chapter = 0
+	Session.tier = DifficultyRules.NORMAL
+	Session.tutorial = true
+	_tutorial_running = true
+	Session.start_host_and_play(LaunchOptions.port)
 
 
 # --- Kurulum ---
@@ -373,6 +390,14 @@ func _process(delta: float) -> void:
 		_apply_screen()
 		_fade_in_screen()
 		_warmed_chapter = -2
+		if not active and _tutorial_running:
+			# Eğitim Avı bitti: ilk açılış akışı takma adla sürer.
+			_tutorial_running = false
+			Session.tutorial = false
+			HuntChapters.tutorial = false
+			Account.finish_tutorial()
+			if Account.needs_onboarding():
+				_show_first_launch()
 	if _in_game and hunt.chapter != _warmed_chapter and arena_camera != null:
 		# Düşman ve efekt gölgelendiricileri ilk dalgada değil, girişte derlensin.
 		_warmed_chapter = hunt.chapter
@@ -519,6 +544,7 @@ func _refresh_safe_area() -> void:
 
 ## Bu cihaz oda kurar ve oynar. Aynı Wi-Fi'daki arkadaşlar adresle katılabilir.
 func _on_play() -> void:
+	Session.tutorial = false
 	Session.tower = false
 	Session.daily = false
 	Session.duel = false
@@ -529,6 +555,7 @@ func _on_play() -> void:
 ## Dost Düellosu odası kurar (1v1 ya da 2v2): boş yerlere bot gelir, aynı
 ## Wi-Fi'daki arkadaşın oda koduyla katılırsa bir bot ona yer açar.
 func _on_duel(team_size: int) -> void:
+	Session.tutorial = false
 	Session.tower = false
 	Session.daily = false
 	Session.duel = true
@@ -541,6 +568,7 @@ func _on_duel(team_size: int) -> void:
 ## arkadaşlar katılır. Oda sahibi "Başla" ya da "Botlarla başla" der.
 ## `team_size` 0 ise av, 1-2 ise düello.
 func _on_room(team_size: int) -> void:
+	Session.tutorial = false
 	Session.tower = false
 	Session.daily = false
 	Session.duel = team_size > 0
@@ -553,6 +581,7 @@ func _on_room(team_size: int) -> void:
 ## Karga Kulesi: başlangıç katı (Session.tower_start) kule penceresinde ayarlandı.
 ## Tek başına hemen başlar (Yoldaş katılır); takımla kule odası kurulur.
 func _on_tower(team: bool) -> void:
+	Session.tutorial = false
 	Session.duel = false
 	Session.room_wait = team
 	Session.room_bots = false
@@ -563,6 +592,7 @@ func _on_tower(team: bool) -> void:
 
 ## Günün Avı: tek başına ya da oda kurarak (hak lobide düşülmüştür).
 func _on_daily(team: bool) -> void:
+	Session.tutorial = false
 	Session.duel = false
 	Session.room_wait = team
 	Session.room_bots = false
@@ -688,6 +718,7 @@ func _on_summary(data: Dictionary) -> void:
 	_results_saw_end = false
 	_again_sent = false
 	_results.show_summary(data, local.slot if local != null else -1)
+	_results.set_tutorial(HuntChapters.tutorial, bool(data.get("victory", false)))
 	if not _reward.is_empty():
 		_results.set_reward(_reward)
 		Sfx.play(&"coin")

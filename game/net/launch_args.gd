@@ -39,6 +39,7 @@ static func defaults() -> Dictionary:
 		"tower_fall": 0,
 		"tower_quit": 0,
 		"daily": false,
+		"tutorial_hunt": false,
 		"daily_seconds": 0.0,
 		"start_boons": "",
 		"room_start": 0.0,
@@ -126,6 +127,9 @@ static func parse(args: PackedStringArray) -> Dictionary:
 			"--daily":
 				# Sunucu (ya da tek başına): Günün Avı (2 dakikalık boss puanı).
 				options["daily"] = true
+			"--tutorial-hunt":
+				# Sunucu (ya da tek başına): ilk açılıştaki Eğitim Avı (Bölüm 1'in kısa sürümü).
+				options["tutorial_hunt"] = true
 			"--daily-seconds":
 				# Test içindir: Günün Avı süresi (saniye) veri dosyası yerine bu olur.
 				if value.is_valid_float() and float(value) > 0.0:

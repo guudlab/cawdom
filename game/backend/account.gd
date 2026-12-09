@@ -35,6 +35,8 @@ var tag: int = 0
 var tag_local: bool = false
 ## İlk açılış akışı (giriş, takma ad) bitti mi?
 var onboarded: bool = false
+## İlk açılıştaki Eğitim Avı oynandı (ya da yarıda bırakıldı) mı?
+var tutorial_done: bool = false
 ## Buluttaki kaydın bu cihazın en son gördüğü sürümü.
 var synced_rev: int = 0
 
@@ -211,6 +213,12 @@ func set_nickname(raw: String) -> Dictionary:
 	return _ok()
 
 
+## Eğitim Avı bitti ya da bırakıldı: ilk açılış akışı takma ada geçer.
+func finish_tutorial() -> void:
+	tutorial_done = true
+	_save()
+
+
 func finish_onboarding() -> void:
 	onboarded = true
 	_save()
@@ -344,6 +352,7 @@ func _reset() -> void:
 	tag = 0
 	tag_local = false
 	onboarded = false
+	tutorial_done = false
 	synced_rev = 0
 	_push_left = -1.0
 	_save()
@@ -363,6 +372,7 @@ func _load() -> void:
 	tag = int(data.get("tag", 0))
 	tag_local = bool(data.get("tag_local", false))
 	onboarded = bool(data.get("onboarded", false))
+	tutorial_done = bool(data.get("tutorial_done", false))
 	synced_rev = int(data.get("synced_rev", 0))
 	client.set_session(data.get("session", {}) if data.get("session") is Dictionary else {})
 
@@ -377,7 +387,7 @@ func _save() -> void:
 	file.store_string(JSON.stringify({
 		"user_id": user_id, "email": email, "is_guest": is_guest,
 		"nickname": nickname, "tag": tag, "tag_local": tag_local,
-		"onboarded": onboarded, "synced_rev": synced_rev,
+		"onboarded": onboarded, "tutorial_done": tutorial_done, "synced_rev": synced_rev,
 		"session": {"access_token": client.access_token, "refresh_token": client.refresh_token,
 			"expires_at": client.expires_at},
 	}))
