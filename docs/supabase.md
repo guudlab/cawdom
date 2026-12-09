@@ -29,11 +29,14 @@ der. Adres girildikten sonraki ilk açılışta misafir hesap buluta taşınır.
 - **Confirm email** açık kalabilir.
 
 **Authentication > Emails > Templates**: e-postada bağlantı yerine kod gitsin.
+Hazır şablonlar `supabase/templates/` klasöründe; her birinin HTML'ini ilgili
+şablonun **Message body** kutusuna yapıştır:
 
-- **Magic Link** şablonunun gövdesine kodu ekle, örneğin:
-  `<h2>Cawdom giriş kodun</h2><p style="font-size:28px"><b>{{ .Token }}</b></p>`
-- **Change Email Address** şablonuna da aynı satırı ekle (misafir hesabı e-postaya
-  bağlarken bu gider).
+| Supabase şablonu | Dosya | Konu (Subject) |
+|---|---|---|
+| Magic Link | `magic_link.html` | `Cawdom giriş kodun: {{ .Token }}` |
+| Confirm signup | `confirm_signup.html` | `Cawdom'a hoş geldin: {{ .Token }}` |
+| Change Email Address | `email_change.html` | `Hesabını bağla: {{ .Token }}` |
 
 Not: Supabase'in hazır e-posta göndericisi saatte birkaç e-posta gönderir ve
 yalnızca projenin ekip üyelerine (yani sana) gönderir. Oyuncular gelmeden önce
