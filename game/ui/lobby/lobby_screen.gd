@@ -49,6 +49,8 @@ const FEATURE_ICON := 46.0
 ## yazı boyu. Karolar solda ince tek sütun olur ki ortadaki kahraman açıkta kalsın.
 const TILE_SIZE := Vector2(206, 66)
 const TILE_GAP := 12
+## Bildirim rozetinin düğmenin sağ ve üst kenarından dışarı taşma payı.
+const BADGE_OUT := 10.0
 const TILE_ICON := 50.0
 const TILE_TEXT := 20
 ## Sağ alttaki ana düğme ve sağ sütundaki düğmeler.
@@ -474,11 +476,7 @@ func _count_badge(button: Control) -> PanelContainer:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	badge.add_child(label)
-	button.add_child(badge)
-	var place := func() -> void:
-		badge.position = Vector2(button.size.x - badge.size.x + 10.0, -10.0)
-	badge.resized.connect(place)
-	button.resized.connect(place)
+	_pin_corner(button, badge)
 	return badge
 
 
@@ -1049,8 +1047,29 @@ func _lock_badge(button: Button) -> void:
 	lock.offset_top = -9.0
 	lock.offset_bottom = 9.0
 	badge.add_child(lock)
+	_pin_corner(button, badge)
+
+
+## Rozeti düğmenin sağ üst köşesine çiviler: rozetin merkezi köşenin biraz
+## içinde kalır, böylece rozet düğmeye yapışık durur ve hiç ayrık görünmez.
+## Konum çapayla (anchor) verilir, elle hesaplanmaz: düğme sonradan
+## büyüse/küçülse de (ör. iPhone güvenli alanı, metin sığdırma) rozet köşede
+## kalır ve sayı uzarsa sola doğru büyür. `z_index` ile yan karoların
+## (ör. Sezon Yolu'nun yanındaki Krallık) üstünde çizilir, dokunmayı yutmaz.
+func _pin_corner(button: Control, badge: Control) -> void:
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.z_index = 5
+	badge.anchor_left = 1.0
+	badge.anchor_right = 1.0
+	badge.anchor_top = 0.0
+	badge.anchor_bottom = 0.0
+	badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	badge.grow_vertical = Control.GROW_DIRECTION_END
+	badge.offset_right = BADGE_OUT
+	badge.offset_left = BADGE_OUT - badge.custom_minimum_size.x
+	badge.offset_top = -BADGE_OUT
+	badge.offset_bottom = -BADGE_OUT + badge.custom_minimum_size.y
 	button.add_child(badge)
-	button.resized.connect(func() -> void: badge.position = Vector2(button.size.x - 24.0, -10.0))
 
 
 ## Sol alttaki büyük kare karo (Krallık): üstte simge, altında ad.
