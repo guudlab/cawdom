@@ -41,6 +41,7 @@ static func defaults() -> Dictionary:
 		"daily": false,
 		"tutorial_hunt": false,
 		"showdown": false,
+		"companion": false,
 		"daily_seconds": 0.0,
 		"start_boons": "",
 		"room_start": 0.0,
@@ -131,6 +132,10 @@ static func parse(args: PackedStringArray) -> Dictionary:
 			"--showdown":
 				# Sunucu (ya da tek başına): Kuzgun Kapışı, 10 kişilik tekli kapışma.
 				options["showdown"] = true
+			"--companion":
+				# Test içindir: tek başına avda yapay zekâ takım arkadaşı gelsin
+				# (ayar varsayılan olarak kapalıdır).
+				options["companion"] = true
 			"--tutorial-hunt":
 				# Sunucu (ya da tek başına): ilk açılıştaki Eğitim Avı (Bölüm 1'in kısa sürümü).
 				options["tutorial_hunt"] = true

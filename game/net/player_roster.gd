@@ -221,7 +221,8 @@ func _sync_companions(incoming_humans: int = 0) -> void:
 		else:
 			free += 1
 	var room := free + companions.size() - incoming_humans
-	var want := CompanionRules.desired_count(Session.host_plays, LocalProfile.companion, humans, room)
+	var want := CompanionRules.desired_count(Session.host_plays,
+		LocalProfile.companion or LaunchOptions.companion, humans, room)
 	if Session.duel:
 		# Düelloda iki takım botlarla tamamlanır (ayar kapalı olsa da).
 		want = CompanionRules.duel_count(Session.host_plays, Session.duel_size, humans, room)

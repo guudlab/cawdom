@@ -118,7 +118,7 @@ def run_solo(args):
     path = logs / "hunt-solo.log"
     extra = ["--boons=ayaz_dokunusu=1;kor_alevi=1"] if args.evolve else []
     proc = subprocess.Popen(
-        [args.godot, "--headless", "--", "--solo", "--hunt-bot", "--hunt-once", "--hero=0",
+        [args.godot, "--headless", "--", "--solo", "--companion", "--hunt-bot", "--hunt-once", "--hero=0",
          f"--chapter={args.chapter}", *extra,
          f"--port={args.port}", f"--metrics-at={at}", f"--quit-after={at + 2}"],
         cwd=GAME, stdout=open(path, "w"), stderr=subprocess.STDOUT, env=env)
@@ -183,7 +183,7 @@ def run_daily(args):
     at = args.duration
     path = logs / "hunt-daily.log"
     proc = subprocess.Popen(
-        [args.godot, "--headless", "--", "--solo", "--hunt-bot", "--hero=0", "--daily", "--daily-seconds=25",
+        [args.godot, "--headless", "--", "--solo", "--companion", "--hunt-bot", "--hero=0", "--daily", "--daily-seconds=25",
          f"--port={args.port}", f"--metrics-at={at}", f"--quit-after={at + 2}"],
         cwd=GAME, stdout=open(path, "w"), stderr=subprocess.STDOUT, env=env)
     try:
@@ -232,7 +232,7 @@ def run_tower_quit(args):
     at = args.duration
     path = logs / "hunt-tower-quit.log"
     proc = subprocess.Popen(
-        [args.godot, "--headless", "--", "--solo", "--hunt-bot", "--hero=0",
+        [args.godot, "--headless", "--", "--solo", "--companion", "--hunt-bot", "--hero=0",
          "--tower-floor=4", "--tower-quit=7",
          f"--port={args.port}", f"--metrics-at={at}", f"--quit-after={at + 2}"],
         cwd=GAME, stdout=open(path, "w"), stderr=subprocess.STDOUT, env=env)
@@ -280,7 +280,7 @@ def run_tower(args):
     at = args.duration
     path = logs / "hunt-tower.log"
     proc = subprocess.Popen(
-        [args.godot, "--headless", "--", "--solo", "--hunt-bot", "--hero=0",
+        [args.godot, "--headless", "--", "--solo", "--companion", "--hunt-bot", "--hero=0",
          "--tower-floor=4", "--tower-fall=7",
          f"--port={args.port}", f"--metrics-at={at}", f"--quit-after={at + 2}"],
         cwd=GAME, stdout=open(path, "w"), stderr=subprocess.STDOUT, env=env)

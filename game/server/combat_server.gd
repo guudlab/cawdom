@@ -285,6 +285,18 @@ func _count_passive(id: String) -> void:
 	passive_triggers[id] = int(passive_triggers.get(id, 0)) + 1
 
 
+## Oyuncudan oyuncuya hasar çarpanı. Kapışmada yapay zekâ rakibin gerçek
+## oyuncuya vurduğu hasar ayrıca kısılır (Kaan 2026-12-10: iyi oynayan 1.
+## olabilmeli; bkz. ShowdownRules.ai_damage_to_human).
+func _pvp_scale(target: Player, by_peer: int) -> float:
+	if not ShowdownDirector.is_on():
+		return DuelRules.damage_scale()
+	var scale := ShowdownRules.damage_scale()
+	if CompanionRules.is_companion(by_peer) and target.peer_id > 0:
+		scale *= ShowdownRules.ai_damage_to_human(Session.showdown_first)
+	return scale
+
+
 ## İsabeti sıraya koyar: düşmana ya da (düelloda) rakip oyuncuya.
 func _queue_hit(target: Node3D, base_damage: int, element: int, by_peer: int) -> void:
 	if target is Enemy:
@@ -294,8 +306,7 @@ func _queue_hit(target: Node3D, base_damage: int, element: int, by_peer: int) ->
 		# ölçeklenir. Element etkisi (yanma, üşüme) oyunculara işlemez.
 		_pending_hits.append({
 			"target": target,
-			"amount": maxi(1, int(round(base_damage * (ShowdownRules.damage_scale() if ShowdownDirector.is_on()
-				else DuelRules.damage_scale())))),
+			"amount": maxi(1, int(round(base_damage * _pvp_scale(target as Player, by_peer)))),
 			"by": by_peer,
 			"pvp": true,
 		})

@@ -29,6 +29,8 @@ var daily: bool = false
 var tutorial_hunt: bool = false
 ## Sunucu: Kuzgun Kapışı (10 kişilik tekli kapışma). `--showdown`.
 var showdown: bool = false
+## Test: tek başına avda yapay zekâ takım arkadaşı gelsin. `--companion`.
+var companion: bool = false
 ## Yalnızca test: Günün Avı süresi (saniye; 0: veri dosyasındaki).
 var daily_seconds: float = 0.0
 ## Yalnızca test: avın başında herkese verilen lütuflar ("id=2;id=1"; bkz. BoonRules.decode).
@@ -91,6 +93,7 @@ func _enter_tree() -> void:
 	daily = options["daily"]
 	tutorial_hunt = options["tutorial_hunt"]
 	showdown = options["showdown"]
+	companion = options["companion"]
 	daily_seconds = options["daily_seconds"]
 	start_boons = options["start_boons"]
 	room_start = options["room_start"]
