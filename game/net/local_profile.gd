@@ -23,8 +23,9 @@ static var haptics: bool = true
 ## Hareketli efektler (düğme yaylanması, pencere ve ekran geçişleri) kısılsın mı?
 ## Hareketten rahatsız olan oyuncular içindir.
 static var reduce_effects: bool = false
-## Tek başına oynarken yanına yapay zekâ takım arkadaşı gelsin mi?
-static var companion: bool = true
+## Tek başına oynarken yanına yapay zekâ takım arkadaşı gelsin mi? Kaan'ın
+## isteğiyle kapalı başlar (ayarlardan açılabilir).
+static var companion: bool = false
 ## İlk av öğreticisi bitti ya da atlandı mı (bkz. TutorialCoach)?
 static var tutorial_done: bool = false
 ## Lobideki "Sezon Yolu'na dokun" eli bir kez gösterilir; Sezon Yolu açılınca biter.
@@ -50,7 +51,7 @@ static func load_once(hero_override: int = -1, name_override: String = "") -> vo
 		music = bool(config.get_value(SECTION, "music", true))
 		haptics = bool(config.get_value(SECTION, "haptics", true))
 		reduce_effects = bool(config.get_value(SECTION, "reduce_effects", false))
-		companion = bool(config.get_value(SECTION, "companion", true))
+		companion = bool(config.get_value(SECTION, "companion_on", false))
 		tutorial_done = bool(config.get_value(SECTION, "tutorial_done", false))
 		season_hint_seen = bool(config.get_value(SECTION, "season_hint_seen", false))
 	if hero_override >= 0:
@@ -70,7 +71,7 @@ static func save() -> void:
 	config.set_value(SECTION, "music", music)
 	config.set_value(SECTION, "haptics", haptics)
 	config.set_value(SECTION, "reduce_effects", reduce_effects)
-	config.set_value(SECTION, "companion", companion)
+	config.set_value(SECTION, "companion_on", companion)
 	config.set_value(SECTION, "tutorial_done", tutorial_done)
 	config.set_value(SECTION, "season_hint_seen", season_hint_seen)
 	config.save(PATH)

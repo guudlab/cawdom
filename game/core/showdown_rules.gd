@@ -51,6 +51,13 @@ static func damage_scale() -> float:
 	return clampf(_num("damage_scale", 0.6), 0.05, 2.0)
 
 
+## Yapay zekâ rakibin gerçek oyuncuya vurduğu hasarın ek çarpanı (ilk maçta
+## daha düşük). Rakipler birbirine tam hasar vurur.
+static func ai_damage_to_human(first: bool = false) -> float:
+	var key := "ai_damage_to_human_first" if first else "ai_damage_to_human"
+	return clampf(_num(key, 0.5 if first else 0.7), 0.1, 1.0)
+
+
 ## Yuvanın doğuş noktası: haritanın kenarına yakın bir halkada eşit aralıklı.
 static func spawn_point(slot: int) -> Vector3:
 	var angle := TAU * float(posmod(slot, player_count())) / float(player_count()) + 0.31

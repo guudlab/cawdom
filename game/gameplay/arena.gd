@@ -35,6 +35,9 @@ func _process(delta: float) -> void:
 ## dokunmatik kontrollerin birleşimi.
 func _make_input_source(avatar: Player) -> InputSource:
 	if LaunchOptions.hunt_bot:
+		if Session.showdown:
+			# Test: kapışmada iyi oynayan bir oyuncuyu taklit eder (denge ölçümü).
+			return ShowdownBotInputSource.new(avatar, get_tree(), randi(), true)
 		return HuntBotInputSource.new(avatar, get_tree())
 	if LaunchOptions.bot:
 		var dummies: Array[Node3D] = []

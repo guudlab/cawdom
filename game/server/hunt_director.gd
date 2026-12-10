@@ -45,6 +45,10 @@ var restart_deadline_tick: int = 0
 ## tick'lerde oyuncular yerinde bekler ve ilk dalga doğmaz (bkz. is_counting).
 ## Sunucu av sıfırlanırken yazar; istemcide arayüz sayımı buna göre gösterir.
 var start_tick: int = 0
+## Eğitim Avı: ilk dalga, oyuncu öğreticide yürümeyi, saldırmayı ve yeteneği
+## öğrenene kadar doğmaz (Kaan 2026-12-10). İstemcinin TutorialCoach'u
+## request_tutorial_start ile açar; test botunda hemen açıktır.
+var _tutorial_open: bool = false
 ## Oynanan av bölümü (bkz. HuntChapters). Sunucu odayı açarken Session'dan alır.
 ## Bölüm değişince harita (engeller) da değişir; istemcide eşitleme tetikler.
 var chapter: int = 0:
@@ -304,6 +308,25 @@ func _on_next_chapter_request(peer_id: int) -> void:
 	_on_play_again_request(peer_id)
 
 
+## İstemci: Eğitim Avı'nın öğretici adımları bitti, canavarlar gelebilir.
+func request_tutorial_start() -> void:
+	if multiplayer.is_server():
+		_tutorial_open = true
+	else:
+		_tutorial_start.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _tutorial_start() -> void:
+	if multiplayer.is_server():
+		_tutorial_open = true
+
+
+## Eğitim Avı ilk dalgayı öğreticiyi bekliyor mu (arayüz için)?
+func waiting_for_tutorial() -> bool:
+	return HuntChapters.tutorial and not _tutorial_open and phase == HuntRules.Phase.INTERMISSION and wave == 0
+
+
 ## İstemci: sonuç ekranında "Tekrar oyna"ya basıldı. Sunucuya bildirir.
 func request_play_again() -> void:
 	if multiplayer.is_server():
@@ -509,7 +532,7 @@ func _on_tick(delta: float, tick: int) -> void:
 		# Eğitim Avı zaferden sonra yeniden başlamaz: oyuncu "Devam" der.
 		wave_count(), not LaunchOptions.hunt_once and not HuntChapters.tutorial, ready_count,
 		(tower or HuntChapters.gate_reached(chapter, wave, targets)) and picked
-				and tick >= start_tick)
+				and tick >= start_tick and (_tutorial_open or not HuntChapters.tutorial))
 	var changed: bool = result["phase"] != phase or result["wave"] != wave
 	phase = result["phase"]
 	wave = result["wave"]
@@ -614,6 +637,7 @@ func _on_tick(delta: float, tick: int) -> void:
 			# Yeni av: 3-2-1 geri sayımı. İlk dalga sayım bitince doğar
 			# (HUNT_WAVE_DELAY_TICKS sayımın içinde kalır).
 			start_tick = tick + 1 + Balance.HUNT_COUNTDOWN_TICKS
+			_tutorial_open = LaunchOptions.hunt_bot
 			print("[hunt] geri sayım başladı: tick %d -> %d" % [tick, start_tick])
 	if result["spawn_wave"]:
 		_spawn_wave(wave, players.size())

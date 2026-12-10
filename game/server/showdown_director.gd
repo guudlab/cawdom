@@ -131,7 +131,7 @@ func _on_server_start() -> void:
 	local_rank = 0
 	# Rakiplerin seviyesi oyuncununkinin çevresinde (bkz. ProgressService).
 	for slot in Session.SLOTS:
-		_level_offset[slot] = _rng.randi_range(-2, 3)
+		_level_offset[slot] = _rng.randi_range(-3, 1)
 
 
 ## Sunucu: sandıkları ve kamp canavarlarını kaldırır.

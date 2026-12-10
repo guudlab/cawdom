@@ -15,17 +15,20 @@ extends Control
 ## yok. Her adımda yalnızca `target` kontrolü çalışır (TouchControls.allowed),
 ## diğerleri kararır; oyuncu onu yapınca sıradaki adım gelir. Hedefi olmayan
 ## son adım her şeyi açar ve kendiliğinden kapanır.
+## Kaan 2026-12-10: canavarlar hemen gelmesin; önce yürü, sonra saldır, sonra
+## ulti. Eğitim Avı'nda ilk dalga "monsters" adımı başlayınca doğar
+## (HuntDirector.request_tutorial_start). Yapay zekâ arkadaş kapalı olduğu için
+## "düşen arkadaşı kaldır" adımı yok.
 const STEPS: Array[Dictionary] = [
 	{"id": "move", "title": "Sol alttaki çubukla yürü", "target": "stick"},
 	{"id": "attack", "title": "SALDIR'a dokun ve vur!", "target": "attack"},
-	{"id": "dash", "title": "ATIL ile ileri fırla!", "target": "dodge"},
-	{"id": "skill", "title": "Yeteneğini kullan!", "target": "skill"},
-	{"id": "revive", "title": "Düşen arkadaşının yanında bekle ve kaldır!", "target": ""},
+	{"id": "skill", "title": "Şimdi ultini kullan!", "target": "skill"},
+	{"id": "monsters", "title": "Canavarlar geliyor! Hepsini yen!", "target": ""},
 ]
 ## Yürüme adımı bu kadar metre yürüyünce biter.
 const MOVE_METERS: float = 3.0
 ## Son (bilgi) adımı bu kadar saniye sonra kendiliğinden kapanır.
-const LAST_SECONDS: float = 8.0
+const LAST_SECONDS: float = 4.0
 ## Başlık, üstteki dalga kartının altında durur (tuval pikseli).
 const BANNER_TOP: float = 116.0
 const TITLE_SIZE: int = 40
@@ -34,6 +37,8 @@ var touch_controls: TouchControls
 
 var _step: int = -1
 var _finished: bool = false
+## Eğitim Avı'nın ilk dalgası için sunucuya istek gitti mi (bir kez gider).
+var _start_sent: bool = false
 var _start_position: Vector3 = Vector3.ZERO
 var _marks: Dictionary = {}
 var _time: float = 0.0
@@ -78,7 +83,7 @@ func _init() -> void:
 static func wanted(hunt: HuntDirector) -> bool:
 	if hunt == null or hunt.tower or DuelDirector.is_on():
 		return false
-	if OS.get_cmdline_user_args().has("--tutorial"):
+	if OS.get_cmdline_user_args().has("--tutorial") or HuntChapters.tutorial:
 		return true
 	return not LocalProfile.tutorial_done and hunt.chapter == 0 and hunt.tier == DifficultyRules.NORMAL
 
@@ -86,6 +91,13 @@ static func wanted(hunt: HuntDirector) -> bool:
 ## Her kare GameUi çağırır. `story_busy`: Gak'ın hikâye kartı ya da lütuf
 ## seçimi açık (öğretici o sırada gizlenir, sonra kaldığı adımdan sürer).
 func update(delta: float, local: Player, hunt: HuntDirector, playing: bool, story_busy: bool) -> void:
+	# Eğitim Avı canavarları öğreticiyi bekler: öğretici bittiyse ya da hiç
+	# gösterilmeyecekse ilk dalgayı hemen başlat.
+	if hunt == null or not hunt.waiting_for_tutorial():
+		_start_sent = false
+	elif not _start_sent and (_finished or _step >= STEPS.size() - 1):
+		_start_sent = true
+		hunt.request_tutorial_start()
 	if _finished or local == null or not playing or not wanted(hunt) or story_busy:
 		visible = false
 		_lock("")
@@ -151,7 +163,7 @@ func _done(id: String, local: Player) -> bool:
 			return local.dodge_tick != int(_marks["dash"])
 		"skill":
 			return local.last_skill_tick != int(_marks["skill"])
-		"revive":
+		"monsters":
 			return _step_time >= LAST_SECONDS
 	return true
 

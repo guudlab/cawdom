@@ -28,14 +28,25 @@ var _mode: String = "wander"
 var _goal: Vector3 = Vector3.ZERO
 var _wander_until_tick: int = -1
 var _aim_jitter: Vector2 = Vector2.ZERO
+## Bu karar aralığında gelen saldırıdan atılarak kaçacak mı (her seferinde değil).
+var _dodges: bool = false
+## Test botu: iyi oynayan gerçek oyuncu gibi (hızlı, isabetli, hep kaçınır).
+var _skilled: bool = false
 
 
-func _init(avatar: Player, tree: SceneTree, seed: int = 0) -> void:
+func _init(avatar: Player, tree: SceneTree, seed: int = 0, skilled: bool = false) -> void:
 	super(avatar, tree)
 	_rng.seed = seed
-	_aggression = _rng.randf_range(0.25, 0.9)
-	_reaction_ticks = _rng.randi_range(9, 20)
-	_aim_error = _rng.randf_range(0.12, 0.35)
+	_skilled = skilled
+	if skilled:
+		_aggression = 0.55
+		_reaction_ticks = 8
+		_aim_error = 0.06
+		_flee_below = 0.35
+		return
+	_aggression = _rng.randf_range(0.2, 0.8)
+	_reaction_ticks = _rng.randi_range(14, 26)
+	_aim_error = _rng.randf_range(0.2, 0.45)
 	_flee_below = _rng.randf_range(0.2, 0.4)
 	if Session.showdown_first:
 		# İlk maç: yeni oyuncu ortamı tanısın diye rakipler yavaş ve temkinli.
@@ -83,7 +94,7 @@ func get_attack() -> bool:
 	if not DuelDirector.is_fighting() or _mode != "fight":
 		return false
 	# İnsan gibi: her fırsatta değil, çoğu zaman basar.
-	return super.get_attack() and _rng.randf() < 0.75
+	return super.get_attack() and (_skilled or _rng.randf() < 0.6)
 
 
 func get_skill() -> bool:
@@ -96,7 +107,8 @@ func get_skill() -> bool:
 func get_dodge() -> bool:
 	if not DuelDirector.is_fighting():
 		return false
-	if super.get_dodge():
+	# Gelen saldırıdan her zaman değil, çoğu zaman kaçar (kusursuz olmasın).
+	if _dodges and super.get_dodge():
 		return true
 	# Yakındaki rakip saldırırken arada bir kaçınır.
 	if _mode == "fight" and _target is Player and _rng.randf() < 0.004 * _aggression:
@@ -118,6 +130,7 @@ func _think() -> void:
 		return
 	_next_think_tick = tick + _reaction_ticks + _rng.randi_range(0, 6)
 	_aim_jitter = Vector2(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0)) * _aim_error
+	_dodges = _skilled or _rng.randf() < 0.35
 	var show := ShowdownDirector.current
 	var radius := show.zone_radius if show != null else 99.0
 	var here := Vector2(_avatar.position.x, _avatar.position.z)
@@ -200,6 +213,10 @@ func _pick_target(rival: Player) -> Node3D:
 		var score := d
 		if target is Player:
 			score -= _aggression * 6.0
+			# Rakipler gerçek oyuncuya topluca yüklenmesin: önce birbirleriyle
+			# kapışırlar (Kaan 2026-12-10: 1. olmak imkânsızdı).
+			if (target as Player).peer_id > 0:
+				score += 5.0
 		elif target is ShowdownCrate:
 			score += _aggression * 3.0
 		else:
