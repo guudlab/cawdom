@@ -1,0 +1,37 @@
+{
+	"_not": "Kuzgun Kapışı: 10 kişilik tekli kapışma, son kalan kazanır. PLACEHOLDER: ilk tahmin, cihaz testinden sonra ayarlanacak. Bkz. core/showdown_rules.gd",
+	"players": 10,
+	"countdown_seconds": 3,
+	"spawn_radius": 23.0,
+	"spawn_shield_seconds": 2.0,
+	"zone_start_radius": 43.0,
+	"zone_end_radius": 4.0,
+	"zone_shrink_after_seconds": 20,
+	"zone_shrink_seconds": 110,
+	"zone_damage_per_second": 10,
+	"zone_damage_late_per_second": 22,
+	"damage_scale": 0.6,
+	"feather_damage": 0.08,
+	"feather_health": 0.08,
+	"feather_max": 10,
+	"feather_pickup_radius": 1.1,
+	"crate_health": 240,
+	"monster_aggro_radius": 7.0,
+	"monster_health": 0.8,
+	"results_min_seconds": 3,
+	"results_max_seconds": 45,
+	"trophies_by_rank": [10, 8, 6, 4, 2, 0, -1, -2, -3, -4],
+	"pass_points_by_rank": [30, 24, 18, 14, 10, 8, 6, 4, 2, 2],
+	"crates": [
+		[-3.4, -9.6], [3.4, 9.6], [9.6, -3.4], [-9.6, 3.4],
+		[-15.0, -11.0], [15.0, 11.0], [11.0, -15.0], [-11.0, 15.0],
+		[-25.0, -3.0], [25.0, 3.0], [3.0, -25.0], [-3.0, 25.0],
+		[-20.0, 20.5], [20.0, -20.5]
+	],
+	"camps": [
+		{"x": -14.0, "z": 4.0, "kinds": ["cactus", "crab"]},
+		{"x": 14.0, "z": -4.0, "kinds": ["cactus", "crab"]},
+		{"x": 4.0, "z": 14.0, "kinds": ["crab", "cactus"]},
+		{"x": -4.0, "z": -14.0, "kinds": ["crab", "cactus"]}
+	]
+}

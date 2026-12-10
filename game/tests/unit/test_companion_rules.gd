@@ -33,10 +33,18 @@ func test_duel_fills_both_teams_with_bots() -> void:
 	assert_eq(CompanionRules.duel_count(false, 2, 1, 3), 0, "adanmış sunucuda bot yok")
 
 
-func test_duel_bot_names_follow_team() -> void:
-	assert_eq(CompanionRules.duel_name(1, true, 0), "Rakip Bot")
-	assert_eq(CompanionRules.duel_name(2, true, 0), "Yoldaş", "2v2'de oyuncunun yanındaki bot")
-	assert_eq(CompanionRules.duel_name(3, true, 1), "Rakip Bot 2")
-	assert_eq(CompanionRules.duel_name(1, false, 0), "Bot", "birden çok oyuncuda tarafsız ad")
+func test_rival_names_never_say_bot() -> void:
+	# Düello ve kapışmadaki yapay zekâ gerçek oyuncu adı taşır.
+	for name in RivalNames.NAMES:
+		assert_false(name.to_lower().contains("bot"), name)
+		assert_eq(ProfileRules.clean_name(name), name, "takma ad kurallarına uyar: " + name)
+	var picked := RivalNames.pick(9, 42)
+	assert_eq(picked.size(), 9)
+	var unique: Dictionary = {}
+	for name in picked:
+		unique[name] = true
+	assert_eq(unique.size(), 9, "aynı maçta aynı ad iki kez çıkmaz")
+	assert_eq(RivalNames.pick(9, 42), picked, "aynı tohum aynı adlar")
+	assert_false(RivalNames.pick(3, 1, ["AyazKurt"] as Array[String]).has("AyazKurt"))
 	assert_eq(DuelRules.seats(1), 2)
 	assert_eq(DuelRules.seats(2), 4)

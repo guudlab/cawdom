@@ -119,6 +119,13 @@ var revive_progress: int = 0
 var total_damage_taken: int = 0
 ## Geçici güçlendirmelerin bitiş tick'leri (bkz. PowerupRules). Sunucu yazar.
 var buffs: PackedInt32Array = PowerupRules.empty()
+## Kuzgun Kapışı: toplanan Güç Tüyü (hasar ve can artar; bkz. ShowdownRules).
+## Sunucu yazar; maç başında sıfırlanır. Başka modda hep 0.
+var power_feathers: int = 0
+## Yalnızca sunucu (Kuzgun Kapışı): son vuranın peer kimliği (akıştaki "kim
+## kimi düşürdü" için). 0: canavar, LAST_HIT_ZONE: zehirli alan.
+var last_hit_by: int = 0
+const LAST_HIT_ZONE: int = -100000
 
 @onready var input: PlayerInput = $Input
 @onready var attack_action: RewindableAction = $AttackAction
@@ -162,6 +169,7 @@ func assign(new_peer_id: int) -> void:
 	visible = new_peer_id != 0
 	if new_peer_id == 0:
 		set_profile(0, "")
+		power_feathers = 0
 	# Konum geri sarılabilir durumdur; sıfırlama sunucuda, tick içinde yapılır.
 	_needs_respawn = true
 	spawn_serial += 1
@@ -243,6 +251,20 @@ func restore() -> void:
 	spawn_serial += 1
 
 
+## Yalnızca sunucu (Kuzgun Kapışı): Güç Tüyü ekler. En yüksek can artınca aradaki
+## fark da doldurulur. Döner: gerçekten eklenen tüy.
+func add_feathers(count: int) -> int:
+	if not multiplayer.is_server() or not is_targetable() or count <= 0:
+		return 0
+	var before := max_health()
+	var added := mini(count, ShowdownRules.feather_max() - power_feathers)
+	if added <= 0:
+		return 0
+	power_feathers += added
+	health = mini(max_health(), health + maxi(max_health() - before, 0))
+	return added
+
+
 ## Yalnızca sunucu çağırır: ayaktaki oyuncuyu iyileştirir.
 func heal(amount: int) -> void:
 	if not multiplayer.is_server() or not is_targetable() or amount <= 0:
@@ -252,13 +274,14 @@ func heal(amount: int) -> void:
 
 ## Kahramanın canı; seviye, zırh ve lütuflarla büyür.
 func max_health() -> int:
-	return int(round(ProgressionRules.scaled(HeroCatalog.max_health(hero), level) * (1.0 + gear_health + boon_health)))
+	return int(round(ProgressionRules.scaled(HeroCatalog.max_health(hero), level) * (1.0 + gear_health + boon_health)
+		* ShowdownRules.feather_health_scale(power_feathers)))
 
 
 ## Seviye, silah ve lütuflara göre büyütülmüş hasar.
 func scaled_damage(base: int) -> int:
 	return int(round(ProgressionRules.scaled(base, level) * (1.0 + gear_damage + boon("damage"))
-		* PowerupRules.damage_scale(buffs, NetworkTime.tick)))
+		* PowerupRules.damage_scale(buffs, NetworkTime.tick) * ShowdownRules.feather_damage_scale(power_feathers)))
 
 
 ## Lütufların `stat` etkisinin toplamı (bkz. BoonRules); Karga Kulesi'nde
@@ -384,7 +407,7 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 	# Yerdeki karakter hareket edemez ve saldıramaz. Can sunucudan geldiği için
 	# istemci bu geçişi en fazla bir gecikme kadar geç görür. Av başlangıcının
 	# 3-2-1 geri sayımında da herkes yerinde bekler (bkz. HuntDirector.is_counting).
-	var frozen := is_downed() or HuntDirector.is_counting(tick)
+	var frozen := is_downed() or HuntDirector.is_counting(tick) or ShowdownDirector.is_waiting()
 	var movement := Vector2.ZERO if frozen else input.movement
 
 	if not frozen and input.dodge and DodgeRules.can_start(dodge_tick, tick):

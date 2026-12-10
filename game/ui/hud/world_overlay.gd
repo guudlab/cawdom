@@ -17,6 +17,11 @@ var _back: StyleBoxFlat = StyleBoxFlat.new()
 var _fill: StyleBoxFlat = StyleBoxFlat.new()
 var _plate: StyleBoxFlat = Ui.box(Color(Ui.NIGHT, 0.84), Ui.MINT, 20.0, 3.0)
 var _seed: int = 0
+## Kuzgun Kapışı: göstergelerin hasar izi (örnek kimliği -> {"trail", "hold"}).
+var _trails: Dictionary = {}
+## İz, hasardan bu kadar sonra erimeye başlar (sn) ve saniyede çubuğun bu oranı kadar erir.
+const TRAIL_HOLD: float = 0.35
+const TRAIL_SPEED: float = 0.9
 
 
 func _init() -> void:
@@ -32,6 +37,7 @@ func _process(delta: float) -> void:
 	for number in _numbers:
 		number["age"] = (number["age"] as float) + delta
 	_numbers = _numbers.filter(func(n: Dictionary) -> bool: return (n["age"] as float) < NUMBER_SECONDS)
+	_age_trails(delta)
 	queue_redraw()
 
 
@@ -73,14 +79,17 @@ func _draw() -> void:
 	if camera == null:
 		return
 	_draw_enemies(camera)
-	_draw_players(camera)
+	if ShowdownDirector.is_on():
+		_draw_showdown(camera)
+	else:
+		_draw_players(camera)
 	_draw_numbers(camera)
 
 
 func _draw_enemies(camera: Camera3D) -> void:
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
-		if enemy == null or not enemy.is_targetable():
+		if enemy == null or not enemy.is_targetable() or enemy is ShowdownCrate:
 			continue
 		var boss := enemy as BossEnemy
 		if boss != null:
@@ -129,6 +138,77 @@ func _draw_players(camera: Camera3D) -> void:
 		_text("%s · Sv %d" % [avatar.shown_name(), avatar.level], at + Vector2(0.0, -12.0), 21, Ui.CREAM, false, Ui.NIGHT, 7)
 		var ratio := float(avatar.health) / float(avatar.max_health())
 		_bar(Rect2(at.x - 50.0, at.y - 6.0, 100.0, 13.0), ratio, color)
+
+
+## Kuzgun Kapışı: sandık ve oyuncuların üstünde sayılı can göstergesi (bkz. HpPlate).
+## Rakiplerinki önce, seninki en son (üstte) çizilir.
+func _draw_showdown(camera: Camera3D) -> void:
+	var limit := size.x - 12.0
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var crate := node as ShowdownCrate
+		if crate == null or not crate.is_targetable():
+			continue
+		var at := _project(camera, crate.global_position + Vector3(0.0, 1.55, 0.0))
+		if at == Vector2.INF:
+			continue
+		at.x = clampf(at.x, 12.0 + HpPlate.CRATE_WIDTH * 0.5, limit - HpPlate.CRATE_WIDTH * 0.5)
+		if _under_corner_hud(at):
+			continue
+		HpPlate.draw_crate(self, at, crate.health, crate.max_health(), _trail_of(crate, crate.health))
+	var mine: Player = null
+	for node in get_tree().get_nodes_in_group(&"players"):
+		var avatar := node as Player
+		if avatar == null or avatar.peer_id == 0 or avatar.is_downed():
+			continue
+		if avatar.is_local():
+			mine = avatar
+			continue
+		_draw_player_plate(camera, avatar, false)
+	if mine != null:
+		_draw_player_plate(camera, mine, true)
+
+
+func _draw_player_plate(camera: Camera3D, avatar: Player, mine: bool) -> void:
+	var at := _project(camera, avatar.global_position + Vector3(0.0, 2.05, 0.0))
+	if at == Vector2.INF:
+		return
+	at.x = clampf(at.x, 40.0 + HpPlate.PLAYER_WIDTH * 0.5, size.x - 12.0 - HpPlate.PLAYER_WIDTH * 0.5)
+	if not mine and _under_corner_hud(at):
+		return
+	HpPlate.draw_player(self, at, "%s · Sv %d" % [avatar.shown_name(), avatar.level], avatar.health,
+		avatar.max_health(), _trail_of(avatar, avatar.health), mine, avatar.power_feathers)
+
+
+## Üst köşelerdeki HUD (profil kartı, altın + duraklat) altına düşen gösterge
+## çizilmez: üst üste binip ikisini de okunmaz yapmasın.
+func _under_corner_hud(at: Vector2) -> bool:
+	if at.y > 135.0:
+		return false
+	return at.x < 420.0 or at.x > size.x - 300.0
+
+
+## Göstergenin hasar izi: can azalınca iz bir an eski yerinde kalır, sonra erir.
+func _trail_of(node: Node, health: int) -> int:
+	var key := node.get_instance_id()
+	var entry: Dictionary = _trails.get(key, {})
+	if entry.is_empty() or health > float(entry["trail"]):
+		entry = {"trail": float(health), "hold": 0.0, "max": float(maxi(health, 1)), "hp": health}
+	elif health < int(entry["hp"]):
+		entry["hold"] = TRAIL_HOLD
+	entry["hp"] = health
+	entry["max"] = maxf(float(entry["max"]), float(health))
+	_trails[key] = entry
+	return roundi(float(entry["trail"]))
+
+
+func _age_trails(delta: float) -> void:
+	for key: int in _trails.keys():
+		var entry: Dictionary = _trails[key]
+		if float(entry["hold"]) > 0.0:
+			entry["hold"] = float(entry["hold"]) - delta
+			continue
+		entry["trail"] = move_toward(float(entry["trail"]), float(entry["hp"]),
+			float(entry["max"]) * TRAIL_SPEED * delta)
 
 
 ## Yere düşen oyuncu: adı, durumu ve kaldırma ilerlemesi küçük bir plakada.

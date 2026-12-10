@@ -60,7 +60,7 @@ func gold_of(peer_id: int) -> int:
 ## Karga bu avda gelebilir mi (normal av).
 func _allowed() -> bool:
 	return not hunt.tower and not hunt.daily and not HuntChapters.tutorial \
-			and not DuelDirector.is_on() and not LaunchOptions.training
+			and not DuelDirector.is_on() and not ShowdownDirector.is_on() and not LaunchOptions.training
 
 
 func _reset_hunt() -> void:

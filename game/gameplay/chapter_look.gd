@@ -11,6 +11,8 @@ extends Node
 @export var scenery: MapScenery
 
 var _shown: String = ""
+## Kuzgun Kapışı'nın havasını aldığı bölüm (Kum Harabeleri).
+const SHOWDOWN_LOOK_CHAPTER: int = 4
 var _base_light: Color
 var _base_background: Color
 var _base_grass: Color = Color(0.9, 0.8, 1.0)
@@ -29,10 +31,14 @@ func _process(_delta: float) -> void:
 	var chapter := hunt.chapter if hunt != null else 0
 	var tower := hunt != null and hunt.tower
 	# Düelloda ilk bölümün (orman) görünümü kullanılır.
+	var showdown := ShowdownDirector.is_on()
 	if DuelDirector.is_on():
 		chapter = 0
 		tower = false
-	var map := TowerRules.map_name() if tower else HuntChapters.map_name(chapter)
+	# Kuzgun Kapışı: Kum Harabeleri'nin havası, kendi büyük haritası.
+	if showdown:
+		chapter = SHOWDOWN_LOOK_CHAPTER
+	var map := "showdown" if showdown else (TowerRules.map_name() if tower else HuntChapters.map_name(chapter))
 	var key := "%s/%d" % [map, -1 if tower else chapter]
 	if key == _shown:
 		return

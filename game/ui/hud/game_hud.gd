@@ -76,6 +76,7 @@ var _top_center_box: CenterContainer
 var _top_right_box: HBoxContainer
 var _banner_box: VBoxContainer
 var _top_stack: VBoxContainer
+var _showdown: ShowdownHud
 
 
 func _init() -> void:
@@ -93,6 +94,11 @@ func _init() -> void:
 	add_child(_countdown)
 	# Hikâye: Gak'ın av başı ve boss öncesi kartı (bkz. StoryCard).
 	add_child(StoryCard.new(true))
+	# Kuzgun Kapışı'nın kendi arayüzü (yalnızca o modda görünür).
+	_showdown = ShowdownHud.new()
+	_showdown.again_pressed.connect(func() -> void: duel_again_pressed.emit())
+	_showdown.leave_pressed.connect(func() -> void: duel_leave_pressed.emit())
+	add_child(_showdown)
 	apply_safe_area()
 
 
@@ -284,6 +290,7 @@ func _build_duel_actions() -> void:
 
 ## Tekrar oyna düğmesinin yazısı (kaç kişi hazır, bu oyuncu bastı mı).
 func set_duel_ready(ready: int, total: int, sent: bool) -> void:
+	_showdown.set_ready(sent)
 	_duel_again.text = "Hazır  %d/%d" % [ready, total] if sent \
 			else ("Odaya dön" if RoomGate.is_room() else "Tekrar oyna")
 	_duel_again.disabled = sent
@@ -299,6 +306,8 @@ func apply_safe_area() -> void:
 	_top_right_box.offset_right = -SafeArea.right
 	_top_right_box.offset_top = top
 	_banner_box.offset_top = SafeArea.top_margin(BANNER_TOP)
+	if _showdown != null:
+		_showdown.apply_safe_area()
 
 
 ## Dar ekranda (ör. 1280 geniş) ortadaki dalga ya da boss göstergesi oyuncu
@@ -326,8 +335,18 @@ func set_gold(gold: int) -> void:
 func _process(_delta: float) -> void:
 	if not is_visible_in_tree() or roster == null:
 		return
+	_showdown.roster = roster
 	_update_cards()
-	if DuelDirector.is_on():
+	if ShowdownDirector.is_on():
+		# Kapışmanın göstergeleri ShowdownHud'da; düello ve av göstergeleri gizli.
+		_countdown.hide_now()
+		_duel_board.visible = false
+		_duel_actions.visible = false
+		_wave_pill.visible = false
+		_boss_box.visible = false
+		_banner.text = ""
+		_banner_sub.visible = false
+	elif DuelDirector.is_on():
 		_countdown.hide_now()
 		_update_duel()
 	else:
@@ -353,7 +372,8 @@ func _update_cards() -> void:
 
 	var index := 0
 	for avatar in roster.slots:
-		if avatar.peer_id == 0 or avatar == local:
+		# Kapışmada takım kartı yoktur: herkes rakip, canları başlarının üstünde.
+		if avatar.peer_id == 0 or avatar == local or ShowdownDirector.is_on():
 			continue
 		if index >= _mate_cards.size():
 			break

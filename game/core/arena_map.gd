@@ -349,7 +349,7 @@ const HEALS: Dictionary = {"desert": [{"x": 11.0, "z": 11.0, "radius": 3.4}]}
 const LAYOUTS: Dictionary = {"forest": OBSTACLES, "marsh": MARSH_OBSTACLES, "frost": FROST_OBSTACLES,
 	"canyon": CANYON_OBSTACLES, "desert": DESERT_OBSTACLES, "grove": GROVE_OBSTACLES,
 	"crater": CRATER_OBSTACLES, "glacier": GLACIER_OBSTACLES, "farm": FARM_OBSTACLES, "throne": THRONE_OBSTACLES,
-	"abyss": ABYSS_OBSTACLES}
+	"abyss": ABYSS_OBSTACLES, "showdown": SHOWDOWN_OBSTACLES}
 ## Haritaların yürünebilir alanı (x, z köşesi ve boyu, metre). Listede olmayan
 ## harita (ve düello) merkezde kare arenadır.
 const DEFAULT_BOUNDS: Rect2 = Rect2(-Balance.ARENA_HALF_EXTENT, -Balance.ARENA_HALF_EXTENT,
@@ -357,7 +357,7 @@ const DEFAULT_BOUNDS: Rect2 = Rect2(-Balance.ARENA_HALF_EXTENT, -Balance.ARENA_H
 const BOUNDS: Dictionary = {"canyon": Rect2(-11.0, -62.0, 22.0, 72.0), "desert": Rect2(-22.0, -22.0, 44.0, 44.0),
 	"grove": Rect2(-24.0, -34.0, 48.0, 44.0), "crater": Rect2(-23.0, -35.0, 46.0, 46.0),
 	"glacier": Rect2(-12.0, -76.0, 24.0, 84.0), "farm": Rect2(-26.0, -42.0, 52.0, 52.0),
-	"throne": Rect2(-15.0, -100.0, 30.0, 110.0)}
+	"throne": Rect2(-15.0, -100.0, 30.0, 110.0), "showdown": Rect2(-30.0, -30.0, 60.0, 60.0)}
 ## Haritaların geçilemez dikdörtgenleri (lav gibi).
 const BLOCKS: Dictionary = {"canyon": CANYON_BLOCKS, "grove": GROVE_BLOCKS, "crater": CRATER_BLOCKS,
 	"glacier": GLACIER_BLOCKS, "farm": FARM_BLOCKS, "throne": THRONE_BLOCKS}
@@ -391,6 +391,69 @@ const DUEL_OBSTACLES: Array[Dictionary] = [
 	{"kind": Kind.TREE, "x": -11.5, "z": 11.5, "radius": 0.6, "turn": 300.0},
 ]
 
+## Kuzgun Kapışı yerleşimi: 60x60 metrelik çöl harabesi (bkz. ShowdownRules).
+## Ortada heykel ve sütun halkası, dört köşede yıkık duvarlı harabeler, kenar
+## ortalarında kaya kümeleri; 10 oyuncu kenara yakın bir halkada doğar.
+const SHOWDOWN_OBSTACLES: Array[Dictionary] = [
+	{"kind": Kind.STATUE_HEAD, "x": 0.0, "z": 0.0, "radius": 1.40, "turn": 20.0},
+	{"kind": Kind.PILLAR, "x": 6.5, "z": 2.7, "radius": 0.45, "turn": 0.0},
+	{"kind": Kind.PILLAR, "x": -2.7, "z": 6.5, "radius": 0.45, "turn": 90.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": -6.5, "z": 2.7, "radius": 0.45, "turn": 135.0},
+	{"kind": Kind.PILLAR, "x": -6.5, "z": -2.7, "radius": 0.45, "turn": 180.0},
+	{"kind": Kind.PILLAR, "x": 2.7, "z": -6.5, "radius": 0.45, "turn": 270.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": 6.5, "z": -2.7, "radius": 0.45, "turn": 315.0},
+	{"kind": Kind.RUIN_WALL, "x": 12.8, "z": 15.0, "radius": 1.00, "turn": 90.0},
+	{"kind": Kind.RUIN_WALL, "x": 15.0, "z": 12.8, "radius": 1.00, "turn": 0.0},
+	{"kind": Kind.PILLAR, "x": 16.6, "z": 16.6, "radius": 0.45, "turn": 30.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": 11.2, "z": 11.2, "radius": 0.45, "turn": 200.0},
+	{"kind": Kind.RUIN_WALL, "x": -12.8, "z": 15.0, "radius": 1.00, "turn": 90.0},
+	{"kind": Kind.RUIN_WALL, "x": -15.0, "z": 12.8, "radius": 1.00, "turn": 0.0},
+	{"kind": Kind.PILLAR, "x": -16.6, "z": 16.6, "radius": 0.45, "turn": 30.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": -11.2, "z": 11.2, "radius": 0.45, "turn": 200.0},
+	{"kind": Kind.RUIN_WALL, "x": 12.8, "z": -15.0, "radius": 1.00, "turn": 90.0},
+	{"kind": Kind.RUIN_WALL, "x": 15.0, "z": -12.8, "radius": 1.00, "turn": 0.0},
+	{"kind": Kind.PILLAR, "x": 16.6, "z": -16.6, "radius": 0.45, "turn": 30.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": 11.2, "z": -11.2, "radius": 0.45, "turn": 200.0},
+	{"kind": Kind.RUIN_WALL, "x": -12.8, "z": -15.0, "radius": 1.00, "turn": 90.0},
+	{"kind": Kind.RUIN_WALL, "x": -15.0, "z": -12.8, "radius": 1.00, "turn": 0.0},
+	{"kind": Kind.PILLAR, "x": -16.6, "z": -16.6, "radius": 0.45, "turn": 30.0},
+	{"kind": Kind.PILLAR_BROKEN, "x": -11.2, "z": -11.2, "radius": 0.45, "turn": 200.0},
+	{"kind": Kind.DESERT_ROCK, "x": 1.2, "z": 21.0, "radius": 0.90, "turn": 162.9},
+	{"kind": Kind.DESERT_ROCK, "x": -1.0, "z": 21.8, "radius": 0.90, "turn": 201.5},
+	{"kind": Kind.DESERT_ROCK, "x": 1.2, "z": -21.0, "radius": 0.90, "turn": 332.7},
+	{"kind": Kind.DESERT_ROCK, "x": -1.0, "z": -20.2, "radius": 0.90, "turn": 167.6},
+	{"kind": Kind.DESERT_ROCK, "x": 18.6, "z": 1.4, "radius": 0.90, "turn": 182.8},
+	{"kind": Kind.DESERT_ROCK, "x": 20.0, "z": -1.1, "radius": 0.90, "turn": 211.5},
+	{"kind": Kind.DESERT_ROCK, "x": -19.8, "z": 0.0, "radius": 0.90, "turn": 66.5},
+	{"kind": Kind.DESERT_ROCK, "x": -22.0, "z": -1.1, "radius": 0.90, "turn": 184.3},
+	{"kind": Kind.PALM, "x": -24.3, "z": -25.5, "radius": 0.40, "turn": 0.0},
+	{"kind": Kind.PALM, "x": -27.3, "z": -24.7, "radius": 0.40, "turn": 61.0},
+	{"kind": Kind.PALM, "x": -26.5, "z": -27.7, "radius": 0.40, "turn": 122.0},
+	{"kind": Kind.PALM, "x": 27.7, "z": 26.5, "radius": 0.40, "turn": 0.0},
+	{"kind": Kind.PALM, "x": 24.7, "z": 27.3, "radius": 0.40, "turn": 61.0},
+	{"kind": Kind.PALM, "x": 25.5, "z": 24.3, "radius": 0.40, "turn": 122.0},
+	{"kind": Kind.RUIN_WALL, "x": 8.0, "z": 15.0, "radius": 1.00, "turn": 0.0},
+	{"kind": Kind.RUIN_WALL, "x": -8.0, "z": -15.0, "radius": 1.00, "turn": 0.0},
+	{"kind": Kind.RUIN_WALL, "x": 15.0, "z": -7.0, "radius": 1.00, "turn": 90.0},
+	{"kind": Kind.RUIN_WALL, "x": -15.0, "z": 7.0, "radius": 1.00, "turn": 90.0},
+	{"kind": Kind.CACTUS_PLANT, "x": -24.0, "z": -10.0, "radius": 0.40, "turn": 226.8},
+	{"kind": Kind.DESERT_ROCK, "x": 24.0, "z": 10.0, "radius": 0.90, "turn": 285.5},
+	{"kind": Kind.CACTUS_PLANT, "x": -5.0, "z": -26.0, "radius": 0.40, "turn": 33.9},
+	{"kind": Kind.DESERT_ROCK, "x": 5.0, "z": 26.0, "radius": 0.90, "turn": 109.2},
+	{"kind": Kind.CACTUS_PLANT, "x": -26.0, "z": 18.0, "radius": 0.40, "turn": 32.6},
+	{"kind": Kind.DESERT_ROCK, "x": 26.0, "z": -18.0, "radius": 0.90, "turn": 291.5},
+	{"kind": Kind.CACTUS_PLANT, "x": -12.0, "z": -4.0, "radius": 0.40, "turn": 249.6},
+	{"kind": Kind.DESERT_ROCK, "x": 12.0, "z": 4.0, "radius": 0.90, "turn": 15.1},
+	{"kind": Kind.CACTUS_PLANT, "x": -4.0, "z": 12.0, "radius": 0.40, "turn": 353.6},
+	{"kind": Kind.DESERT_ROCK, "x": 4.0, "z": -12.0, "radius": 0.90, "turn": 347.3},
+	{"kind": Kind.CACTUS_PLANT, "x": -20.0, "z": -24.0, "radius": 0.40, "turn": 235.4},
+	{"kind": Kind.DESERT_ROCK, "x": 20.0, "z": 24.0, "radius": 0.90, "turn": 221.6},
+	{"kind": Kind.CACTUS_PLANT, "x": 23.0, "z": -25.0, "radius": 0.40, "turn": 56.7},
+	{"kind": Kind.DESERT_ROCK, "x": -23.0, "z": 25.0, "radius": 0.90, "turn": 5.4},
+	{"kind": Kind.CACTUS_PLANT, "x": -17.0, "z": -1.0, "radius": 0.40, "turn": 190.2},
+	{"kind": Kind.DESERT_ROCK, "x": 17.0, "z": 1.0, "radius": 0.90, "turn": 21.4},
+]
+
 ## Bu süreçte geçerli engeller (av ya da düello).
 static var current: Array[Dictionary] = OBSTACLES
 ## Geçerli yürünebilir alan ve geçilemez dikdörtgenler (av ya da düello).
@@ -403,13 +466,14 @@ static var hunt_name: String = "forest"
 static var revision: int = 0
 
 
-## Düello yerleşimine geçer (false: av haritası). Değiştiyse true döner.
-static func use_duel(on: bool) -> bool:
-	var wanted := DUEL_OBSTACLES if on else hunt_layout
+## Düello yerleşimine geçer (false: av haritası). `showdown`: düello yerine
+## Kuzgun Kapışı haritası. Değiştiyse true döner.
+static func use_duel(on: bool, showdown: bool = false) -> bool:
+	var wanted := (SHOWDOWN_OBSTACLES if showdown else DUEL_OBSTACLES) if on else hunt_layout
 	if current == wanted:
 		return false
 	current = wanted
-	_apply_area("" if on else hunt_name)
+	_apply_area(("showdown" if showdown else "") if on else hunt_name)
 	revision += 1
 	return true
 
@@ -464,7 +528,11 @@ static func in_zone(position: Vector3, zones: Array) -> bool:
 
 
 static func is_duel() -> bool:
-	return current == DUEL_OBSTACLES
+	return current == DUEL_OBSTACLES or current == SHOWDOWN_OBSTACLES
+
+
+static func is_showdown() -> bool:
+	return current == SHOWDOWN_OBSTACLES
 
 
 ## Engelin çevresinden dolanmaya bu mesafeden başlanır (metre).

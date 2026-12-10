@@ -47,7 +47,7 @@ func _init() -> void:
 	var info := Ui.hbox(16)
 	content.add_child(info)
 	info.add_child(_info_card("Kupa nasıl kazanılır?",
-		"Düello galibiyeti +30, yenilgi −15 kupa; bota karşı yarısı. Şimdilik kupa bu cihazda tutulur, gerçek sıralı lig sunucu gelince açılır."))
+		"Düello galibiyeti +30, yenilgi −15 kupa. Kuzgun Kapışı'nda sıraya göre: 1. +10 kupa. Şimdilik kupa bu cihazda tutulur, gerçek sıralı lig sunucu gelince açılır."))
 	info.add_child(_info_card("Lig güç tavanı",
 		"Sıralı arenada her ligin bir güç tavanı olacak: ekipman PvP'de belli bir gücü geçmez, beceri öne çıkar."))
 
