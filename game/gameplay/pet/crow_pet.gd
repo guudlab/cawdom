@@ -104,6 +104,13 @@ func set_skin(id: String) -> void:
 	_material("pupil").albedo_color = Color("1a1426")
 
 
+## Kanatları verilen açıya (radyan) getirir. Sahibi olmayan, sahne süsü
+## kargalar (ör. giriş ekranındaki kamp) kanatlarını bununla çırpar.
+func set_flap(angle: float) -> void:
+	for i in _wings.size():
+		_wings[i].rotation.z = angle * (1.0 if i == 0 else -1.0)
+
+
 ## Altın toplanınca oraya süzülür.
 func fetch(at: Vector3) -> void:
 	_target = Vector3(at.x, 0.55, at.z)
