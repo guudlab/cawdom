@@ -94,7 +94,8 @@ var _status: Label
 var _status_box: PanelContainer
 var _play_button: ShinyButton
 
-var _heroes_modal: HeroesModal
+## Tam sayfa kahraman seçme ekranı (kahramana ya da "Kahramanlar"a dokununca).
+var _hero_screen: HeroSelectScreen
 ## Taç göstergesi (toplanan Taç Tüyleri; dokununca Masal Defteri açılır).
 var _crown: CrownMeter
 var _tale_book: TaleBook
@@ -139,6 +140,13 @@ var _soon_text: Label
 ## Kahramanı parmakla döndürme alanı (görünmez) ve son sürükleme hızı (piksel/sn).
 var _spin_area: Control
 var _spin_velocity: float = 0.0
+## Kahramana dokunma mı, döndürme mi: basılıyken parmağın kat ettiği yol
+## (tuval pikseli) ve basıldığı an. Kısa ve yerinde dokunuş kahraman seçme
+## ekranını açar.
+const TAP_TRAVEL: float = 14.0
+const TAP_MSEC: int = 350
+var _spin_travel: float = 0.0
+var _spin_pressed_at: int = 0
 
 # Kenarlara göre konumlanan kaplar; güvenli alan değişince yeniden yerleşir.
 var _profile_button: Button
@@ -220,8 +228,8 @@ func _on_progress(progress: Dictionary) -> void:
 	_crown.set_count(StoryRules.feathers(progress))
 	if stage != null:
 		stage.set_costumes(progress)
-	_heroes_modal.show_costumes(progress)
-	_heroes_modal.show_progress(progress)
+	_hero_screen.show_costumes(progress)
+	_hero_screen.show_progress(progress)
 	# Seçili kahraman kilitliyse (ör. kayıt değişti) Şövalye'ye dönülür.
 	var usable := HeroUnlockRules.usable(progress, LocalProfile.hero)
 	if usable != LocalProfile.hero:
@@ -530,13 +538,20 @@ func _on_spin_input(event: InputEvent) -> void:
 		return
 	var button := event as InputEventMouseButton
 	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
-		if not button.pressed:
+		if button.pressed:
+			_spin_travel = 0.0
+			_spin_pressed_at = Time.get_ticks_msec()
+		else:
 			stage.spin_release(_spin_velocity)
+			# Parmak neredeyse hiç kaymadan kalktı: döndürme değil dokunma.
+			if _spin_travel <= TAP_TRAVEL and Time.get_ticks_msec() - _spin_pressed_at <= TAP_MSEC:
+				_open_heroes(_spin_area.position + button.position)
 		_spin_velocity = 0.0
 		_spin_area.accept_event()
 		return
 	var motion := event as InputEventMouseMotion
 	if motion != null and (motion.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		_spin_travel += motion.relative.length()
 		stage.spin_drag(motion.relative.x)
 		_spin_velocity = motion.velocity.x
 		_spin_area.accept_event()
@@ -745,10 +760,17 @@ func _build_modals() -> void:
 		if play:
 			play_requested.emit())
 	# Kahraman seçimi.
-	_heroes_modal = HeroesModal.new()
-	add_child(_heroes_modal)
-	_heroes_modal.hero_picked.connect(_select_hero)
-	_heroes_modal.costume_requested.connect(func(hero: int) -> void: _costume_modal.open_for(hero))
+	_hero_screen = HeroSelectScreen.new()
+	add_child(_hero_screen)
+	_hero_screen.hero_picked.connect(_select_hero)
+	_hero_screen.costume_requested.connect(func(hero: int) -> void: _costume_modal.open_for(hero))
+	# Ekran lobiyi tümüyle örter: açıkken lobi sahnesi boşuna çizilmesin.
+	_hero_screen.opened.connect(func() -> void:
+		if stage != null:
+			stage.visible = false)
+	_hero_screen.closed.connect(func() -> void:
+		if stage != null:
+			stage.visible = true)
 	_tale_book = TaleBook.new()
 	add_child(_tale_book)
 
@@ -972,6 +994,7 @@ func apply_safe_area() -> void:
 	_status_box.offset_bottom = -SafeArea.bottom_margin(150.0)
 	_version.offset_top = SafeArea.top_margin(4.0)
 	_crown.place_top_center(SafeArea.top_margin(30.0))
+	_hero_screen.apply_safe_area()
 	if stage != null:
 		stage.set_selected(LocalProfile.hero, false)
 
@@ -1039,7 +1062,7 @@ func refresh_profile() -> void:
 	_profile_portrait.set_texture(Ui.portrait(HeroCatalog.id_of(hero)))
 	_profile_name.text = LocalProfile.player_name if LocalProfile.player_name != "" else "Oyuncu"
 	_show_level()
-	_heroes_modal.show_selected(hero)
+	_hero_screen.show_selected(hero)
 	if stage != null:
 		stage.set_selected(hero)
 
@@ -1158,8 +1181,9 @@ func _submit_join() -> void:
 	join_requested.emit(_join_address.text)
 
 
-func _open_heroes() -> void:
-	_heroes_modal.open()
+## `origin`: dokunulan yer (ekranın rengi oradan yayılır).
+func _open_heroes(origin: Vector2 = Vector2.INF) -> void:
+	_hero_screen.open(origin)
 
 
 func _open_soon(title: String, description: String) -> void:

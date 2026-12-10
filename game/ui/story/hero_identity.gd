@@ -1,6 +1,6 @@
 class_name HeroIdentity
 extends VBoxContainer
-## Kahramanlar penceresindeki kimlik bölümü: can ve hız çubukları, pasif
+## Kahraman kimliği (eski Kahramanlar penceresi; ölçü sabitleri HeroSelectScreen'de kullanılır): can ve hız çubukları, pasif
 ## özellik ve kısa geçmiş (bkz. HeroCatalog / data/heroes.json).
 
 const BAR_HEALTH: Color = Color("ff5a6e")
