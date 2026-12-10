@@ -6,7 +6,7 @@ extends Control
 ##
 ## `follow_hunt` açıksa (av HUD'u) kart kendini avın durumuna göre gösterir:
 ## av başında bölümün "intro", boss gelirken "boss" kartı. Görülen kart bir
-## daha çıkmaz (StorySeen). Zafer kartı sonuç ekranında, Taç Tüyü ile çıkar.
+## daha çıkmaz (StorySeen).
 
 signal dismissed()
 

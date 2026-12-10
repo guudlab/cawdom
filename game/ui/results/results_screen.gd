@@ -136,10 +136,6 @@ var _number_cells: Array[Array] = []
 var _header_cells: Array[Label] = []
 var _lineup_rows: Array[Dictionary] = []
 var _lineup_local: int = -1
-## Taç Tüyü ödülü: bossu ilk kez yenilen bölümde ödül kartlarından sonra açılır.
-var feather_reveal: FeatherReveal
-## Ödül kartlarının açılması bittikten sonra tüyün gelme gecikmesi (saniye).
-const FEATHER_DELAY: float = 1.8
 
 
 func _init() -> void:
@@ -155,8 +151,6 @@ func _init() -> void:
 	_margin.add_child(_columns)
 	_build_left(_columns)
 	_build_right(_columns)
-	feather_reveal = FeatherReveal.new()
-	add_child(feather_reveal)
 	apply_safe_area()
 	resized.connect(_fit_width)
 
@@ -580,8 +574,6 @@ func _pop(item: Control, delay: float, from_scale: float, sound: StringName = &"
 
 ## Ödül gelene kadar kartlar bekleme durumunda: ikonlar soluk, değerler "...".
 func _clear_reward() -> void:
-	if feather_reveal != null:
-		feather_reveal.close()
 	for card in _cards:
 		_card_state(card, true)
 		(card["value"] as Label).text = "..."
@@ -628,8 +620,6 @@ func set_reward(reward: Dictionary) -> void:
 		_pop(_tile_panels[i], TILE_DELAY + i * TILE_STEP, 0.55)
 	if reward.has("chapter_unlocked"):
 		_next_unlocked = true
-	if reward.has("feather"):
-		_after(FEATHER_DELAY, feather_reveal.reveal.bind(int(reward["feather"])))
 
 	# Altın.
 	var gold := int(reward.get("gold", 0))

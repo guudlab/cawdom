@@ -1,7 +1,7 @@
 class_name StorySeen
 extends RefCounted
 ## Bu cihazda görülmüş hikâye kartları (bkz. StoryRules.card_key). Görülen kart
-## bir daha kendiliğinden çıkmaz; Masal Defteri'nden her zaman okunabilir.
+## bir daha kendiliğinden çıkmaz.
 ## Yalnızca arayüz tercihidir: kurallara ve hesaba bağlı değildir.
 
 const PATH: String = "user://story_seen.cfg"

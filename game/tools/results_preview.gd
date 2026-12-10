@@ -12,8 +12,6 @@ extends SceneTree
 ## --case=loss     Yenilgi: 4 oyuncu, az ödül.
 ## --case=hard    Kaan'ın iPhone'daki durumu: Zor kademe ilk kez bitti (uzun bilgi
 ##                 satırı), 4 ödül kartı, uzun adlı sonraki bölüm.
-## --case=feather  Bölüm 4'ün bossu ilk kez yenildi: Taç Tüyü ve Gak'ın zafer kartı
-##                 (--at=3.5 ile tüy ekranı görünür).
 ## --safe-area=L,T,R,B  Çentikli telefon taklidi (bkz. capture.gd).
 ## --at=<sn>       Görüntünün alınacağı an (gösteri animasyonları için; varsayılan 2.5).
 
@@ -79,8 +77,6 @@ func _show() -> void:
 		reward = {"gold": 15, "xp": 40, "level_known": true, "level_before": 5, "level": 5,
 			"level_xp": 260, "level_xp_needed": 400, "persisted": true,
 			"materials": {"diken_lifi": 1}, "boss_chest": false}
-	if _case == "feather":
-		reward["feather"] = 3
 	if _case == "hard":
 		reward["tier"] = 1
 		reward["tier_cleared"] = "Zor"
