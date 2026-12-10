@@ -362,6 +362,14 @@ func open() -> void:
 		create_tween().tween_property(self, "modulate:a", 1.0, 0.15)
 
 
+## Ada sahnesini açılışta önceden kurar (bkz. BootWarmup).
+func prewarm() -> void:
+	_diorama.ensure_built()
+	# Binalar da kurulsun (modelleri yüklensin); açılışta yeniden tazelenir.
+	_refresh(true)
+	_diorama.prewarm()
+
+
 func close() -> void:
 	if not visible:
 		return

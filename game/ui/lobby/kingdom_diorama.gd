@@ -103,6 +103,13 @@ func _init() -> void:
 	add_child(_viewport)
 
 
+## Sahneyi kurar ve sayfa kapalıyken bir kez ekran dışında çizer: ilk açılışta
+## kurulum ve gölgelendirici derleme donması olmasın (bkz. BootWarmup).
+func prewarm() -> void:
+	ensure_built()
+	await BootWarmup.render_once(_viewport, _world)
+
+
 ## Sahneyi ilk açılışta kurar (lobi açılışını yavaşlatmasın diye).
 func ensure_built() -> void:
 	if _built:

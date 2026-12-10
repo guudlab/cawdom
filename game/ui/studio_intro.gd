@@ -65,6 +65,10 @@ var _cawdom: TextureRect
 var _tween: Tween
 var _elapsed: float = 0.0
 var _leaving: bool = false
+## Açılış ısınması (BootWarmup) sürerken logo motorun açılış görüntüsündeki
+## gibi durur; animasyon ısınma bitince başlar. GameUi atar.
+var warmup: BootWarmup = null
+var _playing: bool = false
 
 
 ## Açılış gösterilsin mi? Yalnızca oyuncunun gördüğü olağan açılışta (menü):
@@ -112,10 +116,8 @@ func _ready() -> void:
 	# Zıplarken ayaklarından ezilip uzasın.
 	_monster.pivot_offset = Vector2(MONSTER_RECT.size.x * 0.5, MONSTER_RECT.size.y)
 	_wordmark = _layer("guudlab_wordmark", WORDMARK_RECT)
-	var shader := Shader.new()
-	shader.code = SHINE_SHADER
 	var material := ShaderMaterial.new()
-	material.shader = shader
+	material.shader = ShaderBank.of(SHINE_SHADER)
 	_wordmark.material = material
 
 	# Cawdom sahnesi stüdyo sahnesinin üstünde belirir (zemin ve logo birlikte).
@@ -138,11 +140,15 @@ func _ready() -> void:
 
 	resized.connect(_layout)
 	_layout()
+	if warmup != null and is_instance_valid(warmup) and not warmup.is_done():
+		await warmup.finished
+	_playing = true
 	_play()
 
 
 func _process(delta: float) -> void:
-	_elapsed += delta
+	if _playing:
+		_elapsed += delta
 
 
 func _gui_input(event: InputEvent) -> void:

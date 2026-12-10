@@ -31,13 +31,22 @@ static var _canvas_shader: Shader
 static var _spatial_shader: Shader
 
 
+## Portre gölgelendiricisi (açılışta önceden derlensin diye, bkz. BootWarmup).
+static func canvas_shader() -> Shader:
+	return ShaderBank.of(_CANVAS_CODE)
+
+
+## Kostüm 3B gölgelendiricisi (bkz. BootWarmup).
+static func spatial_shader() -> Shader:
+	return ShaderBank.of(_SPATIAL_CODE)
+
+
 ## Portre (TextureRect) için malzeme; klasik görünüşte null.
 static func portrait_material(costume_id: String) -> ShaderMaterial:
 	if costume_id == "":
 		return null
 	if _canvas_shader == null:
-		_canvas_shader = Shader.new()
-		_canvas_shader.code = _CANVAS_CODE
+		_canvas_shader = ShaderBank.of(_CANVAS_CODE)
 	var material := ShaderMaterial.new()
 	material.shader = _canvas_shader
 	_set_look(material, CostumeRules.look(costume_id))
@@ -56,8 +65,7 @@ static func apply(model: Node, costume_id: String) -> void:
 			if base == null:
 				continue
 			if _spatial_shader == null:
-				_spatial_shader = Shader.new()
-				_spatial_shader.code = _SPATIAL_CODE
+				_spatial_shader = ShaderBank.of(_SPATIAL_CODE)
 			var material := ShaderMaterial.new()
 			material.shader = _spatial_shader
 			material.set_shader_parameter("albedo_tex", base.albedo_texture)

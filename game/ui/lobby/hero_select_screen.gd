@@ -170,6 +170,11 @@ func open(origin: Vector2 = Vector2.INF) -> void:
 	_enter()
 
 
+## Kahraman sahnesini açılışta önceden kurar (bkz. BootWarmup).
+func prewarm() -> void:
+	_stage.prewarm()
+
+
 func close() -> void:
 	if not is_open():
 		return

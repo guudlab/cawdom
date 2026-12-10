@@ -146,6 +146,14 @@ func _ready() -> void:
 	skill_action.mutate(self)
 	add_to_group(&"players")
 	NetworkTime.after_tick_loop.connect(_after_tick_loop)
+	# Başka oyuncunun karakteri ekranda akıcı görünsün (yalnızca görsel).
+	if DisplayServer.get_name() != "headless":
+		var smoother := RemoteSmoother.new()
+		smoother.name = "RemoteSmoother"
+		smoother.player = self
+		add_child(smoother)
+		# İlk çocuk: görünüm (Visual) konumu okumadan önce yazılır.
+		move_child(smoother, 0)
 
 
 ## Yuvayı bir oyuncuya atar (0: boşalt). Boş yuva görünmez.

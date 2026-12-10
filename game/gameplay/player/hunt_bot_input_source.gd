@@ -16,6 +16,12 @@ const RANGED_MIN_DISTANCE: float = 3.2
 const RANGED_PREFERRED_RATIO: float = 0.7
 ## Yerinde durup düşmana dönmek için çok küçük bir adım (yalnızca yön değişir).
 const TURN_STEP: float = 0.05
+## Hedefe varan bot, hedef bu kadar daha uzaklaşmadan yeniden yürümez. Yoksa
+## kaçan hedefin peşinde tick tick yürü-dur yapar, hedef noktanın üstünde
+## ileri geri sekip her tick ters yöne döner (ekranda takılma gibi görünür).
+const ARRIVE_SLACK: float = 0.45
+## Varış yarıçapı en az bu kadardır: tam noktaya yürürken son adım noktayı aşar.
+const MIN_ARRIVE: float = 0.3
 
 var _avatar: Player
 var _tree: SceneTree
@@ -26,6 +32,10 @@ var _hold_until_tick: int = -1
 ## Kaldırma kararı tick başına bir kez verilir.
 var _plan_tick: int = -1
 var _plan: Dictionary = {}
+## Son yürüyüşte hedefe varıldı mı (bkz. ARRIVE_SLACK).
+var _arrived: bool = false
+## Menzilli bot: -1 geri çekiliyor, 1 yaklaşıyor, 0 menzilde duruyor.
+var _kite: int = 0
 
 
 func _init(avatar: Player, tree: SceneTree) -> void:
@@ -96,21 +106,32 @@ func get_movement() -> Vector2:
 	var to_enemy := enemy.position - _avatar.position
 	var flat := Vector2(to_enemy.x, to_enemy.z)
 	var distance := flat.length()
-	if distance < RANGED_MIN_DISTANCE + _radius(enemy):
-		# Çok yakın: geri çekil.
+	var near := RANGED_MIN_DISTANCE + _radius(enemy)
+	var far := maxf(weapon.attack_range * RANGED_PREFERRED_RATIO + _radius(enemy), near + 0.5)
+	# Geri çekilen ya da yaklaşan bot bandın ortasına kadar sürdürür: sınırda
+	# her tick "kaç / dur" değiştirirse kaçarken takılıyormuş gibi görünür.
+	var middle := (near + far) * 0.5
+	if distance < near or (_kite < 0 and distance < middle):
+		_kite = -1
 		return _walk_to(_avatar.position - to_enemy, 0.0)
-	if distance > weapon.attack_range * RANGED_PREFERRED_RATIO + _radius(enemy):
+	if distance > far or (_kite > 0 and distance > middle):
+		_kite = 1
 		return _walk_to(enemy.position, 0.0)
+	_kite = 0
 	# Menzilde: yerinde düşmana dön.
 	return flat.normalized() * TURN_STEP if distance > 0.01 else Vector2.ZERO
 
 
-## Hedefe yürür; önünde engel varsa çevresinden dolanır.
+## Hedefe yürür; önünde engel varsa çevresinden dolanır. Varınca hedef
+## ARRIVE_SLACK kadar uzaklaşana dek durur.
 func _walk_to(target: Vector3, stop_distance: float) -> Vector2:
 	var to_target := target - _avatar.position
 	var flat := Vector2(to_target.x, to_target.z)
-	if flat.length() <= stop_distance:
+	var arrive := maxf(stop_distance, MIN_ARRIVE)
+	if flat.length() <= arrive + (ARRIVE_SLACK if _arrived else 0.0):
+		_arrived = true
 		return Vector2.ZERO
+	_arrived = false
 	var steered := ArenaMap.steer(
 		_avatar.position, Vector3(flat.x, 0.0, flat.y), Balance.PLAYER_RADIUS)
 	return Vector2(steered.x, steered.z)

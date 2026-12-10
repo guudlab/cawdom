@@ -98,24 +98,53 @@ static func _show_all(node: Node) -> void:
 
 
 static func _look_key(node: GeometryInstance3D) -> String:
-	var parts: Array[String] = [node.get_class(), str(node.material_override)]
+	var parts: Array[String] = [node.get_class(), _material_key(node.material_override),
+		_material_key(node.material_overlay)]
 	var mesh: Mesh = null
 	if node is MeshInstance3D:
 		var mesh_node := node as MeshInstance3D
 		mesh = mesh_node.mesh
 		for i in mesh_node.get_surface_override_material_count():
-			parts.append(str(mesh_node.get_surface_override_material(i)))
+			parts.append(_material_key(mesh_node.get_surface_override_material(i)))
 	elif node is CPUParticles3D:
 		mesh = (node as CPUParticles3D).mesh
 	# Derlenen şey malzeme + köşe biçimidir; aynı biçimli iki ayrı ağ tek sayılır.
 	if mesh != null:
 		for i in mesh.get_surface_count():
-			parts.append(str(mesh.surface_get_material(i)))
+			parts.append(_material_key(mesh.surface_get_material(i)))
 			if mesh is ArrayMesh:
 				parts.append(str((mesh as ArrayMesh).surface_get_format(i)))
 			else:
 				parts.append(mesh.get_class())
 	return "|".join(parts)
+
+
+## Malzemenin derlenen gölgelendiriciyi belirleyen özellikleri. Yalnızca rengi
+## ya da dokusu farklı iki StandardMaterial3D aynı gölgelendiriciyi kullanır;
+## ikisini ayrı ayrı çizmek ısınmayı boşuna uzatır (bir sahnede binlerce kopya).
+static func _material_key(material: Material) -> String:
+	if material == null:
+		return "-"
+	var key := ""
+	if material is ShaderMaterial:
+		var shader := (material as ShaderMaterial).shader
+		key = "S%d" % (shader.get_instance_id() if shader != null else 0)
+	elif material is BaseMaterial3D:
+		var m := material as BaseMaterial3D
+		key = "B%s" % str([m.get_class(), m.transparency, m.shading_mode, m.blend_mode, m.cull_mode,
+			m.depth_draw_mode, m.no_depth_test, m.vertex_color_use_as_albedo, m.billboard_mode,
+			m.albedo_texture != null, m.normal_enabled, m.emission_enabled, m.rim_enabled,
+			m.ao_enabled, m.heightmap_enabled, m.detail_enabled, m.backlight_enabled,
+			m.refraction_enabled, m.proximity_fade_enabled, m.distance_fade_mode,
+			m.roughness_texture != null, m.metallic_texture != null, m.texture_filter,
+			m.uv1_triplanar, m.disable_receive_shadows, m.shadow_to_opacity, m.grow,
+			m.use_point_size, m.fixed_size, m.disable_fog, m.disable_ambient_light,
+			m.specular_mode, m.diffuse_mode, m.vertex_color_is_srgb, m.particles_anim_h_frames > 1])
+	else:
+		key = "M%d" % material.get_instance_id()
+	if material.next_pass != null:
+		key += ">" + _material_key(material.next_pass)
+	return key
 
 
 ## Kameranın ekran ortasından baktığı zemin noktası (y = 0 düzlemi).

@@ -311,10 +311,8 @@ func _build_fire() -> void:
 	_fire.light_energy = 0.0
 	_viewport.add_child(_fire)
 
-	var shader := Shader.new()
-	shader.code = SPARK_SHADER
 	var material := ShaderMaterial.new()
-	material.shader = shader
+	material.shader = ShaderBank.of(SPARK_SHADER)
 	_spark = QuadMesh.new()
 	_spark.material = material
 	# Alevin hiç sönmeyen çekirdeği: parçacıklar seyrekleşse de ateş dolu görünür.

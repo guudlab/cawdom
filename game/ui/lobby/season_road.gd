@@ -254,10 +254,8 @@ func _build_world() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(length, 16)
 	road.mesh = plane
-	var shader := Shader.new()
-	shader.code = ROAD_SHADER
 	var material := ShaderMaterial.new()
-	material.shader = shader
+	material.shader = ShaderBank.of(ROAD_SHADER)
 	road.material_override = material
 	road.position = Vector3(mid, 0.02, 0)
 	_world.add_child(road)

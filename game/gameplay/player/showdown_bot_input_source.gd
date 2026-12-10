@@ -79,10 +79,17 @@ func get_movement() -> Vector2:
 		var flat_away := Vector2(away.x, away.z)
 		return flat_away.normalized() if flat_away.length() > 0.01 else Vector2(1, 0)
 	match _mode:
-		"zone", "feather", "wander":
-			return _walk_to(_goal, 0.4)
-		"flee":
-			return _walk_to(_goal, 0.0)
+		"zone", "feather", "wander", "flee":
+			var step := _walk_to(_goal, 0.0 if _mode == "flee" else 0.4)
+			if step == Vector2.ZERO:
+				# Hedefe vardı: tepki süresi dolana kadar donup kalmasın (kaçarken
+				# dur-kalk), hemen yeni karar versin.
+				_next_think_tick = NetworkTime.tick
+				_think()
+				_arrived = false
+				if _mode != "fight":
+					step = _walk_to(_goal, 0.0 if _mode == "flee" else 0.4)
+			return step
 		"fight":
 			if _target == null or not is_instance_valid(_target):
 				return Vector2.ZERO

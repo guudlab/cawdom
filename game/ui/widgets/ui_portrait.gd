@@ -39,8 +39,7 @@ func _init(size_px: float = 72.0, ring: Color = Ui.GOLD, corner: float = 0.5, ba
 	_corner = corner
 	_ring_width = maxf(2.0, roundf(size_px * 0.045))
 	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = MASK_SHADER
+		_shader = ShaderBank.of(MASK_SHADER)
 
 	_back = Panel.new()
 	_back.mouse_filter = Control.MOUSE_FILTER_IGNORE

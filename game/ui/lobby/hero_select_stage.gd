@@ -137,6 +137,24 @@ func build() -> void:
 	_place_camera()
 
 
+## Sahneyi kurar ve her kahramanı bir kez ekran dışında çizer: ilk açılışta
+## model yükleme ve gölgelendirici derleme donması olmasın (bkz. BootWarmup).
+func prewarm() -> void:
+	if _viewport == null:
+		return
+	build()
+	var shown: Array[Node3D] = []
+	for holder in _holders:
+		if not holder.visible:
+			holder.visible = true
+			shown.append(holder)
+	await BootWarmup.render_once(_viewport, _viewport)
+	for holder in shown:
+		holder.visible = false
+	if process_mode == Node.PROCESS_MODE_DISABLED:
+		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+
 ## Ekran açıldı ya da kapandı: kapalıyken sahne çizilmez, animasyon durur.
 func set_running(running: bool) -> void:
 	if _viewport == null:

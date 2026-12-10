@@ -327,7 +327,7 @@ func _process(delta: float) -> void:
 		body.scale = _body_scale * maxf(sink, 0.01)
 		return
 
-	visual.rotation.y = atan2(-facing.x, -facing.z)
+	visual.rotation.y = VisualSmooth.turn(visual.rotation.y, atan2(-facing.x, -facing.z), delta)
 	var winding := state == EnemyBrain.State.WINDUP
 	if winding and _shown_state != EnemyBrain.State.WINDUP:
 		_windup_time = 0.0
