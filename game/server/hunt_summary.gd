@@ -23,11 +23,14 @@ var summaries_sent: int = 0
 var _stats: Dictionary[int, Dictionary] = {}
 var _last_phase: int = HuntRules.Phase.WAITING
 var _start_tick: int = 0
+## Bu avda takımın yendiği düşmanlar: tür -> sayı (Canavar Defteri).
+var _kind_kills: Dictionary = {}
 
 
 func _ready() -> void:
 	combat_server.enemy_damaged.connect(_on_enemy_damaged)
 	combat_server.enemy_killed.connect(_on_enemy_killed)
+	combat_server.enemy_kind_killed.connect(_on_enemy_kind_killed)
 	combat_server.player_damaged.connect(_on_player_damaged)
 	revive_server.revived.connect(_on_revived)
 	NetworkTime.after_tick.connect(_after_tick)
@@ -36,6 +39,7 @@ func _ready() -> void:
 
 func _reset() -> void:
 	_stats.clear()
+	_kind_kills.clear()
 	_last_phase = HuntRules.Phase.WAITING
 	_start_tick = NetworkTime.tick
 	summaries_sent = 0
@@ -50,6 +54,17 @@ func _entry(peer_id: int) -> Dictionary:
 ## Sunucu: oyuncunun bu avdaki sayaçları (görevler için; bkz. QuestService).
 func stats_of(peer_id: int) -> Dictionary:
 	return _entry(peer_id).duplicate()
+
+
+## Sunucu: bu avda takımın yendiği düşmanlar {tür: sayı} (bkz. BestiaryRules).
+func kind_kills() -> Dictionary:
+	return _kind_kills.duplicate()
+
+
+func _on_enemy_kind_killed(_attacker_peer: int, kind: String, _at: Vector3) -> void:
+	if DuelDirector.is_on():
+		return
+	_kind_kills[kind] = int(_kind_kills.get(kind, 0)) + 1
 
 
 func _on_enemy_killed(attacker_peer: int, boss: bool, _at: Vector3) -> void:
@@ -94,9 +109,11 @@ func _after_tick(_delta: float, tick: int) -> void:
 	elif phase == HuntRules.Phase.INTERMISSION and previous != HuntRules.Phase.FIGHT:
 		# Yeni av (ilk dalganın hazırlığı).
 		_stats.clear()
+		_kind_kills.clear()
 		_start_tick = tick
 	elif phase == HuntRules.Phase.WAITING:
 		_stats.clear()
+		_kind_kills.clear()
 
 
 func _send(victory: bool, ticks: int) -> void:

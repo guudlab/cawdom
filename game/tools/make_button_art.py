@@ -185,6 +185,10 @@ READY = {
     "glyph_chat": lambda: glyph("chat", "white", 0.8),
     "glyph_plus": lambda: glyph("plus", "white", 0.66),
     "glyph_shirt": lambda: glyph("shirt", "white", 0.8),
+    "calendar": lambda: glyph("calendar", "gold", 0.8),
+    "bestiary": lambda: glyph("book", "gold", 0.84),
+    "skill_leap": lambda: glyph("axe", "white", 0.82),
+    "skill_shadow": lambda: glyph("daggers", "white", 0.82),
 }
 
 if __name__ == "__main__":
@@ -201,7 +205,8 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory() as folder:
             RASTER = Path(folder)
             names = ["dash", "pause", "settings", "close", "chevron", "chevron_left", "chat", "plus", "check", "meteor", "shirt",
-                "heroes", "shield", "tower", "shop", "duel", "party", "castle", "star_fill", "sword", "spin", "snowflake"]
+                "heroes", "shield", "tower", "shop", "duel", "party", "castle", "star_fill", "sword", "spin", "snowflake",
+                "calendar", "book", "axe", "daggers"]
             subprocess.run([options.godot, "--path", str(UI.parent.parent), "--headless",
                 "-s", "tools/rasterize_icons.gd", "--", folder, *names], check=True, capture_output=True)
             for name, make in READY.items():

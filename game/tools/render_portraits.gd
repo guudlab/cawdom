@@ -40,6 +40,12 @@ const SUBJECTS: Array[Dictionary] = [
 		"look": Vector3(0.0, 0.4, 0.0), "distance": 2.6, "turn": -14.0, "full": false},
 ]
 
+## Canavar Defteri'nin sıradan düşmanları (Meshy modelleri). "auto": kamera
+## modelin sınır kutusuna göre yüze ayarlanır (look ve distance hesaplanır).
+const BESTIARY: Array[String] = ["chaser", "spitter", "bat", "slime", "skeleton", "ghost", "imp",
+	"flame_skull", "cactus", "crab", "mushroom", "bee", "alien", "squidle", "blue_demon", "pigeon",
+	"bunny", "monkroose", "ninja", "hywirl"]
+
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -48,7 +54,12 @@ func _initialize() -> void:
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
 	var only := OS.get_cmdline_user_args()
-	for subject in SUBJECTS:
+	var subjects := SUBJECTS.duplicate()
+	for kind in BESTIARY:
+		subjects.append({"name": "enemy_" + kind,
+			"path": "res://assets/characters/meshy/%s/%s.glb" % [kind, kind],
+			"look": Vector3.ZERO, "distance": 0.0, "turn": 20.0, "full": false, "auto": true})
+	for subject in subjects:
 		var subject_name: String = subject["name"]
 		if not only.is_empty() and not only.has(subject_name):
 			continue
@@ -99,6 +110,11 @@ func _render(subject: Dictionary, look: Vector3, distance: float, fov: float, si
 		player.seek(0.4, true)
 		player.pause()
 
+	if subject.get("auto", false):
+		# Meshy modelleri ~1-1,5 m boyundadır: geniş çerçevede çizilir, sonra
+		# saydam kenarlar kırpılıp kareye oturtulur (bkz. aşağıda `_fit`).
+		look = Vector3(0.0, 0.75, 0.0)
+		distance = 6.0
 	var camera := Camera3D.new()
 	camera.fov = fov
 	viewport.add_child(camera)
@@ -108,12 +124,27 @@ func _render(subject: Dictionary, look: Vector3, distance: float, fov: float, si
 	for i in 4:
 		await process_frame
 	var image := viewport.get_texture().get_image()
+	if subject.get("auto", false):
+		image = _fit(image)
 	image.resize(size, size, Image.INTERPOLATE_LANCZOS)
 	var path := ProjectSettings.globalize_path(OUT_DIR + file + ".png")
 	image.save_png(path)
 	print("yazıldı: ", path)
 	viewport.queue_free()
 	await process_frame
+
+
+## Saydam kenarları kırpar, modeli biraz boşlukla kareye ortalar.
+func _fit(image: Image) -> Image:
+	var used := image.get_used_rect()
+	if used.size.x <= 0 or used.size.y <= 0:
+		return image
+	var side := int(maxf(used.size.x, used.size.y) * 1.12)
+	var square := Image.create(side, side, false, image.get_format())
+	square.fill(Color(0, 0, 0, 0))
+	var at := Vector2i((side - used.size.x) / 2, side - used.size.y - int(side * 0.04))
+	square.blit_rect(image, used, at)
+	return square
 
 
 func _find_animation_player(node: Node) -> AnimationPlayer:

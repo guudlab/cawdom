@@ -52,7 +52,10 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 			"hero": HeroCatalog.id_of(player.hero),
 			"test": TestSave.applies_to(player.peer_id, multiplayer.get_unique_id()),
 			# Karga Yoldaş'ın avda topladığı altın (bkz. CoinDrops).
-			"coin_gold": CoinDrops.current.gold_of(player.peer_id) if CoinDrops.current != null else 0})
+			"coin_gold": CoinDrops.current.gold_of(player.peer_id) if CoinDrops.current != null else 0,
+			# Hazine Kargası yakalandıysa bonus altın (bkz. TreasureCrowServer).
+			"treasure_gold": TreasureCrowServer.current.gold_of(player.peer_id) \
+					if TreasureCrowServer.current != null else 0})
 	if entries.is_empty():
 		return
 	# Bossu yenilen bölüm, sıradakinin kilidini açar (bkz. HuntChapters.cleared_after).
@@ -116,6 +119,8 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 			hero_xp = LootRules.replay_xp(hero_xp)
 			item = {}
 		loot["gold"] = DifficultyRules.scaled(int(loot["gold"]), tier)
+		# Hazine Kargası'nın altını tekrar indiriminden ve kademeden etkilenmez.
+		loot["gold"] = int(loot["gold"]) + int(entry["treasure_gold"])
 		hero_xp = DifficultyRules.scaled(hero_xp, tier)
 		entry["xp"] = hero_xp
 		entry["reward"] = _reward_for(loot, hero_xp, entry["hero"], LootRules.hero_xp(own, entry["hero"]),

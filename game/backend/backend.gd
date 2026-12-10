@@ -190,6 +190,11 @@ func season(action: String, payload: Dictionary = {}) -> Dictionary:
 			result = save.start_daily()
 		"claim_daily_hunt":
 			result = save.claim_daily_hunt(int(payload.get("threshold", 0)), str(payload.get("hero", "")))
+		"claim_login":
+			result = save.claim_login(str(payload.get("hero", "")))
+		"claim_bestiary":
+			result = save.claim_bestiary(str(payload.get("kind", "")), int(payload.get("tier", -1)),
+				str(payload.get("hero", "")))
 		"claim_tower":
 			result = save.claim_tower(int(payload.get("floor", 0)), str(payload.get("hero", "")))
 		_:

@@ -643,6 +643,45 @@ func claim_daily_hunt(threshold: int, hero_id: String, today: String = "") -> Di
 	return result
 
 
+## Günlük giriş takvimi: bugünün ödülünü alır (bkz. LoginCalendarRules).
+## Döner: {error, cards, chest, day}.
+func claim_login(hero_id: String, today: String = "") -> Dictionary:
+	if today == "":
+		today = LootRules.today_utc()
+	var opened := LoginCalendarRules.claim(LoginCalendarRules.state_of(data), today)
+	if opened.is_empty():
+		return {"error": "Bugünün ödülünü aldın, yarın yeni ödül var"}
+	data["login_calendar"] = opened["state"]
+	var reward: Dictionary = opened["reward"]
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var cards := _apply_cards(reward_cards(reward, hero_id, rng))
+	save_file()
+	var chest := str(reward.get("chest", "")) if str(reward.get("type", "")) == "chest" else ""
+	return {"error": "", "cards": cards, "chest": chest, "day": int(opened["day"])}
+
+
+## Canavar Defteri: avda yenilenleri deftere ekler ({tür: sayı}).
+func add_bestiary_kills(kills: Dictionary) -> void:
+	if kills.is_empty():
+		return
+	data["bestiary"] = BestiaryRules.add_kills(BestiaryRules.state_of(data), kills)
+	save_file()
+
+
+## Canavar Defteri: eşik ödülünü alır. Döner: {error, cards, chest}.
+func claim_bestiary(kind: String, tier: int, hero_id: String) -> Dictionary:
+	var opened := BestiaryRules.claim(BestiaryRules.state_of(data), kind, tier)
+	if opened.is_empty():
+		return {"error": "Bu defter ödülü şimdi alınamaz"}
+	data["bestiary"] = opened["state"]
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var cards := _apply_cards(reward_cards(opened["reward"], hero_id, rng))
+	save_file()
+	return {"error": "", "cards": cards, "chest": ""}
+
+
 ## Lütuf Defteri: evrimi deftere yazar. Döner: yeni bulundu mu (bkz. BoonBook).
 func record_evolution(id: String) -> bool:
 	var book: Array = data["boon_book"]
@@ -673,6 +712,8 @@ func _normalize() -> void:
 	base["daily_hunt"] = {}
 	base["wallet"] = {}
 	base["heroes_unlocked"] = []
+	base["login_calendar"] = {}
+	base["bestiary"] = {}
 	for key: String in base:
 		var value: Variant = data.get(key)
 		if (key == "gold" or key == "chapters_cleared" or key == "trophies") and (value is int or value is float):

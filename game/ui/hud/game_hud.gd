@@ -85,6 +85,7 @@ func _init() -> void:
 	_build_top_center()
 	_build_top_right()
 	_build_banner()
+	add_child(TreasureToast.new())
 	_build_duel_actions()
 	_callout = BossCallout.new()
 	add_child(_callout)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=59 format=3]
+[gd_scene load_steps=61 format=3]
 
 [ext_resource type="Script" path="res://gameplay/arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="2_player"]
@@ -57,6 +57,8 @@
 [ext_resource type="PackedScene" path="res://gameplay/enemies/glacier_wing_boss.tscn" id="59_glacier_wing"]
 [ext_resource type="PackedScene" path="res://gameplay/enemies/farm_lord_boss.tscn" id="60_farm_lord"]
 [ext_resource type="PackedScene" path="res://gameplay/enemies/gold_dragon_boss.tscn" id="61_gold_dragon"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/treasure_crow_enemy.tscn" id="90_treasure_crow"]
+[ext_resource type="Script" path="res://server/treasure_crow_server.gd" id="91_treasure_server"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -345,6 +347,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -3)
 
 [node name="Hywirl4" parent="Enemies" instance=ExtResource("57_hywirl")]
 
+[node name="TreasureCrow" parent="Enemies" instance=ExtResource("90_treasure_crow")]
+
 [node name="StarKingBoss0" parent="Enemies" instance=ExtResource("58_star_king")]
 
 [node name="GlacierWingBoss0" parent="Enemies" instance=ExtResource("59_glacier_wing")]
@@ -451,6 +455,13 @@ combat_server = NodePath("../CombatServer")
 script = ExtResource("12_state")
 root = NodePath("..")
 properties = Array[String]([":coins"])
+
+[node name="TreasureCrowServer" type="Node" parent="." node_paths=PackedStringArray("hunt", "roster", "combat_server", "crow")]
+script = ExtResource("91_treasure_server")
+hunt = NodePath("../HuntDirector")
+roster = NodePath("../PlayerRoster")
+combat_server = NodePath("../CombatServer")
+crow = NodePath("../Enemies/TreasureCrow")
 
 [node name="QuestService" type="Node" parent="." node_paths=PackedStringArray("hunt", "summary")]
 script = ExtResource("42_quests")
