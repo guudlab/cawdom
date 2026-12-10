@@ -157,7 +157,7 @@ func open(origin: Vector2 = Vector2.INF) -> void:
 	_material.set_shader_parameter(&"light_a", Ui.NAVY)
 	_material.set_shader_parameter(&"dark_a", Ui.NIGHT)
 	_show_view(false)
-	_stage.show_hero(_view, look[0], look[1], not _unlocked(_view), true)
+	_stage.show_hero(_view, look[0], not _unlocked(_view), true)
 	_start_wipe(origin if origin.is_finite() else _stage.hero_center(), look)
 	if _fade != null:
 		_fade.kill()
@@ -486,7 +486,7 @@ func _go(hero: int) -> void:
 	var look := _look(hero)
 	var button := _medals[hero]["button"] as Control
 	_start_wipe(button.position + button.size * 0.5, look)
-	_stage.show_hero(hero, look[0], look[1], not _unlocked(hero), true)
+	_stage.show_hero(hero, look[0], not _unlocked(hero), true)
 	_show_view(true)
 	Haptics.tap()
 
