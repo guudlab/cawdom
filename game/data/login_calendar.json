@@ -1,0 +1,12 @@
+{
+	"_note": "Günlük giriş takvimi (2026-12-10). Her gün bir kez, sırayla bir ödül alınır; 7. gün sandıktır, sonra takvim baştan başlar. Gün kaçırmak sıfırlamaz (kaldığın günden devam). Ödül biçimi Sezon Yolu ile aynıdır (type: gold, currency, chest, materials). Sayılar ilk tahmin.",
+	"days": [
+		{"type": "gold", "amount": 150},
+		{"type": "currency", "id": "feathers", "amount": 5},
+		{"type": "gold", "amount": 300},
+		{"type": "materials", "amount": 12},
+		{"type": "currency", "id": "feathers", "amount": 10},
+		{"type": "gold", "amount": 500},
+		{"type": "chest", "chest": "gold"}
+	]
+}

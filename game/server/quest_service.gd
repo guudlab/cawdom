@@ -18,6 +18,8 @@ var last_events: Dictionary = {}
 var last_tower: Dictionary = {}
 ## Doğrulama testleri için: Günün Avı'na yazılan son kayıt.
 var last_daily: Dictionary = {}
+## Doğrulama testleri için: Canavar Defteri'ne yazılan son sayaçlar.
+var last_bestiary: Dictionary = {}
 
 
 func _ready() -> void:
@@ -77,6 +79,9 @@ func _on_hunt_ended(_hunt_id: String, players: Array[Player], victory: bool,
 		if TestSave.applies_to(player.peer_id, multiplayer.get_unique_id()):
 			last_events = events
 			TestSave.shared().add_quest_events(events)
+			# Canavar Defteri: takımın bu avda yendiği canavarlar.
+			last_bestiary = summary.kind_kills()
+			TestSave.shared().add_bestiary_kills(last_bestiary)
 			# Karga Kulesi: geçilen en yüksek kat bu haftanın rekoruna yazılır.
 			if hunt.tower:
 				last_tower = TestSave.shared().record_tower(hunt.last_floor)

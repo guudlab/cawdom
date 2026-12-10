@@ -131,6 +131,9 @@ var _dummies: Array[TrainingDummy] = []
 func _ready() -> void:
 	current = self
 	for child in enemy_root.get_children():
+		# Hazine Kargası dalgaya sayılmaz (bkz. TreasureCrowServer).
+		if child is TreasureCrowEnemy:
+			continue
 		if child is AiEnemy:
 			(child as AiEnemy).struck.connect(_on_enemy_struck)
 			(child as AiEnemy).damaged.connect(_on_enemy_damaged.bind(child))

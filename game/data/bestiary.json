@@ -1,0 +1,261 @@
+{
+	"_note": "Canavar Defteri (2026-12-10): 30 canavar (20 sıradan + 10 boss), bölüm sırasıyla. Avda takımın yendiği her canavar, odadaki her gerçek oyuncunun defterine sayılır. Her canavarın üç eşiği var; eşiğe ulaşınca ödül bir kez alınır. Ödül biçimi Sezon Yolu ile aynıdır. Sayılar ilk tahmin.",
+	"tiers": {
+		"regular": [
+			10,
+			50,
+			150
+		],
+		"boss": [
+			1,
+			5,
+			15
+		]
+	},
+	"rewards": {
+		"regular": [
+			{
+				"type": "gold",
+				"amount": 100
+			},
+			{
+				"type": "currency",
+				"id": "feathers",
+				"amount": 3
+			},
+			{
+				"type": "currency",
+				"id": "gems",
+				"amount": 3
+			}
+		],
+		"boss": [
+			{
+				"type": "gold",
+				"amount": 300
+			},
+			{
+				"type": "currency",
+				"id": "feathers",
+				"amount": 8
+			},
+			{
+				"type": "currency",
+				"id": "gems",
+				"amount": 10
+			}
+		]
+	},
+	"monsters": [
+		{
+			"kind": "chaser",
+			"name": "Dikencik",
+			"chapter": 0,
+			"boss": false,
+			"portrait": "enemy_chaser"
+		},
+		{
+			"kind": "spitter",
+			"name": "Yosunsırt",
+			"chapter": 0,
+			"boss": false,
+			"portrait": "enemy_spitter"
+		},
+		{
+			"kind": "bramble_king",
+			"name": "Diken Kral",
+			"chapter": 0,
+			"boss": true,
+			"portrait": "boss_bramble_king"
+		},
+		{
+			"kind": "bat",
+			"name": "Sis Kabarcığı",
+			"chapter": 1,
+			"boss": false,
+			"portrait": "enemy_bat"
+		},
+		{
+			"kind": "slime",
+			"name": "Zehir Kurbağası",
+			"chapter": 1,
+			"boss": false,
+			"portrait": "enemy_slime"
+		},
+		{
+			"kind": "fog_beast",
+			"name": "Sis Canavarı",
+			"chapter": 1,
+			"boss": true,
+			"portrait": "boss_fog_beast"
+		},
+		{
+			"kind": "skeleton",
+			"name": "Kafatası Ork",
+			"chapter": 2,
+			"boss": false,
+			"portrait": "enemy_skeleton"
+		},
+		{
+			"kind": "ghost",
+			"name": "Buz Hayaleti",
+			"chapter": 2,
+			"boss": false,
+			"portrait": "enemy_ghost"
+		},
+		{
+			"kind": "frost_giant",
+			"name": "Buz Devi",
+			"chapter": 2,
+			"boss": true,
+			"portrait": "boss_frost_giant"
+		},
+		{
+			"kind": "imp",
+			"name": "Kor İblisi",
+			"chapter": 3,
+			"boss": false,
+			"portrait": "enemy_imp"
+		},
+		{
+			"kind": "flame_skull",
+			"name": "Alev Kafatası",
+			"chapter": 3,
+			"boss": false,
+			"portrait": "enemy_flame_skull"
+		},
+		{
+			"kind": "ash_dragon",
+			"name": "Kül Ejderi",
+			"chapter": 3,
+			"boss": true,
+			"portrait": "boss_ash_dragon"
+		},
+		{
+			"kind": "cactus",
+			"name": "Sombrerolu Kaktüs",
+			"chapter": 4,
+			"boss": false,
+			"portrait": "enemy_cactus"
+		},
+		{
+			"kind": "crab",
+			"name": "Kum Kertenkelesi",
+			"chapter": 4,
+			"boss": false,
+			"portrait": "enemy_crab"
+		},
+		{
+			"kind": "cyclops",
+			"name": "Totem Şefi",
+			"chapter": 4,
+			"boss": true,
+			"portrait": "boss_cyclops"
+		},
+		{
+			"kind": "mushroom",
+			"name": "Dikenli Mantar",
+			"chapter": 5,
+			"boss": false,
+			"portrait": "enemy_mushroom"
+		},
+		{
+			"kind": "bee",
+			"name": "Zırhlı Arı",
+			"chapter": 5,
+			"boss": false,
+			"portrait": "enemy_bee"
+		},
+		{
+			"kind": "old_root",
+			"name": "Mantar Kral",
+			"chapter": 5,
+			"boss": true,
+			"portrait": "boss_old_root"
+		},
+		{
+			"kind": "alien",
+			"name": "Uzaylı Gözcü",
+			"chapter": 6,
+			"boss": false,
+			"portrait": "enemy_alien"
+		},
+		{
+			"kind": "squidle",
+			"name": "Yıldız Mürekkepçisi",
+			"chapter": 6,
+			"boss": false,
+			"portrait": "enemy_squidle"
+		},
+		{
+			"kind": "star_king",
+			"name": "Yıldız Kralı",
+			"chapter": 6,
+			"boss": true,
+			"portrait": "boss_star_king"
+		},
+		{
+			"kind": "blue_demon",
+			"name": "Buz İblisi",
+			"chapter": 7,
+			"boss": false,
+			"portrait": "enemy_blue_demon"
+		},
+		{
+			"kind": "pigeon",
+			"name": "Zirve Güvercini",
+			"chapter": 7,
+			"boss": false,
+			"portrait": "enemy_pigeon"
+		},
+		{
+			"kind": "glacier_wing",
+			"name": "Zirve Hükümdarı",
+			"chapter": 7,
+			"boss": true,
+			"portrait": "boss_glacier_wing"
+		},
+		{
+			"kind": "bunny",
+			"name": "Lanetli Tavşan",
+			"chapter": 8,
+			"boss": false,
+			"portrait": "enemy_bunny"
+		},
+		{
+			"kind": "monkroose",
+			"name": "Kudurmuş Gelincik",
+			"chapter": 8,
+			"boss": false,
+			"portrait": "enemy_monkroose"
+		},
+		{
+			"kind": "farm_lord",
+			"name": "Çiftlik Ağası",
+			"chapter": 8,
+			"boss": true,
+			"portrait": "boss_farm_lord"
+		},
+		{
+			"kind": "ninja",
+			"name": "Gölge Ninja",
+			"chapter": 9,
+			"boss": false,
+			"portrait": "enemy_ninja"
+		},
+		{
+			"kind": "hywirl",
+			"name": "Fırtına Ruhu",
+			"chapter": 9,
+			"boss": false,
+			"portrait": "enemy_hywirl"
+		},
+		{
+			"kind": "gold_dragon",
+			"name": "Altın Ejder",
+			"chapter": 9,
+			"boss": true,
+			"portrait": "boss_gold_dragon"
+		}
+	]
+}

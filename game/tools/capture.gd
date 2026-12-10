@@ -53,6 +53,8 @@ func _initialize() -> void:
 	(load("res://ui/studio_intro.gd") as Script).set("skip", not show_intro)
 	# İlk açılış (giriş, takma ad) da yalnızca istenince: --first-launch.
 	(load("res://ui/onboarding/first_launch.gd") as Script).set("skip", not show_first_launch)
+	# Giriş takvimi kendiliğinden açılmasın (yalnızca --calendar-popup ile).
+	(load("res://ui/lobby/lobby_screen.gd") as Script).set("auto_calendar", OS.get_cmdline_user_args().has("--calendar-popup"))
 	if show_first_launch:
 		(load("res://backend/account.gd") as Script).set("force_onboarding", 1)
 	DirAccess.make_dir_recursive_absolute(_dir)

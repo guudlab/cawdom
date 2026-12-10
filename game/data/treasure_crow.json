@@ -1,0 +1,10 @@
+{
+	"_note": "Hazine Kargası (2026-12-10): normal avlarda (kule, Günün Avı ve eğitim hariç) bazen boss olmayan bir dalgada altın kesesi taşıyan bir karga belirir. Saldırmaz, oyunculardan kaçar; süre dolunca uçup gider. Yakalanırsa odadaki her gerçek oyuncu bonus altın alır. Sayılar ilk tahmin.",
+	"chance": 0.4,
+	"delay_seconds": 4,
+	"seconds": 14,
+	"health": 70,
+	"speed": 4.4,
+	"radius": 0.6,
+	"gold": 150
+}

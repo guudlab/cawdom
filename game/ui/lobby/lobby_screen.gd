@@ -64,6 +64,10 @@ const INVITE_LIFT := 70.0
 ## Döndürme alanının genişliği, kahramanın ekrandaki boyuna oranla.
 const SPIN_AREA_WIDTH := 0.6
 
+## Günün giriş ödülü alınmadıysa takvim lobiye girince bir kez kendiliğinden
+## açılır. Araçlar (tools/capture.gd) ekran görüntüsü bozulmasın diye kapatır.
+static var auto_calendar: bool = true
+
 const STAR_GOLD: Texture2D = preload("res://assets/ui/rewards/star_gold.png")
 const STAR_EMPTY: Texture2D = preload("res://assets/ui/rewards/star_empty.png")
 var stage: LobbyStage
@@ -115,6 +119,12 @@ var _trophy_modal: TrophyModal
 var _tower_modal: TowerModal
 var _daily_modal: DailyModal
 var _daily_badge: PanelContainer
+var _calendar_modal: LoginCalendarModal
+var _calendar_badge: PanelContainer
+var _bestiary_modal: BestiaryModal
+var _bestiary_badge: PanelContainer
+## Takvim bu oturumda kendiliğinden açıldı mı (ya da açılmasına gerek kalmadı mı).
+var _calendar_checked: bool = false
 var _kingdom_screen: KingdomScreen
 var _trophy_label: Label
 var _trophy_badge: PanelContainer
@@ -261,6 +271,12 @@ func _show_level() -> void:
 			count = DailyRules.tries_left(daily)
 		_daily_badge.visible = count > 0
 		(_daily_badge.get_child(0) as Label).text = str(count)
+	var login := LoginCalendarRules.claimable_count(progress, today)
+	_calendar_badge.visible = login > 0
+	(_calendar_badge.get_child(0) as Label).text = "!"
+	var bestiary := BestiaryRules.claimable_count(progress)
+	_bestiary_badge.visible = bestiary > 0
+	(_bestiary_badge.get_child(0) as Label).text = str(bestiary)
 	_trophy_label.text = Ui.number(TrophyRules.trophies_of(progress))
 	var leagues := TrophyRules.claimable_count(progress)
 	_trophy_badge.visible = leagues > 0
@@ -576,6 +592,20 @@ func _build_side_buttons() -> void:
 	join.custom_minimum_size = SIDE_SIZE
 	join.pressed.connect(func() -> void: _join_modal.open())
 	_side_box.add_child(join)
+	var calendar := _wide_button("Giriş Ödülü", "calendar", ButtonSkin.Role.NEUTRAL)
+	calendar.name = "CalendarButton"
+	calendar.custom_minimum_size = SIDE_SIZE
+	calendar.pressed.connect(func() -> void: _calendar_modal.open())
+	_side_box.add_child(calendar)
+	_calendar_badge = _count_badge(calendar)
+	_calendar_badge.name = "CalendarBadge"
+	var bestiary := _wide_button("Defter", "bestiary", ButtonSkin.Role.NEUTRAL)
+	bestiary.name = "BestiaryButton"
+	bestiary.custom_minimum_size = SIDE_SIZE
+	bestiary.pressed.connect(func() -> void: _bestiary_modal.open())
+	_side_box.add_child(bestiary)
+	_bestiary_badge = _count_badge(bestiary)
+	_bestiary_badge.name = "BestiaryBadge"
 
 
 ## Sağ alt: bölüm kartı (‹ boss portresi, bölüm adı ve durumu ›) ve AVA ÇIK.
@@ -884,6 +914,10 @@ func _build_modals() -> void:
 	add_child(_daily_modal)
 	_daily_modal.solo_requested.connect(func() -> void: daily_requested.emit(false))
 	_daily_modal.team_requested.connect(func() -> void: daily_requested.emit(true))
+	_calendar_modal = LoginCalendarModal.new()
+	add_child(_calendar_modal)
+	_bestiary_modal = BestiaryModal.new()
+	add_child(_bestiary_modal)
 
 	# Henüz olmayan bölümler.
 	_soon_modal = UiModal.new("Yakında", 600.0, "lock")
@@ -913,6 +947,11 @@ func _build_modals() -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
 	_daily_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
+	_calendar_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
+		_calendar_modal.close()
+		_chest_opening.show_cards(title, chest_id, cards))
+	_bestiary_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
+		_chest_opening.show_cards(title, chest_id, cards))
 
 
 # --- Davranış ---
@@ -940,6 +979,8 @@ func apply_safe_area() -> void:
 func _process(_delta: float) -> void:
 	if not is_visible_in_tree() or stage == null:
 		return
+	if not _calendar_checked and Engine.get_process_frames() % 20 == 0:
+		_auto_open_calendar()
 	# Etiket + kostüm düğmesi ve davet yerleri sahnedeki kahramanı izler.
 	var hero := LocalProfile.hero
 	var head := stage.hero_head(hero)
@@ -958,6 +999,22 @@ func _process(_delta: float) -> void:
 		var invite := _invites[slot]
 		# Elips kahramanın ayak hizasına çekilir (bkz. INVITE_LIFT).
 		invite.position = stage.invite_anchor(slot) - Vector2(invite.size.x * 0.5, InviteSpot.RING.y * 0.5 + INVITE_LIFT)
+
+
+## Lobiye ilk girişte günün giriş ödülü alınmadıysa takvim kendiliğinden açılır
+## (oturumda bir kez). Başka pencere açıkken ya da kayıt yokken bekler.
+func _auto_open_calendar() -> void:
+	if not auto_calendar or not Backend.test_mode():
+		_calendar_checked = true
+		return
+	if Backend.progress.is_empty() or (get_parent() != null and get_parent().get_node_or_null("StudioIntro") != null):
+		return
+	for child in get_children():
+		if child is UiModal and (child as UiModal).is_open():
+			return
+	_calendar_checked = true
+	if LoginCalendarRules.claimable_count(Backend.progress, LootRules.today_utc()) > 0:
+		_calendar_modal.open()
 
 
 ## Hesaptaki altın; bilinmiyorsa (-1) gösterge gizlenir.
