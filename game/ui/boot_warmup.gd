@@ -95,7 +95,7 @@ func _draw_canvas_shaders() -> CanvasLayer:
 		var shader := load(path) as Shader
 		if shader != null:
 			shaders.append(shader)
-	for code in [ModeCurtain.BACKDROP_SHADER, FirstLaunch.BLUR_SHADER, UiPortrait.MASK_SHADER,
+	for code in [ModeCurtain.BACKDROP_SHADER, UiPortrait.MASK_SHADER,
 			StudioIntro.SHINE_SHADER]:
 		if (code as String).strip_edges().begins_with("shader_type canvas_item"):
 			shaders.append(ShaderBank.of(code))
