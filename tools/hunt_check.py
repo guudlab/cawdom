@@ -94,8 +94,13 @@ def check_quests(check, text, humans):
           f"görev sayaçları yazıldı ({len(lines)} oyuncu, toplam {kills} düşman)")
 
 
-def check_social(check, pick, rows, clients):
-    """İfadeler herkese ulaştı; Karga Yoldaş yerdeki altını topladı."""
+def check_social(check, pick, rows, clients, away=""):
+    """İfadeler herkese ulaştı; Karga Yoldaş yerdeki altını topladı.
+
+    `away`: koşu sırasında kopup geri gelen istemci. Koptuğu saniyelerde
+    gönderilen ifade ve toplama ona ulaşamaz; ondan hepsini değil, bir kısmını
+    (ama gönderilenden fazlasını değil) görmüş olması beklenir.
+    """
     stats = pick(rows, "emotes_sent")
     sent = int(stats.get("emotes_sent", 0))
     check(sent > 0, f"hızlı ifadeler gönderildi ({sent}, sınıra takılan {stats.get('emotes_limited')})")
@@ -104,9 +109,15 @@ def check_social(check, pick, rows, clients):
     check(dropped > 0 and collected > 0, f"karga yerdeki altını topladı ({collected}/{dropped})")
     for name, client_rows in clients.items():
         seen = pick(client_rows, "emotes_seen")
-        check(int(seen.get("emotes_seen", -1)) == sent and int(seen.get("pickups_seen", -1)) == collected,
-              f"{name}: ifadeleri ve toplamaları gördü ({seen.get('emotes_seen')}/{sent}, "
-              f"{seen.get('pickups_seen')}/{collected})")
+        emotes = int(seen.get("emotes_seen", -1))
+        pickups = int(seen.get("pickups_seen", -1))
+        if name == away:
+            check(0 < emotes <= sent and 0 < pickups <= collected,
+                  f"{name}: bağlıyken gönderilen ifadeleri ve toplamaları gördü ({emotes}/{sent}, "
+                  f"{pickups}/{collected}; koptuğu sürede gönderilenler ulaşmaz)")
+            continue
+        check(emotes == sent and pickups == collected,
+              f"{name}: ifadeleri ve toplamaları gördü ({emotes}/{sent}, {pickups}/{collected})")
 
 
 def run_solo(args):
@@ -407,7 +418,8 @@ def run(args):
     check(ready == len(heroes), f"sonuç ekranında herkes \"Tekrar oyna\" dedi ({ready}/{len(heroes)})")
     server_boons = check_boons(check, pick, server, len(heroes), WAVES, len(heroes))
     check_quests(check, (logs / "hunt-server.log").read_text(errors="replace"), len(heroes))
-    check_social(check, pick, server, {name: metrics[name] for name in clients})
+    check_social(check, pick, server, {name: metrics[name] for name in clients},
+                 away="client1" if args.reconnect_at > 0 else "")
     revives = int(pick(server, "revives").get("revives", 0))
     check(revives >= 1, f"yere düşürülen oyuncuyu takım arkadaşı kaldırdı ({revives} kaldırma)")
     if revives < 1:
