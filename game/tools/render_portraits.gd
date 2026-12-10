@@ -40,8 +40,8 @@ const SUBJECTS: Array[Dictionary] = [
 		"look": Vector3(0.0, 0.4, 0.0), "distance": 2.6, "turn": -14.0, "full": false},
 ]
 
-## Canavar Defteri'nin sıradan düşmanları (Meshy modelleri). "auto": kamera
-## modelin sınır kutusuna göre yüze ayarlanır (look ve distance hesaplanır).
+## Canavar Defteri'nin sıradan düşmanları (Meshy modelleri). "auto": geniş
+## çerçevede çizilir, saydam kenarlar kırpılıp kareye oturtulur (bkz. `_fit`).
 const BESTIARY: Array[String] = ["chaser", "spitter", "bat", "slime", "skeleton", "ghost", "imp",
 	"flame_skull", "cactus", "crab", "mushroom", "bee", "alien", "squidle", "blue_demon", "pigeon",
 	"bunny", "monkroose", "ninja", "hywirl"]
