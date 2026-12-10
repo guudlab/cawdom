@@ -1,5 +1,5 @@
 extends SceneTree
-## Geliştirme aracı: ekipman penceresini örnek bir kayıtla açar ve ekran
+## Geliştirme aracı: ekipman sayfasını örnek bir kayıtla açar ve ekran
 ## görüntüsü alır. Oyunu oynamadan pencerenin görünüşünü kontrol etmek içindir;
 ## dışa aktarılan oyuna girmez (bkz. export_presets.cfg exclude_filter).
 ##
@@ -11,7 +11,7 @@ extends SceneTree
 ## --select=<uid>  Seçili eşya (ayrıntı paneli onu gösterir).
 ## --filter=<yuva> Çanta süzgeci: all, weapon, armor, charm.
 ## --empty         Boş çanta (yeni oyuncu).
-## --craft         Üretim penceresini de açar.
+## --tab=N         Sekme: 0 Kuşan, 1 Yetenek, 2 Üret.
 ## --safe-area=L,T,R,B  Çentikli telefon taklidi (bkz. capture.gd).
 
 var _shot: String = "ekipman.png"
@@ -19,7 +19,7 @@ var _hero: int = 0
 var _select: String = ""
 var _filter: String = ""
 var _empty: bool = false
-var _craft: bool = false
+var _tab: int = 0
 var _elapsed: float = 0.0
 var _done: bool = false
 var _safe: Vector4 = Vector4.ZERO
@@ -39,8 +39,8 @@ func _initialize() -> void:
 			_filter = arg.substr(9)
 		elif arg == "--empty":
 			_empty = true
-		elif arg == "--craft":
-			_craft = true
+		elif arg.begins_with("--tab="):
+			_tab = int(arg.substr(6))
 		elif arg.begins_with("--safe-area="):
 			var parts := arg.substr(12).split(",")
 			if parts.size() == 4:
@@ -49,7 +49,7 @@ func _initialize() -> void:
 	backdrop.color = Color("3d6b8c")
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(backdrop)
-	_modal = (load("res://ui/lobby/gear_modal.gd") as GDScript).new()
+	_modal = (load("res://ui/lobby/gear_page.gd") as GDScript).new()
 	root.add_child(_modal)
 	_show.call_deferred()
 
@@ -65,8 +65,7 @@ func _show() -> void:
 		_modal.call("set_filter", _filter)
 	_modal.call("show_progress", progress, _hero)
 	_modal.call("open")
-	if _craft:
-		_modal.call_deferred("_open_craft")
+	_modal.call("select_tab", _tab)
 
 
 static func sample_progress(empty: bool) -> Dictionary:
