@@ -106,3 +106,18 @@ func test_showdown_layout_switches_area() -> void:
 	assert_eq(ArenaMap.bounds.size, Vector2(60, 60))
 	ArenaMap.use_duel(false)
 	assert_false(ArenaMap.is_showdown())
+
+
+func test_full_feathers_still_pick_up_without_growing() -> void:
+	var player: Player = preload("res://gameplay/player/player.tscn").instantiate()
+	add_child_autofree(player)
+	player.peer_id = 1
+	player.power_feathers = ShowdownRules.feather_max()
+	var show := ShowdownDirector.new()
+	autofree(show)
+	show.feathers = PackedVector4Array([Vector4(player.position.x, 2, player.position.z, 0)])
+	var standing: Array[Player] = [player]
+	show._tick_feathers(standing)
+	assert_eq(show.feathers.size(), 0, "dolu oyuncu da tüyü yerden alır")
+	assert_eq(player.power_feathers, ShowdownRules.feather_max(), "sayı artmaz")
+	assert_eq(show.feathers_taken, 0)
