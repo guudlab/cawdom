@@ -110,7 +110,8 @@ func fit() -> void:
 	var units := float(_options.get("units", 1.0))
 	var bounds := _bounds()
 	bounds = AABB(bounds.position * units, bounds.size * units)
-	var box := Vector2(_viewport.size)
+	# Kutunun kendi boyutu: `resized` anında SubViewport henüz eski boyutunda olabilir.
+	var box := size if size.x > 1.0 and size.y > 1.0 else Vector2(_viewport.size)
 	var aspect := box.x / maxf(box.y, 1.0)
 	var center := bounds.get_center()
 	if bool(_options.get("recentre", false)):

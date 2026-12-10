@@ -3,7 +3,8 @@ extends Control
 ## Tam sayfa ekranların ortak iskeleti ("Sahne" görünüşü; docs/sayfa-sistemi.md).
 ## Lobiyi tümüyle örter. Her sayfada aynı yerde aynı şeyler durur:
 ##   - sol üstte geri düğmesi ve başlık,
-##   - başlığın yanında (varsa) hap biçimli sekmeler,
+##   - başlığın yanında (varsa) hap biçimli sekmeler ya da kısa bir not
+##     (`set_note`: yenilenmeye kalan süre gibi),
 ##   - sağ üstte yalnızca o sayfayla ilgili para birimleri (`set_wallet`),
 ##   - arkada sayfanın renginde, bir noktadan yayılan ışık ve hüzmeler.
 ## Sayfanın içeriği `body` içine kurulur; `body` güvenli alanın içinde kalır.
@@ -33,6 +34,7 @@ var _title: Label
 var _tab_holder: PanelContainer
 var _tab_row: HBoxContainer
 var _tab_buttons: Array[Button] = []
+var _note: PanelContainer
 var _wallet: HBoxContainer
 var _light: Vector2 = Vector2(0.5, 0.5)
 var _closing: bool = false
@@ -94,6 +96,10 @@ func _init(title: String, colors: Array) -> void:
 	_bar.add_child(_tab_holder)
 	_tab_row = Ui.hbox(4)
 	_tab_holder.add_child(_tab_row)
+	_note = PageSkin.pill(null, "", 20, 42.0)
+	_note.name = "Note"
+	_note.visible = false
+	_bar.add_child(_note)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -229,6 +235,27 @@ func _paint_tabs() -> void:
 		for state: String in ["font_color", "font_hover_color", "font_pressed_color",
 				"font_hover_pressed_color", "font_focus_color"]:
 			button.add_theme_color_override(state, ink)
+
+
+## Başlığın yanındaki kısa not: simge + yazı ("clock", "17 sa 34 dk"). Boş
+## yazı notu gizler. Aynı simgeyle yeniden çağrılınca yalnızca yazı değişir.
+func set_note(icon_name: String, content: String, tip: String = "") -> void:
+	_note.visible = content != ""
+	_note.tooltip_text = tip
+	if str(_note.get_meta(&"icon", "")) != icon_name:
+		_note.set_meta(&"icon", icon_name)
+		var row := _note.get_child(0) as HBoxContainer
+		var old := row.get_node_or_null(^"Icon")
+		if old != null:
+			row.remove_child(old)
+			old.queue_free()
+		if icon_name != "":
+			var picture := Ui.icon_rect(icon_name, 24.0)
+			picture.name = "Icon"
+			picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(picture)
+			row.move_child(picture, 0)
+	(_note.find_child("Value", true, false) as Label).text = content
 
 
 ## Sağ üstteki para birimleri: her biri {"icon": Texture2D, "text": String,
