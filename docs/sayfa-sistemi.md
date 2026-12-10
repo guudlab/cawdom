@@ -3,7 +3,8 @@
 Kaan'ın 2026-12-10 kararı: ayarlar gibi küçük iletişim kutuları dışında bütün
 pencereler tam sayfa olur ve "A · Sahne" görünüşünü kullanır (koyu, doygun
 zemin; ortada ışık alan 3B model). Bu belge her sayfanın uyduğu kuralları ve
-ortak parçaları anlatır. İlk sayfa Ekipman'dır (`ui/lobby/gear_page.gd`).
+ortak parçaları anlatır. Sayfalar: Ekipman (`ui/lobby/gear_page.gd`), Günün
+Avı (`ui/lobby/daily_page.gd`), Karga Kulesi (`ui/lobby/tower_page.gd`).
 
 ## Altı kural
 
@@ -11,7 +12,7 @@ ortak parçaları anlatır. İlk sayfa Ekipman'dır (`ui/lobby/gear_page.gd`).
    silah) ve zemindeki ışık onun arkasından yayılır.
 2. **Sayfanın kendi rengi.** Zemin, sayfanın renginde bir noktadan yayılan
    ışık ve yavaş dönen hüzmelerdir. Ekipman lacivert, Günün Avı kor kırmızısı,
-   Canavar Defteri orman yeşili.
+   Karga Kulesi gece moru, Canavar Defteri orman yeşili.
 3. **Kutu içinde kutu yok.** Sayfada en çok bir panel bulunur (ör. seçili
    eşya). Geri kalan her şey doğrudan zeminde ya da tek kat plakada durur.
 4. **Tek parlak düğme.** Ana eylem turuncudur (`ButtonSkin.Role.PRIMARY`) ve
@@ -21,7 +22,8 @@ ortak parçaları anlatır. İlk sayfa Ekipman'dır (`ui/lobby/gear_page.gd`).
 5. **Yazı yerine sayı ve resim.** Paragraf yok; ikon, sayı, çubuk var.
    Geliştirici notları oyuncuya gösterilmez.
 6. **Aynı iskelet.** Sol üstte geri düğmesi ve başlık, yanında hap biçimli
-   sekmeler, sağ üstte yalnızca o sayfayla ilgili para birimleri.
+   sekmeler ya da kısa bir not (kalan süre), sağ üstte yalnızca o sayfayla
+   ilgili para birimleri.
 
 Yazılarda ve kartlarda dış çizgi (kontür) yoktur; kalınlık hissini plakanın
 alt kenarı ve yumuşak gölge verir.
@@ -30,10 +32,11 @@ alt kenarı ve yumuşak gölge verir.
 
 | Parça | Dosya | Ne yapar |
 | --- | --- | --- |
-| `UiPage` | `ui/widgets/ui_page.gd` | İskelet: zemin ışığı, geri, başlık, sekmeler (`set_tabs`, `tab_changed`, `set_tab_badge`), cüzdan (`set_wallet`), güvenli alan içinde `body`. |
+| `UiPage` | `ui/widgets/ui_page.gd` | İskelet: zemin ışığı, geri, başlık, sekmeler (`set_tabs`, `tab_changed`, `set_tab_badge`), başlık notu (`set_note`), cüzdan (`set_wallet`), güvenli alan içinde `body`. |
 | `PageSkin` | `ui/theme/page_skin.gd` | Renkler (nadirlik, panel, satır), plaka, hap çip, rozet, eşya karosu, maliyetli düğme. |
 | `UiPlate` | `ui/widgets/ui_plate.gd`, `ui/theme/plate.gdshader` | Dış çizgisiz, alt kenarlı plaka. İçine çocuk konabilir. |
 | `ModelView` | `ui/widgets/model_view.gd` | 3B modeli saydam zeminle gösterir; kamerayı kendisi sığdırır. Ekransız süreçte model kurmaz. |
+| `ChestTrack` | `ui/widgets/chest_track.gd` | Ödül yolu: ilerleme çubuğu, eşit aralıklı sandıklar, ulaşılanda yeşil "Al". |
 | `Role.LIGHT` | `ui/theme/button_skin.gd` | Beyaz ikincil düğme. |
 
 ## Yeni sayfa nasıl kurulur
@@ -57,9 +60,12 @@ kendi 3B sahnesini gizler ve `apply_safe_area` içinde sayfanınkini de çağır
 ```
 xvfb-run -a godot --path game --resolution 1560x720 -s tools/gear_preview.gd -- \
     --hero=0 --select=u1 --tab=0 --safe-area=108,0,108,38 --shot=/tmp/ekipman.png
+xvfb-run -a godot --path game --resolution 1560x720 -s tools/page_preview.gd -- \
+    --page=daily --score=5420 --safe-area=108,0,108,38 --shot=/tmp/gunun-avi.png
+xvfb-run -a godot --path game --resolution 1560x720 -s tools/page_preview.gd -- \
+    --page=tower --best=12 --claimed=5 --shot=/tmp/kule.png
 ```
 
 ## Sıradaki sayfalar
 
-Günün Avı ve Karga Kulesi, Canavar Defteri ve Kostümler, Kupa Yolu ve Giriş
-Ödülü, Sezon Yolu ile Krallık'ın üst çubuğu, son olarak lobi düğmeleri ve Oda.
+Canavar Defteri ve Kostümler, Kupa Yolu ve Giriş Ödülü, Sezon Yolu ile Krallık'ın üst çubuğu, son olarak lobi düğmeleri ve Oda.

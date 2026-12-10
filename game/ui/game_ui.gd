@@ -718,7 +718,7 @@ func _request_leave(always: bool) -> void:
 	if _tower_run_active():
 		# Kule koşusu ayrılınca kaybolmaz: koşu biter, sonuç ekranı ve ödül gelir.
 		_confirm_info.text = "Koşuyu bitirirsen geçtiğin katlar rekorun olur ve koşunun " \
-				+ "ödülünü alırsın. Kat sandıkları Kule penceresinde seni bekler."
+				+ "ödülünü alırsın. Kat sandıkları Kule sayfasında seni bekler."
 		_confirm_leave.text = "Koşuyu bitir"
 		_menu.close()
 		_confirm.open()

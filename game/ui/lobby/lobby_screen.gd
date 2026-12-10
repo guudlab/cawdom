@@ -118,8 +118,8 @@ var _gear_page: GearPage
 var _season_modal: SeasonModal
 var _costume_modal: CostumeModal
 var _trophy_modal: TrophyModal
-var _tower_modal: TowerModal
-var _daily_modal: DailyModal
+var _tower_page: TowerPage
+var _daily_page: DailyPage
 var _daily_badge: PanelContainer
 var _calendar_modal: LoginCalendarModal
 var _calendar_badge: PanelContainer
@@ -474,11 +474,11 @@ func _build_menu() -> void:
 		elif entry["id"] == "kingdom":
 			button.pressed.connect(func() -> void: _kingdom_screen.open())
 		elif entry["id"] == "tower":
-			button.pressed.connect(func() -> void: _tower_modal.open())
+			button.pressed.connect(func() -> void: _tower_page.open())
 			_tower_badge = _count_badge(button)
 			_tower_badge.name = "TowerBadge"
 		elif entry["id"] == "daily":
-			button.pressed.connect(func() -> void: _daily_modal.open())
+			button.pressed.connect(func() -> void: _daily_page.open())
 			_daily_badge = _count_badge(button)
 			_daily_badge.name = "DailyBadge"
 		elif entry["id"] == "season":
@@ -934,14 +934,16 @@ func _build_modals() -> void:
 	add_child(_costume_modal)
 	_trophy_modal = TrophyModal.new()
 	add_child(_trophy_modal)
-	_tower_modal = TowerModal.new()
-	add_child(_tower_modal)
-	_tower_modal.climb_requested.connect(func() -> void: tower_requested.emit(false))
-	_tower_modal.team_requested.connect(func() -> void: tower_requested.emit(true))
-	_daily_modal = DailyModal.new()
-	add_child(_daily_modal)
-	_daily_modal.solo_requested.connect(func() -> void: daily_requested.emit(false))
-	_daily_modal.team_requested.connect(func() -> void: daily_requested.emit(true))
+	_tower_page = TowerPage.new()
+	add_child(_tower_page)
+	_cover_stage(_tower_page)
+	_tower_page.climb_requested.connect(func() -> void: tower_requested.emit(false))
+	_tower_page.team_requested.connect(func() -> void: tower_requested.emit(true))
+	_daily_page = DailyPage.new()
+	add_child(_daily_page)
+	_cover_stage(_daily_page)
+	_daily_page.solo_requested.connect(func() -> void: daily_requested.emit(false))
+	_daily_page.team_requested.connect(func() -> void: daily_requested.emit(true))
 	_calendar_modal = LoginCalendarModal.new()
 	add_child(_calendar_modal)
 	_bestiary_modal = BestiaryModal.new()
@@ -971,9 +973,9 @@ func _build_modals() -> void:
 			play_requested.emit())
 	_trophy_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
-	_tower_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
+	_tower_page.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
-	_daily_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
+	_daily_page.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
 	_calendar_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
 		_calendar_modal.close()
@@ -1013,6 +1015,8 @@ func apply_safe_area() -> void:
 	_crown.place_top_center(SafeArea.top_margin(30.0))
 	_hero_screen.apply_safe_area()
 	_gear_page.apply_safe_area()
+	_tower_page.apply_safe_area()
+	_daily_page.apply_safe_area()
 	if stage != null:
 		stage.set_selected(LocalProfile.hero, false)
 
