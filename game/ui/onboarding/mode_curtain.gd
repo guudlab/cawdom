@@ -74,10 +74,8 @@ func _ready() -> void:
 	var backdrop := ColorRect.new()
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var shader := Shader.new()
-	shader.code = BACKDROP_SHADER
 	var material := ShaderMaterial.new()
-	material.shader = shader
+	material.shader = ShaderBank.of(BACKDROP_SHADER)
 	backdrop.material = material
 	add_child(backdrop)
 

@@ -84,10 +84,8 @@ func _build() -> void:
 	backdrop.name = "Backdrop"
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var shader := Shader.new()
-	shader.code = BLUR_SHADER
 	var blur := ShaderMaterial.new()
-	blur.shader = shader
+	blur.shader = ShaderBank.of(BLUR_SHADER)
 	backdrop.material = blur
 	add_child(backdrop)
 

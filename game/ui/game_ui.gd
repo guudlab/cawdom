@@ -116,6 +116,8 @@ func _ready() -> void:
 	if not _in_game and StudioIntro.wanted(LaunchOptions.mode, DisplayServer.get_name() == "headless"):
 		# En üstte durur; bitince kendini siler ve lobi görünür.
 		_intro = StudioIntro.new()
+		# Logo dururken ilk kullanımda donma yapan işler önceden yapılır.
+		_intro.warmup = BootWarmup.start(self, _lobby.prewarm_steps())
 		add_child(_intro)
 
 

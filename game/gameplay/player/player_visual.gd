@@ -111,7 +111,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if player.peer_id == 0:
 		return
-	rotation.y = atan2(-player.facing.x, -player.facing.z)
+	# Bakış yönü tick'lerle değişir; ekranda kısa sürede yumuşakça döner.
+	rotation.y = VisualSmooth.turn(rotation.y, atan2(-player.facing.x, -player.facing.z), delta)
 	if player.hero != _shown_hero:
 		_show_hero(player.hero)
 	if player.weapon_skin != _shown_weapon and _model != null:
@@ -180,13 +181,20 @@ func _ring_base() -> Color:
 
 
 func _on_attack_shown() -> void:
+	_face_now()
 	if player.weapon().shape == WeaponStats.Shape.ARC:
 		_slash_left = SLASH_SECONDS
 	else:
 		_weapon_fx.show_attack()
 
 
+## Saldırı ve güç anında karakter hedefe hemen döner (efekt doğru yöne çıksın).
+func _face_now() -> void:
+	rotation.y = atan2(-player.facing.x, -player.facing.z)
+
+
 func _on_skill_shown() -> void:
+	_face_now()
 	if player.skill().shape == SkillStats.Shape.DASH:
 		_show_dash_trail()
 		return

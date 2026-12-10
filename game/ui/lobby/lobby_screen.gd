@@ -1079,6 +1079,11 @@ func set_busy(busy: bool) -> void:
 
 
 ## Profil kartını ve kahraman etiketini kayıtlı tercihlere göre yeniler.
+## Açılışta, logo dururken önceden kurulacak ağır sayfalar (bkz. BootWarmup).
+func prewarm_steps() -> Array[Callable]:
+	return [_kingdom_screen.prewarm, _hero_screen.prewarm]
+
+
 func refresh_profile() -> void:
 	var hero := LocalProfile.hero
 	_profile_portrait.set_texture(Ui.portrait(HeroCatalog.id_of(hero)))

@@ -7,8 +7,16 @@ extends Node
 
 const LOOPING: Array[StringName] = [&"idle", &"run"]
 const BLEND: float = 0.1
-## Bu hızın (m/sn) üstünde koşu animasyonu oynar.
+## Bu hızın (m/sn) üstünde koşu animasyonu başlar; koşarken STOP_SPEED_THRESHOLD
+## altına inince durur. Arada fark olmazsa hız eşiğin çevresinde gidip
+## gelirken koşu ve bekleme kare kare yer değiştirir (titreme).
 const RUN_SPEED_THRESHOLD: float = 0.6
+const STOP_SPEED_THRESHOLD: float = 0.3
+## Ölçülen hızın yumuşatılması (1/sn): konum tick'lerle değiştiği için kare
+## kare ölçülen hız zıplar (ör. iki tick'in bir karede işlendiği kare).
+const SPEED_EASE: float = 18.0
+## Bundan hızlı "hareket" ışınlanmadır (yeniden doğuş), koşu sayılmaz (m/sn).
+const TELEPORT_SPEED: float = 40.0
 ## Modelin kendi "attack" klibinden oynatılacak bölüm: [başlangıç oranı, bitiş
 ## oranı, hız]. Meshy klipleri uzun (okçununki 6 sn); oyunda ~0,9 sn sürmeli.
 ## Şövalyenin klibi önce bir tur döner, sonra baş üstünden çapraz keser: normal
@@ -53,6 +61,8 @@ var _was_downed: bool = false
 var _locked_until_done: bool = false
 var _last_health: int = 0
 var _attack_started: float = -10.0
+var _speed: float = 0.0
+var _running: bool = false
 
 
 func _ready() -> void:
@@ -76,10 +86,15 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_update_spin(delta)
-	var speed := 0.0
+	var raw_speed := 0.0
 	if delta > 0.0:
-		speed = player.position.distance_to(_last_position) / delta
+		raw_speed = player.position.distance_to(_last_position) / delta
 	_last_position = player.position
+	if raw_speed > TELEPORT_SPEED:
+		raw_speed = 0.0
+		_speed = 0.0
+	_speed = VisualSmooth.ease_value(_speed, raw_speed, delta, SPEED_EASE)
+	_running = _speed > (STOP_SPEED_THRESHOLD if _running else RUN_SPEED_THRESHOLD)
 
 	var hurt := player.health < _last_health
 	_last_health = player.health
@@ -112,7 +127,7 @@ func _process(delta: float) -> void:
 			if _on_attack():
 				return
 
-	if _locked_until_done and speed > RUN_SPEED_THRESHOLD and _anim.current_animation == &"attack" \
+	if _locked_until_done and _running and _anim.current_animation == &"attack" \
 			and _now() - _attack_started > ATTACK_MOVE_LOCK:
 		_locked_until_done = false
 	if _locked_until_done:
@@ -122,7 +137,7 @@ func _process(delta: float) -> void:
 		_play(&"hit", true)
 		_locked_until_done = true
 		return
-	_play(&"run" if speed > RUN_SPEED_THRESHOLD else &"idle")
+	_play(&"run" if _running else &"idle")
 
 
 ## Saldırı başladı. Kılıç modelin kendi vuruş animasyonunu oynatır; yay ve

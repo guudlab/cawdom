@@ -20,3 +20,15 @@ func test_headless_does_nothing() -> void:
 	world.add_child(camera)
 	assert_null(RenderWarmup.run(world, camera))
 	assert_eq(world.get_child_count(), 1)
+
+
+func test_same_features_share_one_warmup_copy() -> void:
+	# Yalnızca rengi farklı iki malzeme aynı gölgelendiriciyi kullanır: bir kez çizilir.
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color.RED
+	var blue := StandardMaterial3D.new()
+	blue.albedo_color = Color.BLUE
+	assert_eq(RenderWarmup._material_key(red), RenderWarmup._material_key(blue))
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	assert_ne(RenderWarmup._material_key(red), RenderWarmup._material_key(glass))
