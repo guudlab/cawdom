@@ -17,6 +17,15 @@ const ATTACK_SECTIONS: Dictionary = {
 	"hero_knight": [0.6, 0.85, 1.2],
 	"hero_archer": [0.12, 0.5, 2.6],
 	"hero_mage": [0.05, 0.65, 1.3],
+	# KayKit klipleri kısa: balta baştan aşağı iner, bıçaklar hızlı keser.
+	"hero_barbarian": [0.15, 0.72, 1.35],
+	"hero_shadow": [0.08, 0.7, 2.2],
+}
+## Hareketli güçlerin kendi klibi ("skill") bu hızla oynar: sıçrayış havada
+## kaldığı süreye, atılış kısa hamleye sığsın.
+const SKILL_CLIP_SPEEDS: Dictionary = {
+	SkillStats.Shape.LEAP: 2.0,
+	SkillStats.Shape.DASH: 2.6,
 }
 ## Koşarken saldırı klibi en az bu kadar oynar, sonra koşu devralır.
 const ATTACK_MOVE_LOCK: float = 0.3
@@ -142,6 +151,12 @@ func _on_attack() -> bool:
 ## Özel güç kullanıldı: Şövalye ikinci vuruş animasyonunu (varsa) oynatır,
 ## Okçu yaylım pozu, Büyücü iki kolu kaldırıp meteor çağırma pozu alır.
 func _on_skill() -> bool:
+	if player.skill().moves() and _anim.has_animation(&"skill"):
+		_anim.stop()
+		_anim.play(&"skill", BLEND, float(SKILL_CLIP_SPEEDS.get(player.skill().shape, 1.0)))
+		_locked_until_done = true
+		_attack_started = _now()
+		return true
 	if _anim.has_animation(&"attack") and player.skill().shape != SkillStats.Shape.NOVA:
 		_play_attack()
 		if player.skill().shape == SkillStats.Shape.METEOR and _staff_glow() != null:

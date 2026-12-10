@@ -29,3 +29,8 @@ func _gather() -> void:
 	dodge = source.get_dodge()
 	skill = source.get_skill()
 	aim = source.get_aim().limit_length(1.0)
+	# Sıçrayış ve atılış dokunarak kullanılınca nişan burada, oyuncunun
+	# ekranındaki düşmanlarla belirlenir (bkz. SkillMotion.auto_aim).
+	var avatar := get_parent() as Player
+	if skill and avatar != null and avatar.skill().moves() and not CombatRules.is_manual_aim(aim):
+		aim = avatar.auto_skill_aim()

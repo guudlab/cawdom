@@ -57,6 +57,8 @@ var dodge_dir: Vector3 = DEFAULT_FACING
 ## oyuncular efekti doğru yere çizmek için bunu alır.
 var attack_aim: Vector2 = Vector2.ZERO
 var skill_aim: Vector2 = Vector2.ZERO
+## Sıçrayış ve atılışın toplam yer değiştirmesi (bkz. SkillMotion).
+var skill_move: Vector3 = Vector3.ZERO
 
 # --- Sunucuya ait durum (StateSynchronizer) ---
 ## Can yalnızca sunucuda değişir; istemci yalnızca okur. 0 ise karakter yerdedir.
@@ -403,6 +405,7 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		dodge_tick = -100000
 		last_skill_tick = -100000
 		last_attack_tick = -100000
+		skill_move = Vector3.ZERO
 
 	# Yerdeki karakter hareket edemez ve saldıramaz. Can sunucudan geldiği için
 	# istemci bu geçişi en fazla bir gecikme kadar geç görür. Av başlangıcının
@@ -410,12 +413,19 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 	var frozen := is_downed() or HuntDirector.is_counting(tick) or ShowdownDirector.is_waiting()
 	var movement := Vector2.ZERO if frozen else input.movement
 
-	if not frozen and input.dodge and DodgeRules.can_start(dodge_tick, tick):
+	# Sıçrayış ve atılış sürerken karakter kendi yürüyemez, kaçınamaz, saldıramaz.
+	var skill_moving := not frozen and SkillMotion.is_moving(skill(), last_skill_tick, tick)
+	if not frozen and not skill_moving and input.dodge and DodgeRules.can_start(dodge_tick, tick):
 		dodge_tick = tick
 		dodge_dir = DodgeRules.direction(movement, facing)
 
 	var dodging := DodgeRules.is_dodging(dodge_tick, tick) and not frozen
-	if dodging:
+	if skill_moving:
+		position = SkillMotion.step(position, skill_move, skill(), delta)
+		if skill_move.length_squared() > 0.0001:
+			facing = skill_move.normalized()
+		dodging = true
+	elif dodging:
 		position = MovementRules.step(
 			position, Vector2(dodge_dir.x, dodge_dir.z), Balance.DODGE_SPEED, delta,
 			ArenaMap.NO_SQUARE_CLAMP
@@ -462,6 +472,15 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		skill_aim = _manual_aim()
 	if wants_skill and skill().shape != SkillStats.Shape.NOVA:
 		_face_aim_or_nearest(skill().attack_range)
+	if wants_skill and skill().moves():
+		var positions: Array[Vector3] = []
+		var radii: Array[float] = []
+		for target in hostile_targets():
+			positions.append(target.position)
+			radii.append(target.call(&"radius"))
+		skill_move = SkillMotion.plan(skill(), position, facing, skill_aim, positions, radii)
+		if skill_move.length_squared() > 0.0001:
+			facing = skill_move.normalized()
 
 	match skill_action.get_status():
 		RewindableAction.CONFIRMING, RewindableAction.ACTIVE:
@@ -527,6 +546,27 @@ func _after_tick_loop() -> void:
 		attack_shown.emit()
 	if skill_action.has_confirmed():
 		skill_shown.emit()
+
+
+## Dokunarak kullanılan sıçrayışın ve atılışın nişanı (bkz. SkillMotion.auto_aim).
+func auto_skill_aim() -> Vector2:
+	var positions: Array[Vector3] = []
+	var radii: Array[float] = []
+	for target in hostile_targets():
+		positions.append(target.position)
+		radii.append(target.call(&"radius"))
+	return SkillMotion.auto_aim(skill(), position, facing, positions, radii)
+
+
+## Bu tick'te hasar almaz mı: kaçınma ya da Gölge Atılışı sürerken.
+func is_untouchable(tick: int) -> bool:
+	return DodgeRules.is_invulnerable(dodge_tick, tick) \
+		or SkillMotion.is_invulnerable(skill(), last_skill_tick, tick)
+
+
+## Gücün hareketi (sıçrayış, atılış) bu tick'te sürüyor mu?
+func is_skill_moving(tick: int) -> bool:
+	return SkillMotion.is_moving(skill(), last_skill_tick, tick)
 
 
 ## Yeteneğin yeniden kullanılabilmesine kalan oran (0: hazır, 1: yeni kullanıldı).

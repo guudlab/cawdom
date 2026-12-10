@@ -74,6 +74,34 @@ static func staff() -> WeaponStats:
 	return w
 
 
+## Barbarın iki elli baltası: geniş yay, ağır ama yavaş vuruş.
+static func axe() -> WeaponStats:
+	var w := WeaponStats.new()
+	w.id = "axe"
+	w.name = "Savaş baltası"
+	w.shape = Shape.ARC
+	w.element = Element.Kind.PHYSICAL
+	w.damage = Balance.AXE_DAMAGE
+	w.cooldown_ticks = Balance.AXE_COOLDOWN_TICKS
+	w.attack_range = Balance.AXE_RANGE
+	w.half_angle_deg = Balance.AXE_HALF_ANGLE_DEG
+	return w
+
+
+## Gölgenin ikiz bıçakları: kısa menzil, çok hızlı ama hafif vuruş.
+static func knives() -> WeaponStats:
+	var w := WeaponStats.new()
+	w.id = "knives"
+	w.name = "İkiz bıçaklar"
+	w.shape = Shape.ARC
+	w.element = Element.Kind.PHYSICAL
+	w.damage = Balance.KNIFE_DAMAGE
+	w.cooldown_ticks = Balance.KNIFE_COOLDOWN_TICKS
+	w.attack_range = Balance.KNIFE_RANGE
+	w.half_angle_deg = Balance.KNIFE_HALF_ANGLE_DEG
+	return w
+
+
 ## Kahramanın silahı (HeroCatalog sırası). Bilinmeyen kahraman kılıç kullanır.
 static func for_hero(hero: int) -> WeaponStats:
 	match hero:
@@ -81,9 +109,15 @@ static func for_hero(hero: int) -> WeaponStats:
 			return _BOW
 		2:
 			return _STAFF
+		3:
+			return _AXE
+		4:
+			return _KNIVES
 	return _SWORD
 
 
 static var _SWORD: WeaponStats = sword()
 static var _BOW: WeaponStats = bow()
 static var _STAFF: WeaponStats = staff()
+static var _AXE: WeaponStats = axe()
+static var _KNIVES: WeaponStats = knives()

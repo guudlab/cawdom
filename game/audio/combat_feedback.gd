@@ -136,7 +136,7 @@ func _is_own_hit(enemy: Enemy) -> bool:
 		return false
 	var tick := NetworkTime.tick
 	var reach := 0.0
-	if tick - local.last_skill_tick <= OWN_HIT_TICKS:
+	if tick - local.last_skill_tick <= OWN_HIT_TICKS + local.skill().motion_ticks:
 		var skill := local.skill()
 		var radius := skill.radius * local.skill_area_scale()
 		reach = radius if skill.shape == SkillStats.Shape.NOVA else skill.attack_range + radius

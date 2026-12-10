@@ -74,6 +74,10 @@ var _pending_hits: Array[Dictionary] = []
 
 # Düşman vuruşları STRIKE_GRACE_TICKS kadar sonra sonuçlandırılır (bkz. Balance).
 var _pending_strikes: Array[Dictionary] = []
+## Havadaki Öfke Sıçrayışları: {attacker, resolve_tick}. İnişte vurulur.
+var _pending_leaps: Array[Dictionary] = []
+## Sunucu: inen Öfke Sıçrayışı sayısı (test ve ölçüm için).
+var leaps_landed: int = 0
 
 
 func _ready() -> void:
@@ -84,6 +88,7 @@ func _ready() -> void:
 func clear() -> void:
 	_pending_hits.clear()
 	_pending_strikes.clear()
+	_pending_leaps.clear()
 
 
 ## Oyuncunun saldırısı. Şekli, hasarı ve elementi kahramanın silahından gelir
@@ -246,6 +251,16 @@ func _perk_damage(attacker: Player, enemy: Node3D, amount: int, element: int) ->
 	if keen != 1.0:
 		_count_passive(HeroCatalog.PASSIVE_KEEN_EYE)
 		scale *= keen
+	# Barbar pasifi Kan Öfkesi: canı azken daha sert vurur.
+	var rage := blood_rage_scale(attacker.hero, attacker.health, attacker.max_health())
+	if rage != 1.0:
+		_count_passive(HeroCatalog.PASSIVE_BLOOD_RAGE)
+		scale *= rage
+	# Gölge pasifi İlk Kan: canı tam hedefe daha sert vurur.
+	var first := first_blood_scale(attacker.hero, int(enemy.get(&"health")), int(enemy.call(&"max_health")))
+	if first != 1.0:
+		_count_passive(HeroCatalog.PASSIVE_FIRST_BLOOD)
+		scale *= first
 	# Dev Avcısı lütfu: elitlere ve bosslara.
 	var big := attacker.boon("big_damage")
 	if big > 0.0 and (enemy is BossEnemy or (enemy is AiEnemy and (enemy as AiEnemy).elite)):
@@ -259,6 +274,24 @@ static func keen_eye_scale(hero: int, from: Vector3, to: Vector3) -> float:
 	if HeroCatalog.passive_id(hero) != HeroCatalog.PASSIVE_KEEN_EYE:
 		return 1.0
 	if _flat(from, to) <= HeroCatalog.passive_value(hero, "distance", 6.0):
+		return 1.0
+	return 1.0 + HeroCatalog.passive_value(hero, "bonus", 0.0)
+
+
+## Kan Öfkesi çarpanı: canı eşiğin altındaysa 1 + bonus, değilse 1.
+static func blood_rage_scale(hero: int, health: int, max_health: int) -> float:
+	if HeroCatalog.passive_id(hero) != HeroCatalog.PASSIVE_BLOOD_RAGE:
+		return 1.0
+	if float(health) >= float(max_health) * HeroCatalog.passive_value(hero, "below", 0.0):
+		return 1.0
+	return 1.0 + HeroCatalog.passive_value(hero, "bonus", 0.0)
+
+
+## İlk Kan çarpanı: hedefin canı tamsa 1 + bonus, değilse 1.
+static func first_blood_scale(hero: int, target_health: int, target_max: int) -> float:
+	if HeroCatalog.passive_id(hero) != HeroCatalog.PASSIVE_FIRST_BLOOD:
+		return 1.0
+	if target_max <= 0 or target_health < target_max:
 		return 1.0
 	return 1.0 + HeroCatalog.passive_value(hero, "bonus", 0.0)
 
@@ -369,6 +402,28 @@ func resolve_skill(attacker: Player) -> void:
 			for i in enemies.size():
 				if CombatRules.in_circle(point, skill.radius * attacker.skill_area_scale(), positions[i], radii[i]):
 					hits.append(i)
+		SkillStats.Shape.LEAP:
+			# Hasar inişte: Barbar havadayken düşmanlar yer değiştirebilir.
+			# Hareketin son adımından sonraki tick'te, o anki konumda çözülür.
+			_pending_leaps.append({
+				"attacker": attacker,
+				"resolve_tick": NetworkTime.tick + skill.motion_ticks + 1,
+			})
+			return
+		SkillStats.Shape.DASH:
+			# Atılışın yolu (başlangıçtan planlanan bitişe) üstündeki herkes.
+			var move := attacker.skill_move
+			if move.length_squared() > 0.0001:
+				for i in enemies.size():
+					if CombatRules.in_strip(attacker.position, move, move.length(),
+							skill.radius * attacker.skill_area_scale(), positions[i], radii[i]):
+						hits.append(i)
+	_deal_skill(attacker, skill, enemies, hits)
+
+
+## Gücün hasarı: vurulan her hedefe (`hits`, `enemies` içindeki sıra) güç,
+## yetenek dalları ve lütuflarla.
+func _deal_skill(attacker: Player, skill: SkillStats, enemies: Array[Node3D], hits: Array[int]) -> void:
 	# Yetenek dalları: güç (hasar), can çalma ve güçten sonra koruma.
 	var base := int(round(skill.damage * (1.0 + attacker.skill_power + attacker.boon("skill_damage"))))
 	var dealt := 0
@@ -424,6 +479,7 @@ static func strike_covers(strike: Dictionary, target: Vector3) -> bool:
 
 
 func _before_tick(_delta: float, tick: int) -> void:
+	_resolve_due_leaps(tick)
 	_resolve_due_strikes(tick)
 	_tick_statuses(tick)
 	_apply_pending_hits(tick)
@@ -452,6 +508,30 @@ func _tick_statuses(tick: int) -> void:
 		enemy.status_flags = StatusRules.flags(enemy.burn_until, enemy.chill_until, tick)
 
 
+## Öfke Sıçrayışı'nın inişi: Barbarın indiği yerin çevresine vurur.
+func _resolve_due_leaps(tick: int) -> void:
+	if _pending_leaps.is_empty() or not multiplayer.is_server():
+		return
+	var remaining: Array[Dictionary] = []
+	for leap in _pending_leaps:
+		if tick < int(leap["resolve_tick"]):
+			remaining.append(leap)
+			continue
+		var attacker := leap["attacker"] as Player
+		if not is_instance_valid(attacker):
+			continue
+		var skill := SkillStats.for_hero(attacker.hero)
+		var enemies := attacker.hostile_targets()
+		var hits: Array[int] = []
+		for i in enemies.size():
+			if CombatRules.in_circle(attacker.position, skill.radius * attacker.skill_area_scale(),
+					enemies[i].position, enemies[i].call(&"radius")):
+				hits.append(i)
+		_deal_skill(attacker, skill, enemies, hits)
+		leaps_landed += 1
+	_pending_leaps = remaining
+
+
 func _resolve_due_strikes(tick: int) -> void:
 	if _pending_strikes.is_empty():
 		return
@@ -473,7 +553,7 @@ func _resolve_due_strikes(tick: int) -> void:
 			var since_dodge := int(strike["tick"]) - player.dodge_tick
 			var shielded := player.has_perk("kacis_kalkani") and since_dodge >= 0 \
 					and since_dodge <= Balance.DODGE_TICKS + PERK_DODGE_GUARD_TICKS
-			if DodgeRules.is_invulnerable(player.dodge_tick, strike["tick"]) or shielded:
+			if player.is_untouchable(strike["tick"]) or shielded:
 				if in_area or DodgeRules.is_dodging(player.dodge_tick, strike["tick"]):
 					strikes_dodged += 1
 				continue
@@ -492,7 +572,7 @@ func _pvp_lands(player: Player, tick: int) -> bool:
 		return false
 	if tick <= player.spawn_guard_until_tick:
 		return false
-	return not DodgeRules.is_invulnerable(player.dodge_tick, tick)
+	return not player.is_untouchable(tick)
 
 
 func _apply_pending_hits(tick: int) -> void:
