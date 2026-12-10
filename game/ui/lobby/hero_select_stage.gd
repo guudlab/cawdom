@@ -1,7 +1,7 @@
 class_name HeroSelectStage
 extends SubViewportContainer
-## Kahraman seçme ekranının 3B sahnesi: kahramanın kendi modeli yuvarlak bir
-## kaidenin üstünde, arkasından sınıf renginde kenar ışığı alır. Kahraman
+## Kahraman seçme ekranının 3B sahnesi: kahramanın kendi modeli bir ağaç
+## kütüğünün üstünde, arkasından sınıf renginde kenar ışığı alır. Kahraman
 ## değişince eskisi çöker, yenisi yukarıdan iner; indiği yerde halka ve
 ## kıvılcım çıkar, sonra saldırı hareketini bir kez gösterir. Kilitli kahraman
 ## karanlıkta, yalnızca kenar ışığıyla (siluet) durur.
@@ -31,6 +31,11 @@ const AMBIENT_ENERGY: float = 0.62
 const AMBIENT_ENERGY_LOCKED: float = 0.1
 const RIM_ENERGY: float = 1.5
 const RIM_ENERGY_LOCKED: float = 1.8
+## Kaide: oyundaki ağaç kütüğü. Kesik yüzü kahramanın ayak hizasına (y = 0) gelir.
+const STUMP: String = "res://assets/environment/env_stump_a.glb"
+const STUMP_SIZE: float = 1.95
+const STUMP_DROP: float = -1.5
+const STUMP_TURN: float = 200.0
 
 var _viewport: SubViewport
 var _camera: Camera3D
@@ -40,8 +45,6 @@ var _rim: DirectionalLight3D
 var _holders: Array[Node3D] = []
 var _models: Array[Node3D] = []
 var _players: Array[AnimationPlayer] = []
-var _pedestal_top: StandardMaterial3D
-var _pedestal_ring: StandardMaterial3D
 var _shock: MeshInstance3D
 var _shock_material: StandardMaterial3D
 var _motes: CPUParticles3D
@@ -58,7 +61,6 @@ var _flourish_end: float = 0.0
 var _swap: Tween
 var _light_tween: Tween
 var _built: bool = false
-static var ground_style: String = "ada"
 
 
 func _init() -> void:
@@ -170,8 +172,8 @@ func hero_head() -> Vector2:
 
 
 ## Kahramanı gösterir. `animate`: eskisi çöker, yenisi yukarıdan iner.
-## `light`: sınıfın açık rengi (kenar ışığı, kaide halkası, toz zerreleri).
-func show_hero(hero: int, light: Color, dark: Color, locked: bool, animate: bool) -> void:
+## `light`: sınıfın açık rengi (kenar ışığı, toz zerreleri).
+func show_hero(hero: int, light: Color, locked: bool, animate: bool) -> void:
 	if not _built:
 		return
 	var previous := _hero
@@ -185,7 +187,7 @@ func show_hero(hero: int, light: Color, dark: Color, locked: bool, animate: bool
 	for i in _holders.size():
 		if i != hero and i != previous:
 			_holders[i].visible = false
-	_tint(light, dark, animate)
+	_tint(light, animate)
 	set_locked(locked, animate)
 	var holder := _holders[hero]
 	holder.rotation.y = 0.0
@@ -349,19 +351,12 @@ func _emit_burst(color: Color, amount: int) -> void:
 	_burst.restart()
 
 
-func _tint(light: Color, dark: Color, animate: bool) -> void:
+func _tint(light: Color, animate: bool) -> void:
 	_motes.color = Color(light, 0.9)
-	var ring := light.lerp(Color.WHITE, 0.25)
-	var top := dark.lerp(Color.BLACK, 0.35)
 	if not animate or LocalProfile.reduce_effects:
 		_rim.light_color = light
-		_pedestal_ring.albedo_color = ring
-		_pedestal_top.albedo_color = top
 		return
-	var tween := create_tween().set_parallel(true)
-	tween.tween_property(_rim, "light_color", light, 0.3)
-	tween.tween_property(_pedestal_ring, "albedo_color", ring, 0.3)
-	tween.tween_property(_pedestal_top, "albedo_color", top, 0.3)
+	create_tween().tween_property(_rim, "light_color", light, 0.3)
 
 
 func _place_camera() -> void:
@@ -380,28 +375,30 @@ func _place_camera() -> void:
 
 
 func _build_pedestal() -> void:
-	_pedestal_top = StandardMaterial3D.new()
-	_pedestal_ring = StandardMaterial3D.new()
-	match ground_style:
-		"ada":
-			_prop("res://assets/kingdom/hex_grass.gltf", Vector3.ZERO, 30.0, Vector3(1.05, 0.5, 1.05))
-			_prop("res://assets/environment/env_grass_tuft_a.glb", Vector3(-0.82, 0, 0.1), 20.0, Vector3.ONE * 0.36)
-			_prop("res://assets/environment/env_grass_tuft_a.glb", Vector3(0.72, 0, -0.5), 140.0, Vector3.ONE * 0.42)
-			_prop("res://assets/environment/env_flowers_a.glb", Vector3(0.8, 0, 0.3), 0.0, Vector3.ONE * 0.34)
-			_prop("res://assets/environment/env_mushroom_a.glb", Vector3(-0.66, 0, -0.5), 60.0, Vector3.ONE * 0.32)
-			_prop("res://assets/environment/env_rock_small_a.glb", Vector3(0.3, 0, -0.8), 0.0, Vector3.ONE * 0.4)
-		"kutuk":
-			_prop("res://assets/environment/env_stump_a.glb", Vector3(0, -1.5, 0), 200.0, Vector3.ONE * 1.95)
+	# Kaide: ormandaki yosunlu kütük, kahraman kesik yüzünde durur.
+	var scene := load(STUMP) as PackedScene
+	if scene != null:
+		var stump := scene.instantiate() as Node3D
+		stump.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(STUMP_TURN)).scaled(Vector3.ONE * STUMP_SIZE),
+			Vector3(0.0, STUMP_DROP, 0.0))
+		_viewport.add_child(stump)
 
-
-func _prop(path: String, at: Vector3, turn_deg: float, size: Vector3) -> Node3D:
-	var scene := load(path) as PackedScene
-	if scene == null:
-		return null
-	var node := scene.instantiate() as Node3D
-	node.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(turn_deg)).scaled(size), at)
-	_viewport.add_child(node)
-	return node
+	# İniş halkası: yere yapışık, büyürken solar.
+	_shock_material = StandardMaterial3D.new()
+	_shock_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shock_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var wave := TorusMesh.new()
+	wave.inner_radius = 0.5
+	wave.outer_radius = 0.58
+	wave.rings = 48
+	wave.ring_segments = 6
+	wave.material = _shock_material
+	_shock = MeshInstance3D.new()
+	_shock.mesh = wave
+	_shock.position = Vector3(0.0, 0.03, 0.0)
+	_shock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shock.visible = false
+	_viewport.add_child(_shock)
 
 
 func _build_particles() -> void:
