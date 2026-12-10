@@ -17,6 +17,12 @@ const SLASH_SECONDS: float = 0.18
 const SKILL_SECONDS: float = 0.36
 ## Yerel oyuncu dönen darbe yapınca kamera bu kadar sarsılır.
 const SPIN_SHAKE: float = 0.3
+## Öfke Sıçrayışı'nda modelin havaya kalktığı en büyük yükseklik (m).
+const LEAP_LIFT: float = 1.5
+const LEAP_SHAKE: float = 0.45
+## Gölge Atılışı'nın yerde bıraktığı izin süresi.
+const DASH_TRAIL_SECONDS: float = 0.4
+const SHADOW: Color = Color(0.36, 0.3, 0.85)
 const RING_INNER: float = 0.6
 const RING_OUTER: float = 0.76
 
@@ -43,6 +49,11 @@ var _body_scale: float = 1.0
 ## Güçlendirme seslerinin takibi (bitiş anlarının toplamı; -1: henüz okunmadı).
 var _buff_sum: int = -1
 var _buff_was_active: bool = false
+## Halkanın yarıçap çarpanı: dönen darbe 1, sıçrayışın inişi kendi alanı.
+var _skill_ring_scale: float = 1.0
+var _was_skill_moving: bool = false
+var _dash_trail: MeshInstance3D
+var _dash_left: float = 0.0
 
 
 func _ready() -> void:
@@ -116,6 +127,7 @@ func _process(delta: float) -> void:
 		CostumeLook.apply(_model, CostumeRules.equipped_or_classic(player.costume, HeroCatalog.id_of(player.hero)))
 
 	_update_buffs(delta)
+	_update_skill_motion(delta)
 	var downed := player.is_downed()
 	# Kapışmada yere düşen elenmiştir: haritadan kalkar (tüyleri yere saçılır).
 	visible = not (downed and ShowdownDirector.is_on())
@@ -145,7 +157,7 @@ func _process(delta: float) -> void:
 		_skill_left -= delta
 		var t := 1.0 - clampf(_skill_left / SKILL_SECONDS, 0.0, 1.0)
 		# Yetenek dalı (Genişlik) alanı büyütür; halka gerçek alanı gösterir.
-		var grow := lerpf(0.35, 1.0, sqrt(t)) * player.skill_area_scale()
+		var grow := lerpf(0.35, 1.0, sqrt(t)) * player.skill_area_scale() * _skill_ring_scale
 		_skill.scale = Vector3(grow, 1.0, grow)
 		_set_alpha(_skill, 0.95 * (1.0 - t))
 		_set_alpha(_skill.get_child(0) as MeshInstance3D, 0.22 * (1.0 - t))
@@ -175,7 +187,15 @@ func _on_attack_shown() -> void:
 
 
 func _on_skill_shown() -> void:
+	if player.skill().shape == SkillStats.Shape.DASH:
+		_show_dash_trail()
+		return
+	if player.skill().shape == SkillStats.Shape.LEAP:
+		if FxBursts.current != null:
+			FxBursts.current.burst(FxBursts.Kind.DUST, player.global_position + Vector3(0.0, 0.1, 0.0), 1.0)
+		return
 	if player.skill().shape == SkillStats.Shape.NOVA:
+		_skill_ring_scale = 1.0
 		_skill_left = SKILL_SECONDS
 		if FxBursts.current != null:
 			FxBursts.current.burst(FxBursts.Kind.DUST, player.global_position + Vector3(0.0, 0.1, 0.0), 1.6)
@@ -237,7 +257,14 @@ func _update_buffs(delta: float) -> void:
 	var target := PowerupRules.body_scale(player.buffs, tick)
 	_body_scale = move_toward(_body_scale, target, delta * 1.5)
 	if _model != null:
-		_model.transform = Transform3D(MODEL_TRANSFORM.basis.scaled(Vector3.ONE * _body_scale), MODEL_TRANSFORM.origin)
+		var lift := 0.0
+		var skill := player.skill()
+		if skill.shape == SkillStats.Shape.LEAP:
+			lift = LEAP_LIFT * SkillMotion.leap_height(player.last_skill_tick,
+				float(tick) + NetworkTime.tick_factor, skill.motion_ticks)
+		_model.transform = Transform3D(MODEL_TRANSFORM.basis.scaled(Vector3.ONE * _body_scale),
+			MODEL_TRANSFORM.origin + Vector3(0.0, lift, 0.0))
+
 	var latest := -1
 	var latest_end := -1
 	for kind in PowerupRules.count():
@@ -257,6 +284,47 @@ func _update_buffs(delta: float) -> void:
 		(_aura.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = color
 	var pulse := _body_scale * (1.0 + 0.05 * sin(float(Time.get_ticks_msec()) * 0.008))
 	_aura.scale = Vector3(pulse, 1.0, pulse)
+
+
+## Sıçrayışın inişi (yer sarsılır, altın halka iniş alanını gösterir) ve
+## atılışın yerde kalan gölge izi.
+func _update_skill_motion(delta: float) -> void:
+	var moving := player.is_skill_moving(NetworkTime.tick)
+	if _was_skill_moving and not moving and player.skill().shape == SkillStats.Shape.LEAP:
+		_skill_ring_scale = player.skill().radius / Balance.SKILL_RADIUS
+		_skill_left = SKILL_SECONDS
+		if FxBursts.current != null:
+			FxBursts.current.burst(FxBursts.Kind.DEBRIS, player.global_position + Vector3(0.0, 0.1, 0.0), 1.6)
+			FxBursts.current.burst(FxBursts.Kind.DUST, player.global_position + Vector3(0.0, 0.1, 0.0), 2.0)
+		if player.is_local():
+			CameraShake.add(LEAP_SHAKE)
+	_was_skill_moving = moving
+	if _dash_trail != null:
+		_dash_trail.visible = _dash_left > 0.0
+		if _dash_left > 0.0:
+			_dash_left -= delta
+			_set_alpha(_dash_trail, 0.7 * clampf(_dash_left / DASH_TRAIL_SECONDS, 0.0, 1.0))
+
+
+func _show_dash_trail() -> void:
+	var move := player.skill_move
+	var length := move.length()
+	if length < 0.01:
+		return
+	if _dash_trail == null:
+		_dash_trail = GroundFx.node(GroundFx.strip(1.0, player.skill().radius, Color(SHADOW, 0.7), 4), 0.05)
+		_dash_trail.top_level = true
+		add_child(_dash_trail)
+	var direction := move / length
+	var origin := player.global_position
+	var trail_basis := Basis.looking_at(direction, Vector3.UP)
+	trail_basis.z *= length
+	_dash_trail.global_transform = Transform3D(trail_basis, Vector3(origin.x, 0.05, origin.z))
+	_dash_left = DASH_TRAIL_SECONDS
+	if FxBursts.current != null:
+		FxBursts.current.burst(FxBursts.Kind.SMOKE, origin + Vector3(0.0, 0.4, 0.0), 1.2)
+	if player.is_local():
+		CameraShake.add(0.15)
 
 
 func _set_alpha(node: MeshInstance3D, alpha: float) -> void:

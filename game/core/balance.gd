@@ -193,6 +193,31 @@ const METEOR_RADIUS: float = 3.0
 const METEOR_RANGE: float = 9.0
 const METEOR_FALLBACK_DISTANCE: float = 5.0
 
+# Barbar (Toygar): iki elli balta ve Öfke Sıçrayışı. Kılıçtan %60 ağır,
+# %50 yavaş vurur; yayı daha geniştir.
+const AXE_DAMAGE: int = 32
+const AXE_COOLDOWN_TICKS: int = 18
+const AXE_RANGE: float = 2.5
+const AXE_HALF_ANGLE_DEG: float = 75.0
+const LEAP_DAMAGE: int = 45
+const LEAP_RADIUS: float = 2.6
+const LEAP_RANGE: float = 5.0
+const LEAP_FALLBACK_DISTANCE: float = 4.0
+## Sıçrayış havada geçen süre; hasar inişte verilir.
+const LEAP_TICKS: int = 12
+
+# Gölge (Saksağan): ikiz bıçaklar ve Gölge Atılışı. Kısa menzil, çok hızlı,
+# hafif vuruş. Atılış boyunca hasar almaz.
+const KNIFE_DAMAGE: int = 10
+const KNIFE_COOLDOWN_TICKS: int = 7
+const KNIFE_RANGE: float = 1.9
+const KNIFE_HALF_ANGLE_DEG: float = 55.0
+const DASH_DAMAGE: int = 32
+const DASH_RANGE: float = 6.0
+const DASH_HALF_WIDTH: float = 0.9
+const DASH_TICKS: int = 7
+const DASH_COOLDOWN_TICKS: int = 120
+
 
 # --- Bölüm 2: Sisli Bataklık (PLACEHOLDER: ilk tahmin, telefonda denenecek) ---
 

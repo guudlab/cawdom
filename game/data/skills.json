@@ -26,6 +26,22 @@
 				"desc": "Meteor her puanda %8 daha çok vurur."},
 			{"id": "akis", "name": "Akış", "effect": "haste", "per_point": 0.05,
 				"desc": "Meteorun bekleme süresi her puanda %5 kısalır."}
+		],
+		"hero_barbarian": [
+			{"id": "deprem", "name": "Deprem", "effect": "area", "per_point": 0.08,
+				"desc": "Öfke Sıçrayışı'nın iniş alanı her puanda %8 büyür."},
+			{"id": "yirtici", "name": "Yırtıcı", "effect": "leech", "per_point": 0.06,
+				"desc": "Sıçrayış, verdiği hasarın her puanda %6'sı kadar can çalar."},
+			{"id": "ayi_postu", "name": "Ayı Postu", "effect": "guard", "per_point": 0.08,
+				"desc": "Gücü kullandıktan sonra 2 sn boyunca her puanda %8 daha az hasar alırsın."}
+		],
+		"hero_shadow": [
+			{"id": "sivri_uc", "name": "Sivri Uç", "effect": "power", "per_point": 0.08,
+				"desc": "Gölge Atılışı her puanda %8 daha çok vurur."},
+			{"id": "golge_adim", "name": "Gölge Adım", "effect": "haste", "per_point": 0.05,
+				"desc": "Atılışın bekleme süresi her puanda %5 kısalır."},
+			{"id": "kara_kanat", "name": "Kara Kanat", "effect": "area", "per_point": 0.08,
+				"desc": "Atılışın şeridi her puanda %8 genişler."}
 		]
 	}
 }

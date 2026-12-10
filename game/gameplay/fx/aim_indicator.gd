@@ -126,8 +126,13 @@ func _build_skill(skill: SkillStats, fill: Color, line: Color) -> void:
 		SkillStats.Shape.FAN:
 			# Okların açıldığı dilim; her okun genişliği kadar pay bırakılır.
 			_add_sector(skill.attack_range, skill.spread_half_angle_deg + 4.0, fill, line)
-		SkillStats.Shape.METEOR:
+		SkillStats.Shape.METEOR, SkillStats.Shape.LEAP:
+			# Sıçrayış: menzil halkası ve iniş alanı (meteorla aynı nişan).
 			_add_target(skill.attack_range, skill.radius * area, fill, line)
+		SkillStats.Shape.DASH:
+			# Atılış: Gölgenin geçeceği şerit.
+			_add(_pivot, GroundFx.strip(skill.attack_range, skill.radius * area, fill, 3))
+			_add(_pivot, GroundFx.strip_outline(skill.attack_range, skill.radius * area, LINE_WIDTH, line, 4))
 
 
 func _add_sector(radius: float, half_angle_deg: float, fill: Color, line: Color) -> void:

@@ -213,3 +213,16 @@ Hepsi CC0 1.0. Yol, çimen, su ve teraslar kodla çizilir (ui/lobby/season_road.
 Yeni para resimleri (assets/ui/rewards/reward_gem.png, reward_feather.png,
 reward_level_point.png) bizimdir: `tools/render_currency_art.gd` kodla kurulan
 alçak poligon modellerden üretir.
+
+## Kahramanlar: Toygar (Barbar) ve Saksağan (Gölge)
+
+CC0 1.0, Kay Lousberg (kaylousberg.com). `tools/kaykit_hero.py` ile çevrildi:
+yalnızca oyunun kullandığı 9 klip kalır ve yeniden adlandırılır, kullanılmayan
+silahların ağları çıkarılır, boy 1,6 m'ye indirilir; Gölge'nin dokusu laciverde
+boyanır (ayarlar tools/anim_spec/kaykit_toygar.json, kaykit_saksagan.json).
+
+| Dosya | Kaynak |
+|---|---|
+| assets/characters/heroes/hero_barbarian/hero_barbarian.glb (Barbarian.glb) | KayKit Character Pack: Adventurers 1.0 (github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0) |
+| assets/characters/heroes/hero_shadow/hero_shadow.glb (Rogue_Hooded.glb, rengi değişti) | KayKit Character Pack: Adventurers 1.0 |
+| assets/ui/portraits/hero_barbarian*.png, hero_shadow*.png | Bu modellerden `tools/render_portraits.gd` ile çizildi |

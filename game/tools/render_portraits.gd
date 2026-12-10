@@ -38,6 +38,13 @@ const SUBJECTS: Array[Dictionary] = [
 		"look": Vector3(0.0, 0.4, 0.0), "distance": 2.6, "turn": -14.0, "full": false},
 	{"name": "enemy_mossback", "path": "res://assets/characters/enemies/enemy_mossback/enemy_mossback.glb",
 		"look": Vector3(0.0, 0.4, 0.0), "distance": 2.6, "turn": -14.0, "full": false},
+	# KayKit (CC0) kahramanları: 1,6 m boyunda, kendi iskeletleriyle.
+	{"name": "hero_barbarian", "path": "res://assets/characters/heroes/hero_barbarian/hero_barbarian.glb",
+		"look": Vector3(0.0, 1.13, 0.0), "distance": 2.5, "turn": -18.0, "full": true,
+		"full_look": Vector3(0.0, 0.8, 0.0), "full_distance": 4.6},
+	{"name": "hero_shadow", "path": "res://assets/characters/heroes/hero_shadow/hero_shadow.glb",
+		"look": Vector3(0.0, 1.1, 0.0), "distance": 2.5, "turn": -18.0, "full": true,
+		"full_look": Vector3(0.0, 0.8, 0.0), "full_distance": 4.6},
 ]
 
 ## Canavar Defteri'nin sıradan düşmanları (Meshy modelleri). "auto": geniş
@@ -65,7 +72,8 @@ func _run() -> void:
 			continue
 		await _render(subject, subject["look"], subject["distance"], 24.0, FACE_SIZE, subject_name)
 		if subject["full"]:
-			await _render(subject, Vector3(0.0, 0.47, 0.0), 2.75, 22.0, FULL_SIZE, subject_name + "_full")
+			await _render(subject, subject.get("full_look", Vector3(0.0, 0.47, 0.0)),
+				subject.get("full_distance", 2.75), 22.0, FULL_SIZE, subject_name + "_full")
 	quit()
 
 
