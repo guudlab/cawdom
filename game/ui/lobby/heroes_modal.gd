@@ -36,8 +36,10 @@ func _init() -> void:
 		var showcase := HeroShowcase.new(hero, Vector2(card_width - 24.0, STAGE_HEIGHT))
 		column.add_child(showcase)
 		# Sahnenin üstünde: solda ad, sağ üstte element ve zorluk.
-		var name_label := Ui.text(HeroCatalog.name_of(hero), 34, Color.WHITE, true)
-		name_label.position = Vector2(16, STAGE_HEIGHT - 52.0)
+		# Beş kahramanda kartlar daralır: ad, sağdaki rozetlere değmeyecek boya iner.
+		var name_size := _fit_size(HeroCatalog.name_of(hero), 34, card_width - 24.0 - 118.0 - 22.0)
+		var name_label := Ui.text(HeroCatalog.name_of(hero), name_size, Color.WHITE, true)
+		name_label.position = Vector2(16, STAGE_HEIGHT - 18.0 - name_size)
 		Ui.outline(name_label, 7)
 		showcase.add_child(name_label)
 		var chips := Ui.vbox(4)
@@ -96,6 +98,18 @@ func _init() -> void:
 		lock_row.add_child(Ui.text("Kilitli  ·  %d" % HeroUnlockRules.price(hero), 20, Ui.GOLD_LIGHT, true))
 		showcase.add_child(lock)
 		_cards.append({"card": card, "pick": pick, "dress": dress, "showcase": showcase, "lock": lock, "shade": shade})
+
+
+## Yazının `width` genişliğe sığdığı en büyük boy (en fazla `largest`, en az 22).
+static func _fit_size(words: String, largest: int, width: float) -> int:
+	var probe := Ui.text(words, largest, Color.WHITE, true)
+	var font := probe.get_theme_font(&"font")
+	probe.free()
+	var size := largest
+	while size > 22 and font != null \
+			and font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+		size -= 1
+	return size
 
 
 ## Seçili kahramanın kartını vurgular.

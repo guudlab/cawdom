@@ -16,6 +16,8 @@ const LOOKS: Dictionary = {
 	"hero_knight": [Color("7cc4ff"), Color("2a5fd0"), "banner_blue"],
 	"hero_archer": [Color("9af0b4"), Color("1f9a78"), "banner_green"],
 	"hero_mage": [Color("ffc27a"), Color("d8503c"), "banner_red"],
+	"hero_barbarian": [Color("ffd08a"), Color("b8652a"), "banner_yellow"],
+	"hero_shadow": [Color("c3b4ff"), Color("4b3cb4"), "banner_blue"],
 }
 const DEFAULT_LOOK: Array = [Color("ffe08a"), Color("d88f1c"), "banner_yellow"]
 

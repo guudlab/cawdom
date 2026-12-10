@@ -49,6 +49,8 @@ const SKILLS: Dictionary = {
 	"hero_knight": ["spin", "DÖNEN DARBE"],
 	"hero_archer": ["snowflake", "BUZ YELPAZESİ"],
 	"hero_mage": ["meteor", "METEOR"],
+	"hero_barbarian": ["leap", "ÖFKE SIÇRAYIŞI"],
+	"hero_shadow": ["shadow", "GÖLGE ATILIŞI"],
 }
 ## Etiket yazısının boyu.
 const TAG_SIZE: int = 17

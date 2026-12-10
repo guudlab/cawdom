@@ -1,10 +1,5 @@
 class_name UiModal
 extends Control
-
-## Pencerelerin çizim katmanı (z_index). Lobi rozetleri (5) ve Sezon Yolu eli
-## (6) bunun altında kalır; tam ekran pencereler (Sezon Yolu, Krallık) da bunu
-## kullanır.
-const LAYER: int = 10
 ## Ekranı karartıp ortasında bir pencere gösteren katman (ayarlar, kahraman
 ## seçimi, odaya katılma). Karanlık alana ya da çarpıya dokununca kapanır.
 ##
@@ -60,13 +55,19 @@ static var _fake_keyboard: float = -1.0
 
 
 ## `icon_name`: başlığın solundaki dolu simge (Ui.icon adı; boşsa simge yok).
+## Pencerelerin çizim katmanı (sandık açılışı bunun üstündedir). Lobi rozetleri
+## (5) ve Sezon Yolu eli (4) altında kalır; tam ekran ekranlar (Sezon Yolu,
+## Krallık) da bunu kullanır.
+const Z_INDEX: int = 10
+
+
 func _init(title: String, width: float = 620.0, icon_name: String = "") -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	set_process(false)
 	# Lobi karolarının rozetleri (z_index 5) ve Sezon Yolu eli (4) pencerenin
 	# üstüne taşmasın.
-	z_index = LAYER
+	z_index = Z_INDEX
 
 	var dim := ColorRect.new()
 	dim.color = Color(Ui.NIGHT, 0.72)

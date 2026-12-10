@@ -429,10 +429,21 @@ def run(args):
     server_avatars = {r["avatar"]: (float(r["x"]), float(r["z"])) for r in server if "avatar" in r}
     check(len(server_health) == len(heroes), f"sunucuda {len(heroes)} oyuncu var ({len(server_health)})")
     weapons = pick(server, "sword_hits")
-    names = {0: ("sword_hits", "kılıç"), 1: ("bow_hits", "buz yayı"), 2: ("staff_hits", "ateş asası")}
+    new_heroes = pick(server, "axe_hits")
+    weapons.update(new_heroes)
+    names = {0: ("sword_hits", "kılıç"), 1: ("bow_hits", "buz yayı"), 2: ("staff_hits", "ateş asası"),
+             3: ("axe_hits", "balta"), 4: ("knife_hits", "ikiz bıçaklar")}
     for hero in sorted(set(heroes)):
         key, label = names[hero]
         check(int(weapons.get(key, 0)) > 0, f"{label} düşmanlara isabet etti ({weapons.get(key, 0)})")
+    if 3 in heroes:
+        check(int(new_heroes.get("leaps_landed", 0)) > 0,
+              f"Öfke Sıçrayışı indi ve vurdu ({new_heroes.get('leaps_landed', 0)} kez)")
+    if 4 in heroes:
+        check(int(new_heroes.get("passive_first_blood", 0)) > 0,
+              f"İlk Kan canı tam düşmana fazla vurdu ({new_heroes.get('passive_first_blood', 0)} kez)")
+    if 3 in heroes:
+        print(f"bilgi Kan Öfkesi: {new_heroes.get('passive_blood_rage', '?')}")
     if 2 in heroes:
         check(int(weapons.get("burn_hits", 0)) > 0, f"ateş düşmanları yaktı ({weapons.get('burn_hits', 0)} yanma vuruşu)")
     if 1 in heroes:

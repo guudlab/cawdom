@@ -49,7 +49,7 @@ func _init() -> void:
 	name = "KingdomScreen"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	# Lobi rozetleri (z_index 5) ve Sezon Yolu eli (4) bu ekranın üstüne taşmasın.
-	z_index = UiModal.LAYER
+	z_index = UiModal.Z_INDEX
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
