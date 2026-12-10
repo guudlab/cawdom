@@ -15,6 +15,8 @@ const MODEL_SCALE: float = 1.0
 const PASSIVE_STEADFAST: String = "sarsilmaz"
 const PASSIVE_KEEN_EYE: String = "keskin_goz"
 const PASSIVE_EMBER_CHAIN: String = "kor_zinciri"
+const PASSIVE_BLOOD_RAGE: String = "kan_ofkesi"
+const PASSIVE_FIRST_BLOOD: String = "ilk_kan"
 
 
 static func _all() -> Array:

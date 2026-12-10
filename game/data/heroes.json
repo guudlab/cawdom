@@ -66,6 +66,45 @@
 			},
 			"backstory": "Kütüphane'nin çırağı. Parıltı'yı kitaplardan öğrendi; ateşi güçlü ama bedeni narin.",
 			"playstyle": "Kalabalığı eritir, geçitleri kapatır, tek başına kalırsa çabuk düşer."
+		},
+		{
+			"id": "hero_barbarian",
+			"unlock_feathers": 150,
+			"name": "Barbar",
+			"given_name": "Toygar",
+			"role": "Ağır vuruşçu, dalıcı",
+			"element": "Fiziksel",
+			"difficulty": "Orta",
+			"max_health": 140,
+			"speed": 5.6,
+			"passive": {
+				"id": "kan_ofkesi",
+				"name": "Kan Öfkesi",
+				"text": "Canı %50'nin altındayken %20 fazla hasar verir.",
+				"below": 0.5,
+				"bonus": 0.2
+			},
+			"backstory": "Kor Kanyonu'nun dağ boylarından. Ejder köyünü yaktığında baltasını aldı ve aşağı indi; tacı değil, öcünü arıyor.",
+			"playstyle": "Kalabalığın ortasına sıçrar, ağır baltasıyla geniş vurur; vuruşları yavaş, zamanlaması önemli."
+		},
+		{
+			"id": "hero_shadow",
+			"unlock_feathers": 200,
+			"name": "Gölge",
+			"given_name": "Saksağan",
+			"role": "Suikastçı",
+			"element": "Fiziksel",
+			"difficulty": "Zor",
+			"max_health": 75,
+			"speed": 6.6,
+			"passive": {
+				"id": "ilk_kan",
+				"name": "İlk Kan",
+				"text": "Canı tam olan düşmana %40 fazla hasar verir.",
+				"bonus": 0.4
+			},
+			"backstory": "Saray çatılarının hırsızı. Taç parçalandığı gece bir tüyü cebine indirdi; şimdi geri kalanların peşinde, kimin için çalıştığını söylemiyor.",
+			"playstyle": "Atılışla düşmanların arasından geçer, taze hedefleri seçip çok hızlı vurur; canı az, yakalanmamalı."
 		}
 	]
 }

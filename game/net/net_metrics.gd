@@ -13,6 +13,10 @@ extends Node
 ## Sunucunun yerel tahmini düzelttiği kare sayısı ve en büyük düzeltme (metre).
 var correction_count: int = 0
 var max_correction: float = 0.0
+## Henüz sayılmamış düzeltmeler: {tick, excess, line}. Yere düşme ve yeniden
+## doğma haberi (can, spawn_serial) konumdan sonra gelebilir; düzeltmeden
+## hemen sonra böyle bir haber gelirse düzeltme beklenen sayılır.
+var _pending_corrections: Array[Dictionary] = []
 ## Bundan büyük düzeltmeler ayrıntısıyla yazdırılır (metre).
 const BIG_CORRECTION: float = 0.3
 ## netfox saat eşitlemesinin saati sıfırladığı (panic) sayı.
@@ -91,6 +95,7 @@ func _after_tick_loop() -> void:
 	# Yerdeki karakter yürümez; konumunu yalnızca sunucu değiştirir (düelloda
 	# yeniden doğma ışınlaması, can bilgisinden önce gelebilir).
 	var settling := tick - _down_change_tick <= DOWN_SETTLE_TICKS or avatar.is_downed()
+	_settle_corrections(tick)
 	# Düelloda sunucu karakteri kendi doğuş noktasına ışınlar (maç başı, yeniden
 	# doğma). Bunun haberi (spawn_serial, aşama) konumla aynı pakette gelmez,
 	# kayıplı ağda konumdan sonra gelebilir. Doğuş noktasına doğru büyük sıçrama
@@ -105,22 +110,45 @@ func _after_tick_loop() -> void:
 		var top_speed := HeroCatalog.speed(avatar.hero)
 		if tick - avatar.dodge_tick <= Balance.DODGE_TICKS + (tick - _last_tick):
 			top_speed = Balance.DODGE_SPEED
+		# Sıçrayış ve atılış: hareketin kendi hızı (bkz. SkillMotion).
+		var skill := avatar.skill()
+		if skill.moves() and tick - avatar.last_skill_tick <= skill.motion_ticks + (tick - _last_tick):
+			top_speed = maxf(top_speed, skill.attack_range / (skill.motion_ticks * NetworkTime.ticktime))
 		var allowed := top_speed * NetworkTime.ticktime * (tick - _last_tick)
 		var moved := avatar.position.distance_to(_last_position)
 		var excess := moved - allowed
 		if excess > 0.01:
-			correction_count += 1
-			max_correction = maxf(max_correction, excess)
+			var line := ""
 			if excess > BIG_CORRECTION:
 				# Teşhis: doğrulama aracı başarısız olunca bu satırları gösterir.
-				print("[metrics] büyük düzeltme %.3f m tick=%d önceki=%d (%.2f,%.2f)->(%.2f,%.2f) düştü=%s kaçınma=%d can=%d düşman=%d saat_farkı=%.0fms rtt=%.0fms panik=%d" % [
+				line = "[metrics] büyük düzeltme %.3f m tick=%d önceki=%d (%.2f,%.2f)->(%.2f,%.2f) düştü=%s kaçınma=%d can=%d düşman=%d saat_farkı=%.0fms rtt=%.0fms panik=%d" % [
 					excess, tick, _last_tick, _last_position.x, _last_position.z, avatar.position.x,
 					avatar.position.z, avatar.is_downed(), avatar.dodge_tick, avatar.health,
 					get_tree().get_nodes_in_group("enemies").size(),
-					NetworkTimeSynchronizer.remote_offset * 1000.0, rtt_ms(), panic_count])
+					NetworkTimeSynchronizer.remote_offset * 1000.0, rtt_ms(), panic_count]
+			_pending_corrections.append({"tick": tick, "excess": excess, "line": line})
 	_last_position = avatar.position
 	_last_tick = tick
 	_has_last = true
+
+
+## Bekleyen düzeltmeler: ardından yere düşme / doğma haberi geldiyse
+## (`_down_change_tick` düzeltmenin hemen sonrasındaysa) atılır, yeterince
+## beklendiyse sayılır.
+func _settle_corrections(tick: int, flush: bool = false) -> void:
+	var remaining: Array[Dictionary] = []
+	for entry in _pending_corrections:
+		var at: int = entry["tick"]
+		if _down_change_tick >= at and _down_change_tick - at <= DOWN_SETTLE_TICKS:
+			continue
+		if flush or tick - at > DOWN_SETTLE_TICKS:
+			correction_count += 1
+			max_correction = maxf(max_correction, float(entry["excess"]))
+			if str(entry["line"]) != "":
+				print(entry["line"])
+		else:
+			remaining.append(entry)
+	_pending_corrections = remaining
 
 
 ## Karakter bu karede kendi takımının doğuş noktalarından birinin yakınına
@@ -211,10 +239,17 @@ func print_metrics() -> void:
 			int(combat_server.weapon_hits.get("sword", 0)), int(combat_server.weapon_hits.get("bow", 0)),
 			int(combat_server.weapon_hits.get("staff", 0)), combat_server.burn_hits,
 			combat_server.chills_applied])
+		# Toygar ve Saksağan: balta, bıçaklar, inen sıçrayışlar ve pasifler.
+		print("METRIC role=server peer=1 axe_hits=%d knife_hits=%d leaps_landed=%d passive_blood_rage=%d passive_first_blood=%d" % [
+			int(combat_server.weapon_hits.get("axe", 0)), int(combat_server.weapon_hits.get("knives", 0)),
+			combat_server.leaps_landed,
+			int(combat_server.passive_triggers.get(HeroCatalog.PASSIVE_BLOOD_RAGE, 0)),
+			int(combat_server.passive_triggers.get(HeroCatalog.PASSIVE_FIRST_BLOOD, 0))])
 		print("METRIC role=server peer=1 grants_persisted=%d grants_failed=%d revives=%d" % [
 			rewards.grants_persisted, rewards.grants_failed, revives.revives])
 		print("METRIC role=server peer=1 stalls=%d" % stall_count)
 	else:
+		_settle_corrections(NetworkTime.tick, true)
 		print("METRIC role=client peer=%d rtt_ms=%.1f corrections=%d max_correction=%.4f stalls=%d" % [
 			id, rtt_ms(), correction_count, max_correction, stall_count
 		])
