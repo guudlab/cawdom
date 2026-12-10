@@ -55,7 +55,9 @@ static var _fake_keyboard: float = -1.0
 
 
 ## `icon_name`: başlığın solundaki dolu simge (Ui.icon adı; boşsa simge yok).
-## Pencerelerin çizim katmanı (sandık açılışı bunun üstündedir).
+## Pencerelerin çizim katmanı (sandık açılışı bunun üstündedir). Lobi rozetleri
+## (5) ve Sezon Yolu eli (4) altında kalır; tam ekran ekranlar (Sezon Yolu,
+## Krallık) da bunu kullanır.
 const Z_INDEX: int = 10
 
 
@@ -63,7 +65,7 @@ func _init(title: String, width: float = 620.0, icon_name: String = "") -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	set_process(false)
-	# Lobi karolarının rozetleri (z_index 5) ve Sezon Yolu eli (6) pencerenin
+	# Lobi karolarının rozetleri (z_index 5) ve Sezon Yolu eli (4) pencerenin
 	# üstüne taşmasın.
 	z_index = Z_INDEX
 

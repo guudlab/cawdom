@@ -5,10 +5,13 @@ extends Control
 ## karoya dokunan, aşağı yukarı sallanan bir el ve "Ödüllerin seni bekliyor!"
 ## balonu. Dokunmayı engellemez. Sezon Yolu bir kez açılınca
 ## (LocalProfile.season_hint_seen) bir daha gösterilmez.
-## El resmi: Kenney Cursor Pack hand_point_n (CC0), bkz. LICENSES-CC0.md.
+## El resmi: Microsoft Fluent Emoji "backhand index pointing up", 3D, açık buğday
+## ten (MIT), bkz. assets/LICENSES-CC0.md.
 
-const HAND: Texture2D = preload("res://assets/ui/icons/tutorial_hand.svg")
-const HAND_SIDE: float = 112.0
+const HAND: Texture2D = preload("res://assets/ui/icons/tutorial_hand.png")
+const HAND_SIDE: float = 116.0
+## Resimde işaret parmağının ucu (resim boyutuna oranla).
+const HAND_TIP: Vector2 = Vector2(0.39, 0.07)
 const BOB: float = 14.0
 
 var _target: Control
@@ -25,7 +28,8 @@ func _init(target: Control) -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	z_index = 6
+	# Karoların üstünde, bildirim rozetlerinin (5) altında: rozet parlak halkadan net görünür.
+	z_index = 4
 
 	_ring = Panel.new()
 	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -59,8 +63,9 @@ func _init(target: Control) -> void:
 		hand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hand.size = Vector2(HAND_SIDE, HAND_SIDE)
-		hand.pivot_offset = Vector2(HAND_SIDE * 0.44, HAND_SIDE * 0.06)
-		hand.rotation_degrees = 200.0
+		hand.pivot_offset = HAND_TIP * HAND_SIDE
+		# Parmak hafif sol üste, karonun ortasına bakar; el karonun altına sarkar.
+		hand.rotation_degrees = -22.0
 		hand.position = -hand.pivot_offset + (Vector2(6, 10) if i == 0 else Vector2.ZERO)
 		if i == 0:
 			hand.modulate = Color(0.1, 0.05, 0.2, 0.35)
@@ -89,7 +94,7 @@ func _process(delta: float) -> void:
 	_ring.size = hole.size
 	var pulse := 0.0 if LocalProfile.reduce_effects else 0.5 + 0.5 * sin(_time * 4.0)
 	_ring.modulate.a = 0.65 + 0.35 * pulse
-	var tip := Vector2(hole.position.x + hole.size.x * 0.82, hole.position.y + hole.size.y * 0.32)
+	var tip := Vector2(hole.position.x + hole.size.x * 0.6, hole.position.y + hole.size.y * 0.5)
 	var bob := 0.0 if LocalProfile.reduce_effects else absf(sin(_time * 3.2)) * BOB
 	_hand.position = tip + Vector2(bob, bob) * 0.7
 	_bubble.reset_size()
