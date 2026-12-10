@@ -38,6 +38,8 @@ var _coach: TutorialCoach
 var _tutorial_running: bool = false
 ## İlk açılıştaki ilk Kuzgun Kapışı sürüyor (bitince akış takma ada geçer).
 var _first_showdown_running: bool = false
+## İlk açılışta giriş ekranından oyuna geçiş perdesi (lobi arada görünmez).
+var _curtain: ModeCurtain = null
 var _hud: GameHud
 var _lobby: LobbyScreen
 var _results: ResultsScreen
@@ -124,9 +126,28 @@ func _show_first_launch() -> void:
 	first.finished.connect(func() -> void:
 		_lobby.visible = not _in_game
 		_lobby.refresh_profile())
-	first.tutorial_requested.connect(_on_tutorial)
-	first.showdown_requested.connect(func() -> void: _on_showdown(true))
+	first.tutorial_requested.connect(func() -> void:
+		_show_curtain(TUTORIAL_CURTAIN)
+		_on_tutorial())
+	first.showdown_requested.connect(func() -> void:
+		_show_curtain(SHOWDOWN_CURTAIN)
+		_on_showdown(true))
 	add_child(first)
+
+
+const TUTORIAL_CURTAIN: Array[String] = ["Eğitim Avı", "Bölüm 1 · Kısa tur",
+	"Önce yürümeyi, sonra saldırmayı ve ultini öğreneceksin."]
+const SHOWDOWN_CURTAIN: Array[String] = ["Kuzgun Kapışı", "10 oyuncu · Tek kişilik",
+	"Sandık kır, Güç Tüyü topla, zehirden uzak dur."]
+
+
+## Geçiş perdesini açar; oyun hazır olunca _process açar (bkz. ModeCurtain).
+func _show_curtain(texts: Array[String], instant: bool = false) -> void:
+	if _curtain != null and is_instance_valid(_curtain):
+		_curtain.queue_free()
+	_curtain = ModeCurtain.new(texts[0], texts[1], texts[2], instant)
+	add_child(_curtain)
+	Session.curtain_up = true
 
 
 ## İlk açılışın Eğitim Avı: Bölüm 1'in kısa sürümü, tek başına (Yoldaş katılır).
@@ -401,7 +422,11 @@ func _process(delta: float) -> void:
 			Session.tutorial = false
 			HuntChapters.tutorial = false
 			Account.finish_tutorial()
-			if Account.needs_onboarding():
+			if Account.needs_onboarding() and Account.signed_in() and not Account.showdown_done:
+				# Sıradaki ilk kapışma: lobi ve giriş ekranı arada görünmez.
+				_show_curtain(SHOWDOWN_CURTAIN, true)
+				_on_showdown(true)
+			elif Account.needs_onboarding():
 				_show_first_launch()
 		elif not active and _first_showdown_running:
 			# İlk kapışma bitti: ilk açılış akışı takma adla sürer.
@@ -417,6 +442,17 @@ func _process(delta: float) -> void:
 		# --no-warmup: karşılaştırma ölçümü için ısınmayı kapatır.
 		if not OS.get_cmdline_user_args().has("--no-warmup"):
 			RenderWarmup.run(arena_camera.get_parent(), arena_camera)
+
+	# Geçiş perdesi: oyun ekranı kurulup ısındıktan sonra açılır. Oda hiç
+	# açılamadıysa (ör. bağlantı hatası) perde lobinin üstünde kalmasın.
+	if _curtain != null:
+		if not is_instance_valid(_curtain):
+			_curtain = null
+			Session.curtain_up = false
+		elif _curtain.ready_to_reveal():
+			_curtain.reveal()
+			_curtain = null
+			Session.curtain_up = false
 
 	if _status_left > 0.0:
 		_status_left -= delta

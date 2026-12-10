@@ -98,7 +98,9 @@ func update(delta: float, local: Player, hunt: HuntDirector, playing: bool, stor
 	elif not _start_sent and (_finished or _step >= STEPS.size() - 1):
 		_start_sent = true
 		hunt.request_tutorial_start()
-	if _finished or local == null or not playing or not wanted(hunt) or story_busy:
+	# 3-2-1 sırasında başlık gizli: önce sayım, sonra ilk adım.
+	if _finished or local == null or not playing or not wanted(hunt) or story_busy \
+			or HuntDirector.is_counting(NetworkTime.tick):
 		visible = false
 		_lock("")
 		return

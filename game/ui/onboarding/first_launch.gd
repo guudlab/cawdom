@@ -217,7 +217,9 @@ func _play_as_guest() -> void:
 	if _busy:
 		return
 	_set_busy(true)
+	ButtonLoader.start(_guest_button)
 	var result: Dictionary = await Account.play_as_guest()
+	ButtonLoader.stop(_guest_button)
 	_set_busy(false)
 	if not result["ok"]:
 		_show_error(str(result["error"]))
@@ -233,13 +235,20 @@ func _after_login() -> void:
 	# Yeni hesap: önce Eğitim Avı, sonra ilk Kuzgun Kapışı, sonra takma ad.
 	if not Account.tutorial_done:
 		tutorial_requested.emit()
-		queue_free()
+		_leave()
 		return
 	if not Account.showdown_done:
 		showdown_requested.emit()
-		queue_free()
+		_leave()
 		return
 	_nickname.open_for(true)
+
+
+## Oyuna geçerken: geçiş perdesi (ModeCurtain) üstte belirene kadar kalır,
+## sonra silinir; böylece arada lobi görünmez.
+func _leave() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	get_tree().create_timer(ModeCurtain.FADE_IN + 0.1).timeout.connect(queue_free)
 
 
 func _finish() -> void:
@@ -254,7 +263,7 @@ func _finish() -> void:
 
 func _set_busy(busy: bool) -> void:
 	_busy = busy
-	_guest_button.disabled = busy
+	# Basılan düğme yükleniyor halkası gösterir; öbürü beklerken soluklaşır.
 	_login_button.disabled = busy
 	if busy:
 		_show_error("")

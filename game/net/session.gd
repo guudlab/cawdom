@@ -55,6 +55,9 @@ var daily: bool = false
 ## Sunucu: ilk açılıştaki Eğitim Avı (Bölüm 1'in kısa sürümü, bkz.
 ## HuntChapters.tutorial). İlk açılış akışı (FirstLaunch) ya da `--tutorial-hunt`.
 var tutorial: bool = false
+## Bu cihazda geçiş perdesi (ModeCurtain) açık: oyunu kuran bu cihazsa 3-2-1
+## geri sayımı perde açılana kadar başlamaz (oyuncu sayımı baştan görsün).
+var curtain_up: bool = false
 
 ## Sunucu: Kuzgun Kapışı, 10 kişilik tekli kapışma (bkz. ShowdownRules). Lobi,
 ## ilk açılış akışı ya da `--showdown`. Yalnızca cihazda tek başına açılır;

@@ -468,6 +468,9 @@ func _on_tick(delta: float, tick: int) -> void:
 	# Bekleme odası: oda sahibi başlatana kadar oyun durur.
 	if RoomGate.is_gathering():
 		return
+	# Geçiş perdesi açıkken (ilk açılış, bu cihaz kurdu) geri sayım bekler.
+	if Session.curtain_up and Session.host_plays and multiplayer.is_server() and start_tick > tick:
+		start_tick = tick + 1 + Balance.HUNT_COUNTDOWN_TICKS
 	if not multiplayer.is_server() or Session.host_plays:
 		_bot_play_again()
 	if not multiplayer.is_server():

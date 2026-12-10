@@ -103,11 +103,11 @@ func _submit() -> void:
 	if _busy:
 		return
 	_busy = true
-	_confirm.disabled = true
+	ButtonLoader.start(_confirm)
 	_set_error("")
 	var result: Dictionary = await Account.set_nickname(_edit.text)
 	_busy = false
-	_confirm.disabled = false
+	ButtonLoader.stop(_confirm)
 	if not result["ok"]:
 		_set_error(str(result["error"]))
 		return

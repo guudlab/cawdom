@@ -97,7 +97,7 @@ func _build_email() -> Control:
 	_send_button.name = "SendCode"
 	_send_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_send_button.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
-	_send_button.pressed.connect(_send_code)
+	_send_button.pressed.connect(func() -> void: _send_code(_send_button))
 	row.add_child(_send_button)
 	page.add_child(row)
 	return page
@@ -119,7 +119,7 @@ func _build_code() -> Control:
 	var row := Ui.hbox(12)
 	var again := Ui.button("Tekrar gönder", ButtonSkin.Role.NEUTRAL, 22)
 	again.custom_minimum_size = Vector2(210, Ui.TOUCH_MIN)
-	again.pressed.connect(_send_code)
+	again.pressed.connect(func() -> void: _send_code(again))
 	row.add_child(again)
 	_verify_button = Ui.button("Giriş yap", ButtonSkin.Role.PRIMARY, 26)
 	_verify_button.name = "Verify"
@@ -149,12 +149,14 @@ func _show_page(index: int) -> void:
 		_code_edit.grab_focus.call_deferred()
 
 
-func _send_code() -> void:
+func _send_code(pressed: Button = null) -> void:
 	if _busy:
 		return
 	_set_busy(true)
+	ButtonLoader.start(pressed if pressed != null else _send_button)
 	var address := _email_edit.text
 	var result: Dictionary = await Account.send_email_code(address)
+	ButtonLoader.stop(pressed if pressed != null else _send_button)
 	_set_busy(false)
 	if not result["ok"]:
 		_set_error(_message(result))
@@ -167,7 +169,9 @@ func _verify() -> void:
 	if _busy:
 		return
 	_set_busy(true)
+	ButtonLoader.start(_verify_button)
 	var result: Dictionary = await Account.verify_email_code(_email_edit.text, _code_edit.text)
+	ButtonLoader.stop(_verify_button)
 	_set_busy(false)
 	if not result["ok"]:
 		_set_error(_message(result))
@@ -177,9 +181,9 @@ func _verify() -> void:
 
 
 func _set_busy(busy: bool) -> void:
+	# Düğmeler devre dışı gibi solmaz: basılanın içinde yükleniyor halkası
+	# döner (ButtonLoader), _busy de ikinci basışı engeller.
 	_busy = busy
-	_send_button.disabled = busy
-	_verify_button.disabled = busy
 	if busy:
 		_set_error("")
 

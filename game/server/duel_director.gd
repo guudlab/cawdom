@@ -240,6 +240,9 @@ func _tick_showdown(players: Array[Player], delta: float, tick: int) -> void:
 	for peer_id: int in _ready_peers.keys():
 		if peer_id > 0:
 			ready_humans += 1
+	# Geçiş perdesi açıkken (ilk açılış, bu cihaz kurdu) geri sayım bekler.
+	if Session.curtain_up and Session.host_plays and phase == DuelRules.Phase.COUNTDOWN:
+		_phase_ticks = 0
 	var result := ShowdownRules.step(phase, _phase_ticks, players.size(), standing, human_standing,
 		ready_humans, humans)
 	# Test (`--hunt-once`): ilk maç bitince sonuçta kalınır.
