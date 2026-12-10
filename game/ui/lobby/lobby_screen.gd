@@ -97,9 +97,6 @@ var _play_button: ShinyButton
 
 ## Tam sayfa kahraman seçme ekranı (kahramana ya da "Kahramanlar"a dokununca).
 var _hero_screen: HeroSelectScreen
-## Taç göstergesi (toplanan Taç Tüyleri; dokununca Masal Defteri açılır).
-var _crown: CrownMeter
-var _tale_book: TaleBook
 var _join_modal: UiModal
 var _duel_modal: UiModal
 var _version: Label
@@ -183,9 +180,6 @@ func _init() -> void:
 	_build_top_right()
 	_build_menu()
 	_build_hero_overlay()
-	_crown = CrownMeter.new(true)
-	_crown.pressed.connect(func() -> void: _tale_book.open_book(Backend.progress))
-	add_child(_crown)
 	_build_side_buttons()
 	_build_play_row()
 	_build_status()
@@ -226,7 +220,6 @@ func _on_progress(progress: Dictionary) -> void:
 	_clamp_tier()
 	_show_chapter()
 	_show_level()
-	_crown.set_count(StoryRules.feathers(progress))
 	if stage != null:
 		stage.set_costumes(progress)
 	_hero_screen.show_costumes(progress)
@@ -776,8 +769,6 @@ func _build_modals() -> void:
 	_hero_screen.hero_picked.connect(_select_hero)
 	_hero_screen.costume_requested.connect(func(hero: int) -> void: _costume_modal.open_for(hero))
 	_cover_stage(_hero_screen)
-	_tale_book = TaleBook.new()
-	add_child(_tale_book)
 
 	# Düello: 1v1 ya da 2v2.
 	_duel_modal = UiModal.new("Dost Düellosu", 660.0, "duel")
@@ -1012,7 +1003,6 @@ func apply_safe_area() -> void:
 	# Durum mesajı bölüm çubuğunun üstünde çıkar.
 	_status_box.offset_bottom = -SafeArea.bottom_margin(150.0)
 	_version.offset_top = SafeArea.top_margin(4.0)
-	_crown.place_top_center(SafeArea.top_margin(30.0))
 	_hero_screen.apply_safe_area()
 	_gear_page.apply_safe_area()
 	_tower_page.apply_safe_area()

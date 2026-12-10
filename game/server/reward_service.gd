@@ -136,9 +136,6 @@ func _on_hunt_ended(hunt_id: String, players: Array[Player], victory: bool,
 				and HuntChapters.cleared_after(cleared, chapter) > cleared
 		if first_clear and chapter + 1 < HuntChapters.count():
 			entry["reward"]["chapter_unlocked"] = HuntChapters.display_name(chapter + 1)
-		# Hikâye: bossu ilk kez yenilen bölümün Taç Tüyü (tüy sayısı = chapters_cleared).
-		if first_clear:
-			entry["reward"]["feather"] = chapter
 		if entry["test"]:
 			# PLACEHOLDER (TEST MODU): backend yok; ödül cihazdaki test kaydına yazılır.
 			# Sezon Yolu puanı şimdilik yalnızca test kaydında tutulur (Nakama'da henüz yok).

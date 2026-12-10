@@ -249,10 +249,8 @@ func _tick_feathers(standing: Array[Player]) -> void:
 		var i := ShowdownRules.touched_feather(list, avatar.position)
 		if i < 0:
 			continue
-		var added := avatar.add_feathers(int(list[i].y))
-		if added <= 0:
-			continue
-		feathers_taken += added
+		# Tüy en yüksek sayıdayken de yerden alınır; yalnızca sayı ve güç artmaz.
+		feathers_taken += avatar.add_feathers(int(list[i].y))
 		list.remove_at(i)
 		changed = true
 	if changed:
