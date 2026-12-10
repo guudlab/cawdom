@@ -51,6 +51,7 @@ const FEATURE_ICON := 46.0
 ## yazı boyu. Karolar solda ince tek sütun olur ki ortadaki kahraman açıkta kalsın.
 const TILE_SIZE := Vector2(206, 66)
 const TILE_GAP := 12
+const BADGE_SHINE: Shader = preload("res://ui/lobby/badge_shine.gdshader")
 ## Bildirim rozetinin düğmenin sağ ve üst kenarından dışarı taşma payı.
 const BADGE_OUT := 10.0
 const TILE_ICON := 50.0
@@ -502,8 +503,18 @@ func _menu_tile(entry: Dictionary) -> Button:
 ## Karonun sağ üst köşesinde kırmızı sayı rozeti (ör. verilecek yetenek puanı).
 ## Sayı yokken gizlidir.
 func _count_badge(button: Control) -> PanelContainer:
-	var badge := Ui.panel(Ui.padded(Ui.box(Color("ff5a5a"), Ui.INK, 17.0, 3.0), 8, 0, 8, 1))
+	var style := Ui.padded(Ui.box(Color("ff4d4d"), Color.TRANSPARENT, 17.0, 0.0), 8, 0, 8, 1)
+	# Kontür yok; yalnızca altında yumuşak bir gölge, rengi turuncu karodan ayırır.
+	style.shadow_color = Color(Ui.INK, 0.35)
+	style.shadow_size = 3
+	style.shadow_offset = Vector2(0, 2)
+	var badge := Ui.panel(style)
 	badge.name = "SkillPointBadge"
+	# Rozet görünür kaldıkça (ödül alınana kadar) içinden parıltı geçer.
+	var shine := ShaderMaterial.new()
+	shine.shader = BADGE_SHINE
+	badge.material = shine
+	badge.resized.connect(func() -> void: shine.set_shader_parameter("box_size", badge.size))
 	badge.custom_minimum_size = Vector2(34, 34)
 	badge.visible = false
 	var label := Ui.text("", 19, Color.WHITE, true)

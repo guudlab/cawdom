@@ -1,5 +1,10 @@
 class_name UiModal
 extends Control
+
+## Pencerelerin çizim katmanı (z_index). Lobi rozetleri (5) ve Sezon Yolu eli
+## (6) bunun altında kalır; tam ekran pencereler (Sezon Yolu, Krallık) da bunu
+## kullanır.
+const LAYER: int = 10
 ## Ekranı karartıp ortasında bir pencere gösteren katman (ayarlar, kahraman
 ## seçimi, odaya katılma). Karanlık alana ya da çarpıya dokununca kapanır.
 ##
@@ -61,7 +66,7 @@ func _init(title: String, width: float = 620.0, icon_name: String = "") -> void:
 	set_process(false)
 	# Lobi karolarının rozetleri (z_index 5) ve Sezon Yolu eli (6) pencerenin
 	# üstüne taşmasın.
-	z_index = 10
+	z_index = LAYER
 
 	var dim := ColorRect.new()
 	dim.color = Color(Ui.NIGHT, 0.72)

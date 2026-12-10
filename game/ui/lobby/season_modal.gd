@@ -42,6 +42,8 @@ var _body: Control
 func _init() -> void:
 	name = "SeasonModal"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Lobi rozetleri (z_index 5) ve Sezon Yolu eli (6) bu ekranın üstüne taşmasın.
+	z_index = UiModal.LAYER
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 

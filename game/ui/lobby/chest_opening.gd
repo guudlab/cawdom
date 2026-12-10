@@ -62,6 +62,8 @@ var _wobble: Tween
 func _init() -> void:
 	name = "ChestOpening"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Sandık açılışı her pencerenin (UiModal.LAYER) üstünde durur.
+	z_index = UiModal.LAYER + 1
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_dim = ColorRect.new()
