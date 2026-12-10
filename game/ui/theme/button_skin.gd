@@ -20,6 +20,9 @@ enum Role {
 	DANGER,
 	## Kilitli bölüm ya da kapalı ayar.
 	QUIET,
+	## Tam sayfa ekranlardaki ikincil düğme: beyaz plaka, koyu yazı. Gri (QUIET)
+	## "kilitli" demektir; ikincil ama açık olan eylemler bununla ayrılır.
+	LIGHT,
 }
 
 const SHADER: Shader = preload("res://ui/theme/button_skin.gdshader")
@@ -57,6 +60,7 @@ const COLORS: Dictionary[Role, Dictionary] = {
 	Role.POSITIVE: {"top": "9af06a", "bottom": "4ccf48", "deep": "34b13c", "lip": "23902f", "edge": "176e22", "text": "ffffff", "text_outline": "176e22"},
 	Role.DANGER: {"top": "ff8676", "bottom": "f0483f", "deep": "d6302f", "lip": "a81e28", "edge": "7e1220", "text": "ffffff", "text_outline": "7e1220"},
 	Role.QUIET: {"top": "e4e1ef", "bottom": "bdb8d2", "deep": "a8a2c2", "lip": "8a84a8", "edge": "625c84", "text": "ffffff", "text_outline": "625c84"},
+	Role.LIGHT: {"top": "ffffff", "bottom": "efeafb", "deep": "ddd5f2", "lip": "b7acd9", "edge": "8f85ba", "text": "2b1d44", "text_outline": "ffffff"},
 }
 
 
@@ -99,6 +103,9 @@ static func text_outline_color(role: Role) -> Color:
 ## Düğme yazısının düz gölgesi: rolün dış çizgi rengi, "Ava çık" yazısıyla aynı
 ## saydamlıkta (bkz. ButtonTextShadow, Ui.outline).
 static func text_shadow_color(role: Role) -> Color:
+	# Beyaz düğmede yazı koyudur; altına gölge konmaz.
+	if role == Role.LIGHT:
+		return Color(1, 1, 1, 0)
 	return Color(color(role, "edge"), 0.6)
 
 

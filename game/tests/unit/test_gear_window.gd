@@ -58,20 +58,20 @@ func test_slot_and_stat_of() -> void:
 
 
 func test_bonus_text_words() -> void:
-	assert_eq(GearModal.bonus_text(_item("kilic_diken", "common")), "+%6 hasar")
-	assert_string_contains(GearModal.bonus_text(_item("zirh_demir", "common")), "savunma")
-	assert_string_contains(GearModal.bonus_text(_item("ok_ayaz", "common")), "element gücü")
-	assert_true(GearModal.bonus_text(_item("tilsim_tuy", "common")).begins_with("-%"))
+	assert_eq(GearPage.bonus_text(_item("kilic_diken", "common")), "+%6 hasar")
+	assert_string_contains(GearPage.bonus_text(_item("zirh_demir", "common")), "savunma")
+	assert_string_contains(GearPage.bonus_text(_item("ok_ayaz", "common")), "element gücü")
+	assert_true(GearPage.bonus_text(_item("tilsim_tuy", "common")).begins_with("-%"))
 
 
 func test_compare_text() -> void:
 	var worn := _item("kilic_diken", "common", 1, "w")
-	assert_eq(GearModal.compare_text(worn, worn), "", "kendisiyle karşılaştırılmaz")
-	assert_eq(GearModal.compare_text(_item("kilic_diken", "rare", 1, "n"), {}), "", "yuva boş")
-	assert_true(GearModal.compare_text(_item("kilic_diken", "rare", 1, "n"), worn).begins_with("▲ %"))
-	assert_true(GearModal.compare_text(worn, _item("kilic_diken", "epic", 1, "n")).begins_with("▼ %"))
+	assert_eq(GearPage.compare_text(worn, worn), "", "kendisiyle karşılaştırılmaz")
+	assert_eq(GearPage.compare_text(_item("kilic_diken", "rare", 1, "n"), {}), "", "yuva boş")
+	assert_true(GearPage.compare_text(_item("kilic_diken", "rare", 1, "n"), worn).begins_with("▲ %"))
+	assert_true(GearPage.compare_text(worn, _item("kilic_diken", "epic", 1, "n")).begins_with("▼ %"))
 	# Farklı özellik: güç puanıyla karşılaştırılır.
-	assert_string_contains(GearModal.compare_text(_item("ok_ayaz", "legendary", 1, "n"),
+	assert_string_contains(GearPage.compare_text(_item("ok_ayaz", "legendary", 1, "n"),
 			_item("yay_yosun", "common", 1, "w")), "güç")
 
 
@@ -98,37 +98,92 @@ func test_defense_and_last_stand_reduce_damage() -> void:
 	assert_eq(combat.defended_damage(player, 100), 56)
 
 
-func test_gear_window_builds_with_new_items() -> void:
-	# Alt pencereler (üretim, yetenek) kardeş olarak eklenir; hepsi tutucuyla silinir.
+func test_gear_page_builds_with_new_items() -> void:
 	var holder: Control = add_child_autofree(Control.new())
-	var modal := GearModal.new()
-	holder.add_child(modal)
-	# Kardeşler bir sonraki karede eklenir; beklenmezse sahipsiz kalıp sızarlar.
-	await wait_process_frames(1)
+	var page := GearPage.new()
+	holder.add_child(page)
 	var progress := {
 		"inventory": [_item("balta_bataklik", "epic", 3, "a", ["buz_dokunusu"]),
 			_item("kilic_diken", "rare", 2, "b"), _item("zirh_kara", "legendary", 1, "c", ["son_direnis", "dayaniklilik"]),
 			_item("yay_altin", "rare", 1, "d")],
 		"equipped": {"hero_knight": {"weapon": "b"}},
 	}
-	modal.show_progress(progress, 0)
-	var grid := modal.find_child("Grid", true, false)
+	page.show_progress(progress, 0)
+	var grid := page.find_child("Grid", true, false)
 	# Okçu yayı şövalyeye uymaz, gösterilmez.
 	assert_eq(grid.get_child_count(), 3)
-	assert_not_null(modal.find_child("Item_a", true, false))
-	assert_null(modal.find_child("Item_d", true, false))
-	assert_not_null(modal.find_child("Worn", true, false), "takılı eşyada tik var")
-	modal.set_filter("armor")
+	assert_not_null(page.find_child("Item_a", true, false))
+	assert_null(page.find_child("Item_d", true, false))
+	assert_not_null(page.find_child("Worn", true, false), "takılı eşyada tik var")
+	page.set_filter("armor")
 	assert_eq(grid.get_child_count(), 1)
-	modal.set_filter("all")
-	modal.select("a")
-	var compare := modal.find_child("Compare", true, false) as Label
+	page.set_filter("all")
+	page.select("a")
+	var compare := page.find_child("Compare", true, false) as Label
 	assert_not_null(compare)
 	assert_true(compare.text.begins_with("▲"))
-	var equip := modal.find_child("EquipButton", true, false) as Button
+	var equip := page.find_child("EquipButton", true, false) as Button
 	assert_eq(equip.text, "Tak")
-	modal.select("b")
-	equip = modal.find_child("EquipButton", true, false) as Button
+	page.select("b")
+	equip = page.find_child("EquipButton", true, false) as Button
 	assert_eq(equip.text, "Çıkar")
-	assert_true((modal.find_child("SalvageButton", true, false) as Button).disabled, "takılı eşya eritilmez")
+	assert_true((page.find_child("SalvageButton", true, false) as Button).disabled, "takılı eşya eritilmez")
 	await wait_process_frames(1)
+
+
+func test_gear_page_has_one_primary_button() -> void:
+	# Sayfada tek parlak düğme: takılı olmayan eşyada Tak, takılı eşyada Yükselt.
+	var holder: Control = add_child_autofree(Control.new())
+	var page := GearPage.new()
+	holder.add_child(page)
+	var progress := {
+		"inventory": [_item("kilic_diken", "rare", 2, "b"), _item("balta_bataklik", "epic", 3, "a")],
+		"equipped": {"hero_knight": {"weapon": "b"}},
+	}
+	page.show_progress(progress, 0)
+	for uid: String in ["a", "b"]:
+		page.select(uid)
+		var primary := 0
+		for name: String in ["UpgradeButton", "EquipButton", "SalvageButton"]:
+			var button := page.find_child(name, true, false) as Button
+			if (button.get_node(^"Face") as ButtonFace).role == ButtonSkin.Role.PRIMARY:
+				primary += 1
+		assert_eq(primary, 1, uid)
+	await wait_process_frames(1)
+
+
+func test_gear_page_tabs_switch_the_right_side() -> void:
+	var holder: Control = add_child_autofree(Control.new())
+	var page := GearPage.new()
+	holder.add_child(page)
+	page.show_progress({"inventory": [], "equipped": {}, "heroes": {"hero_knight": {"xp": 2400}}}, 0)
+	var bag := page.find_child("Bag", true, false) as Control
+	var skills := page.find_child("Skills", true, false) as Control
+	var craft := page.find_child("Craft", true, false) as Control
+	assert_true(bag.visible)
+	assert_false(skills.visible)
+	page.select_tab(GearPage.TAB_SKILLS)
+	assert_false(bag.visible)
+	assert_true(skills.visible)
+	page.select_tab(GearPage.TAB_CRAFT)
+	assert_true(craft.visible)
+	assert_false(skills.visible)
+	# Şövalyeye uyan her şablon için bir tarif satırı vardır.
+	assert_not_null(page.find_child("Recipe_kilic_diken", true, false))
+	assert_null(page.find_child("Recipe_yay_yosun", true, false))
+	await wait_process_frames(1)
+
+
+func test_button_shadow_follows_two_line_and_icon_buttons() -> void:
+	# İki satırlı yazı tek satıra binmesin; simge payı Button'ın çizdiği kadar olsun.
+	var button := Ui.button("Kilitli", ButtonSkin.Role.QUIET, 26)
+	add_child_autofree(button)
+	var inner := Vector2(200, 50)
+	assert_eq(ButtonTextShadow.icon_room_of(button, inner, 80.0), 0.0, "simge yok")
+	button.icon = Ui.icon("lock")
+	button.expand_icon = false
+	button.add_theme_constant_override("icon_max_width", 26)
+	var gap := float(button.get_theme_constant(&"h_separation"))
+	assert_eq(ButtonTextShadow.icon_room_of(button, inner, 80.0), 26.0 + gap, "simge genişliği sınırlanır")
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	assert_eq(ButtonTextShadow.icon_room_of(button, inner, 80.0), 0.0, "ortadaki simge yazıyı itmez")

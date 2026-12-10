@@ -729,7 +729,7 @@ func set_reward(reward: Dictionary) -> void:
 		value.text = str(GearRules.rarity(rarity_id).get("name", ""))
 		value.add_theme_color_override("font_color", rarity_ink(rarity_id))
 		(_chest_card["label"] as Label).text = str(GearRules.template(str(item.get("template", ""))).get("name", ""))
-		var perks := GearModal.perk_names(item)
+		var perks := GearPage.perk_names(item)
 		_set_foot(_chest_card, "✦ " + perks if perks != "" else "")
 		_set_corner(_chest_card, chests)
 		# Eşya en son ve daha gösterişli açılır.

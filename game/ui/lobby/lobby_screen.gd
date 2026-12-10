@@ -114,7 +114,7 @@ var _login_modal: LoginModal
 var _delete_modal: UiModal
 var _backend_edit: LineEdit
 var _soon_modal: UiModal
-var _gear_modal: GearModal
+var _gear_page: GearPage
 var _season_modal: SeasonModal
 var _costume_modal: CostumeModal
 var _trophy_modal: TrophyModal
@@ -468,7 +468,7 @@ func _build_menu() -> void:
 		else:
 			grid.add_child(button)
 		if entry["id"] == "gear":
-			button.pressed.connect(func() -> void: _gear_modal.open_for(LocalProfile.hero))
+			button.pressed.connect(func() -> void: _gear_page.open_for(LocalProfile.hero))
 			_skill_badge = _count_badge(button)
 			_skill_badge_label = _skill_badge.get_child(0) as Label
 		elif entry["id"] == "kingdom":
@@ -775,13 +775,7 @@ func _build_modals() -> void:
 	add_child(_hero_screen)
 	_hero_screen.hero_picked.connect(_select_hero)
 	_hero_screen.costume_requested.connect(func(hero: int) -> void: _costume_modal.open_for(hero))
-	# Ekran lobiyi tümüyle örter: açıkken lobi sahnesi boşuna çizilmesin.
-	_hero_screen.opened.connect(func() -> void:
-		if stage != null:
-			stage.visible = false)
-	_hero_screen.closed.connect(func() -> void:
-		if stage != null:
-			stage.visible = true)
+	_cover_stage(_hero_screen)
 	_tale_book = TaleBook.new()
 	add_child(_tale_book)
 
@@ -929,8 +923,9 @@ func _build_modals() -> void:
 			dev_box.visible = true)
 	_settings_modal.content.add_child(version_note)
 
-	_gear_modal = GearModal.new()
-	add_child(_gear_modal)
+	_gear_page = GearPage.new()
+	add_child(_gear_page)
+	_cover_stage(_gear_page)
 	_season_modal = SeasonModal.new()
 	add_child(_season_modal)
 	_kingdom_screen = KingdomScreen.new()
@@ -987,6 +982,17 @@ func _build_modals() -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
 
 
+## Tam sayfa ekran lobiyi tümüyle örter: açıkken lobinin 3B sahnesi boşuna
+## çizilmesin. `page`, `opened` ve `closed` sinyalleri olan bir ekrandır.
+func _cover_stage(page: Control) -> void:
+	page.connect(&"opened", func() -> void:
+		if stage != null:
+			stage.visible = false)
+	page.connect(&"closed", func() -> void:
+		if stage != null:
+			stage.visible = true)
+
+
 # --- Davranış ---
 
 ## Kenardaki öğeleri cihazın güvenli alanına göre yerleştirir (bkz. SafeArea).
@@ -1006,6 +1012,7 @@ func apply_safe_area() -> void:
 	_version.offset_top = SafeArea.top_margin(4.0)
 	_crown.place_top_center(SafeArea.top_margin(30.0))
 	_hero_screen.apply_safe_area()
+	_gear_page.apply_safe_area()
 	if stage != null:
 		stage.set_selected(LocalProfile.hero, false)
 

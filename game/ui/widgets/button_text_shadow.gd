@@ -10,7 +10,9 @@ extends Control
 
 var color: Color = Color(0, 0, 0, 0.6)
 var _button: Button
-var _line := TextLine.new()
+## Paragraf, Button'ın kendi yazısı gibi satır sonlarını ("Nadir\n150 altın")
+## ayrı satırlara böler; tek satırlık TextLine iki satırı üst üste bindiriyordu.
+var _text := TextParagraph.new()
 
 
 static func attach(button: Button, shadow_color: Color) -> ButtonTextShadow:
@@ -43,7 +45,7 @@ func _enter_tree() -> void:
 
 
 func _draw() -> void:
-	if _button == null or _button.text.is_empty() or not _button.visible:
+	if _button == null or _button.text.is_empty() or not _button.visible or color.a <= 0.0:
 		return
 	var font := _button.get_theme_font(&"font")
 	var font_size := _button.get_theme_font_size(&"font_size")
@@ -57,25 +59,47 @@ func _draw() -> void:
 	var left := style.get_margin(SIDE_LEFT)
 	var top := style.get_margin(SIDE_TOP)
 	var inner := _button.size - Vector2(left + style.get_margin(SIDE_RIGHT), top + style.get_margin(SIDE_BOTTOM))
-	var shown := _button.text
-	_line.clear()
-	_line.add_string(shown, font, font_size)
-	var text_size := _line.get_size()
+	_text.clear()
+	_text.break_flags = TextServer.BREAK_MANDATORY
+	_text.line_spacing = float(_button.get_theme_constant(&"line_spacing"))
+	_text.width = -1.0
+	_text.add_string(_button.text, font, font_size)
+	var text_size := _text.get_size()
 	# Soldaki simge yazıyı sağa iter.
-	var icon_room := 0.0
-	if _button.icon != null:
-		icon_room = _button.icon.get_width() + _button.get_theme_constant(&"h_separation")
-	var x := left + icon_room
-	match _button.alignment:
-		HORIZONTAL_ALIGNMENT_CENTER:
-			x = left + (inner.x - text_size.x - icon_room) * 0.5 + icon_room
-		HORIZONTAL_ALIGNMENT_RIGHT:
-			x = left + inner.x - text_size.x
+	var icon_room := icon_room_of(_button, inner, text_size.x)
+	var room := maxf(inner.x - icon_room, text_size.x)
+	_text.alignment = _button.alignment
+	_text.width = room
+	# Yazı kutudan genişse Button gibi ortadan taşar.
+	# Simge sağdaysa yazı soldan başlar, yalnızca alanı daralır.
+	var lead := 0.0 if _button.icon_alignment == HORIZONTAL_ALIGNMENT_RIGHT else icon_room
+	var x := left + lead - (room - (inner.x - icon_room)) * 0.5
 	var y := top + (inner.y - text_size.y) * 0.5
 	var drop := offset_for(font_size)
 	var at := Vector2(roundf(x), roundf(y) + drop)
 	var tint := color
 	if _button.disabled:
 		tint.a *= 0.6
-	_line.draw_outline(get_canvas_item(), at, drop, tint)
-	_line.draw(get_canvas_item(), at, tint)
+	_text.draw_outline(get_canvas_item(), at, drop, tint)
+	_text.draw(get_canvas_item(), at, tint)
+
+
+## Düğmenin solundaki simgenin yazıdan aldığı yer (simge + boşluk). Button'ın
+## kendi hesabıyla aynıdır: `expand_icon` simgeyi kalan yüksekliğe sığdırır,
+## `icon_max_width` genişliği sınırlar. Simge ortadaysa ya da yoksa 0.
+static func icon_room_of(button: Button, inner: Vector2, text_width: float) -> float:
+	var texture := button.icon
+	if texture == null or button.icon_alignment == HORIZONTAL_ALIGNMENT_CENTER \
+			or button.vertical_icon_alignment != VERTICAL_ALIGNMENT_CENTER:
+		return 0.0
+	var gap := float(button.get_theme_constant(&"h_separation"))
+	var icon_size := Vector2(texture.get_size())
+	if button.expand_icon and icon_size.y > 0.0:
+		var free := Vector2(maxf(inner.x - text_width - gap, 0.0), inner.y)
+		icon_size = Vector2(icon_size.x * free.y / icon_size.y, free.y)
+		if icon_size.x > free.x and icon_size.x > 0.0:
+			icon_size = Vector2(free.x, icon_size.y * free.x / icon_size.x)
+	var limit := float(button.get_theme_constant(&"icon_max_width"))
+	if limit > 0.0 and icon_size.x > limit:
+		icon_size.x = limit
+	return icon_size.x + gap
