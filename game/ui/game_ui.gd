@@ -123,7 +123,10 @@ func _ready() -> void:
 func _show_first_launch() -> void:
 	var first := FirstLaunch.new()
 	_lobby.visible = false
+	# Giriş ekranının kendi 3B sahnesi var; lobininki arkada boşuna çizilmesin.
+	lobby_stage.visible = false
 	first.finished.connect(func() -> void:
+		lobby_stage.visible = not _in_game
 		_lobby.visible = not _in_game
 		_lobby.refresh_profile())
 	first.tutorial_requested.connect(func() -> void:
