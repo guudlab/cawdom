@@ -64,7 +64,7 @@ func _init(title: String, width: float = 620.0, icon_name: String = "") -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	set_process(false)
-	# Lobi karolarının rozetleri (z_index 5) ve Sezon Yolu eli (6) pencerenin
+	# Lobi karolarının rozetleri (z_index 5) ve Sezon Yolu eli (4) pencerenin
 	# üstüne taşmasın.
 	z_index = LAYER
 

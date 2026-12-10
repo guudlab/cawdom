@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dpdhtwl8gnflm"
-path="res://.godot/imported/tutorial_hand.svg-e9a127b0aa4e793058e106b13fa2dfe7.ctex"
+uid="uid://bswnwhedwwdcc"
+path="res://.godot/imported/tutorial_hand.png-eef3862f05244512d663f02f4bb72c05.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/tutorial_hand.svg"
-dest_files=["res://.godot/imported/tutorial_hand.svg-e9a127b0aa4e793058e106b13fa2dfe7.ctex"]
+source_file="res://assets/ui/icons/tutorial_hand.png"
+dest_files=["res://.godot/imported/tutorial_hand.png-eef3862f05244512d663f02f4bb72c05.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

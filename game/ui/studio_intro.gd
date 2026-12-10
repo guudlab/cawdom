@@ -92,7 +92,7 @@ func _ready() -> void:
 	# Açılış sürerken alttaki lobiye dokunulmasın.
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	# Her şeyin üstünde çizilir: lobi rozetleri (z_index 5), Sezon Yolu eli (6),
+	# Her şeyin üstünde çizilir: lobi rozetleri (z_index 5), Sezon Yolu eli (4),
 	# pencereler (UiModal.LAYER) ve ödül uçuşları (50) açılışın üstüne taşmasın.
 	z_index = 100
 
