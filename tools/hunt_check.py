@@ -28,6 +28,11 @@ Kullanım:
 turunda Buzul Alevi evrimi sunulmalı, bot onu seçmeli ve evrim vuruşlarda
 tetiklenmeli.
 
+`--deal` ile tek başına av, Kor ailesinin üç lütfuyla (aile gücü açık) başlar ve
+ilk lütuf turunda Kuzgun Pazarlığı kartı kesin çıkar: bot önce yeniler (kart
+kalmalı), sonra pazarlığı seçer; en yüksek can düşmeli ve destansı bir lütuf
+gelmeli.
+
 `--daily` ile tek bir cihaz Günün Avı'nı oynar: tek boss, herkese günün
 lütufları, boss ölmez, süre dolunca puan test kaydına yazılmalı ve sonuç
 ekranında herkes "Tekrar dene" deyince yeni koşu başlamalı.
@@ -128,6 +133,8 @@ def run_solo(args):
     at = args.duration
     path = logs / "hunt-solo.log"
     extra = ["--boons=ayaz_dokunusu=1;kor_alevi=1"] if args.evolve else []
+    if args.deal:
+        extra = ["--boons=kor_alevi=1;kor_izi=1;alev_dili=1", "--boon-deal"]
     proc = subprocess.Popen(
         [args.godot, "--headless", "--", "--solo", "--companion", "--hunt-bot", "--hunt-once", "--hero=0",
          f"--chapter={args.chapter}", *extra,
@@ -175,6 +182,15 @@ def run_solo(args):
         mine = next((r.get("boons", "") for r in rows if r.get("boon_slot") == "0"), "")
         check("buzul_alevi=1" in mine and "ayaz_dokunusu" not in mine and "kor_alevi" not in mine,
               f"parçalar gitti, evrim kaldı ({mine})")
+    if args.deal:
+        check("[boon] oyuncu 1 pazarlık kartı aldı" in text, "pazarlık kartı sunuldu")
+        check("[boon] oyuncu 1 pazarlık yaptı:" in text, "yenilemeden sonra pazarlık seçildi")
+        taken = int(pick("boon_deals_taken").get("boon_deals_taken", 0))
+        check(taken >= 1, f"pazarlık sayacı ({taken}; yapay zekâ da alabilir)")
+        mine = next((r.get("boons", "") for r in rows if r.get("boon_slot") == "0"), "")
+        check("kuzgun_pazarligi=1" in mine, f"pazarlık lütuflarda ({mine})")
+        triggers = int(pick("boon_triggers").get("boon_triggers", 0))
+        check(triggers > 0, f"lütuf ve aile etkileri tetiklendi ({triggers})")
     if args.chapter < CHAPTERS:
         # Bot sonuç ekranında "Sonraki bölüm"e basar; sunucu yeni bölümü seçmeli.
         check("[hunt] sonraki bölüm seçildi" in text, "sonuç ekranından sonraki bölüme geçildi")
@@ -526,6 +542,7 @@ def main():
     parser.add_argument("--tower-quit", action="store_true")
     parser.add_argument("--daily", action="store_true")
     parser.add_argument("--evolve", action="store_true")
+    parser.add_argument("--deal", action="store_true")
     parser.add_argument("--chapter", type=int, default=1)
     # Zorluk kademesi: 0 Normal, 1 Zor, 2 Kâbus (elitler özellik taşır).
     parser.add_argument("--tier", type=int, default=0)
@@ -538,7 +555,7 @@ def main():
         return run_tower(args)
     if args.daily:
         return run_daily(args)
-    if args.evolve:
+    if args.evolve or args.deal:
         args.solo = True
     return run_solo(args) if args.solo else run(args)
 

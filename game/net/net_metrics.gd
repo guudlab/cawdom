@@ -201,9 +201,10 @@ func print_metrics() -> void:
 				print("METRIC role=%s peer=%d boon_slot=%d boons=%s" % [
 					role, id, avatar.slot, boon_server.slot_boons[avatar.slot] if boon_server.slot_boons[avatar.slot] != "" else "-"])
 		if multiplayer.is_server():
-			print("METRIC role=server peer=1 boon_rounds=%d boon_picks=%d boon_auto=%d boon_rerolls=%d boon_triggers=%d boon_evolutions=%d" % [
+			print("METRIC role=server peer=1 boon_rounds=%d boon_picks=%d boon_auto=%d boon_rerolls=%d boon_triggers=%d boon_evolutions=%d boon_deals=%d boon_deals_taken=%d" % [
 				boon_server.rounds_opened, boon_server.picks_made, boon_server.auto_picks,
-				boon_server.rerolls_used, combat_server.boon_triggers, boon_server.evolutions_made])
+				boon_server.rerolls_used, combat_server.boon_triggers, boon_server.evolutions_made,
+				boon_server.deals_offered, boon_server.deals_taken])
 	# Kahraman pasifleri ve Çatlama kombosu (bkz. CombatServer.passive_triggers).
 	if multiplayer.is_server() and combat_server != null:
 		print("METRIC role=server peer=1 passive_steadfast=%d passive_keen_eye=%d passive_ember_chain=%d shatters=%d" % [

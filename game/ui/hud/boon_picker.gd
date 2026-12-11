@@ -21,13 +21,22 @@ const RARITY_TOP: Dictionary = {
 	"rare": Color("8fd3ff"),
 	"epic": Color("ff9cc6"),
 	"evolution": Color("ffc94a"),
+	"deal": Color("ff9cc6"),
 }
 const RARITY_RIBBON: Dictionary = {
 	"common": Color("b9b2d9"),
 	"rare": Color("4c7bd9"),
 	"epic": Color("e2508f"),
 	"evolution": Color("e0473c"),
+	"deal": Color("3a2a55"),
 }
+## Kahramana özel lütfun çipinin rengi.
+const HERO_CHIP: Color = Color("e0892b")
+## Kuzgun Pazarlığı kartının altındaki "-%20 CAN" çipi.
+const DEAL_CHIP: Color = Color("e0473c")
+## Aile şeridindeki noktalar.
+const FAMILY_DOT: float = 16.0
+const FAMILY_EMPTY: Color = Color("e6dcc4")
 ## Evrim kartında iki parçanın resim boyu.
 const PART_ICON_SIZE: float = 78.0
 ## Lütuf Defteri şeridindeki yuvaların boyu.
@@ -47,6 +56,9 @@ var _reroll: Button
 var _book: PanelContainer
 var _book_count: Label
 var _book_slots: HBoxContainer
+## Lütuf Aileleri şeridi: dört aile, üçer nokta (evrim kartı yokken Defter'in yerinde).
+var _families: PanelContainer
+var _family_cells: HBoxContainer
 ## Seçimden sonra (ya da kart beklenirken) üstte kalan küçük şerit.
 var _wait_pill: PanelContainer
 var _wait_label: Label
@@ -108,6 +120,9 @@ func _init() -> void:
 	_book = _build_book()
 	_book.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_center.add_child(_book)
+	_families = _build_families()
+	_families.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_center.add_child(_families)
 
 	# Seçimden sonra: üstte "Takım seçiyor..." şeridi.
 	_wait_pill = Ui.panel(Ui.padded(Ui.dark_box(30.0, 0.9), 22, 8, 22, 10))
@@ -160,10 +175,14 @@ func _show_offer(boons: BoonServer, local: Player) -> void:
 		has_evolution = has_evolution or BoonRules.is_evolution(str(id))
 	if has_evolution:
 		_over_title.text += "  ·  İKİ LÜTFUN BİRLEŞEBİLİR!"
+	var levels := boons.levels_of(local.slot)
+	# Alttaki şerit: evrim kartı varsa Lütuf Defteri, yoksa Lütuf Aileleri.
 	_refresh_book()
+	refresh_families(levels)
+	_book.visible = _book.visible and has_evolution
+	_families.visible = not has_evolution and not BoonRules.families().is_empty()
 	for child in _cards.get_children():
 		child.queue_free()
-	var levels := boons.levels_of(local.slot)
 	for i in ids.size():
 		var card := _make_card(str(ids[i]), int(levels.get(str(ids[i]), 0)), i)
 		_cards.add_child(card)
@@ -177,7 +196,8 @@ func _show_offer(boons: BoonServer, local: Player) -> void:
 func _make_card(id: String, level: int, index: int) -> Control:
 	var rarity := BoonRules.rarity(id)
 	var evolution := rarity == BoonRules.EVOLUTION
-	var epic := rarity == "epic" or evolution
+	var deal := BoonRules.is_deal(id)
+	var epic := rarity == "epic" or evolution or deal
 	var button := Button.new()
 	button.name = "Card%d" % index
 	button.focus_mode = Control.FOCUS_NONE
@@ -264,7 +284,13 @@ func _make_card(id: String, level: int, index: int) -> Control:
 	text.size = Vector2(CARD_SIZE.x - 36.0, 96.0)
 	content.add_child(text)
 
-	var foot := _evolution_foot() if evolution else _level_foot(id, level)
+	var foot: Control
+	if evolution:
+		foot = _evolution_foot()
+	elif deal:
+		foot = _deal_foot(id)
+	else:
+		foot = _level_foot(id, level)
 	content.add_child(foot)
 	_pin_center(foot, CARD_SIZE.y - ButtonSkin.DROP - 44.0, 28.0)
 
@@ -274,7 +300,68 @@ func _make_card(id: String, level: int, index: int) -> Control:
 	ribbon.add_child(ribbon_text)
 	content.add_child(ribbon)
 	_pin_center(ribbon, -15.0, 30.0)
+
+	# Sol üstte aile ya da kahraman çipi.
+	var chip := _origin_chip(id)
+	if chip != null:
+		chip.position = Vector2(12, 22)
+		content.add_child(chip)
 	return button
+
+
+## Kartın sol üstündeki çip: kahramana özel lütufta portre + kahraman adı,
+## aileli lütufta ailenin simgesi + adı; ikisi de yoksa null.
+static func _origin_chip(id: String) -> Control:
+	var hero_id := BoonRules.hero_of(id)
+	if hero_id != "":
+		var hero := 0
+		for index in HeroCatalog.count():
+			if HeroCatalog.id_of(index) == hero_id:
+				hero = index
+		var chip := _small_chip(PageSkin.upper(HeroCatalog.name_of(hero)), "", HERO_CHIP)
+		chip.name = "HeroChip"
+		var portrait := TextureRect.new()
+		portrait.texture = Ui.portrait(hero_id)
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.custom_minimum_size = Vector2(24, 24)
+		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var row := chip.get_child(0)
+		row.add_child(portrait)
+		row.move_child(portrait, 0)
+		return chip
+	var family := BoonRules.family_of(id)
+	if family == "":
+		return null
+	var info := BoonRules.family(family)
+	var made := _small_chip(PageSkin.upper(str(info.get("name", family))), str(info.get("icon", "")),
+			family_color(family))
+	made.name = "FamilyChip"
+	return made
+
+
+static func _small_chip(content: String, icon: String, color: Color) -> PanelContainer:
+	var chip := Ui.panel(Ui.padded(Ui.box(color, color, 13.0, 0.0), 8, 1, 10, 2))
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := Ui.hbox(4)
+	chip.add_child(row)
+	if icon != "":
+		row.add_child(Ui.icon_rect(icon, 18.0, Color.WHITE))
+	row.add_child(Ui.text(content, 15, Color.WHITE, true))
+	return chip
+
+
+static func family_color(family: String) -> Color:
+	return Color(str(BoonRules.family(family).get("color", "8a7cb0")))
+
+
+## Kuzgun Pazarlığı kartının altı: kırmızı "-%20 CAN" çipi.
+func _deal_foot(id: String) -> Control:
+	var cost := -float((BoonRules.find(id).get("effects", {}) as Dictionary).get("health", 0.0))
+	var chip := Ui.panel(Ui.padded(Ui.box(DEAL_CHIP, Ui.INK, 14.0, 3.0), 14, 0, 14, 2))
+	chip.name = "DealCost"
+	chip.add_child(Ui.text("-%%%d CAN" % roundi(cost * 100.0), 17, Color.WHITE, true))
+	return chip
 
 
 ## Evrim kartının sahnesi: iki parçanın resmi, aralarında altın "+".
@@ -337,6 +424,57 @@ func _refresh_book() -> void:
 		child.queue_free()
 	for id in all:
 		_book_slots.add_child(BoonBook.slot(id, found.has(id), BOOK_SLOT))
+
+
+## Lütuf Aileleri şeridi: başlık ve dört ailenin ilerlemesi (üçer nokta).
+func _build_families() -> PanelContainer:
+	var panel := Ui.panel(Ui.padded(Ui.cream_card(20.0), 18, 8, 18, 8))
+	panel.name = "BoonFamilies"
+	var row := Ui.hbox(18)
+	panel.add_child(row)
+	var words := Ui.vbox(0)
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(words)
+	words.add_child(Ui.text("Lütuf Aileleri", 22, Ui.INK, true))
+	words.add_child(Ui.text("Aynı aileden %d lütuf: aile gücü" % BoonRules.family_size(), 16, Color("7a6a9a"), true))
+	_family_cells = Ui.hbox(18)
+	row.add_child(_family_cells)
+	return panel
+
+
+## Şeridi lütuflara göre yeniden çizer. Gücü açılan ailenin simgesi altın
+## halkalıdır; dokununca (ipucu) gücün etkisi yazar.
+func refresh_families(levels: Dictionary) -> void:
+	for child in _family_cells.get_children():
+		child.queue_free()
+	var counts := BoonRules.family_counts(levels)
+	var size := BoonRules.family_size()
+	for family in BoonRules.family_ids():
+		var info := BoonRules.family(family)
+		var color := family_color(family)
+		var count := int(counts.get(family, 0))
+		var active := count >= size
+		var cell := Ui.hbox(6)
+		cell.name = "Family_" + family
+		cell.tooltip_text = "%s gücü: %s" % [str(info.get("name", "")), str(info.get("text", ""))]
+		cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var bubble := Ui.panel(Ui.box(color, Ui.GOLD_LIGHT if active else Ui.INK, 21.0, 4.0 if active else 3.0))
+		bubble.custom_minimum_size = Vector2(42, 42)
+		var icon := Ui.icon_rect(str(info.get("icon", "")), 22.0, Color.WHITE)
+		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		bubble.add_child(icon)
+		cell.add_child(bubble)
+		var pips := Ui.hbox(4)
+		pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		for i in size:
+			var dot := Panel.new()
+			dot.custom_minimum_size = Vector2.ONE * FAMILY_DOT
+			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			dot.add_theme_stylebox_override("panel",
+					Ui.box(color if i < count else FAMILY_EMPTY, Ui.INK, FAMILY_DOT * 0.5, 3.0))
+			pips.add_child(dot)
+		cell.add_child(pips)
+		_family_cells.add_child(cell)
 
 
 func _update_team(boons: BoonServer, local: Player) -> void:

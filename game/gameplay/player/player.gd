@@ -107,6 +107,10 @@ var boon_hit_count: int = 0
 var boon_phoenix_used: bool = false
 ## Yalnızca sunucu: bu avda kalan "Yenile" hakkı.
 var boon_rerolls: int = 0
+## Yalnızca sunucu: bu avda Kuzgun Pazarlığı kartı sunuldu mu (en çok 1 kez).
+var boon_deal_offered: bool = false
+## Yalnızca sunucu: Demir Girdap; bu tick'e kadar hasar almaz.
+var boon_ward_until_tick: int = -1
 
 ## Düello: doğduktan sonra bu tick'e kadar hasar almaz. Yalnızca sunucu.
 var spawn_guard_until_tick: int = -1
@@ -328,6 +332,8 @@ func clear_boons() -> void:
 	boon_health = 0.0
 	boon_hit_count = 0
 	boon_phoenix_used = false
+	boon_deal_offered = false
+	boon_ward_until_tick = -1
 	boon_rerolls = BoonRules.rerolls()
 	health = mini(health, max_health())
 

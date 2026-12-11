@@ -17,7 +17,8 @@
 			"max": 3,
 			"stat": "damage",
 			"per": 0.12,
-			"text": "Hasarın %{v} artar."
+			"text": "Hasarın %{v} artar.",
+			"family": "firtina"
 		},
 		{
 			"id": "demir_deri",
@@ -27,7 +28,8 @@
 			"max": 3,
 			"stat": "health",
 			"per": 0.15,
-			"text": "En yüksek canın %{v} artar."
+			"text": "En yüksek canın %{v} artar.",
+			"family": "kan"
 		},
 		{
 			"id": "kalin_kabuk",
@@ -37,7 +39,8 @@
 			"max": 3,
 			"stat": "defense",
 			"per": 0.08,
-			"text": "Aldığın hasar %{v} azalır."
+			"text": "Aldığın hasar %{v} azalır.",
+			"family": "ayaz"
 		},
 		{
 			"id": "taze_nefes",
@@ -47,7 +50,8 @@
 			"max": 3,
 			"stat": "wave_heal",
 			"per": 40,
-			"text": "Her dalga sonunda {v} can daha dolar."
+			"text": "Her dalga sonunda {v} can daha dolar.",
+			"family": "kan"
 		},
 		{
 			"id": "guc_dalgasi",
@@ -67,7 +71,8 @@
 			"max": 1,
 			"stat": "frost_every",
 			"per": 4,
-			"text": "Her 4. vuruşun buzla çarpar, düşmanı 2 sn yavaşlatır."
+			"text": "Her 4. vuruşun buzla çarpar, düşmanı 2 sn yavaşlatır.",
+			"family": "ayaz"
 		},
 		{
 			"id": "kor_alevi",
@@ -77,7 +82,8 @@
 			"max": 1,
 			"stat": "fire_every",
 			"per": 3,
-			"text": "Her 3. vuruşun düşmanı tutuşturur."
+			"text": "Her 3. vuruşun düşmanı tutuşturur.",
+			"family": "kor"
 		},
 		{
 			"id": "kan_emici",
@@ -87,7 +93,8 @@
 			"max": 3,
 			"stat": "leech",
 			"per": 0.05,
-			"text": "Verdiğin hasarın %{v} kadarı canına döner."
+			"text": "Verdiğin hasarın %{v} kadarı canına döner.",
+			"family": "kan"
 		},
 		{
 			"id": "dev_avcisi",
@@ -107,7 +114,8 @@
 			"max": 2,
 			"stat": "double",
 			"per": 0.25,
-			"text": "Saldırıların %{v} ihtimalle iki kez vurur."
+			"text": "Saldırıların %{v} ihtimalle iki kez vurur.",
+			"family": "firtina"
 		},
 		{
 			"id": "anka_tuyu",
@@ -118,6 +126,191 @@
 			"stat": "phoenix",
 			"per": 0.5,
 			"text": "Yere düşeceğin an bir kez canının %{v} kadarıyla kalkarsın."
+		},
+		{
+			"id": "kor_izi",
+			"name": "Kor İzi",
+			"rarity": "common",
+			"icon": "staff",
+			"max": 3,
+			"stat": "burn_bonus",
+			"per": 0.15,
+			"family": "kor",
+			"text": "Yanan düşmana %{v} fazla hasar verirsin."
+		},
+		{
+			"id": "kul_sicramasi",
+			"name": "Kül Sıçraması",
+			"rarity": "rare",
+			"icon": "mineral",
+			"max": 1,
+			"stat": "fire_splash",
+			"per": 0.4,
+			"family": "kor",
+			"text": "Ateş isabetlerin yakındaki düşmanlara %{v} hasarla sıçrar."
+		},
+		{
+			"id": "alev_dili",
+			"name": "Alev Dili",
+			"rarity": "rare",
+			"icon": "book_red",
+			"max": 1,
+			"stat": "skill_burn",
+			"per": 1,
+			"family": "kor",
+			"text": "Özel gücün vurduğu düşmanları tutuşturur."
+		},
+		{
+			"id": "ayaz_zirhi",
+			"name": "Ayaz Zırhı",
+			"rarity": "common",
+			"icon": "armor_black",
+			"max": 1,
+			"stat": "thorn_chill",
+			"per": 1,
+			"family": "ayaz",
+			"text": "Sana vuran düşman buzla yavaşlar."
+		},
+		{
+			"id": "buz_kirici",
+			"name": "Buz Kırıcı",
+			"rarity": "common",
+			"icon": "axe",
+			"max": 3,
+			"stat": "chill_bonus",
+			"per": 0.12,
+			"family": "ayaz",
+			"text": "Yavaşlamış düşmana %{v} fazla hasar verirsin."
+		},
+		{
+			"id": "kis_nefesi",
+			"name": "Kış Nefesi",
+			"rarity": "rare",
+			"icon": "book_teal",
+			"max": 1,
+			"stat": "skill_chill",
+			"per": 1,
+			"family": "ayaz",
+			"text": "Özel gücün vurduğu düşmanları yavaşlatır."
+		},
+		{
+			"id": "firtina_gozu",
+			"name": "Fırtına Gözü",
+			"rarity": "common",
+			"icon": "bow",
+			"max": 3,
+			"stat": "crit",
+			"per": 0.08,
+			"family": "firtina",
+			"text": "Saldırıların %{v} ihtimalle iki kat sert vurur."
+		},
+		{
+			"id": "yildirim_zinciri",
+			"name": "Yıldırım Zinciri",
+			"rarity": "rare",
+			"icon": "crystal_green",
+			"max": 2,
+			"stat": "chain",
+			"per": 0.25,
+			"family": "firtina",
+			"text": "Saldırıların %{v} ihtimalle yakındaki bir düşmana da sıçrar."
+		},
+		{
+			"id": "kan_bedeli",
+			"name": "Kan Bedeli",
+			"rarity": "common",
+			"icon": "sword_big",
+			"max": 3,
+			"stat": "low_hp_damage",
+			"per": 0.15,
+			"family": "kan",
+			"text": "Canın yarının altındayken hasarın %{v} artar."
+		},
+		{
+			"id": "yasam_tohumu",
+			"name": "Yaşam Tohumu",
+			"rarity": "rare",
+			"icon": "necklace",
+			"max": 2,
+			"stat": "kill_heal",
+			"per": 15,
+			"family": "kan",
+			"text": "Yendiğin her düşman sana {v} can verir."
+		},
+		{
+			"id": "demir_girdap",
+			"name": "Demir Girdap",
+			"rarity": "epic",
+			"icon": "armor_golden",
+			"max": 1,
+			"hero": "hero_knight",
+			"effects": {
+				"skill_twice": 1,
+				"skill_ward": 1.0
+			},
+			"text": "Dönen Darbe bir tur daha atar. Dönerken 1 sn hasar almazsın."
+		},
+		{
+			"id": "ayaz_yagmuru",
+			"name": "Ayaz Yağmuru",
+			"rarity": "epic",
+			"icon": "bow_golden",
+			"max": 1,
+			"hero": "hero_archer",
+			"effects": {
+				"skill_damage": 0.4,
+				"skill_chill": 1
+			},
+			"text": "Ok yağmurun %40 sert vurur ve düşmanları yavaşlatır."
+		},
+		{
+			"id": "kizil_kuyruk",
+			"name": "Kızıl Kuyruk",
+			"rarity": "epic",
+			"icon": "staff",
+			"max": 1,
+			"hero": "hero_mage",
+			"effects": {
+				"skill_splash": 0.5
+			},
+			"text": "Meteorun düştüğü yerden alev sıçrar: yakındakiler %50 hasar alır."
+		},
+		{
+			"id": "yer_sarsintisi",
+			"name": "Yer Sarsıntısı",
+			"rarity": "epic",
+			"icon": "axe",
+			"max": 1,
+			"hero": "hero_barbarian",
+			"effects": {
+				"skill_chill": 1,
+				"skill_heal": 0.1
+			},
+			"text": "Öfke Sıçrayışı vurduklarını yavaşlatır ve canının %10'unu doldurur."
+		},
+		{
+			"id": "golge_izi",
+			"name": "Gölge İzi",
+			"rarity": "epic",
+			"icon": "ring",
+			"max": 1,
+			"hero": "hero_shadow",
+			"effects": {
+				"skill_twice": 1
+			},
+			"text": "Gölge Atılışı yolundaki herkese iki kez vurur."
+		},
+		{
+			"id": "kuzgun_pazarligi",
+			"name": "Kuzgun Pazarlığı",
+			"rarity": "deal",
+			"icon": "crown",
+			"max": 1,
+			"deal": true,
+			"effects": {
+				"health": -0.2
+			},
+			"text": "Canının %20'sini ver, destansı bir lütuf al."
 		}
 	],
 	"_evolutions_not": "Lütuf Evrimleri: iki lütfun ikisi de en yüksek seviyedeyse seçimde altın EVRİM kartı çıkar. Seçilince iki parça gider, yerine evrim gelir (effects: etkinin toplam değeri, parçaların en yüksek seviyesinden güçlü). Bulunan evrimler Lütuf Defteri'ne yazılır. Sayılar ilk tahmin.",
@@ -126,49 +319,132 @@
 			"id": "buzul_alevi",
 			"name": "Buzul Alevi",
 			"icon": "snowflake",
-			"from": ["ayaz_dokunusu", "kor_alevi"],
-			"effects": {"frostfire_every": 3},
+			"from": [
+				"ayaz_dokunusu",
+				"kor_alevi"
+			],
+			"effects": {
+				"frostfire_every": 3
+			},
 			"text": "Her 3. vuruşun düşmanı hem yakar hem yavaşlatır, yakındakilere de sıçrar."
 		},
 		{
 			"id": "kilic_firtinasi",
 			"name": "Kılıç Fırtınası",
 			"icon": "arrow_golden",
-			"from": ["keskin_celik", "cifte_vurus"],
-			"effects": {"damage": 0.45, "double": 0.6},
+			"from": [
+				"keskin_celik",
+				"cifte_vurus"
+			],
+			"effects": {
+				"damage": 0.45,
+				"double": 0.6
+			},
 			"text": "Hasarın %45 artar, saldırıların %60 ihtimalle iki kez vurur."
 		},
 		{
 			"id": "kale_duvari",
 			"name": "Kale Duvarı",
 			"icon": "armor_metal",
-			"from": ["demir_deri", "kalin_kabuk"],
-			"effects": {"health": 0.6, "defense": 0.3},
+			"from": [
+				"demir_deri",
+				"kalin_kabuk"
+			],
+			"effects": {
+				"health": 0.6,
+				"defense": 0.3
+			},
 			"text": "En yüksek canın %60 artar, aldığın hasar %30 azalır."
 		},
 		{
 			"id": "kan_pinari",
 			"name": "Kan Pınarı",
 			"icon": "necklace_heart",
-			"from": ["kan_emici", "taze_nefes"],
-			"effects": {"leech": 0.2, "wave_heal": 200},
+			"from": [
+				"kan_emici",
+				"taze_nefes"
+			],
+			"effects": {
+				"leech": 0.2,
+				"wave_heal": 200
+			},
 			"text": "Verdiğin hasarın %20'si canına döner, her dalga sonunda 200 can daha dolar."
 		},
 		{
 			"id": "yikim_buyusu",
 			"name": "Yıkım Büyüsü",
 			"icon": "book_red",
-			"from": ["guc_dalgasi", "dev_avcisi"],
-			"effects": {"skill_damage": 1.0, "big_damage": 0.6},
+			"from": [
+				"guc_dalgasi",
+				"dev_avcisi"
+			],
+			"effects": {
+				"skill_damage": 1.0,
+				"big_damage": 0.6
+			},
 			"text": "Özel gücün iki kat sert vurur, elitlere ve bosslara %60 fazla hasar."
 		},
 		{
 			"id": "kullerden_dogus",
 			"name": "Küllerden Doğuş",
 			"icon": "star",
-			"from": ["anka_tuyu", "demir_deri"],
-			"effects": {"phoenix": 1.0, "health": 0.6},
+			"from": [
+				"anka_tuyu",
+				"demir_deri"
+			],
+			"effects": {
+				"phoenix": 1.0,
+				"health": 0.6
+			},
 			"text": "En yüksek canın %60 artar; yere düşeceğin an bir kez canın tam dolu kalkarsın."
+		}
+	],
+	"_families_not": "Lütuf Aileleri (Kaan'ın onayı 2026-12-11): aynı aileden 3 lütuf (evrim, parçalarının ailesi sayılır) aile gücünü açar; etkisi effects'te toplam değer olarak yazar. hero: yalnızca o kahramana sunulur (özel gücü değiştirir). deal: Kuzgun Pazarlığı; BoonServer 3 karttan birine koyar (2. dalgadan sonra, deal_chance ihtimalle, avda en çok 1 kez; Kule ve Günün Avı'nda yok). Alınınca en yüksek can %20 düşer, rastgele bir destansı lütuf gelir. Sayılar ilk tahmin (PLACEHOLDER).",
+	"family_size": 3,
+	"deal_chance": 0.2,
+	"deal_from_wave": 2,
+	"families": [
+		{
+			"id": "kor",
+			"name": "Kor",
+			"icon": "meteor",
+			"color": "f0642e",
+			"effects": {
+				"burn_power": 1.0
+			},
+			"text": "Yanma iki kat hasar verir."
+		},
+		{
+			"id": "ayaz",
+			"name": "Ayaz",
+			"icon": "snowflake",
+			"color": "3d9be8",
+			"effects": {
+				"chilled_weak": 0.25
+			},
+			"text": "Yavaşlamış düşmanlar sana %25 az hasar verir."
+		},
+		{
+			"id": "firtina",
+			"name": "Fırtına",
+			"icon": "bolt",
+			"color": "8a5be0",
+			"effects": {
+				"double": 0.15,
+				"chain": 0.15
+			},
+			"text": "Çifte vuruş ve sıçrama ihtimalin %15 artar."
+		},
+		{
+			"id": "kan",
+			"name": "Kan",
+			"icon": "heart_fill",
+			"color": "d83a5c",
+			"effects": {
+				"leech": 0.05,
+				"kill_heal": 10
+			},
+			"text": "Can çalman %5 artar, her düşman 10 can daha verir."
 		}
 	]
 }

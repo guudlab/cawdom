@@ -9,6 +9,11 @@ extends Node
 ## Kartı sunucu çeker ve seçimi doğrular; istemci yalnızca hangi kartı
 ## seçtiğini söyler. Takımın seçim durumu (`picking`) ve herkesin lütufları
 ## (`slot_boons`) eşitlenir. Yalnızca av modunda çalışır (düelloda yok).
+##
+## Kahramana özel lütuflar yalnızca o kahramana sunulur. Kuzgun Pazarlığı:
+## BoonRules.deal_from_wave() dalgasından sonra, deal_chance ihtimalle kartlardan
+## biri pazarlık kartı olur (oyuncu başına avda en çok 1 kez sunulur; Kule ve
+## Günün Avı'nda yok). Süre dolunca otomatik seçim pazarlığı almaz.
 
 ## İstemci (ve oynayan oda sahibi): bu cihazın oyuncusuna yeni kartlar geldi.
 signal offer_changed()
@@ -43,6 +48,8 @@ var picks_made: int = 0
 var auto_picks: int = 0
 var rerolls_used: int = 0
 var evolutions_made: int = 0
+var deals_offered: int = 0
+var deals_taken: int = 0
 ## Yuva -> o yuvaya sunulan kartlar.
 var _offers: Dictionary = {}
 ## RPC'ler tick dışında gelir; tick içinde işlenir (can yalnızca tick içinde değişmeli).
@@ -74,6 +81,8 @@ func _on_server_start() -> void:
 	auto_picks = 0
 	rerolls_used = 0
 	evolutions_made = 0
+	deals_offered = 0
+	deals_taken = 0
 
 
 # --- Sorgular (her süreç) ---
@@ -184,6 +193,11 @@ func _process(delta: float) -> void:
 	for i in ids.size():
 		if BoonRules.is_evolution(str(ids[i])):
 			index = i
+	# --boon-deal: pazarlık kartı varsa bot onu seçer (pazarlığın uçtan uca denemesi).
+	if OS.get_cmdline_user_args().has("--boon-deal"):
+		for i in ids.size():
+			if BoonRules.is_deal(str(ids[i])):
+				index = i
 	print("[boon] bot: kart seçiliyor (%s)" % [ids])
 	request_pick(index)
 
@@ -204,9 +218,15 @@ func open_round(players: Array[Player], cleared_wave: int, tick: int) -> void:
 	for avatar in players:
 		if avatar.peer_id == 0:
 			continue
-		var ids := BoonRules.offer(avatar.boons, _rng)
+		var hero_id := HeroCatalog.id_of(avatar.hero)
+		var ids := BoonRules.offer(avatar.boons, _rng, -1, [] as Array[String], hero_id)
 		if ids.is_empty():
 			continue
+		if _deal_now(avatar, cleared_wave):
+			avatar.boon_deal_offered = true
+			ids = BoonRules.with_deal(ids)
+			deals_offered += 1
+			print("[boon] oyuncu %d pazarlık kartı aldı" % avatar.peer_id)
 		_offers[avatar.slot] = ids
 		states[avatar.slot] = State.CHOOSING
 	picking = states
@@ -214,7 +234,8 @@ func open_round(players: Array[Player], cleared_wave: int, tick: int) -> void:
 		if not _offers.has(avatar.slot):
 			continue
 		if CompanionRules.is_companion(avatar.peer_id):
-			_apply_pick(avatar, BoonRules.companion_choice(_offers[avatar.slot]), false)
+			var ratio := float(avatar.health) / float(maxi(avatar.max_health(), 1))
+			_apply_pick(avatar, BoonRules.companion_choice(_offers[avatar.slot], ratio), false)
 		else:
 			_send_offer(avatar)
 	print("[boon] tur %d açıldı (dalga %d temizlendi, %d oyuncu seçiyor)" % [
@@ -242,8 +263,14 @@ func server_tick(tick: int) -> void:
 	if tick >= deadline_tick:
 		for avatar: Player in roster.slots:
 			if state_of(avatar.slot) == State.CHOOSING:
+				# Süre doldu: pazarlık dışındaki kartlardan biri.
 				var ids: Array[String] = _offers.get(avatar.slot, [] as Array[String])
-				_apply_pick(avatar, _rng.randi_range(0, maxi(ids.size() - 1, 0)), true)
+				var choices: Array[int] = []
+				for i in ids.size():
+					if not BoonRules.is_deal(ids[i]):
+						choices.append(i)
+				var index := choices[_rng.randi_range(0, choices.size() - 1)] if not choices.is_empty() else 0
+				_apply_pick(avatar, index, true)
 
 
 ## Sunucu: yeni av ya da av bitti: herkesin lütfu silinir, seçim kapanır.
@@ -286,7 +313,10 @@ func _apply_reroll(avatar: Player) -> void:
 	avatar.boon_rerolls -= 1
 	rerolls_used += 1
 	var old: Array[String] = _offers.get(avatar.slot, [] as Array[String])
-	_offers[avatar.slot] = BoonRules.offer(avatar.boons, _rng, -1, old)
+	_offers[avatar.slot] = BoonRules.offer(avatar.boons, _rng, -1, old, HeroCatalog.id_of(avatar.hero))
+	# Pazarlık kartı (evrim kartı gibi) yenilemede de kalır.
+	if old.has(BoonRules.DEAL):
+		_offers[avatar.slot] = BoonRules.with_deal(_offers[avatar.slot])
 	print("[boon] oyuncu %d kartları yeniledi: %s" % [avatar.peer_id, _offers[avatar.slot]])
 	_send_offer(avatar)
 
@@ -296,7 +326,15 @@ func _apply_pick(avatar: Player, index: int, automatic: bool) -> void:
 	if ids.is_empty():
 		return
 	var id := ids[clampi(index, 0, ids.size() - 1)]
-	avatar.set_boons(BoonRules.add(avatar.boons, id))
+	if BoonRules.is_deal(id):
+		var deal := BoonRules.take_deal(avatar.boons, HeroCatalog.id_of(avatar.hero), _rng)
+		avatar.set_boons(deal["levels"])
+		if str(deal["gained"]) != "":
+			deals_taken += 1
+			print("[boon] oyuncu %d pazarlık yaptı: %s (en yüksek can %d)" % [
+				avatar.peer_id, deal["gained"], avatar.max_health()])
+	else:
+		avatar.set_boons(BoonRules.add(avatar.boons, id))
 	picks_made += 1
 	if BoonRules.is_evolution(id) and avatar.boons.has(id):
 		evolutions_made += 1
@@ -311,6 +349,21 @@ func _apply_pick(avatar: Player, index: int, automatic: bool) -> void:
 	slot_boons = texts
 	print("[boon] oyuncu %d seçti: %s (seviye %d)%s" % [
 		avatar.peer_id, id, int(avatar.boons.get(id, 0)), " [süre doldu]" if automatic else ""])
+
+
+## Bu turda bu oyuncuya pazarlık kartı çıkar mı? Kule ve Günün Avı'nda hiç.
+## `--boon-deal` (doğrulama) ilk turda kesin çıkarır.
+func _deal_now(avatar: Player, cleared_wave: int) -> bool:
+	if avatar.boon_deal_offered:
+		return false
+	var hunt := HuntDirector.current
+	if hunt != null and (hunt.tower or hunt.daily):
+		return false
+	if not BoonRules.deal_ready(avatar.boons, HeroCatalog.id_of(avatar.hero)):
+		return false
+	if OS.get_cmdline_user_args().has("--boon-deal"):
+		return true
+	return cleared_wave >= BoonRules.deal_from_wave() and _rng.randf() < BoonRules.deal_chance()
 
 
 ## Kopan oyuncu geri geldi: seçim sürüyorsa kartları yeni bağlantısına gider.
