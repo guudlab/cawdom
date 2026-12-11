@@ -1,0 +1,110 @@
+{
+	"_not": "PLACEHOLDER: Altın Dükkânı (Kaan'ın onayı 2026-12-11). Bütün fiyat ve miktarlar ilk tahmindir. Kurallar değişmez: rastgele içerikli hiçbir şey satılmaz (sandık yok), her teklifin içeriği ve fiyatı baştan görünür, gerçek para yok, Mavi Elmas satılmaz. Günün Yıldızı yalnızca 3B modeli olan silahlardan seçilir (bkz. WeaponLook.MODELS). Günün teklifleri tarihten türetilir (herkese aynı), kostüm vitrini haftadan. Seviye Puanı teklifi şimdilik yok (puanla kahraman yükseltme henüz yok). Kimlikler (id) kalıcıdır; alınanlar kayıtta bu kimlikle durur.",
+	"gift": {
+		"gold": 150
+	},
+	"featured": {
+		"rarity": "rare",
+		"price": 900,
+		"templates": [
+			"kilic_dev",
+			"balta_bataklik",
+			"kilic_diken",
+			"yay_altin",
+			"ok_ayaz",
+			"yay_yosun",
+			"kitap_kizil",
+			"kitap_ayaz"
+		]
+	},
+	"fixed": [
+		{
+			"id": "tuy_5",
+			"type": "currency",
+			"currency": "feathers",
+			"amount": 5,
+			"price": 400
+		}
+	],
+	"daily": {
+		"materials": 2,
+		"items": 2
+	},
+	"materials": [
+		{
+			"id": "mat_diken_10",
+			"material": "diken_lifi",
+			"amount": 10,
+			"price": 180
+		},
+		{
+			"id": "mat_yosun_6",
+			"material": "yosun_kabugu",
+			"amount": 6,
+			"price": 220
+		},
+		{
+			"id": "mat_bogurtlen_2",
+			"material": "bogurtlen_taci_parcasi",
+			"amount": 2,
+			"price": 300
+		},
+		{
+			"id": "mat_diken_25",
+			"material": "diken_lifi",
+			"amount": 25,
+			"price": 420
+		}
+	],
+	"items": [
+		{
+			"id": "esya_zirh_kabuk",
+			"template": "zirh_kabuk",
+			"price": 300
+		},
+		{
+			"id": "esya_zirh_demir",
+			"template": "zirh_demir",
+			"price": 350
+		},
+		{
+			"id": "esya_tilsim_tuy",
+			"template": "tilsim_tuy",
+			"price": 300
+		},
+		{
+			"id": "esya_tilsim_kar",
+			"template": "tilsim_kar",
+			"price": 350
+		},
+		{
+			"id": "esya_kilic_diken",
+			"template": "kilic_diken",
+			"price": 320
+		},
+		{
+			"id": "esya_yay_yosun",
+			"template": "yay_yosun",
+			"price": 320
+		},
+		{
+			"id": "esya_asa_kor",
+			"template": "asa_kor",
+			"price": 320
+		}
+	],
+	"costumes": {
+		"count": 6,
+		"epic": 1,
+		"prices": {
+			"rare": {
+				"currency": "feathers",
+				"price": 40
+			},
+			"epic": {
+				"currency": "gems",
+				"price": 350
+			}
+		}
+	}
+}

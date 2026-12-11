@@ -38,8 +38,7 @@ const MENU: Array[Dictionary] = [
 	{"id": "gear", "label": "Ekipman", "icon": "gear", "soon": ""},
 	{"id": "tower", "label": "Kule", "icon": "tower", "soon": ""},
 	{"id": "daily", "label": "Günün Avı", "icon": "attack", "soon": ""},
-	{"id": "shop", "label": "Dükkân", "icon": "shop",
-		"soon": "Altınla alınan eşyalar ve teklifler burada olacak."},
+	{"id": "shop", "label": "Dükkân", "icon": "shop", "soon": ""},
 	{"id": "season", "label": "Sezon Yolu", "icon": "season", "soon": "",
 		"size": Vector2(240, 100)},
 	{"id": "kingdom", "label": "Krallık", "icon": "kingdom", "soon": "",
@@ -117,6 +116,8 @@ var _costume_modal: CostumeModal
 var _trophy_modal: TrophyModal
 var _tower_page: TowerPage
 var _daily_page: DailyPage
+var _shop_page: ShopPage
+var _shop_badge: PanelContainer
 var _daily_badge: PanelContainer
 var _calendar_modal: LoginCalendarModal
 var _calendar_badge: PanelContainer
@@ -273,6 +274,11 @@ func _show_level() -> void:
 			count = DailyRules.tries_left(daily)
 		_daily_badge.visible = count > 0
 		(_daily_badge.get_child(0) as Label).text = str(count)
+	if _shop_badge != null:
+		# Dükkân: alınmamış Günün Hediyesi.
+		var gift := ShopRules.claimable_count(progress, today)
+		_shop_badge.visible = gift > 0
+		(_shop_badge.get_child(0) as Label).text = str(gift)
 	var login := LoginCalendarRules.claimable_count(progress, today)
 	_calendar_badge.visible = login > 0
 	(_calendar_badge.get_child(0) as Label).text = "!"
@@ -470,6 +476,10 @@ func _build_menu() -> void:
 			button.pressed.connect(func() -> void: _tower_page.open())
 			_tower_badge = _count_badge(button)
 			_tower_badge.name = "TowerBadge"
+		elif entry["id"] == "shop":
+			button.pressed.connect(func() -> void: _shop_page.open())
+			_shop_badge = _count_badge(button)
+			_shop_badge.name = "ShopBadge"
 		elif entry["id"] == "daily":
 			button.pressed.connect(func() -> void: _daily_page.open())
 			_daily_badge = _count_badge(button)
@@ -935,6 +945,9 @@ func _build_modals() -> void:
 	_cover_stage(_daily_page)
 	_daily_page.solo_requested.connect(func() -> void: daily_requested.emit(false))
 	_daily_page.team_requested.connect(func() -> void: daily_requested.emit(true))
+	_shop_page = ShopPage.new()
+	add_child(_shop_page)
+	_cover_stage(_shop_page)
 	_calendar_modal = LoginCalendarModal.new()
 	add_child(_calendar_modal)
 	_bestiary_modal = BestiaryModal.new()
@@ -973,6 +986,8 @@ func _build_modals() -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
 	_bestiary_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
+	_shop_page.purchased.connect(func(title: String, cards: Array) -> void:
+		_chest_opening.show_cards(title, "", cards))
 
 
 ## Tam sayfa ekran lobiyi tümüyle örter: açıkken lobinin 3B sahnesi boşuna
@@ -1007,6 +1022,7 @@ func apply_safe_area() -> void:
 	_gear_page.apply_safe_area()
 	_tower_page.apply_safe_area()
 	_daily_page.apply_safe_area()
+	_shop_page.apply_safe_area()
 	if stage != null:
 		stage.set_selected(LocalProfile.hero, false)
 
