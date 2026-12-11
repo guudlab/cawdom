@@ -72,6 +72,9 @@ jobs:
       - name: Lütuf Evrimi (iki parçayla başla, Buzul Alevi seçilir)
         run: python3 tools/hunt_check.py --godot "$GODOT" --evolve --port 24590
 
+      - name: Lütuf Aileleri ve Kuzgun Pazarlığı (aile gücüyle başla, pazarlık seçilir)
+        run: python3 tools/hunt_check.py --godot "$GODOT" --deal --port 24600
+
       - name: Günün Avı (tek boss, puan ve kayıt)
         run: python3 tools/hunt_check.py --godot "$GODOT" --daily --duration 70
 

@@ -421,6 +421,23 @@ func _update_boons(local: Player) -> void:
 		# Lütuf Evrimi alındı: bu cihazın Lütuf Defteri'ne yazılır.
 		if BoonRules.is_evolution(id) and BoonBook.record(id):
 			print("[boon] Lütuf Defteri: yeni evrim %s" % id)
+	# Açılan aile güçleri: ailenin renginde, simgeli çip.
+	for family in BoonRules.active_families(levels):
+		_boon_row.add_child(_family_chip(family))
+
+
+## Açılmış aile gücü: ailenin renginde yuvarlak çip, içinde ailenin simgesi.
+func _family_chip(family: String) -> Control:
+	var info := BoonRules.family(family)
+	var chip := Ui.panel(Ui.box(BoonPicker.family_color(family), Ui.GOLD_LIGHT, BOON_CHIP * 0.5, 3.0))
+	chip.name = "Family_" + family
+	chip.custom_minimum_size = Vector2.ONE * BOON_CHIP
+	chip.tooltip_text = "%s gücü: %s" % [str(info.get("name", "")), str(info.get("text", ""))]
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon := Ui.icon_rect(str(info.get("icon", "")), BOON_CHIP * 0.5, Color.WHITE)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	chip.add_child(icon)
+	return chip
 
 
 ## Seçilen lütuf: krem yuvarlak çip (kenarı nadirlik renginde), içinde

@@ -54,6 +54,14 @@ const PERK_EMBER_EVERY: int = 3
 const FROSTFIRE_SPLASH_RADIUS: float = 2.6
 const FROSTFIRE_SPLASH_SCALE: float = 0.5
 const FROSTFIRE_CHILL_SCALE: float = 0.25
+## Lütuf Aileleri: Kül Sıçraması ve Kızıl Kuyruk'un sıçrama yarıçapı; Yıldırım
+## Zinciri'nin uzanabildiği mesafe ve hasar oranı; Kan Bedeli'nin can eşiği;
+## Fırtına Gözü'nün çarpanı.
+const BOON_SPLASH_RADIUS: float = 2.6
+const BOON_CHAIN_RADIUS: float = 4.5
+const BOON_CHAIN_SCALE: float = 0.6
+const BOON_LOW_HP_BELOW: float = 0.5
+const BOON_CRIT_FACTOR: float = 2.0
 ## Dev Avcısı: bosslara hasar çarpanı.
 const PERK_GIANT_FACTOR: float = 1.2
 ## "Buz Dokunuşu": her kaçıncı isabetli saldırı buz elementiyle vurur.
@@ -178,6 +186,14 @@ func resolve_attack(attacker: Player) -> void:
 		weapon_hits[weapon.id] = int(weapon_hits.get(weapon.id, 0)) + 1
 	if frostfire:
 		dealt += _frostfire(attacker, hit, attacker.scaled_damage(weapon.damage))
+	# Kül Sıçraması: ateş isabeti yakındaki vurulmamış düşmanlara sıçrar.
+	if not hit.is_empty() and element == Element.Kind.FIRE and attacker.boon("fire_splash") > 0.0:
+		dealt += _boon_splash(attacker, hit, attacker.scaled_damage(weapon.damage) * attacker.boon("fire_splash"),
+			Element.Kind.FIRE)
+	# Yıldırım Zinciri: saldırı bu ihtimalle en yakın vurulmamış düşmana da sıçrar.
+	var chain := attacker.boon("chain")
+	if not hit.is_empty() and chain > 0.0 and _rng.randf() < chain:
+		dealt += _boon_chain(attacker, hit, attacker.scaled_damage(weapon.damage))
 	_boon_leech(attacker, dealt)
 
 
@@ -200,6 +216,45 @@ func _frostfire(attacker: Player, hit: Array, amount: int) -> int:
 				added += splash
 				break
 	return added
+
+
+## Kül Sıçraması / Kızıl Kuyruk: vurulanların yakınındaki vurulmamış
+## düşmanlara `amount` hasar. Döner: eklenen hasar.
+func _boon_splash(attacker: Player, hit: Array, amount: float, element: int) -> int:
+	var added := 0
+	var splash := maxi(1, roundi(amount))
+	for enemy in _living_enemies():
+		if hit.has(enemy):
+			continue
+		for target: Variant in hit:
+			if target is Enemy and _flat(enemy.position, (target as Enemy).position) <= BOON_SPLASH_RADIUS:
+				_queue_hit(enemy, splash, element, attacker.peer_id)
+				added += splash
+				break
+	if added > 0:
+		boon_triggers += 1
+	return added
+
+
+## Yıldırım Zinciri: vurulanlardan birine en yakın, vurulmamış düşmana sıçrar.
+func _boon_chain(attacker: Player, hit: Array, amount: int) -> int:
+	var best: Enemy = null
+	var best_distance := BOON_CHAIN_RADIUS
+	for enemy in _living_enemies():
+		if hit.has(enemy):
+			continue
+		for target: Variant in hit:
+			if target is Enemy:
+				var distance := _flat(enemy.position, (target as Enemy).position)
+				if distance <= best_distance:
+					best = enemy
+					best_distance = distance
+	if best == null:
+		return 0
+	var damage := maxi(1, roundi(amount * BOON_CHAIN_SCALE))
+	_queue_hit(best, damage, Element.Kind.PHYSICAL, attacker.peer_id)
+	boon_triggers += 1
+	return damage
 
 
 ## Kan Emici lütfu: verilen hasarın bir kısmı saldırana can olarak döner.
@@ -266,7 +321,34 @@ func _perk_damage(attacker: Player, enemy: Node3D, amount: int, element: int) ->
 	if big > 0.0 and (enemy is BossEnemy or (enemy is AiEnemy and (enemy as AiEnemy).elite)):
 		boon_triggers += 1
 		scale *= 1.0 + big
+	scale *= _family_scale(attacker, enemy)
 	return amount if scale == 1.0 else int(round(amount * scale))
+
+
+## Lütuf Aileleri'nin isabet çarpanı: Kor İzi (yanan düşmana), Buz Kırıcı
+## (yavaşlamış düşmana), Kan Bedeli (canı yarının altındayken), Fırtına Gözü
+## (ihtimalle iki kat).
+func _family_scale(attacker: Player, enemy: Node3D) -> float:
+	var scale := 1.0
+	if enemy is Enemy:
+		var tick := NetworkTime.tick
+		var burn_bonus := attacker.boon("burn_bonus")
+		if burn_bonus > 0.0 and StatusRules.is_active((enemy as Enemy).burn_until, tick):
+			boon_triggers += 1
+			scale *= 1.0 + burn_bonus
+		var chill_bonus := attacker.boon("chill_bonus")
+		if chill_bonus > 0.0 and StatusRules.is_active((enemy as Enemy).chill_until, tick):
+			boon_triggers += 1
+			scale *= 1.0 + chill_bonus
+	var low := attacker.boon("low_hp_damage")
+	if low > 0.0 and float(attacker.health) < float(attacker.max_health()) * BOON_LOW_HP_BELOW:
+		boon_triggers += 1
+		scale *= 1.0 + low
+	var crit := attacker.boon("crit")
+	if crit > 0.0 and _rng.randf() < crit:
+		boon_triggers += 1
+		scale *= BOON_CRIT_FACTOR
+	return scale
 
 
 ## Keskin Göz çarpanı: hedef pasifin mesafesinden uzaktaysa 1 + bonus, değilse 1.
@@ -437,12 +519,37 @@ func resolve_skill(attacker: Player) -> void:
 func _deal_skill(attacker: Player, skill: SkillStats, enemies: Array[Node3D], hits: Array[int]) -> void:
 	# Yetenek dalları: güç (hasar), can çalma ve güçten sonra koruma.
 	var base := int(round(skill.damage * (1.0 + attacker.skill_power + attacker.boon("skill_damage"))))
+	# Lütuflar: Alev Dili güce ateş, Kış Nefesi buz katar (gücün kendi elementi
+	# yoksa); Demir Girdap / Gölge İzi güç iki kez vurur.
+	var element := skill.element
+	if element == Element.Kind.PHYSICAL:
+		if attacker.boon("skill_burn") > 0.0:
+			element = Element.Kind.FIRE
+		elif attacker.boon("skill_chill") > 0.0:
+			element = Element.Kind.FROST
+	var strikes := 2 if attacker.boon("skill_twice") > 0.0 else 1
 	var dealt := 0
+	var struck: Array = []
 	for i in hits:
-		var amount := _perk_damage(attacker, enemies[i], attacker.scaled_damage(base), skill.element)
-		_queue_hit(enemies[i], amount, skill.element, attacker.peer_id)
-		dealt += amount
+		var amount := _perk_damage(attacker, enemies[i], attacker.scaled_damage(base), element)
+		for strike in strikes:
+			_queue_hit(enemies[i], amount, element, attacker.peer_id)
+			dealt += amount
+		struck.append(enemies[i])
 		skill_hits += 1
+	if element != skill.element or strikes > 1:
+		boon_triggers += 1
+	# Kızıl Kuyruk: gücün vurduğu yerden alev sıçrar.
+	if not struck.is_empty() and attacker.boon("skill_splash") > 0.0:
+		dealt += _boon_splash(attacker, struck, attacker.scaled_damage(base) * attacker.boon("skill_splash"),
+			Element.Kind.FIRE)
+	# Yer Sarsıntısı: güç bir düşmana değdiyse can dolar.
+	if not struck.is_empty() and attacker.boon("skill_heal") > 0.0:
+		attacker.heal(int(round(attacker.max_health() * attacker.boon("skill_heal"))))
+		boon_triggers += 1
+	# Demir Girdap: güçten sonra bir süre hiç hasar alınmaz.
+	if attacker.boon("skill_ward") > 0.0:
+		attacker.boon_ward_until_tick = NetworkTime.tick + int(round(attacker.boon("skill_ward") * Balance.TICKRATE))
 	if attacker.skill_leech > 0.0 and dealt > 0:
 		attacker.heal(int(round(dealt * attacker.skill_leech)))
 		skill_branch_triggers += 1
@@ -463,6 +570,7 @@ func queue_enemy_strike(enemy: AiEnemy, tick: int, players: Array[Player]) -> vo
 	for player in players:
 		positions[player] = player.position
 	_pending_strikes.append({
+		"source": enemy,
 		"origin": enemy.position,
 		"facing": enemy.facing,
 		"aim": enemy.aim_point,
@@ -509,12 +617,17 @@ func _tick_statuses(tick: int) -> void:
 				enemy.clear_status()
 			continue
 		if StatusRules.burn_ticks_now(enemy.burn_start, enemy.burn_until, tick):
+			# Kor ailesinin gücü: yakan oyuncunun yanması daha sert.
+			var burner := _player_of(enemy.burn_by)
+			var power := burner.boon("burn_power") if burner != null else 0.0
 			_pending_hits.append({
 				"target": enemy,
-				"amount": CombatRules.damage(Balance.BURN_DAMAGE, 0, 0,
+				"amount": CombatRules.damage(roundi(Balance.BURN_DAMAGE * (1.0 + power)), 0, 0,
 					enemy.element_multiplier(Element.Kind.FIRE)),
 				"by": enemy.burn_by,
 			})
+			if power > 0.0:
+				boon_triggers += 1
 			burn_hits += 1
 		enemy.status_flags = StatusRules.flags(enemy.burn_until, enemy.chill_until, tick)
 
@@ -572,6 +685,7 @@ func _resolve_due_strikes(tick: int) -> void:
 				_pending_hits.append({
 					"target": player,
 					"amount": CombatRules.damage(roundi((strike["stats"] as EnemyStats).damage * _difficulty()), 0, 0),
+					"source": strike.get("source"),
 				})
 	_pending_strikes = remaining
 
@@ -615,6 +729,7 @@ func _apply_pending_hits(tick: int) -> void:
 					enemy.apply_element(element, tick, int(hit.get("by", 0)))
 				enemy_damaged.emit(int(hit.get("by", 0)), before - enemy.health)
 				if before > 0 and not enemy.is_targetable():
+					_boon_kill_heal(int(hit.get("by", 0)))
 					enemy_killed.emit(int(hit.get("by", 0)), enemy is BossEnemy, enemy.position)
 					if enemy is AiEnemy:
 						enemy_kind_killed.emit(int(hit.get("by", 0)), (enemy as AiEnemy).kind(), enemy.position)
@@ -624,8 +739,15 @@ func _apply_pending_hits(tick: int) -> void:
 				pvp_blocked += 1
 				continue
 			if player.is_targetable():
+				# Demir Girdap: güçten sonraki kısa sürede hasar alınmaz.
+				if not hit.get("pvp", false) and tick <= player.boon_ward_until_tick:
+					boon_triggers += 1
+					continue
 				var before := player.health
 				var amount: int = hit["amount"]
+				var source: Variant = hit.get("source")
+				if source is Enemy and is_instance_valid(source) and not hit.get("pvp", false):
+					amount = _boon_against_source(player, source as Enemy, amount, tick)
 				if hit.get("pvp", false):
 					pvp_hits += 1
 				# Kanat Kalkanı: kaldırmadan sonra hasar yarıya iner.
@@ -643,6 +765,33 @@ func _apply_pending_hits(tick: int) -> void:
 				player_damaged.emit(player.peer_id, before - player.health, player.is_downed())
 	_pending_hits.clear()
 	_pending_hits.append_array(chained)
+
+
+## Ayaz ailesi: Ayaz Zırhı vuran düşmanı üşütür; ailenin gücü üşümüş
+## düşmanın vuruşunu küçültür. Döner: oyuncuya işleyecek hasar.
+func _boon_against_source(player: Player, source: Enemy, amount: int, tick: int) -> int:
+	if not source.is_targetable():
+		return amount
+	var weak := player.boon("chilled_weak")
+	if weak > 0.0 and StatusRules.is_active(source.chill_until, tick):
+		amount = maxi(1, int(round(amount * (1.0 - weak))))
+		boon_triggers += 1
+	if player.boon("thorn_chill") > 0.0:
+		source.apply_element(Element.Kind.FROST, tick, player.peer_id)
+		chills_applied += 1
+		boon_triggers += 1
+	return amount
+
+
+## Yaşam Tohumu (ve Kan ailesinin gücü): düşman yenen oyuncuya can.
+func _boon_kill_heal(peer_id: int) -> void:
+	var killer := _player_of(peer_id)
+	if killer == null:
+		return
+	var heal := int(round(killer.boon("kill_heal")))
+	if heal > 0 and killer.health < killer.max_health():
+		killer.heal(heal)
+		boon_triggers += 1
 
 
 ## Büyücü pasifi Kor Zinciri: yakan oyuncu bu pasife sahipse yanarken ölen

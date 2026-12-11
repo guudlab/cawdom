@@ -12,15 +12,29 @@ extends RefCounted
 ## seviyedeyse teklifte altın EVRİM kartı çıkar. Seçilince iki parça silinir,
 ## yerine evrim gelir (seviyesi hep 1). Evrimin etkileri "effects"te toplam
 ## değer olarak yazar. Bir parçayı tüketen evrim varsa o parça bir daha sunulmaz.
+##
+## Lütuf Aileleri (Kaan'ın onayı 2026-12-11): lütufların bir kısmı bir aileye
+## bağlıdır (kor, ayaz, firtina, kan). Aynı aileden FAMILY_SIZE lütuf olunca aile
+## gücü açılır; etkileri `value` toplamına eklenir. Evrim, parçalarının
+## ailelerinde sayılır. "hero" alanı olan lütuf yalnızca o kahramana sunulur
+## (özel gücünü değiştirir). Kuzgun Pazarlığı (DEAL) sıradan havuzda değildir:
+## BoonServer kartlardan birine koyar (bkz. deal_ready, take_deal).
 
 const EVOLUTION: String = "evolution"
+const DEAL_RARITY: String = "deal"
+## Kuzgun Pazarlığı kartının kimliği.
+const DEAL: String = "kuzgun_pazarligi"
 const RARITIES: Array[String] = ["common", "rare", "epic", EVOLUTION]
 ## Kartın üstündeki kurdelede yazan ad.
-const RARITY_NAMES: Dictionary = {"common": "SIRADAN", "rare": "NADİR", "epic": "DESTANSI", EVOLUTION: "EVRİM"}
+const RARITY_NAMES: Dictionary = {"common": "SIRADAN", "rare": "NADİR", "epic": "DESTANSI", EVOLUTION: "EVRİM",
+	DEAL_RARITY: "PAZARLIK"}
 ## Değeri yüzde olarak gösterilen etkiler (diğerleri düz sayı).
 const PERCENT_STATS: Array[String] = [
 	"damage", "health", "defense", "skill_damage", "leech", "big_damage", "double", "phoenix",
+	"burn_bonus", "fire_splash", "chill_bonus", "crit", "chain", "low_hp_damage",
 ]
+## Yapay zekâ takım arkadaşı Kuzgun Pazarlığı'nı canı bu oranın altındayken almaz.
+const DEAL_AI_MIN_HEALTH: float = 0.7
 ## Kalın Kabuk ile toplam savunma (ekipmanla birlikte) bu sınırı aşmaz.
 const MAX_DEFENSE: float = 0.5
 
@@ -33,11 +47,91 @@ static func all() -> Array:
 	return table().get("boons", [])
 
 
-## Sıradan lütufların kimlikleri (evrimler hariç).
+## Herkese sunulan lütufların kimlikleri (evrimler, kahramana özel lütuflar ve
+## Kuzgun Pazarlığı hariç).
 static func ids() -> Array[String]:
 	var result: Array[String] = []
 	for entry: Dictionary in all():
+		if str(entry.get("hero", "")) == "" and not entry.get("deal", false):
+			result.append(str(entry["id"]))
+	return result
+
+
+## Yalnızca bu kahramana sunulan lütuflar.
+static func hero_ids(hero_id: String) -> Array[String]:
+	var result: Array[String] = []
+	if hero_id == "":
+		return result
+	for entry: Dictionary in all():
+		if str(entry.get("hero", "")) == hero_id:
+			result.append(str(entry["id"]))
+	return result
+
+
+## Kahramana özel lütfun kahramanı ("" herkesin).
+static func hero_of(id: String) -> String:
+	return str(find(id).get("hero", ""))
+
+
+static func is_deal(id: String) -> bool:
+	return id == DEAL
+
+
+# --- Aileler ---
+
+static func families() -> Array:
+	return table().get("families", [])
+
+
+static func family_ids() -> Array[String]:
+	var result: Array[String] = []
+	for entry: Dictionary in families():
 		result.append(str(entry["id"]))
+	return result
+
+
+static func family(id: String) -> Dictionary:
+	for entry: Dictionary in families():
+		if str(entry.get("id", "")) == id:
+			return entry
+	return {}
+
+
+## Lütfun ailesi ("" ailesiz).
+static func family_of(id: String) -> String:
+	return str(find(id).get("family", ""))
+
+
+static func family_size() -> int:
+	return maxi(1, int(table().get("family_size", 3)))
+
+
+## Ailelerin sayısı {aile: sahip olunan farklı lütuf}. Evrim, parçalarının
+## ailelerinde sayılır.
+static func family_counts(levels: Dictionary) -> Dictionary:
+	var counts: Dictionary = {}
+	for id in family_ids():
+		counts[id] = 0
+	for id: String in levels.keys():
+		if int(levels[id]) <= 0:
+			continue
+		var members: Array[String] = [id]
+		if is_evolution(id):
+			members = parts(id)
+		for member in members:
+			var name := family_of(member)
+			if counts.has(name):
+				counts[name] = int(counts[name]) + 1
+	return counts
+
+
+## Gücü açılmış aileler.
+static func active_families(levels: Dictionary) -> Array[String]:
+	var result: Array[String] = []
+	var counts := family_counts(levels)
+	for id in family_ids():
+		if int(counts.get(id, 0)) >= family_size():
+			result.append(id)
 	return result
 
 
@@ -52,9 +146,11 @@ static func evolution_ids() -> Array[String]:
 	return result
 
 
-## Lütuflar ve evrimler (ağ metni ve HUD sırası).
+## Bütün lütuflar (kahramana özel ve Pazarlık dahil) ve evrimler (ağ metni ve HUD sırası).
 static func all_ids() -> Array[String]:
-	var result := ids()
+	var result: Array[String] = []
+	for entry: Dictionary in all():
+		result.append(str(entry["id"]))
 	result.append_array(evolution_ids())
 	return result
 
@@ -125,6 +221,8 @@ static func max_level(id: String) -> int:
 static func rarity(id: String) -> String:
 	if is_evolution(id):
 		return EVOLUTION
+	if is_deal(id):
+		return DEAL_RARITY
 	return str(find(id).get("rarity", "common"))
 
 
@@ -150,9 +248,14 @@ static func offer_size() -> int:
 	return int(table().get("offer_size", 3))
 
 
-## `stat` etkisinin `levels`e göre toplam değeri (ör. "damage" -> 0.24).
+## `stat` etkisinin `levels`e göre toplam değeri (ör. "damage" -> 0.24); açılmış
+## aile güçleri dahil.
 static func value(levels: Dictionary, stat: String) -> float:
 	var total := 0.0
+	if levels.is_empty():
+		return total
+	for name in active_families(levels):
+		total += float((family(name).get("effects", {}) as Dictionary).get(stat, 0.0))
 	for id: String in levels.keys():
 		var entry := find(id)
 		if entry.has("effects"):
@@ -172,7 +275,7 @@ static func level_value(id: String, level: int) -> float:
 ## Kart metni, `level` seviyesindeki toplam değerle.
 static func describe(id: String, level: int) -> String:
 	var entry := find(id)
-	if is_evolution(id):
+	if is_evolution(id) or entry.has("effects"):
 		return str(entry.get("text", ""))
 	var amount := level_value(id, level)
 	var shown: String
@@ -184,11 +287,13 @@ static func describe(id: String, level: int) -> String:
 
 
 ## Seçimde sunulabilecek lütuflar: en yüksek seviyeye varmamış ve bir evrime
-## dönüşmemiş olanlar.
-static func available(levels: Dictionary) -> Array[String]:
+## dönüşmemiş olanlar; `hero_id` verilirse o kahramanın özel lütufları da.
+static func available(levels: Dictionary, hero_id: String = "") -> Array[String]:
 	var result: Array[String] = []
 	var used := consumed(levels)
-	for id in ids():
+	var pool := ids()
+	pool.append_array(hero_ids(hero_id))
+	for id in pool:
 		if int(levels.get(id, 0)) < max_level(id) and not used.has(id):
 			result.append(id)
 	return result
@@ -197,10 +302,10 @@ static func available(levels: Dictionary) -> Array[String]:
 ## Teklif: nadirlik ağırlığıyla, birbirinden farklı en çok `count` lütuf.
 ## `exclude` (ör. yenilemeden önceki kartlar) yeterince seçenek varsa dışarıda kalır.
 static func offer(levels: Dictionary, rng: RandomNumberGenerator, count: int = -1,
-		exclude: Array[String] = []) -> Array[String]:
+		exclude: Array[String] = [], hero_id: String = "") -> Array[String]:
 	if count < 0:
 		count = offer_size()
-	var pool := available(levels)
+	var pool := available(levels, hero_id)
 	var fresh: Array[String] = []
 	for id in pool:
 		if not exclude.has(id):
@@ -242,18 +347,75 @@ static func add(levels: Dictionary, id: String) -> Dictionary:
 				result.erase(part)
 			result[id] = 1
 		return result
-	if exists(id) and int(result.get(id, 0)) < max_level(id):
+	if exists(id) and not is_deal(id) and int(result.get(id, 0)) < max_level(id):
 		result[id] = int(result.get(id, 0)) + 1
 	return result
 
 
-## Yapay zekâ takım arkadaşının seçimi: en nadir kart (eşitse ilki).
-static func companion_choice(offer_ids: Array[String]) -> int:
-	var best := 0
+## Yapay zekâ takım arkadaşının seçimi: en nadir kart (eşitse ilki). Kuzgun
+## Pazarlığı destansı sayılır; canı DEAL_AI_MIN_HEALTH oranının altındaysa hiç alınmaz.
+static func companion_choice(offer_ids: Array[String], health_ratio: float = 1.0) -> int:
+	var best := -1
+	var best_rank := -2
 	for i in offer_ids.size():
-		if RARITIES.find(rarity(offer_ids[i])) > RARITIES.find(rarity(offer_ids[best])):
+		var rank := RARITIES.find(rarity(offer_ids[i]))
+		if is_deal(offer_ids[i]):
+			rank = RARITIES.find("epic") if health_ratio >= DEAL_AI_MIN_HEALTH else -1
+		if rank > best_rank:
 			best = i
-	return best
+			best_rank = rank
+	return maxi(best, 0)
+
+
+# --- Kuzgun Pazarlığı ---
+
+static func deal_chance() -> float:
+	return float(table().get("deal_chance", 0.2))
+
+
+## Pazarlık kartı en erken bu dalga temizlenince çıkar.
+static func deal_from_wave() -> int:
+	return int(table().get("deal_from_wave", 2))
+
+
+## Pazarlıkla gelebilecek destansı lütuflar (kahramanınkiler dahil).
+static func deal_pool(levels: Dictionary, hero_id: String) -> Array[String]:
+	var result: Array[String] = []
+	for id in available(levels, hero_id):
+		if rarity(id) == "epic":
+			result.append(id)
+	return result
+
+
+## Pazarlık sunulabilir mi: bu avda alınmadı ve verilecek destansı lütuf var.
+static func deal_ready(levels: Dictionary, hero_id: String) -> bool:
+	return exists(DEAL) and not levels.has(DEAL) and not deal_pool(levels, hero_id).is_empty()
+
+
+## Kartlardan birini pazarlık kartı yapar (evrim kartına dokunmaz; sondaki kart).
+static func with_deal(offer_ids: Array[String]) -> Array[String]:
+	var result := offer_ids.duplicate()
+	if result.is_empty():
+		return [DEAL] as Array[String]
+	for i in range(result.size() - 1, -1, -1):
+		if not is_evolution(result[i]):
+			result[i] = DEAL
+			return result
+	result.append(DEAL)
+	return result
+
+
+## Pazarlığı alır: en yüksek can düşer (DEAL lütfunun etkisi) ve rastgele bir
+## destansı lütuf gelir. Döner: {levels, gained} (gained: gelen lütuf).
+static func take_deal(levels: Dictionary, hero_id: String, rng: RandomNumberGenerator) -> Dictionary:
+	if not deal_ready(levels, hero_id):
+		return {"levels": levels.duplicate(), "gained": ""}
+	var pool := deal_pool(levels, hero_id)
+	var gained := pool[rng.randi_range(0, pool.size() - 1)]
+	var result := levels.duplicate()
+	result[DEAL] = 1
+	result = add(result, gained)
+	return {"levels": result, "gained": gained}
 
 
 ## Ağ için: {id: seviye} -> "id=2;id=1" (sıra lütuf tablosundaki gibi).
