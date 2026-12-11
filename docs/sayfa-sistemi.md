@@ -4,7 +4,8 @@ Kaan'ın 2026-12-10 kararı: ayarlar gibi küçük iletişim kutuları dışınd
 pencereler tam sayfa olur ve "A · Sahne" görünüşünü kullanır (koyu, doygun
 zemin; ortada ışık alan 3B model). Bu belge her sayfanın uyduğu kuralları ve
 ortak parçaları anlatır. Sayfalar: Ekipman (`ui/lobby/gear_page.gd`), Günün
-Avı (`ui/lobby/daily_page.gd`), Karga Kulesi (`ui/lobby/tower_page.gd`).
+Avı (`ui/lobby/daily_page.gd`), Karga Kulesi (`ui/lobby/tower_page.gd`), Dükkân
+(`ui/lobby/shop_page.gd`).
 
 ## Altı kural
 
@@ -12,7 +13,7 @@ Avı (`ui/lobby/daily_page.gd`), Karga Kulesi (`ui/lobby/tower_page.gd`).
    silah) ve zemindeki ışık onun arkasından yayılır.
 2. **Sayfanın kendi rengi.** Zemin, sayfanın renginde bir noktadan yayılan
    ışık ve yavaş dönen hüzmelerdir. Ekipman lacivert, Günün Avı kor kırmızısı,
-   Karga Kulesi gece moru, Canavar Defteri orman yeşili.
+   Karga Kulesi gece moru, Canavar Defteri orman yeşili, Dükkân deniz yeşili.
 3. **Kutu içinde kutu yok.** Sayfada en çok bir panel bulunur (ör. seçili
    eşya). Geri kalan her şey doğrudan zeminde ya da tek kat plakada durur.
 4. **Tek parlak düğme.** Ana eylem turuncudur (`ButtonSkin.Role.PRIMARY`) ve
@@ -64,7 +65,21 @@ xvfb-run -a godot --path game --resolution 1560x720 -s tools/page_preview.gd -- 
     --page=daily --score=5420 --safe-area=108,0,108,38 --shot=/tmp/gunun-avi.png
 xvfb-run -a godot --path game --resolution 1560x720 -s tools/page_preview.gd -- \
     --page=tower --best=12 --claimed=5 --shot=/tmp/kule.png
+xvfb-run -a godot --path game --resolution 1560x720 -s tools/shop_preview.gd -- \
+    --tab=0 --bought --safe-area=108,0,108,38 --shot=/tmp/dukkan.png
 ```
+
+## Dükkân
+
+Altın Dükkânı (Kaan'ın onayı 2026-12-11). Kurallar `core/shop_rules.gd`,
+sayılar `data/shop.json` (PLACEHOLDER). Rastgele içerikli hiçbir şey satılmaz,
+her teklifin içeriği ve fiyatı baştan görünür, gerçek para ve Mavi Elmas
+satışı yoktur. "Fırsatlar": solda Günün Yıldızı (3B modeli olan nadir silah,
+yan etkisi kartta yazar), sağda Günün Hediyesi (ücretsiz altın) ve beş altın
+teklifi; teklifler tarihten türetilir, herkes aynı günü görür. "Kostümler":
+haftalık vitrin, renk tonu kostümler Mavi Tüy, destansı kostüm Mavi Elmas ile.
+Alınan şey ödül kartlarıyla (ChestOpening) gösterilir. Hediye alınmadıysa
+lobideki Dükkân karosunda rozet çıkar.
 
 ## Sıradaki sayfalar
 

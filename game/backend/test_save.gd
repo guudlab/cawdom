@@ -682,6 +682,75 @@ func claim_bestiary(kind: String, tier: int, hero_id: String) -> Dictionary:
 	return {"error": "", "cards": cards, "chest": ""}
 
 
+# --- Altın Dükkânı ---
+
+## Bugünün dükkân kaydı (bkz. ShopRules.state_of).
+func shop_state(today: String = "") -> Dictionary:
+	return ShopRules.state_of(data, today if today != "" else LootRules.today_utc())
+
+
+## Günün teklifini (ya da Günün Yıldızı'nı) altınla alır. Her teklif günde bir
+## kez alınır. Döner: {error, cards}.
+func shop_buy(id: String, today: String = "") -> Dictionary:
+	if today == "":
+		today = LootRules.today_utc()
+	var entry := ShopRules.offer(id, today)
+	if entry.is_empty():
+		return {"error": "Bu teklif bugün yok"}
+	var state := shop_state(today)
+	if ShopRules.is_bought(state, id):
+		return {"error": "Bunu bugün aldın"}
+	if str(entry.get("type", "")) == "item" \
+			and (data["inventory"] as Array).size() >= GearRules.max_inventory():
+		return {"error": "Çanta dolu"}
+	var error := _pay({"gold": int(entry.get("price", 0))})
+	if error != "":
+		return {"error": error}
+	(state["bought"] as Array).append(id)
+	data["shop"] = state
+	var cards := _apply_cards(ShopRules.cards_of(entry))
+	save_file()
+	return {"error": "", "cards": cards}
+
+
+## Günün Hediyesi (ücretsiz altın), günde bir kez. Döner: {error, cards}.
+func shop_gift(today: String = "") -> Dictionary:
+	if today == "":
+		today = LootRules.today_utc()
+	var state := shop_state(today)
+	if ShopRules.gift_taken(state, today):
+		return {"error": "Günün hediyesini aldın, yarın yenisi var"}
+	var amount := ShopRules.gift_gold()
+	state["gift_day"] = today
+	data["shop"] = state
+	data["gold"] = gold() + amount
+	save_file()
+	return {"error": "", "cards": [{"type": "gold", "amount": amount}]}
+
+
+## Haftanın vitrinindeki kostümü Mavi Tüy ya da Mavi Elmas ile alır.
+## Döner: {error, cards}.
+func shop_costume(id: String, today: String = "") -> Dictionary:
+	if today == "":
+		today = LootRules.today_utc()
+	var entry := ShopRules.costume_offer(id, today)
+	if entry.is_empty():
+		return {"error": "Bu kostüm bu hafta vitrinde değil"}
+	var costumes := CostumeRules.state_of(data)
+	if (costumes["owned"] as Array).has(id):
+		return {"error": "Bu kostüm zaten sende"}
+	var currency := str(entry["currency"])
+	var price := int(entry["price"])
+	if not WalletRules.is_currency(currency) or WalletRules.amount(data, currency) < price:
+		return {"error": "%s yetersiz" % WalletRules.display_name(currency)}
+	var wallet: Dictionary = data["wallet"]
+	wallet[currency] = WalletRules.amount(data, currency) - price
+	(costumes["owned"] as Array).append(id)
+	data["costumes"] = costumes
+	save_file()
+	return {"error": "", "cards": [{"type": "costume", "id": id}]}
+
+
 ## Lütuf Defteri: evrimi deftere yazar. Döner: yeni bulundu mu (bkz. BoonBook).
 func record_evolution(id: String) -> bool:
 	var book: Array = data["boon_book"]
@@ -714,6 +783,7 @@ func _normalize() -> void:
 	base["heroes_unlocked"] = []
 	base["login_calendar"] = {}
 	base["bestiary"] = {}
+	base["shop"] = {}
 	for key: String in base:
 		var value: Variant = data.get(key)
 		if (key == "gold" or key == "chapters_cleared" or key == "trophies") and (value is int or value is float):
