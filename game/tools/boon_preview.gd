@@ -6,6 +6,10 @@ extends SceneTree
 ##       --solo --touch --hunt-bot --boon-hold --boons=kor_alevi=1;kor_izi=1;ayaz_dokunusu=1 \
 ##       --cards=kor_izi,demir_girdap,ayaz_zirhi --shot=/tmp/aileler.png
 ##   ... --boon-deal --cards=kan_emici:1,keskin_celik,kuzgun_pazarligi --shot=/tmp/pazarlik.png
+## Animasyon: --reveal kartları açılış animasyonuyla kurar, --pick=N kartları
+## kurduktan 1,6 sn sonra N. kartı seçilmiş gibi oynatır (sunucuya gitmez),
+## --frames=KLASÖR o andan --seconds=S boyunca her kareyi PNG yazar (video için
+## --fixed-fps 30 ile çalıştırın).
 
 var _shot: String = "lutuf.png"
 var _cards: Array = []
@@ -13,6 +17,11 @@ var _elapsed: float = 0.0
 var _applied_at: float = -1.0
 var _done: bool = false
 var _picker: Control
+var _reveal: bool = false
+var _pick: int = -1
+var _frames: String = ""
+var _seconds: float = 6.0
+var _frame: int = 0
 
 
 func _initialize() -> void:
@@ -23,6 +32,14 @@ func _initialize() -> void:
 			for part in arg.substr(8).split(",", false):
 				var pair := part.split(":")
 				_cards.append([pair[0], int(pair[1]) if pair.size() > 1 else 0])
+		elif arg == "--reveal":
+			_reveal = true
+		elif arg.begins_with("--pick="):
+			_pick = int(arg.substr(7))
+		elif arg.begins_with("--frames="):
+			_frames = arg.substr(9)
+		elif arg.begins_with("--seconds="):
+			_seconds = float(arg.substr(10))
 	(load("res://ui/studio_intro.gd") as Script).set("skip", true)
 	(load("res://ui/onboarding/first_launch.gd") as Script).set("skip", true)
 	(load("res://ui/lobby/lobby_screen.gd") as Script).set("auto_calendar", false)
@@ -40,6 +57,17 @@ func _process(delta: float) -> bool:
 				and (_picker.get("_cards") as Control).get_child_count() > 0:
 			_apply()
 			_applied_at = _elapsed
+	elif _frames != "" and not _done:
+		if _pick >= 0 and _elapsed >= _applied_at + 1.6 and _pick < 99:
+			var card := (_picker.get("_cards") as Control).get_child(_pick) as Control
+			_picker.call("_celebrate", card)
+			_pick = 99
+		# Await burada olmaz (SceneTree._process bool döndürmeli); doku son çizilen karedir.
+		root.get_texture().get_image().save_png("%s/f%04d.png" % [_frames, _frame])
+		_frame += 1
+		if _elapsed >= _applied_at + _seconds:
+			_done = true
+			quit()
 	elif not _done and _elapsed >= _applied_at + 2.5:
 		_done = true
 		await RenderingServer.frame_post_draw
@@ -73,8 +101,16 @@ func _apply() -> void:
 	for child in cards.get_children():
 		cards.remove_child(child)
 		child.queue_free()
+	var evolution := false
 	for index in _cards.size():
 		cards.add_child(_picker.call("_make_card", str(_cards[index][0]), int(_cards[index][1]), index) as Control)
+		evolution = evolution or BoonRules.is_evolution(str(_cards[index][0]))
+	(_picker.get("_book") as Control).visible = evolution
+	(_picker.get("_families") as Control).visible = not evolution
+	_picker.call("_layout_cards")
+	if _reveal:
+		for card: Control in cards.get_children():
+			_picker.call("_reveal", card, card.get_index(), cards.get_child_count())
 
 
 ## Başlığın arkasında kalan dalga duyurusunu önizlemede gizler.

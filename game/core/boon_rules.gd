@@ -234,6 +234,15 @@ static func icon(id: String) -> String:
 	return str(find(id).get("icon", "star"))
 
 
+## Lütuf kartındaki düz beyaz simge (assets/ui/icons). Yoksa ailesinin simgesi.
+static func glyph(id: String) -> String:
+	var made := str(find(id).get("glyph", ""))
+	if made != "":
+		return made
+	var own := family_of(id)
+	return str(family(own).get("icon", "star")) if own != "" else "star"
+
+
 ## Seçimin süresi (tick). Süre dolunca sunucu rastgele seçer.
 static func pick_ticks() -> int:
 	return int(round(float(table().get("pick_seconds", 10)) * Balance.TICKRATE))

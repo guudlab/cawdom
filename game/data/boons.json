@@ -14,6 +14,7 @@
 			"name": "Keskin Çelik",
 			"rarity": "common",
 			"icon": "sword",
+			"glyph": "sword",
 			"max": 3,
 			"stat": "damage",
 			"per": 0.12,
@@ -25,6 +26,7 @@
 			"name": "Demir Deri",
 			"rarity": "common",
 			"icon": "armor_metal",
+			"glyph": "shield",
 			"max": 3,
 			"stat": "health",
 			"per": 0.15,
@@ -36,6 +38,7 @@
 			"name": "Kalın Kabuk",
 			"rarity": "common",
 			"icon": "armor_leather",
+			"glyph": "shield",
 			"max": 3,
 			"stat": "defense",
 			"per": 0.08,
@@ -47,6 +50,7 @@
 			"name": "Taze Nefes",
 			"rarity": "common",
 			"icon": "heart",
+			"glyph": "heart_fill",
 			"max": 3,
 			"stat": "wave_heal",
 			"per": 40,
@@ -58,6 +62,7 @@
 			"name": "Güç Dalgası",
 			"rarity": "rare",
 			"icon": "book_red",
+			"glyph": "bolt",
 			"max": 3,
 			"stat": "skill_damage",
 			"per": 0.25,
@@ -68,6 +73,7 @@
 			"name": "Ayaz Dokunuşu",
 			"rarity": "rare",
 			"icon": "snowflake",
+			"glyph": "snowflake",
 			"max": 1,
 			"stat": "frost_every",
 			"per": 4,
@@ -79,6 +85,7 @@
 			"name": "Kor Alevi",
 			"rarity": "rare",
 			"icon": "staff",
+			"glyph": "flame",
 			"max": 1,
 			"stat": "fire_every",
 			"per": 3,
@@ -90,6 +97,7 @@
 			"name": "Kan Emici",
 			"rarity": "rare",
 			"icon": "necklace_heart",
+			"glyph": "heart_fill",
 			"max": 3,
 			"stat": "leech",
 			"per": 0.05,
@@ -101,6 +109,7 @@
 			"name": "Dev Avcısı",
 			"rarity": "rare",
 			"icon": "crown",
+			"glyph": "skull",
 			"max": 2,
 			"stat": "big_damage",
 			"per": 0.2,
@@ -111,6 +120,7 @@
 			"name": "Çifte Vuruş",
 			"rarity": "epic",
 			"icon": "arrow_golden",
+			"glyph": "daggers",
 			"max": 2,
 			"stat": "double",
 			"per": 0.25,
@@ -122,6 +132,7 @@
 			"name": "Anka Tüyü",
 			"rarity": "epic",
 			"icon": "star",
+			"glyph": "star",
 			"max": 1,
 			"stat": "phoenix",
 			"per": 0.5,
@@ -132,6 +143,7 @@
 			"name": "Kor İzi",
 			"rarity": "common",
 			"icon": "staff",
+			"glyph": "flame",
 			"max": 3,
 			"stat": "burn_bonus",
 			"per": 0.15,
@@ -143,6 +155,7 @@
 			"name": "Kül Sıçraması",
 			"rarity": "rare",
 			"icon": "mineral",
+			"glyph": "meteor",
 			"max": 1,
 			"stat": "fire_splash",
 			"per": 0.4,
@@ -154,6 +167,7 @@
 			"name": "Alev Dili",
 			"rarity": "rare",
 			"icon": "book_red",
+			"glyph": "flame",
 			"max": 1,
 			"stat": "skill_burn",
 			"per": 1,
@@ -165,6 +179,7 @@
 			"name": "Ayaz Zırhı",
 			"rarity": "common",
 			"icon": "armor_black",
+			"glyph": "shield",
 			"max": 1,
 			"stat": "thorn_chill",
 			"per": 1,
@@ -176,6 +191,7 @@
 			"name": "Buz Kırıcı",
 			"rarity": "common",
 			"icon": "axe",
+			"glyph": "hammer",
 			"max": 3,
 			"stat": "chill_bonus",
 			"per": 0.12,
@@ -187,6 +203,7 @@
 			"name": "Kış Nefesi",
 			"rarity": "rare",
 			"icon": "book_teal",
+			"glyph": "snowflake",
 			"max": 1,
 			"stat": "skill_chill",
 			"per": 1,
@@ -198,6 +215,7 @@
 			"name": "Fırtına Gözü",
 			"rarity": "common",
 			"icon": "bow",
+			"glyph": "bolt",
 			"max": 3,
 			"stat": "crit",
 			"per": 0.08,
@@ -209,6 +227,7 @@
 			"name": "Yıldırım Zinciri",
 			"rarity": "rare",
 			"icon": "crystal_green",
+			"glyph": "bolt",
 			"max": 2,
 			"stat": "chain",
 			"per": 0.25,
@@ -220,6 +239,7 @@
 			"name": "Kan Bedeli",
 			"rarity": "common",
 			"icon": "sword_big",
+			"glyph": "sword",
 			"max": 3,
 			"stat": "low_hp_damage",
 			"per": 0.15,
@@ -231,6 +251,7 @@
 			"name": "Yaşam Tohumu",
 			"rarity": "rare",
 			"icon": "necklace",
+			"glyph": "heart",
 			"max": 2,
 			"stat": "kill_heal",
 			"per": 15,
@@ -242,6 +263,7 @@
 			"name": "Demir Girdap",
 			"rarity": "epic",
 			"icon": "armor_golden",
+			"glyph": "spin",
 			"max": 1,
 			"hero": "hero_knight",
 			"effects": {
@@ -255,6 +277,7 @@
 			"name": "Ayaz Yağmuru",
 			"rarity": "epic",
 			"icon": "bow_golden",
+			"glyph": "arrow_up",
 			"max": 1,
 			"hero": "hero_archer",
 			"effects": {
@@ -268,6 +291,7 @@
 			"name": "Kızıl Kuyruk",
 			"rarity": "epic",
 			"icon": "staff",
+			"glyph": "meteor",
 			"max": 1,
 			"hero": "hero_mage",
 			"effects": {
@@ -280,6 +304,7 @@
 			"name": "Yer Sarsıntısı",
 			"rarity": "epic",
 			"icon": "axe",
+			"glyph": "hammer",
 			"max": 1,
 			"hero": "hero_barbarian",
 			"effects": {
@@ -293,6 +318,7 @@
 			"name": "Gölge İzi",
 			"rarity": "epic",
 			"icon": "ring",
+			"glyph": "dash",
 			"max": 1,
 			"hero": "hero_shadow",
 			"effects": {
@@ -305,6 +331,7 @@
 			"name": "Kuzgun Pazarlığı",
 			"rarity": "deal",
 			"icon": "crown",
+			"glyph": "star",
 			"max": 1,
 			"deal": true,
 			"effects": {
@@ -319,6 +346,7 @@
 			"id": "buzul_alevi",
 			"name": "Buzul Alevi",
 			"icon": "snowflake",
+			"glyph": "snowflake",
 			"from": [
 				"ayaz_dokunusu",
 				"kor_alevi"
@@ -332,6 +360,7 @@
 			"id": "kilic_firtinasi",
 			"name": "Kılıç Fırtınası",
 			"icon": "arrow_golden",
+			"glyph": "daggers",
 			"from": [
 				"keskin_celik",
 				"cifte_vurus"
@@ -346,6 +375,7 @@
 			"id": "kale_duvari",
 			"name": "Kale Duvarı",
 			"icon": "armor_metal",
+			"glyph": "castle",
 			"from": [
 				"demir_deri",
 				"kalin_kabuk"
@@ -360,6 +390,7 @@
 			"id": "kan_pinari",
 			"name": "Kan Pınarı",
 			"icon": "necklace_heart",
+			"glyph": "heart_fill",
 			"from": [
 				"kan_emici",
 				"taze_nefes"
@@ -374,6 +405,7 @@
 			"id": "yikim_buyusu",
 			"name": "Yıkım Büyüsü",
 			"icon": "book_red",
+			"glyph": "meteor",
 			"from": [
 				"guc_dalgasi",
 				"dev_avcisi"
@@ -388,6 +420,7 @@
 			"id": "kullerden_dogus",
 			"name": "Küllerden Doğuş",
 			"icon": "star",
+			"glyph": "star",
 			"from": [
 				"anka_tuyu",
 				"demir_deri"
@@ -407,7 +440,7 @@
 		{
 			"id": "kor",
 			"name": "Kor",
-			"icon": "meteor",
+			"icon": "flame",
 			"color": "f0642e",
 			"effects": {
 				"burn_power": 1.0
