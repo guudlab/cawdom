@@ -7,11 +7,47 @@ func test_every_sound_has_a_file() -> void:
 
 
 func test_every_file_is_in_the_catalog() -> void:
+	var known := {}
+	for sound in SfxCatalog.names():
+		for i in SfxCatalog.variant_count(sound):
+			known[SfxCatalog.variant_path(sound, i).get_file()] = true
 	var dir := DirAccess.open(SfxCatalog.DIR)
 	assert_not_null(dir)
 	for file in dir.get_files():
 		if file.ends_with(".wav"):
-			assert_true(SfxCatalog.has(StringName(file.get_basename())), "%s katalogda yok" % file)
+			assert_true(known.has(file), "%s katalogda yok" % file)
+
+
+func test_every_variant_has_a_file() -> void:
+	for sound: StringName in SfxCatalog.VARIANTS:
+		assert_true(SfxCatalog.has(sound), "%s çeşidi olan ses katalogda yok" % sound)
+		assert_gt(SfxCatalog.variant_count(sound), 1)
+		for i in SfxCatalog.variant_count(sound):
+			var file := SfxCatalog.variant_path(sound, i)
+			assert_true(ResourceLoader.exists(file), "%s dosyası yok" % file)
+
+
+func test_variant_paths() -> void:
+	assert_eq(SfxCatalog.variant_path(&"enemy_bat_hit", 0), "res://assets/audio/sfx/enemy_bat_hit.wav")
+	assert_eq(SfxCatalog.variant_path(&"enemy_bat_hit", 2), "res://assets/audio/sfx/enemy_bat_hit_3.wav")
+	assert_eq(SfxCatalog.variant_count(&"ui_tap"), 1)
+
+
+func test_pick_variant_never_repeats_last() -> void:
+	for last in 3:
+		for step in 20:
+			var pick := SfxCatalog.pick_variant(3, last, step / 20.0)
+			assert_ne(pick, last)
+			assert_between(pick, 0, 2)
+
+
+func test_pick_variant_reaches_every_other_variant() -> void:
+	var seen := {}
+	for step in 20:
+		seen[SfxCatalog.pick_variant(3, 1, step / 20.0)] = true
+	assert_eq(seen.keys().size(), 2)
+	assert_eq(SfxCatalog.pick_variant(1, 0, 0.9), 0)
+	assert_eq(SfxCatalog.pick_variant(3, -1, 0.99), 2)
 
 
 func test_settings_are_sensible() -> void:

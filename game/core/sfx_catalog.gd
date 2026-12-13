@@ -158,6 +158,61 @@ const SOUNDS: Dictionary = {
 }
 
 
+## Ad -> o sesin kaç çeşidi var (asıl dosya dahil). Çeşitler `<ad>_2.wav`,
+## `<ad>_3.wav` ... adıyla durur; çalarken biri rastgele seçilir, aynısı art arda
+## gelmez. Düzey, perde oynaması ve en kısa aralık asıl adınkidir. Burada olmayan
+## sesin tek dosyası vardır.
+const VARIANTS: Dictionary = {
+	&"enemy_chaser_attack": 3,
+	&"enemy_chaser_hit": 3,
+	&"enemy_chaser_die": 3,
+	&"enemy_spitter_attack": 3,
+	&"enemy_spitter_hit": 3,
+	&"enemy_spitter_die": 3,
+	&"enemy_bat_attack": 3,
+	&"enemy_bat_hit": 3,
+	&"enemy_bat_die": 3,
+	&"enemy_slime_attack": 3,
+	&"enemy_slime_hit": 3,
+	&"enemy_slime_die": 3,
+	&"enemy_skeleton_attack": 3,
+	&"enemy_skeleton_hit": 3,
+	&"enemy_skeleton_die": 3,
+	&"enemy_ghost_attack": 3,
+	&"enemy_ghost_hit": 3,
+	&"enemy_ghost_die": 3,
+	&"enemy_imp_attack": 3,
+	&"enemy_imp_hit": 3,
+	&"enemy_imp_die": 3,
+	&"enemy_flame_skull_attack": 3,
+	&"enemy_flame_skull_hit": 3,
+	&"enemy_flame_skull_die": 3,
+	&"enemy_cactus_attack": 3,
+	&"enemy_cactus_hit": 3,
+	&"enemy_cactus_die": 3,
+	&"enemy_crab_attack": 3,
+	&"enemy_crab_hit": 3,
+	&"enemy_crab_die": 3,
+	&"enemy_mushroom_attack": 3,
+	&"enemy_mushroom_hit": 3,
+	&"enemy_mushroom_die": 3,
+	&"enemy_bee_attack": 3,
+	&"enemy_bee_hit": 3,
+	&"enemy_bee_die": 3,
+	&"enemy_alien_attack": 3,
+	&"enemy_alien_hit": 3,
+	&"enemy_alien_die": 3,
+	&"enemy_squidle_attack": 3,
+	&"enemy_squidle_hit": 3,
+	&"enemy_squidle_die": 3,
+	&"enemy_blue_demon_attack": 3,
+	&"enemy_pigeon_hit": 3,
+	&"enemy_pigeon_die": 3,
+	&"enemy_bunny_attack": 3,
+	&"enemy_bunny_hit": 3,
+}
+
+
 ## Silaha göre normal saldırı sesi (Player.weapon().id).
 static func attack_sound(weapon_id: String) -> StringName:
 	match weapon_id:
@@ -205,6 +260,29 @@ static func has(sound: StringName) -> bool:
 
 static func path(sound: StringName) -> String:
 	return "%s%s.wav" % [DIR, sound]
+
+
+## Sesin çeşit sayısı (en az 1).
+static func variant_count(sound: StringName) -> int:
+	return int(VARIANTS.get(sound, 1))
+
+
+## `index`. çeşidin dosyası; 0 asıl dosyadır, 1 `<ad>_2.wav` ve böyle sürer.
+static func variant_path(sound: StringName, index: int) -> String:
+	if index <= 0:
+		return path(sound)
+	return "%s%s_%d.wav" % [DIR, sound, index + 1]
+
+
+## Bir önceki çalınan çeşit (`last`, yoksa -1) dışında rastgele bir çeşit seçer.
+## `roll` 0..1 arası rastgele sayıdır (test edilebilsin diye dışarıdan gelir).
+static func pick_variant(count: int, last: int, roll: float) -> int:
+	if count <= 1:
+		return 0
+	if last < 0 or last >= count:
+		return mini(int(roll * count), count - 1)
+	var pick := mini(int(roll * (count - 1)), count - 2)
+	return pick + 1 if pick >= last else pick
 
 
 static func volume_db(sound: StringName) -> float:
