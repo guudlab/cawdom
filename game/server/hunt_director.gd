@@ -554,7 +554,7 @@ func _on_tick(delta: float, tick: int) -> void:
 		alive_enemy_count() + _rule_targets(),
 		# Eğitim Avı zaferden sonra yeniden başlamaz: oyuncu "Devam" der.
 		wave_count(), not LaunchOptions.hunt_once and not HuntChapters.tutorial, ready_count,
-		(tower or HuntChapters.gate_reached(chapter, wave, targets)) and picked
+		(tower or daily or HuntChapters.gate_reached(chapter, wave, targets)) and picked
 				and tick >= start_tick and (_tutorial_open or not HuntChapters.tutorial) and _rule_gate())
 	var changed: bool = result["phase"] != phase or result["wave"] != wave
 	phase = result["phase"]
