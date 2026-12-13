@@ -1,5 +1,5 @@
 {
-	"_not": "PLACEHOLDER: Sezon Yolu (battle pass) sayıları, ilk tahmin. Sezonlar first_start tarihinden başlayıp days günde bir yenilenir; basamak tablosu her sezon aynıdır (sonraki sezonlarda değişecek). Ücretli şeritte ekipman yoktur (Kaan, 2026-12-04: güç ücretsiz şeritte, ücretli şerit kostüm ve büyük sandık). points: av/düello başına Yol Puanı (YP). royal_bonus: Kraliyet Yolu'nda YP çarpanı. Kaan (2026-12-09): ücretsiz şeritte Seviye Puanı ve Mavi Tüy, Kraliyet şeridinde Mavi Elmas da var ({\"type\": \"currency\", \"id\": ..., \"amount\": ...}, bkz. WalletRules).",
+	"_not": "PLACEHOLDER: Sezon Yolu (battle pass) sayıları, ilk tahmin. Sezonlar first_start tarihinden başlayıp days günde bir yenilenir; basamak tablosu her sezon aynıdır (sonraki sezonlarda değişecek). Ücretli şeritte ekipman yoktur (Kaan, 2026-12-04: güç ücretsiz şeritte, ücretli şerit kostüm ve büyük sandık). points: av/düello başına Yol Puanı (YP). royal_bonus: Kraliyet Yolu'nda YP çarpanı. Kaan (2026-12-09): ücretsiz şeritte Seviye Puanı ve Mavi Tüy, Kraliyet şeridinde Mavi Elmas da var ({\"type\": \"currency\", \"id\": ..., \"amount\": ...}, bkz. WalletRules). Kaan (2026-12-13): kostüm parçası kalktı, yerine Mavi Elmas; ücretsiz şeritte kostüm yok, Mavi Elmas çıkabilir. Kraliyet şeridindeki sezon kostümleri kalır (Kraliyet Yolu Mavi Elmas ya da gerçek parayla açılır).",
 	"first_start": "2026-12-01",
 	"days": 28,
 	"points_per_tier": 100,
@@ -72,8 +72,9 @@
 				"amount": 20
 			},
 			"royal": {
-				"type": "shards",
-				"amount": 3
+				"type": "currency",
+				"id": "gems",
+				"amount": 10
 			}
 		},
 		{
@@ -129,8 +130,9 @@
 				"chest": "gold"
 			},
 			"royal": {
-				"type": "shards",
-				"amount": 3
+				"type": "currency",
+				"id": "gems",
+				"amount": 10
 			}
 		},
 		{
@@ -182,8 +184,9 @@
 		{
 			"tier": 15,
 			"free": {
-				"type": "materials",
-				"amount": 6
+				"type": "currency",
+				"id": "gems",
+				"amount": 10
 			},
 			"royal": {
 				"type": "chest",
@@ -221,8 +224,9 @@
 				"chest": "wood"
 			},
 			"royal": {
-				"type": "shards",
-				"amount": 3
+				"type": "currency",
+				"id": "gems",
+				"amount": 15
 			}
 		},
 		{
@@ -301,15 +305,17 @@
 				"rarity": "rare"
 			},
 			"royal": {
-				"type": "shards",
-				"amount": 3
+				"type": "currency",
+				"id": "gems",
+				"amount": 15
 			}
 		},
 		{
 			"tier": 26,
 			"free": {
-				"type": "materials",
-				"amount": 6
+				"type": "currency",
+				"id": "gems",
+				"amount": 15
 			},
 			"royal": {
 				"type": "gold",
@@ -353,8 +359,9 @@
 		{
 			"tier": 30,
 			"free": {
-				"type": "costume",
-				"id": "okcu_orman"
+				"type": "currency",
+				"id": "gems",
+				"amount": 30
 			},
 			"royal": {
 				"type": "chest",
@@ -393,8 +400,9 @@
 				"amount": 100
 			},
 			"royal": {
-				"type": "shards",
-				"amount": 3
+				"type": "currency",
+				"id": "gems",
+				"amount": 20
 			}
 		},
 		{

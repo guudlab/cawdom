@@ -63,24 +63,40 @@ static func look(id: String) -> Dictionary:
 		"value": float(source.get("value", 1.0))}
 
 
-## Sandıktan çıkabilecek ve parçayla alınabilecek kostümler.
-static func chest_pool() -> Array[String]:
+## Mavi Elmas ile alınabilen kostümler (source "shop"). Sezon kostümleri
+## yalnızca Sezon Yolu'nun Kraliyet şeridinden gelir. Kostüm hiçbir zaman
+## ücretsiz, Mavi Tüy ya da sandıkla gelmez (Kaan 2026-12-13).
+static func shop_pool() -> Array[String]:
 	var result: Array[String] = []
 	for entry in all():
-		if str(entry.get("source", "")) == "chest":
+		if str(entry.get("source", "")) == "shop":
 			result.append(str(entry["id"]))
 	return result
 
 
-static func shards_per_costume() -> int:
-	return int(GameData.table("chests").get("shards_per_costume", 10))
+static func is_for_sale(id: String) -> bool:
+	return shop_pool().has(id)
 
 
-static func duplicate_shards() -> int:
-	return int(GameData.table("chests").get("duplicate_shards", 3))
+## Kostümün Mavi Elmas fiyatı (shop.json costumes.prices, nadirliğe göre);
+## satılmıyorsa 0.
+static func price(id: String) -> int:
+	if not is_for_sale(id):
+		return 0
+	var prices: Dictionary = (GameData.table("shop").get("costumes", {}) as Dictionary).get("prices", {})
+	var entry: Variant = prices.get(rarity_of(id), {})
+	if not entry is Dictionary or str((entry as Dictionary).get("currency", "")) != "gems":
+		return 0
+	return int((entry as Dictionary).get("price", 0))
 
 
-## Kayıttaki kostüm bölümü: {owned: [], equipped: {hero_id: id}, shards}.
+## Sahip olunan kostüm tekrar gelirse (Sezon Yolu) yerine verilen Mavi Elmas.
+static func duplicate_gems() -> int:
+	return int(GameData.table("chests").get("duplicate_gems", 50))
+
+
+## Kayıttaki kostüm bölümü: {owned: [], equipped: {hero_id: id}}. Eski
+## kayıtlardaki kostüm parçası ("shards") artık kullanılmaz.
 static func state_of(progress: Dictionary) -> Dictionary:
 	var raw: Variant = progress.get("costumes", {})
 	var source: Dictionary = raw if raw is Dictionary else {}
@@ -97,7 +113,7 @@ static func state_of(progress: Dictionary) -> Dictionary:
 			var id := str((raw_equipped as Dictionary)[hero])
 			if owned.has(id) and hero_of(id) == str(hero):
 				equipped[str(hero)] = id
-	return {"owned": owned, "equipped": equipped, "shards": maxi(0, int(source.get("shards", 0)))}
+	return {"owned": owned, "equipped": equipped}
 
 
 ## Kostüm bu kahramanın değilse (ör. kahraman değişti) klasik görünüş ("").

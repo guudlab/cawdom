@@ -292,18 +292,15 @@ func reward_cards(reward: Dictionary, hero_id: String, rng: RandomNumberGenerato
 				cards.append({"type": "item", "item": item})
 		"costume":
 			cards.append({"type": "costume", "id": str(reward.get("id", ""))})
-		"shards":
-			cards.append({"type": "shards", "amount": int(reward.get("amount", 0))})
 		"currency":
 			cards.append({"type": "currency", "id": str(reward.get("id", "")), "amount": int(reward.get("amount", 0))})
 		"chest":
-			cards = ChestRules.open(str(reward.get("chest", "")), hero_id,
-				CostumeRules.state_of(data)["owned"], rng)
+			cards = ChestRules.open(str(reward.get("chest", "")), hero_id, rng)
 	return cards
 
 
 ## Kartları kayda işler. Çanta doluysa eşya eritilmiş sayılır, sahip olunan
-## kostüm parçaya döner; kart buna göre güncellenmiş olarak döner.
+## kostüm Mavi Elmasa döner; kart buna göre güncellenmiş olarak döner.
 func _apply_cards(cards: Array[Dictionary]) -> Array[Dictionary]:
 	var costumes := CostumeRules.state_of(data)
 	for card in cards:
@@ -330,14 +327,14 @@ func _apply_cards(cards: Array[Dictionary]) -> Array[Dictionary]:
 			"costume":
 				var id := str(card.get("id", ""))
 				if not CostumeRules.is_valid(id) or (costumes["owned"] as Array).has(id):
-					card["type"] = "shards"
-					card["amount"] = CostumeRules.duplicate_shards()
+					card["type"] = "currency"
+					card["id"] = "gems"
+					card["amount"] = CostumeRules.duplicate_gems()
 					card["duplicate"] = id
-					costumes["shards"] = int(costumes["shards"]) + int(card["amount"])
+					var gem_wallet: Dictionary = data["wallet"]
+					gem_wallet["gems"] = WalletRules.amount(data, "gems") + int(card["amount"])
 				else:
 					(costumes["owned"] as Array).append(id)
-			"shards":
-				costumes["shards"] = int(costumes["shards"]) + int(card.get("amount", 0))
 			"currency":
 				var id := str(card.get("id", ""))
 				if WalletRules.is_currency(id):
@@ -555,21 +552,23 @@ func equip_costume(hero_id: String, id: String) -> String:
 	return ""
 
 
-## Kostüm parçalarıyla sandık kostümü alır.
-func craft_costume(id: String) -> String:
+## Kostümü Mavi Elmas ile alır (yalnızca satılan kostümler, bkz.
+## CostumeRules.price). Döner: {error, cards}.
+func buy_costume(id: String) -> Dictionary:
 	var costumes := CostumeRules.state_of(data)
-	if not CostumeRules.chest_pool().has(id):
-		return "Bu kostüm parçayla alınamaz"
+	var price := CostumeRules.price(id)
+	if price <= 0:
+		return {"error": "Bu kostüm satılmıyor"}
 	if (costumes["owned"] as Array).has(id):
-		return "Bu kostüm zaten sende"
-	var cost := CostumeRules.shards_per_costume()
-	if int(costumes["shards"]) < cost:
-		return "Kostüm parçası yetersiz"
-	costumes["shards"] = int(costumes["shards"]) - cost
+		return {"error": "Bu kostüm zaten sende"}
+	if WalletRules.amount(data, "gems") < price:
+		return {"error": "Mavi Elmas yetersiz"}
+	var wallet: Dictionary = data["wallet"]
+	wallet["gems"] = WalletRules.amount(data, "gems") - price
 	(costumes["owned"] as Array).append(id)
 	data["costumes"] = costumes
 	save_file()
-	return ""
+	return {"error": "", "cards": [{"type": "costume", "id": id}]}
 
 
 func _pay(cost: Dictionary) -> String:
@@ -690,8 +689,9 @@ func shop_state(today: String = "") -> Dictionary:
 
 
 ## Günün teklifini (ya da Günün Yıldızı'nı) altınla alır. Her teklif günde bir
-## kez alınır. Döner: {error, cards}.
-func shop_buy(id: String, today: String = "") -> Dictionary:
+## kez alınır. Sandık teklifinde sandık açılır (eşya `hero_id`'ye göre).
+## Döner: {error, cards, chest} (chest: sandık teklifiyse türü, yoksa "").
+func shop_buy(id: String, today: String = "", hero_id: String = "") -> Dictionary:
 	if today == "":
 		today = LootRules.today_utc()
 	var entry := ShopRules.offer(id, today)
@@ -708,27 +708,40 @@ func shop_buy(id: String, today: String = "") -> Dictionary:
 		return {"error": error}
 	(state["bought"] as Array).append(id)
 	data["shop"] = state
-	var cards := _apply_cards(ShopRules.cards_of(entry))
+	var chest := str(entry.get("chest", "")) if str(entry.get("type", "")) == "chest" else ""
+	var cards: Array[Dictionary]
+	if chest != "":
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		cards = ChestRules.open(chest, hero_id, rng)
+	else:
+		cards = ShopRules.cards_of(entry)
+	cards = _apply_cards(cards)
 	save_file()
-	return {"error": "", "cards": cards}
+	return {"error": "", "cards": cards, "chest": chest}
 
 
-## Günün Hediyesi (ücretsiz altın), günde bir kez. Döner: {error, cards}.
-func shop_gift(today: String = "") -> Dictionary:
+## Günün Sandığı (ücretsiz, rastgele içerikli), günde bir kez. Döner:
+## {error, cards, chest}.
+func shop_gift(today: String = "", hero_id: String = "") -> Dictionary:
 	if today == "":
 		today = LootRules.today_utc()
 	var state := shop_state(today)
 	if ShopRules.gift_taken(state, today):
-		return {"error": "Günün hediyesini aldın, yarın yenisi var"}
-	var amount := ShopRules.gift_gold()
+		return {"error": "Günün sandığını aldın, yarın yenisi var"}
+	var chest := ShopRules.gift_chest()
+	if chest == "":
+		return {"error": "Bugün hediye yok"}
 	state["gift_day"] = today
 	data["shop"] = state
-	data["gold"] = gold() + amount
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var cards := _apply_cards(ChestRules.open(chest, hero_id, rng))
 	save_file()
-	return {"error": "", "cards": [{"type": "gold", "amount": amount}]}
+	return {"error": "", "cards": cards, "chest": chest}
 
 
-## Haftanın vitrinindeki kostümü Mavi Tüy ya da Mavi Elmas ile alır.
+## Haftanın vitrinindeki kostümü Mavi Elmas ile alır.
 ## Döner: {error, cards}.
 func shop_costume(id: String, today: String = "") -> Dictionary:
 	if today == "":

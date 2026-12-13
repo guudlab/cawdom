@@ -1,8 +1,9 @@
 class_name ShopPage
 extends UiPage
-## Altın Dükkânı (tam sayfa; Kaan'ın onayı 2026-12-11). Kurallar: rastgele
-## içerikli hiçbir şey satılmaz, her teklifin içeriği ve fiyatı baştan görünür,
-## gerçek para yok (bkz. ShopRules).
+## Altın Dükkânı (tam sayfa; Kaan'ın onayı 2026-12-11). Kurallar: gerçek para
+## yok; sandıklar rastgele içeriklidir ve her sandık kartındaki "Ne çıkar?"
+## olasılıkları gösterir (ChestOddsModal); diğer tekliflerin içeriği ve fiyatı
+## baştan görünür; kostümler yalnızca Mavi Elmas ile (bkz. ShopRules).
 ##
 ## Görünüş "Kuzgun Vitrini" (Kaan'ın seçimi 2026-12-13): koyu mor sahnede Günün
 ## Yıldızı spot ışığı altında kaidenin üstüne iner; teklif kartlarının resmi
@@ -10,13 +11,14 @@ extends UiPage
 ## satın alınca paralar cüzdandan karta uçar, karta "ALINDI" damgası vurulur
 ## (bkz. ShopFx).
 ##
-## Sekmeler: "Fırsatlar" (solda Günün Yıldızı, 3B silah; sağda Günün Hediyesi
-## ve altınla günün teklifleri) ve "Kostümler" (haftalık vitrin: renk tonu
-## kostümler Mavi Tüy, destansı kostüm Mavi Elmas ile; seçili kostüm solda 3B
-## kahramanın üstünde). Satın almayı backend yapar; bu sayfa gösterir ve ister.
+## Sekmeler: "Fırsatlar" (solda Günün Yıldızı, 3B silah; sağda ücretsiz Günün
+## Sandığı ve altınla günün teklifleri, Altın Sandık dahil) ve "Kostümler"
+## (haftalık vitrin, hepsi Mavi Elmas ile; seçili kostüm solda 3B kahramanın
+## üstünde). Satın almayı backend yapar; bu sayfa gösterir ve ister.
 
 ## Alınan şeyler ödül kartlarıyla gösterilir (lobi ChestOpening'e verir).
-signal purchased(title: String, cards: Array)
+## `chest`: sandık açıldıysa türü (açılış sandıkla oynar), yoksa "".
+signal purchased(title: String, chest: String, cards: Array)
 
 ## Sayfanın rengi: [ışığın ortası, orta ton, kenar] (kuzgun moru).
 const COLORS: Array = [Color("8f6cff"), Color("3b2496"), Color("140b36")]
@@ -29,7 +31,6 @@ const CARD_HEIGHT: float = 236.0
 const ART: float = 132.0
 ## Kartın resmi üst kenardan bu kadar taşar.
 const ART_RISE: float = 30.0
-const GIFT_ART: String = "res://assets/ui/rewards/flat/reward_chest_gold.png"
 const RIBBON: Color = Color("ffc93a")
 const RIBBON_INK: Color = Color("7a3c00")
 const STAR_MIN: float = 380.0
@@ -54,6 +55,8 @@ var _intro: bool = false
 var _just_bought: String = ""
 ## Uçan paraların katmanı (sayfanın en üstünde).
 var _fx_layer: Control
+## Sandıkların "Ne çıkar?" penceresi.
+var _odds: ChestOddsModal
 
 
 func _init() -> void:
@@ -78,6 +81,8 @@ func _init() -> void:
 	_fx_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fx_layer)
+	_odds = ChestOddsModal.new()
+	add_child(_odds)
 
 
 func open() -> void:
@@ -266,20 +271,23 @@ static func _featured_detail(item: Dictionary) -> String:
 	return " · ".join(parts)
 
 
+## Günün Sandığı: ücretsiz, günde bir; içeriği rastgele ("Ne çıkar?").
 func _gift_card(taken: bool) -> Control:
+	var chest_id := ShopRules.gift_chest()
 	var action: Control
 	if taken:
 		action = ShopFx.stamp("Alındı", _just_bought == "gift")
 	else:
-		var take := Ui.button("Ücretsiz al", ButtonSkin.Role.POSITIVE, 24)
+		var take := Ui.button("Ücretsiz aç", ButtonSkin.Role.POSITIVE, 24)
 		take.custom_minimum_size = Vector2(0, 58)
 		take.pressed.connect(_take_gift.bind(take))
 		action = take
 	action.name = "Gift"
-	var chest := load(GIFT_ART) as Texture2D
-	var card := _card(chest, Color("fff1b0"), "Günün Hediyesi",
-			"%s altın" % Ui.number(ShopRules.gift_gold()), "", action, taken, GIFT_COLORS)
+	var chest := RewardArt.chest_texture(chest_id)
+	var card := _card(chest, Color("fff1b0"), "Günün Sandığı",
+			ChestRules.display_name(chest_id), "", action, taken, GIFT_COLORS)
 	card.name = "GiftCard"
+	_add_odds_button(card, chest_id)
 	if not taken:
 		var tag := Ui.panel(Ui.padded(Ui.box(GIFT_TAG, GIFT_TAG, 10.0, 0.0), 12, 1, 12, 3))
 		tag.name = "FreeTag"
@@ -293,6 +301,43 @@ func _gift_card(taken: bool) -> Control:
 	return card
 
 
+## Sandık kartının sağ üst köşesine "?" düğmesi: olasılık penceresini açar.
+func _add_odds_button(card: Control, chest_id: String) -> void:
+	var info := Button.new()
+	info.name = "Odds"
+	info.text = "?"
+	info.tooltip_text = "Ne çıkar?"
+	info.focus_mode = Control.FOCUS_NONE
+	info.add_theme_font_override("font", Ui.font(true, true))
+	info.add_theme_font_size_override("font_size", 26)
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+		info.add_theme_color_override(state, PageSkin.INK)
+	var round := Ui.box(Color.WHITE, PageSkin.INK, 25.0, 3.0)
+	round.content_margin_left = 0.0
+	round.content_margin_right = 0.0
+	round.content_margin_top = 0.0
+	round.content_margin_bottom = 0.0
+	for state: String in ["normal", "hover", "pressed"]:
+		info.add_theme_stylebox_override(state, round)
+	info.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	PressFeel.attach(info, &"ui_tap")
+	info.custom_minimum_size = Vector2(50, 50)
+	info.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	info.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	info.offset_left = -50.0
+	info.offset_right = 0.0
+	info.offset_top = 8.0
+	info.offset_bottom = 58.0
+	info.pressed.connect(func() -> void: open_odds(chest_id))
+	(card.get_node(^"Inside") as Control).add_child(info)
+
+
+## Sandığın olasılık penceresini açar.
+func open_odds(chest_id: String) -> void:
+	Sfx.play(&"ui_tap")
+	_odds.open_for(chest_id)
+
+
 func _offer_card(entry: Dictionary, bought: bool) -> Control:
 	var id := str(entry["id"])
 	var texture: Texture2D
@@ -301,6 +346,8 @@ func _offer_card(entry: Dictionary, bought: bool) -> Control:
 			texture = ItemIcons.for_template(str((entry["item"] as Dictionary)["template"]))
 		"materials":
 			texture = ItemIcons.for_material(str(entry["material"]))
+		"chest":
+			texture = RewardArt.chest_texture(str(entry["chest"]))
 		_:
 			texture = _currency(str(entry.get("currency", "")))
 	var action: Control
@@ -320,6 +367,8 @@ func _offer_card(entry: Dictionary, bought: bool) -> Control:
 	var card := _card(texture, ShopFx.tint_of(texture), ShopRules.title_of(entry), sub, amount,
 			action, bought, CARD_COLORS)
 	card.name = "Offer_" + id
+	if str(entry.get("type", "")) == "chest":
+		_add_odds_button(card, str(entry["chest"]))
 	if amount != "" and str(entry.get("type", "")) == "currency":
 		card.set_meta(&"wallet", str(entry.get("currency", "")).capitalize())
 	card.set_meta(&"art", texture)
@@ -330,7 +379,7 @@ func _offer_card(entry: Dictionary, bought: bool) -> Control:
 static func _use_of(entry: Dictionary) -> String:
 	match str(entry.get("type", "")):
 		"currency":
-			return "Kahraman ve kostüm" if str(entry.get("currency", "")) == "feathers" else WalletRules.display_name(str(entry["currency"]))
+			return "Kahraman kilidi" if str(entry.get("currency", "")) == "feathers" else WalletRules.display_name(str(entry["currency"]))
 		"materials":
 			return "Üretim malzemesi"
 	return ""
@@ -461,7 +510,8 @@ func _build_costumes() -> void:
 		var card := _costume_card(showcase[index], index == _costume, owned.has(str(showcase[index]["id"])))
 		card.gui_input.connect(_on_costume_input.bind(index))
 		grid.add_child(card)
-	var note := PageSkin.text("Kostümler yalnızca görünüştür, güç vermez.", Ui.TEXT_MIN, PageSkin.TEXT_SOFT, false)
+	var note := PageSkin.text("Kostümler Mavi Elmas ile alınır; yalnızca görünüştür, güç vermez.",
+			Ui.TEXT_MIN, PageSkin.TEXT_SOFT, false)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_side.add_child(note)
 
@@ -524,11 +574,16 @@ func _costume_card(entry: Dictionary, selected: bool, owned: bool) -> Control:
 # --- Satın alma ---
 
 func _buy(id: String, title_text: String, source: Control = null) -> void:
-	await _request("shop_buy", {"offer": id}, PageSkin.upper(title_text), id, source)
+	await _request("shop_buy", {"offer": id, "hero": _hero_id()}, PageSkin.upper(title_text), id, source)
 
 
 func _take_gift(source: Control = null) -> void:
-	await _request("shop_gift", {}, PageSkin.upper("Günün Hediyesi"), "gift", source)
+	await _request("shop_gift", {"hero": _hero_id()}, PageSkin.upper("Günün Sandığı"), "gift", source)
+
+
+## Sandıktan çıkan ekipman seçili kahramana göre seçilir.
+static func _hero_id() -> String:
+	return HeroCatalog.id_of(LocalProfile.hero)
 
 
 func _buy_costume(id: String) -> void:
@@ -559,19 +614,20 @@ func _request(action: String, payload: Dictionary, title_text: String, id: Strin
 		return
 	Sfx.play(&"ui_confirm")
 	_set_status("")
+	var chest := str(result.get("chest", ""))
 	if is_open() and not LocalProfile.reduce_effects and target != Vector2.ZERO:
 		await _celebrate(action == "shop_gift", from, target, card)
-	purchased.emit(title_text, result.get("cards", []))
+	purchased.emit(title_text, chest, result.get("cards", []))
 
 
 ## Satın alma (orta kademe): paralar cüzdandan düğmeye uçar, cüzdan zıplar;
-## para birimi alındıysa resmi karttan kendi cüzdan hapına uçar. Hediyede
-## altın tersine, sandıktan cüzdana akar.
+## para birimi alındıysa resmi karttan kendi cüzdan hapına uçar. Ücretsiz
+## sandıkta para uçmaz: damga vurulur, açılış ekranı gelir.
 func _celebrate(gift: bool, wallet: Vector2, target: Vector2, card: Control) -> void:
 	var coin := ItemIcons.named("coin")
 	if gift:
-		ShopFx.fly(_fx_layer, coin, target, wallet, 8, func() -> void:
-			ShopFx.bump(_wallet_pill("Gold")))
+		await get_tree().create_timer(0.35).timeout
+		return
 	else:
 		ShopFx.fly(_fx_layer, coin, wallet, target, 7, func() -> void:
 			Sfx.play(&"ui_tap"))

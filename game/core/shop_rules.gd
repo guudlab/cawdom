@@ -3,14 +3,17 @@ extends RefCounted
 ## Altın Dükkânı (`res://data/shop.json`; Kaan'ın onayı 2026-12-11). Saf
 ## fonksiyonlardır.
 ##
-## Değişmez kurallar: rastgele içerikli hiçbir şey satılmaz (sandık yok), her
-## teklifin içeriği ve fiyatı baştan görünür, gerçek para yok, Mavi Elmas
-## satılmaz. Günün teklifleri tarihten türetilir: o gün herkes aynı teklifleri
+## Kurallar: gerçek para yok (henüz), Mavi Elmas satılmaz. Sandıklar rastgele
+## içeriklidir (Kaan 2026-12-13): Günün Sandığı ücretsizdir, Altın Sandık oyunda
+## kazanılan altınla alınır; olasılıklar sandık kartının "Ne çıkar?"
+## penceresinde görünür (ChestRules.odds). Mavi Elmas çıkaran sandık (Platin,
+## Elmas) dükkânda satılmaz. Diğer tekliflerin içeriği ve fiyatı baştan
+## görünür. Kostümler yalnızca Mavi Elmas ile satılır. Günün teklifleri tarihten türetilir: o gün herkes aynı teklifleri
 ## görür (QuestRules.daily_ids ile aynı yöntem). Günün Yıldızı'nın yan etkisi de
 ## tarihten seçilir ve kartta yazar; alınca tam o eşya gelir.
 ##
-## Teklif biçimi: {id, type ("currency" | "materials" | "item"), price, ...}
-##   currency: {currency, amount}; materials: {material, amount};
+## Teklif biçimi: {id, type ("currency" | "materials" | "item" | "chest"), price, ...}
+##   currency: {currency, amount}; materials: {material, amount}; chest: {chest};
 ##   item: {item: {template, rarity, level, perks}}.
 ##
 ## Kayıt (TestSave "shop"): {"day": "YYYY-MM-DD", "bought": [teklif kimliği],
@@ -27,8 +30,10 @@ static func _data() -> Dictionary:
 	return GameData.table("shop")
 
 
-static func gift_gold() -> int:
-	return int((_data().get("gift", {}) as Dictionary).get("gold", 0))
+## Günün Sandığı'nın türü (ücretsiz, günde bir); yoksa "".
+static func gift_chest() -> String:
+	var chest := str((_data().get("gift", {}) as Dictionary).get("chest", ""))
+	return chest if not ChestRules.chest(chest).is_empty() else ""
 
 
 # --- Günün Yıldızı ---
@@ -51,13 +56,17 @@ static func featured(today: String) -> Dictionary:
 
 # --- Günün teklifleri ---
 
-## Günün altın teklifleri: önce sabit olanlar (Mavi Tüy), sonra günün
+## Günün altın teklifleri: önce sabit olanlar (Mavi Tüy, Altın Sandık), sonra günün
 ## malzemeleri ve sıradan ekipmanları.
 static func offers(today: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for entry: Variant in _data().get("fixed", []):
-		if entry is Dictionary:
-			result.append((entry as Dictionary).duplicate(true))
+		if not entry is Dictionary:
+			continue
+		# Mavi Elmas çıkaran sandık dükkânda satılmaz (bkz. üstteki kurallar).
+		if str(entry.get("type", "")) == "chest" and ChestRules.gives_gems(str(entry.get("chest", ""))):
+			continue
+		result.append((entry as Dictionary).duplicate(true))
 	var counts: Dictionary = _data().get("daily", {})
 	for entry in _pick("materials", int(counts.get("materials", 0)), today):
 		result.append({"id": str(entry["id"]), "type": "materials", "material": str(entry["material"]),
@@ -100,35 +109,35 @@ static func offer(id: String, today: String) -> Dictionary:
 
 # --- Kostüm vitrini ---
 
-## Haftanın vitrini: renk tonu (nadir) kostümler Mavi Tüy ile, bir destansı
-## kostüm Mavi Elmas ile. Efsanevi kostüm satılmaz. Hafta pazartesi başlar.
-## Döner: [{id, currency, price}].
+## Haftanın vitrini: Mavi Elmas ile satılan kostümlerden `count` tanesi, en az
+## `epic` tanesi destansı (varsa). Sezon kostümleri satılmaz. Hafta pazartesi
+## başlar. Döner: [{id, currency ("gems"), price}].
 static func costumes(today: String) -> Array[Dictionary]:
 	var config: Dictionary = _data().get("costumes", {})
-	var prices: Dictionary = config.get("prices", {})
 	var count := int(config.get("count", 6))
 	var epic_count := int(config.get("epic", 1))
-	var rare: Array[String] = []
+	var rest: Array[String] = []
 	var epic: Array[String] = []
-	for entry in CostumeRules.all():
-		match str(entry.get("rarity", "")):
-			"rare":
-				rare.append(str(entry["id"]))
-			"epic":
-				epic.append(str(entry["id"]))
+	for id in CostumeRules.shop_pool():
+		if CostumeRules.rarity_of(id) == "epic":
+			epic.append(id)
+		else:
+			rest.append(id)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("dukkan-vitrin-" + QuestRules.week_of(today))
+	var picked_epic: Array[String] = []
+	while picked_epic.size() < epic_count and not epic.is_empty():
+		picked_epic.append(epic.pop_at(rng.randi_range(0, epic.size() - 1)))
+	rest.append_array(epic)
 	var picked: Array[String] = []
-	while picked.size() < count - epic_count and not rare.is_empty():
-		picked.append(rare.pop_at(rng.randi_range(0, rare.size() - 1)))
-	while picked.size() < count and not epic.is_empty():
-		picked.append(epic.pop_at(rng.randi_range(0, epic.size() - 1)))
+	while picked.size() < count - picked_epic.size() and not rest.is_empty():
+		picked.append(rest.pop_at(rng.randi_range(0, rest.size() - 1)))
+	picked.append_array(picked_epic)
 	var result: Array[Dictionary] = []
 	for id in picked:
-		var price: Dictionary = prices.get(CostumeRules.rarity_of(id), {})
-		if price.is_empty():
-			continue
-		result.append({"id": id, "currency": str(price.get("currency", "")), "price": int(price.get("price", 0))})
+		var price := CostumeRules.price(id)
+		if price > 0:
+			result.append({"id": id, "currency": "gems", "price": price})
 	return result
 
 
@@ -163,10 +172,11 @@ static func gift_taken(state: Dictionary, today: String) -> bool:
 
 ## Lobideki rozet: alınmamış günün hediyesi (1) ya da yok (0).
 static func claimable_count(progress: Dictionary, today: String) -> int:
-	return 0 if gift_taken(state_of(progress, today), today) or gift_gold() <= 0 else 1
+	return 0 if gift_taken(state_of(progress, today), today) or gift_chest() == "" else 1
 
 
 ## Teklifin karta dönüşü (ChestOpening ve TestSave._apply_cards biçimi).
+## Sandık teklifinin kartı yoktur: sandık alınınca açılır (ChestRules.open).
 static func cards_of(entry: Dictionary) -> Array[Dictionary]:
 	var cards: Array[Dictionary] = []
 	match str(entry.get("type", "")):
@@ -190,6 +200,8 @@ static func title_of(entry: Dictionary) -> String:
 			return material_name(str(entry["material"]))
 		"item":
 			return str(GearRules.template(str((entry["item"] as Dictionary)["template"])).get("name", "?"))
+		"chest":
+			return ChestRules.display_name(str(entry["chest"]))
 	return "?"
 
 
@@ -202,6 +214,8 @@ static func detail_of(entry: Dictionary) -> String:
 			var item: Dictionary = entry["item"]
 			var rarity_name := str(GearRules.rarity(str(item["rarity"])).get("name", ""))
 			return "%s %s" % [rarity_name, slot_name(str(GearRules.template(str(item["template"])).get("slot", "")))]
+		"chest":
+			return "Rastgele içerik"
 	return ""
 
 
@@ -217,6 +231,8 @@ static func rarity_of(entry: Dictionary) -> String:
 			return "rare" if tier == "boss" else "common"
 		"item":
 			return str((entry["item"] as Dictionary).get("rarity", "common"))
+		"chest":
+			return "rare"
 	return "common"
 
 
