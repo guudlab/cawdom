@@ -37,6 +37,8 @@ var skill_branch_triggers: int = 0
 ## boşa gidenler.
 var pvp_hits: int = 0
 var pvp_blocked: int = 0
+## Siper (Kapışma ve Düello): duvarda kesilen atış ve vuruş sayısı.
+var cover_cuts: int = 0
 ## Savaş Lütuflarının devreye girdiği sayı (çifte vuruş, element, can çalma...).
 var boon_triggers: int = 0
 ## Kahraman pasiflerinin (Sarsılmaz, Keskin Göz, Kor Zinciri) ve Çatlama
@@ -114,11 +116,14 @@ func resolve_attack(attacker: Player) -> void:
 		positions.append(enemy.position)
 		radii.append(enemy.call(&"radius"))
 	var hit: Array[Node3D] = []
+	# Siper (Kapışma ve Düello): otomatik nişan duvar arkasını ve çalıdakini seçmez.
+	var aim_at := attacker.aim_positions(enemies, positions, weapon.shape != WeaponStats.Shape.BLAST)
 	match weapon.shape:
 		WeaponStats.Shape.ARC:
 			for i in enemies.size():
 				if CombatRules.melee_hits(attacker.position, attacker.facing, positions[i],
-						weapon.attack_range, weapon.half_angle_deg, radii[i]):
+						weapon.attack_range, weapon.half_angle_deg, radii[i]) \
+						and not _cover_blocks(attacker, positions[i]):
 					hit.append(enemies[i])
 		WeaponStats.Shape.LINE:
 			var direction := attacker.facing
@@ -126,16 +131,18 @@ func resolve_attack(attacker: Player) -> void:
 				direction = CombatRules.aim_direction(attacker.attack_aim)
 			else:
 				var aim := CombatRules.auto_aim(attacker.position, attacker.facing,
-					weapon.attack_range, weapon.aim_half_angle_deg, positions, radii)
+					weapon.attack_range, weapon.aim_half_angle_deg, aim_at, radii)
 				if aim >= 0:
 					direction = positions[aim] - attacker.position
+			# Ok ilk siperde kesilir.
 			var first := CombatRules.line_first_hit(attacker.position, direction,
-				weapon.attack_range, weapon.width, positions, radii)
+				_cover_reach(attacker, direction, weapon.attack_range),
+				weapon.width, positions, radii)
 			if first >= 0:
 				hit.append(enemies[first])
 		WeaponStats.Shape.BLAST:
 			var point := _target_point(attacker, attacker.attack_aim, weapon.attack_range,
-				weapon.aim_half_angle_deg, weapon.fallback_distance, positions, radii)
+				weapon.aim_half_angle_deg, weapon.fallback_distance, aim_at, radii)
 			for i in enemies.size():
 				if CombatRules.in_circle(point, weapon.width, positions[i], radii[i]):
 					hit.append(enemies[i])
@@ -467,11 +474,13 @@ func resolve_skill(attacker: Player) -> void:
 	# Hasar alan her düşman bir kez sayılır; yelpazede birden çok ok aynı
 	# düşmana değebilir ve her ok ayrı hasar verir.
 	var hits: Array[int] = []
+	var aim_at := attacker.aim_positions(enemies, positions,
+		skill.shape == SkillStats.Shape.FAN or skill.shape == SkillStats.Shape.DASH)
 	match skill.shape:
 		SkillStats.Shape.NOVA:
 			for i in enemies.size():
 				if CombatRules.in_circle(attacker.position, skill.radius * attacker.skill_area_scale(),
-						positions[i], radii[i]):
+						positions[i], radii[i]) and not _cover_blocks(attacker, positions[i]):
 					hits.append(i)
 		SkillStats.Shape.FAN:
 			var center := attacker.facing
@@ -479,19 +488,21 @@ func resolve_skill(attacker: Player) -> void:
 				center = CombatRules.aim_direction(attacker.skill_aim)
 			else:
 				var aim := CombatRules.auto_aim(attacker.position, attacker.facing,
-					skill.attack_range, Balance.RANGED_AIM_HALF_ANGLE_DEG, positions, radii)
+					skill.attack_range, Balance.RANGED_AIM_HALF_ANGLE_DEG, aim_at, radii)
 				if aim >= 0:
 					center = positions[aim] - attacker.position
 			for arrow in skill.projectiles:
 				var direction := SkillStats.fan_direction(center, arrow, skill.projectiles,
 					skill.spread_half_angle_deg)
+				# Her ok kendi yolundaki ilk siperde kesilir.
 				var first := CombatRules.line_first_hit(attacker.position, direction,
-					skill.attack_range, skill.radius, positions, radii)
+					_cover_reach(attacker, direction, skill.attack_range),
+					skill.radius, positions, radii)
 				if first >= 0:
 					hits.append(first)
 		SkillStats.Shape.METEOR:
 			var point := _target_point(attacker, attacker.skill_aim, skill.attack_range,
-				Balance.RANGED_AIM_HALF_ANGLE_DEG, skill.fallback_distance, positions, radii)
+				Balance.RANGED_AIM_HALF_ANGLE_DEG, skill.fallback_distance, aim_at, radii)
 			for i in enemies.size():
 				if CombatRules.in_circle(point, skill.radius * attacker.skill_area_scale(), positions[i], radii[i]):
 					hits.append(i)
@@ -507,11 +518,30 @@ func resolve_skill(attacker: Player) -> void:
 			# Atılışın yolu (başlangıçtan planlanan bitişe) üstündeki herkes.
 			var move := attacker.skill_move
 			if move.length_squared() > 0.0001:
+				# Atılışın vuruş şeridi ilk siperde biter.
+				var reach := _cover_reach(attacker, move, move.length())
 				for i in enemies.size():
-					if CombatRules.in_strip(attacker.position, move, move.length(),
+					if CombatRules.in_strip(attacker.position, move, reach,
 							skill.radius * attacker.skill_area_scale(), positions[i], radii[i]):
 						hits.append(i)
 	_deal_skill(attacker, skill, enemies, hits)
+
+
+## Siper: saldıranla hedef arasında atışı kesen bir engel var mı (yalnızca
+## Kapışma ve Düello; yakın dövüş yayı ve dönen darbe için).
+func _cover_blocks(attacker: Player, target: Vector3) -> bool:
+	if ArenaMap.cover_active() and ArenaMap.shot_blocked(attacker.position, target):
+		cover_cuts += 1
+		return true
+	return false
+
+
+## Siper: düz atışın ilk duvara kadarki boyu (kesildiyse sayılır).
+func _cover_reach(attacker: Player, direction: Vector3, length: float) -> float:
+	var reach := ArenaMap.cover_distance(attacker.position, direction, length)
+	if reach < length:
+		cover_cuts += 1
+	return reach
 
 
 ## Gücün hasarı: vurulan her hedefe (`hits`, `enemies` içindeki sıra) güç,

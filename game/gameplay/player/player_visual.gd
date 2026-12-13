@@ -54,6 +54,11 @@ var _skill_ring_scale: float = 1.0
 var _was_skill_moving: bool = false
 var _dash_trail: MeshInstance3D
 var _dash_left: float = 0.0
+## Çalı: hasar alan oyuncu kısa süre görünür (ekran zamanı, msn) ve son görülen can.
+var _revealed_until_msec: int = 0
+var _seen_health: int = -1
+## Yerel oyuncunun çalıdayken yarı saydam çizilen modeli.
+var _ghosted: bool = false
 
 
 func _ready() -> void:
@@ -132,6 +137,7 @@ func _process(delta: float) -> void:
 	var downed := player.is_downed()
 	# Kapışmada yere düşen elenmiştir: haritadan kalkar (tüyleri yere saçılır).
 	visible = not (downed and ShowdownDirector.is_on())
+	_update_bush()
 	var color := Color(_ring_base(), 0.45 if downed else 0.95)
 	if color != _ring_color:
 		_ring_color = color
@@ -338,3 +344,31 @@ func _show_dash_trail() -> void:
 func _set_alpha(node: MeshInstance3D, alpha: float) -> void:
 	var mat := node.mesh.surface_get_material(0) as StandardMaterial3D
 	mat.albedo_color.a = alpha
+
+
+## Kapışma çalılığı: rakip çalıdaysa yerel oyuncudan gizlenir (model, halka,
+## can göstergesi ve kargası); yerel oyuncu kendini yarı saydam görür. Yalnızca
+## görseldir; sunucu konumu göndermeye devam eder (bkz. ArenaMap.hidden_in_bush).
+func _update_bush() -> void:
+	var now := Time.get_ticks_msec()
+	if _seen_health >= 0 and player.health < _seen_health:
+		_revealed_until_msec = now + ArenaMap.BUSH_REVEAL_TICKS * 1000 / Balance.TICKRATE
+	_seen_health = player.health
+	var state := Player.BushView.SHOWN
+	if ArenaMap.cover_active() and not ArenaMap.bushes().is_empty():
+		if player.is_local():
+			if ArenaMap.in_bush(player.position):
+				state = Player.BushView.GHOST
+		elif now >= _revealed_until_msec:
+			var viewer := DuelDirector.local_player(get_tree())
+			if viewer != null and DuelDirector.are_rivals(viewer, player) \
+					and player.hidden_from(viewer.position, NetworkTime.tick):
+				state = Player.BushView.HIDDEN
+	player.bush_view = state
+	if state == Player.BushView.HIDDEN:
+		visible = false
+	var ghost := state == Player.BushView.GHOST
+	if ghost != _ghosted and _model != null:
+		_ghosted = ghost
+		for mesh in _model.find_children("*", "GeometryInstance3D", true, false):
+			(mesh as GeometryInstance3D).transparency = 0.5 if ghost else 0.0

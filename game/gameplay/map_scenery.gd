@@ -43,7 +43,7 @@ const MODELS: Dictionary = {
 	ArenaMap.Kind.CHARRED_TREE: preload("res://assets/environment/marsh/env_marsh_deadtree_a.glb"),
 	# Kum Harabeleri (Kenney Nature Kit, CC0; kum rengine boyandı).
 	ArenaMap.Kind.STATUE_HEAD: preload(DESERT + "env_desert_statue_head.glb"),
-	ArenaMap.Kind.RUIN_WALL: preload(DESERT + "env_desert_wall.glb"),
+	ArenaMap.Kind.RUIN_WALL: preload(COVER + "env_cover_wall_cracked.glb"),
 	ArenaMap.Kind.CACTUS_PLANT: preload(DESERT + "env_desert_cactus_tall.glb"),
 	ArenaMap.Kind.DESERT_ROCK: preload(DESERT + "env_desert_cliff_a.glb"),
 	ArenaMap.Kind.PALM: preload(DESERT + "env_desert_palm_a.glb"),
@@ -59,6 +59,13 @@ const MODELS: Dictionary = {
 	ArenaMap.Kind.COFFIN: preload(ABYSS + "env_abyss_coffin_old.glb"),
 	ArenaMap.Kind.BRAZIER: preload(ABYSS + "env_abyss_column_large.glb"),
 	ArenaMap.Kind.BONE_ROCK: preload(ABYSS + "env_abyss_rocks_tall.glb"),
+	# Kapışma siperleri (KayKit Dungeon Remastered, CC0; kum rengine boyanır).
+	ArenaMap.Kind.COVER_WALL: preload(COVER + "env_cover_wall.glb"),
+	ArenaMap.Kind.COVER_WALL_BROKEN: preload(COVER + "env_cover_wall_broken.glb"),
+	ArenaMap.Kind.COVER_WALL_CRACKED: preload(COVER + "env_cover_wall_cracked.glb"),
+	ArenaMap.Kind.COVER_PILLAR: preload(COVER + "env_cover_pillar.glb"),
+	ArenaMap.Kind.COVER_BARRIER: preload(COVER + "env_cover_barrier.glb"),
+	ArenaMap.Kind.COVER_CRATES: preload(COVER + "env_cover_crates_stacked.glb"),
 }
 ## Gerçek boyutlu (metre) gelen modellerin doğal ölçüsü: boy ya da yarıçap bu
 ## sayıya bölünerek ölçek bulunur. Listede olmayanlar ~1 birimdir.
@@ -82,6 +89,14 @@ const NATIVE_SIZE: Dictionary = {
 	ArenaMap.Kind.OBELISK: 1.01,
 	ArenaMap.Kind.GRAVESTONE: 0.9,
 	ArenaMap.Kind.BRAZIER: 1.13,
+	# KayKit duvarları 4x4x1 m gelir; 0,5 ölçekte 2 m uzunluk, 2 m boy.
+	ArenaMap.Kind.RUIN_WALL: 4.0,
+	ArenaMap.Kind.COVER_WALL: 4.0,
+	ArenaMap.Kind.COVER_WALL_BROKEN: 4.0,
+	ArenaMap.Kind.COVER_WALL_CRACKED: 4.0,
+	ArenaMap.Kind.COVER_PILLAR: 4.0,
+	ArenaMap.Kind.COVER_BARRIER: 1.1,
+	ArenaMap.Kind.COVER_CRATES: 2.14,
 }
 const FENCE: PackedScene = preload("res://assets/environment/env_fence_wood_a.glb")
 const FENCE_BROKEN: PackedScene = preload("res://assets/environment/env_fence_broken_a.glb")
@@ -128,7 +143,13 @@ const HEIGHT: Dictionary = {
 	ArenaMap.Kind.FROST_PINE_TALL: 6.0,
 	ArenaMap.Kind.BASALT_SPIRE: 2.6,
 	ArenaMap.Kind.CHARRED_TREE: 3.8,
-	ArenaMap.Kind.RUIN_WALL: 1.5,
+	ArenaMap.Kind.RUIN_WALL: 2.0,
+	ArenaMap.Kind.COVER_WALL: 2.0,
+	ArenaMap.Kind.COVER_WALL_BROKEN: 2.0,
+	ArenaMap.Kind.COVER_WALL_CRACKED: 2.0,
+	ArenaMap.Kind.COVER_PILLAR: 2.0,
+	ArenaMap.Kind.COVER_BARRIER: 0.55,
+	ArenaMap.Kind.COVER_CRATES: 1.3,
 	ArenaMap.Kind.CACTUS_PLANT: 2.0,
 	ArenaMap.Kind.PALM: 4.2,
 	ArenaMap.Kind.GIANT_MUSHROOM: 3.0,
@@ -179,7 +200,17 @@ const TINT: Dictionary = {
 	ArenaMap.Kind.COFFIN: Color(0.7, 0.5, 0.5),
 	ArenaMap.Kind.BRAZIER: Color(0.5, 0.4, 0.5),
 	ArenaMap.Kind.BONE_ROCK: Color(0.4, 0.32, 0.38),
+	ArenaMap.Kind.RUIN_WALL: SAND_STONE,
+	ArenaMap.Kind.COVER_WALL: SAND_STONE,
+	ArenaMap.Kind.COVER_WALL_BROKEN: SAND_STONE,
+	ArenaMap.Kind.COVER_WALL_CRACKED: SAND_STONE,
+	ArenaMap.Kind.COVER_PILLAR: SAND_STONE,
+	ArenaMap.Kind.COVER_BARRIER: SAND_STONE,
 }
+## Kapışma çalılıklarının rengi (çölde biraz sararmış yeşil).
+const BUSH_TINT: Color = Color(0.86, 0.92, 0.7)
+## Kapışma taş duvarlarının kum tonu (KayKit'in gri taşı çöle uysun diye).
+const SAND_STONE: Color = Color(1.0, 0.86, 0.66)
 const FENCE_SCALE: float = 1.7
 ## Çit, karakterlerin yürüyebildiği sınırın bu kadar dışındadır (metre).
 const FENCE_MARGIN: float = 0.7
@@ -211,6 +242,7 @@ const FROST: String = "res://assets/environment/frost/"
 const DESERT: String = "res://assets/environment/desert/"
 const GROVE: String = "res://assets/environment/grove/"
 const ABYSS: String = "res://assets/environment/abyss/"
+const COVER: String = "res://assets/environment/cover/"
 ## Tema: zemin dokuları, süsler, dış halka ağaçları, çit rengi ve tema
 ## parçaları. Süslerde "native": modelin doğal boyu (metre; yoksa 1).
 ## "grass_tint": zeminin renk ayarı (ChapterLook bölüm renk ayarıyla çarpar).
@@ -749,12 +781,31 @@ func _build_decor() -> void:
 		_add_multimesh(entry["model"], transforms, entry.get("tint", Color.WHITE))
 	if _theme.has("pools"):
 		_build_pools()
+	if _theme_name == "showdown":
+		_build_bushes(ArenaMap.SHOWDOWN_BUSHES)
 	if not _theme.get("camp", false):
 		return
 	for piece in BROKEN_FENCE:
 		_place(FENCE_BROKEN, Vector3(piece.x, 0.0, piece.y), piece.z, BROKEN_FENCE_HEIGHT)
 	for prop in CAMP_PROPS:
 		_place(prop["model"], Vector3(prop["x"], 0.0, prop["z"]), prop["turn"], prop["size"])
+
+
+## Kapışma çalılıkları: her öbek ortada büyük, çevresinde daha küçük yuvarlak
+## çalılardan oluşur (içindeki oyuncu gizlenir; bkz. ArenaMap.hidden_in_bush).
+func _build_bushes(list: Array[Vector3]) -> void:
+	var transforms: Array[Transform3D] = []
+	for i in list.size():
+		var bush := list[i]
+		var center := Vector3(bush.x, 0.0, bush.y)
+		transforms.append(Transform3D(Basis(Vector3.UP, i * 1.7).scaled(Vector3.ONE * bush.z * 0.95), center))
+		for k in 6:
+			var angle := TAU * k / 6.0 + i * 0.6
+			var reach := bush.z * (0.62 + 0.12 * _hash(i * 11 + k))
+			var size := bush.z * (0.58 + 0.16 * _hash(i * 7 + k + 3))
+			transforms.append(Transform3D(Basis(Vector3.UP, angle * 2.3).scaled(Vector3.ONE * size),
+				center + Vector3(cos(angle) * reach, 0.0, sin(angle) * reach)))
+	_add_multimesh(BUSH, transforms, BUSH_TINT)
 
 
 ## Kanyon duvarları: yürünebilir alanın iki yanında ve kuzey ucunda üç sıra

@@ -23,6 +23,10 @@ const LINE_WIDTH: float = 0.12
 ## Okun şeridi ince silahta da görülsün diye en az bu yarı genişlikte çizilir.
 const MIN_STRIP_HALF_WIDTH: float = 0.32
 const HEIGHT: float = 0.06
+## Siper: şerit duvarda kesilince kısalır ve bu renge döner (atış engellenecek).
+const BLOCKED_COLOR: Color = Color(1.0, 0.42, 0.36)
+## Kısalan şerit bu adımlarla yeniden çizilir (metre; her karede değil).
+const STRIP_STEP: float = 0.25
 
 var player: Player
 
@@ -32,6 +36,13 @@ var _signature: String = ""
 ## Gösterilen şeklin nişan noktası menzili (0: yön yeterli, nokta yok).
 var _point_range: float = 0.0
 var _needs_aim: bool = true
+## Düz şerit (ok, atılış): tam boyu, yarı genişliği, renkleri ve şu an çizilen boy.
+var _strip_range: float = 0.0
+var _strip_half: float = 0.0
+var _strip_fill: Color
+var _strip_line: Color
+var _strip_shown: float = -1.0
+var _strip_nodes: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -63,6 +74,28 @@ func _process(_delta: float) -> void:
 		var direction := CombatRules.aim_direction(aim)
 		_pivot.rotation.y = atan2(-direction.x, -direction.z)
 		_spot.position = Vector3(0.0, 0.0, -aim.limit_length(1.0).length() * _point_range)
+		if _strip_range > 0.0:
+			_update_strip(ArenaMap.cover_distance(player.global_position, Vector3(direction.x, 0.0, direction.z),
+				_strip_range))
+
+
+## Siper: şeridi ilk duvarda bitirir; kesildiyse kırmızıya döner.
+func _update_strip(length: float) -> void:
+	var blocked := length < _strip_range - 0.01
+	length = maxf(STRIP_STEP, snappedf(length, STRIP_STEP)) if blocked else _strip_range
+	if is_equal_approx(length, _strip_shown):
+		return
+	_strip_shown = length
+	for node in _strip_nodes:
+		node.queue_free()
+	_strip_nodes.clear()
+	var fill := Color(BLOCKED_COLOR, _strip_fill.a) if blocked else _strip_fill
+	var line := Color(BLOCKED_COLOR, _strip_line.a) if blocked else _strip_line
+	for mesh: ArrayMesh in [GroundFx.strip(length, _strip_half, fill, 3),
+			GroundFx.strip_outline(length, _strip_half, LINE_WIDTH, line, 4)]:
+		var node := GroundFx.node(mesh, HEIGHT)
+		_pivot.add_child(node)
+		_strip_nodes.append(node)
 
 
 func _source() -> InputSource:
@@ -90,6 +123,9 @@ func _rebuild_if_needed(kind: int) -> void:
 	var line := Color(base, LINE_ALPHA * fade)
 	_point_range = 0.0
 	_needs_aim = true
+	_strip_range = 0.0
+	_strip_shown = -1.0
+	_strip_nodes.clear()
 	if kind == InputSource.Preview.ATTACK:
 		_build_attack(player.weapon(), fill, line)
 	else:
@@ -108,9 +144,7 @@ func _build_attack(weapon: WeaponStats, fill: Color, line: Color) -> void:
 		WeaponStats.Shape.ARC:
 			_add_sector(weapon.attack_range, weapon.half_angle_deg, fill, line)
 		WeaponStats.Shape.LINE:
-			var half := maxf(weapon.width, MIN_STRIP_HALF_WIDTH)
-			_add(_pivot, GroundFx.strip(weapon.attack_range, half, fill, 3))
-			_add(_pivot, GroundFx.strip_outline(weapon.attack_range, half, LINE_WIDTH, line, 4))
+			_set_strip(weapon.attack_range, maxf(weapon.width, MIN_STRIP_HALF_WIDTH), fill, line)
 		WeaponStats.Shape.BLAST:
 			_add_target(weapon.attack_range, weapon.width, fill, line)
 
@@ -131,8 +165,16 @@ func _build_skill(skill: SkillStats, fill: Color, line: Color) -> void:
 			_add_target(skill.attack_range, skill.radius * area, fill, line)
 		SkillStats.Shape.DASH:
 			# Atılış: Gölgenin geçeceği şerit.
-			_add(_pivot, GroundFx.strip(skill.attack_range, skill.radius * area, fill, 3))
-			_add(_pivot, GroundFx.strip_outline(skill.attack_range, skill.radius * area, LINE_WIDTH, line, 4))
+			_set_strip(skill.attack_range, skill.radius * area, fill, line)
+
+
+## Düz şerit: boyu her karede siperlere göre ayarlanır (bkz. _update_strip).
+func _set_strip(length: float, half: float, fill: Color, line: Color) -> void:
+	_strip_range = length
+	_strip_half = half
+	_strip_fill = fill
+	_strip_line = line
+	_update_strip(length)
 
 
 func _add_sector(radius: float, half_angle_deg: float, fill: Color, line: Color) -> void:

@@ -18,7 +18,8 @@ enum Kind { ROCK, TREE, HUT, CHEST, PINE, THORN_TREE, STUMP, LOG, TENT, PILLAR, 
 	DEAD_TREE, DEAD_TREE_TALL, MARSH_ROCK, MARSH_ROCK_FLAT, FROST_PINE, FROST_PINE_TALL, ICE_ROCK, ICE_ROCK_BIG,
 	BASALT_ROCK, BASALT_SPIRE, CHARRED_TREE, STATUE_HEAD, RUIN_WALL, CACTUS_PLANT, DESERT_ROCK, PALM,
 	GIANT_MUSHROOM, TWISTED_TREE, GROVE_ROCK,
-	OBELISK, CRYPT, GRAVESTONE, ALTAR, COFFIN, BRAZIER, BONE_ROCK }
+	OBELISK, CRYPT, GRAVESTONE, ALTAR, COFFIN, BRAZIER, BONE_ROCK,
+	COVER_WALL, COVER_WALL_BROKEN, COVER_WALL_CRACKED, COVER_PILLAR, COVER_BARRIER, COVER_CRATES }
 
 ## Engeller: tür, merkez (x, z), çarpışma yarıçapı (metre), görselin dönüşü (derece).
 const OBSTACLES: Array[Dictionary] = [
@@ -392,32 +393,50 @@ const DUEL_OBSTACLES: Array[Dictionary] = [
 ]
 
 ## Kuzgun Kapışı yerleşimi: 60x60 metrelik çöl harabesi (bkz. ShowdownRules).
-## Ortada heykel ve sütun halkası, dört köşede yıkık duvarlı harabeler, kenar
-## ortalarında kaya kümeleri; 10 oyuncu kenara yakın bir halkada doğar.
+## Ortada heykel ve yıkık duvar halkası, dört köşede L biçimli taş duvarlar,
+## kenar ortalarında kaya kümeleri; 10 oyuncu kenara yakın bir halkada doğar.
+## Duvar parçaları kapsüldür ("half"); atışları keser (bkz. cover_distance).
 const SHOWDOWN_OBSTACLES: Array[Dictionary] = [
 	{"kind": Kind.STATUE_HEAD, "x": 0.0, "z": 0.0, "radius": 1.40, "turn": 20.0},
-	{"kind": Kind.PILLAR, "x": 6.5, "z": 2.7, "radius": 0.45, "turn": 0.0},
-	{"kind": Kind.PILLAR, "x": -2.7, "z": 6.5, "radius": 0.45, "turn": 90.0},
-	{"kind": Kind.PILLAR_BROKEN, "x": -6.5, "z": 2.7, "radius": 0.45, "turn": 135.0},
-	{"kind": Kind.PILLAR, "x": -6.5, "z": -2.7, "radius": 0.45, "turn": 180.0},
-	{"kind": Kind.PILLAR, "x": 2.7, "z": -6.5, "radius": 0.45, "turn": 270.0},
-	{"kind": Kind.PILLAR_BROKEN, "x": 6.5, "z": -2.7, "radius": 0.45, "turn": 315.0},
-	{"kind": Kind.RUIN_WALL, "x": 12.8, "z": 15.0, "radius": 1.00, "turn": 90.0},
-	{"kind": Kind.RUIN_WALL, "x": 15.0, "z": 12.8, "radius": 1.00, "turn": 0.0},
-	{"kind": Kind.PILLAR, "x": 16.6, "z": 16.6, "radius": 0.45, "turn": 30.0},
-	{"kind": Kind.PILLAR_BROKEN, "x": 11.2, "z": 11.2, "radius": 0.45, "turn": 200.0},
-	{"kind": Kind.RUIN_WALL, "x": -12.8, "z": 15.0, "radius": 1.00, "turn": 90.0},
-	{"kind": Kind.RUIN_WALL, "x": -15.0, "z": 12.8, "radius": 1.00, "turn": 0.0},
-	{"kind": Kind.PILLAR, "x": -16.6, "z": 16.6, "radius": 0.45, "turn": 30.0},
-	{"kind": Kind.PILLAR_BROKEN, "x": -11.2, "z": 11.2, "radius": 0.45, "turn": 200.0},
-	{"kind": Kind.RUIN_WALL, "x": 12.8, "z": -15.0, "radius": 1.00, "turn": 90.0},
-	{"kind": Kind.RUIN_WALL, "x": 15.0, "z": -12.8, "radius": 1.00, "turn": 0.0},
-	{"kind": Kind.PILLAR, "x": 16.6, "z": -16.6, "radius": 0.45, "turn": 30.0},
-	{"kind": Kind.PILLAR_BROKEN, "x": 11.2, "z": -11.2, "radius": 0.45, "turn": 200.0},
-	{"kind": Kind.RUIN_WALL, "x": -12.8, "z": -15.0, "radius": 1.00, "turn": 90.0},
-	{"kind": Kind.RUIN_WALL, "x": -15.0, "z": -12.8, "radius": 1.00, "turn": 0.0},
-	{"kind": Kind.PILLAR, "x": -16.6, "z": -16.6, "radius": 0.45, "turn": 30.0},
-	{"kind": Kind.PILLAR_BROKEN, "x": -11.2, "z": -11.2, "radius": 0.45, "turn": 200.0},
+	# Siperler (CC0 KayKit taş duvarları, kum rengi): her çeyrekte köşede L duvar,
+	# merkez çevresinde iki parçalı yıkık duvar, yan yolda alçak bariyer ve
+	# sandık yığını. Yerleşim 90 derece döndürmeye göre simetrik.
+	{"kind": Kind.COVER_WALL_CRACKED, "x": 13.00, "z": 17.00, "radius": 0.32, "half": 0.72, "turn": 0.0},
+	{"kind": Kind.COVER_WALL, "x": 15.00, "z": 17.00, "radius": 0.30, "half": 0.72, "turn": 0.0},
+	{"kind": Kind.COVER_WALL, "x": 17.00, "z": 15.00, "radius": 0.30, "half": 0.72, "turn": 90.0},
+	{"kind": Kind.COVER_WALL_BROKEN, "x": 17.00, "z": 13.00, "radius": 0.30, "half": 0.72, "turn": 90.0},
+	{"kind": Kind.COVER_PILLAR, "x": 17.00, "z": 17.00, "radius": 0.40, "turn": 0.0},
+	{"kind": Kind.COVER_WALL_BROKEN, "x": 5.91, "z": 4.49, "radius": 0.30, "half": 0.72, "turn": 45.0},
+	{"kind": Kind.COVER_WALL, "x": 4.49, "z": 5.91, "radius": 0.30, "half": 0.72, "turn": 45.0},
+	{"kind": Kind.COVER_BARRIER, "x": 9.50, "z": 12.60, "radius": 0.20, "half": 0.80, "turn": 90.0},
+	{"kind": Kind.COVER_CRATES, "x": 7.60, "z": 11.60, "radius": 0.62, "turn": 20.0},
+	{"kind": Kind.COVER_WALL_CRACKED, "x": -17.00, "z": 13.00, "radius": 0.32, "half": 0.72, "turn": 270.0},
+	{"kind": Kind.COVER_WALL, "x": -17.00, "z": 15.00, "radius": 0.30, "half": 0.72, "turn": 270.0},
+	{"kind": Kind.COVER_WALL, "x": -15.00, "z": 17.00, "radius": 0.30, "half": 0.72, "turn": 0.0},
+	{"kind": Kind.COVER_WALL_BROKEN, "x": -13.00, "z": 17.00, "radius": 0.30, "half": 0.72, "turn": 0.0},
+	{"kind": Kind.COVER_PILLAR, "x": -17.00, "z": 17.00, "radius": 0.40, "turn": 270.0},
+	{"kind": Kind.COVER_WALL_BROKEN, "x": -4.49, "z": 5.91, "radius": 0.30, "half": 0.72, "turn": 315.0},
+	{"kind": Kind.COVER_WALL, "x": -5.91, "z": 4.49, "radius": 0.30, "half": 0.72, "turn": 315.0},
+	{"kind": Kind.COVER_BARRIER, "x": -12.60, "z": 9.50, "radius": 0.20, "half": 0.80, "turn": 0.0},
+	{"kind": Kind.COVER_CRATES, "x": -11.60, "z": 7.60, "radius": 0.62, "turn": 290.0},
+	{"kind": Kind.COVER_WALL_CRACKED, "x": -13.00, "z": -17.00, "radius": 0.32, "half": 0.72, "turn": 180.0},
+	{"kind": Kind.COVER_WALL, "x": -15.00, "z": -17.00, "radius": 0.30, "half": 0.72, "turn": 180.0},
+	{"kind": Kind.COVER_WALL, "x": -17.00, "z": -15.00, "radius": 0.30, "half": 0.72, "turn": 270.0},
+	{"kind": Kind.COVER_WALL_BROKEN, "x": -17.00, "z": -13.00, "radius": 0.30, "half": 0.72, "turn": 270.0},
+	{"kind": Kind.COVER_PILLAR, "x": -17.00, "z": -17.00, "radius": 0.40, "turn": 180.0},
+	{"kind": Kind.COVER_WALL_BROKEN, "x": -5.91, "z": -4.49, "radius": 0.30, "half": 0.72, "turn": 225.0},
+	{"kind": Kind.COVER_WALL, "x": -4.49, "z": -5.91, "radius": 0.30, "half": 0.72, "turn": 225.0},
+	{"kind": Kind.COVER_BARRIER, "x": -9.50, "z": -12.60, "radius": 0.20, "half": 0.80, "turn": 270.0},
+	{"kind": Kind.COVER_CRATES, "x": -7.60, "z": -11.60, "radius": 0.62, "turn": 200.0},
+	{"kind": Kind.COVER_WALL_CRACKED, "x": 17.00, "z": -13.00, "radius": 0.32, "half": 0.72, "turn": 90.0},
+	{"kind": Kind.COVER_WALL, "x": 17.00, "z": -15.00, "radius": 0.30, "half": 0.72, "turn": 90.0},
+	{"kind": Kind.COVER_WALL, "x": 15.00, "z": -17.00, "radius": 0.30, "half": 0.72, "turn": 180.0},
+	{"kind": Kind.COVER_WALL_BROKEN, "x": 13.00, "z": -17.00, "radius": 0.30, "half": 0.72, "turn": 180.0},
+	{"kind": Kind.COVER_PILLAR, "x": 17.00, "z": -17.00, "radius": 0.40, "turn": 90.0},
+	{"kind": Kind.COVER_WALL_BROKEN, "x": 4.49, "z": -5.91, "radius": 0.30, "half": 0.72, "turn": 135.0},
+	{"kind": Kind.COVER_WALL, "x": 5.91, "z": -4.49, "radius": 0.30, "half": 0.72, "turn": 135.0},
+	{"kind": Kind.COVER_BARRIER, "x": 12.60, "z": -9.50, "radius": 0.20, "half": 0.80, "turn": 180.0},
+	{"kind": Kind.COVER_CRATES, "x": 11.60, "z": -7.60, "radius": 0.62, "turn": 110.0},
 	{"kind": Kind.DESERT_ROCK, "x": 1.2, "z": 21.0, "radius": 0.90, "turn": 162.9},
 	{"kind": Kind.DESERT_ROCK, "x": -1.0, "z": 21.8, "radius": 0.90, "turn": 201.5},
 	{"kind": Kind.DESERT_ROCK, "x": 1.2, "z": -21.0, "radius": 0.90, "turn": 332.7},
@@ -432,10 +451,6 @@ const SHOWDOWN_OBSTACLES: Array[Dictionary] = [
 	{"kind": Kind.PALM, "x": 27.7, "z": 26.5, "radius": 0.40, "turn": 0.0},
 	{"kind": Kind.PALM, "x": 24.7, "z": 27.3, "radius": 0.40, "turn": 61.0},
 	{"kind": Kind.PALM, "x": 25.5, "z": 24.3, "radius": 0.40, "turn": 122.0},
-	{"kind": Kind.RUIN_WALL, "x": 8.0, "z": 15.0, "radius": 1.00, "turn": 0.0},
-	{"kind": Kind.RUIN_WALL, "x": -8.0, "z": -15.0, "radius": 1.00, "turn": 0.0},
-	{"kind": Kind.RUIN_WALL, "x": 15.0, "z": -7.0, "radius": 1.00, "turn": 90.0},
-	{"kind": Kind.RUIN_WALL, "x": -15.0, "z": 7.0, "radius": 1.00, "turn": 90.0},
 	{"kind": Kind.CACTUS_PLANT, "x": -24.0, "z": -10.0, "radius": 0.40, "turn": 226.8},
 	{"kind": Kind.DESERT_ROCK, "x": 24.0, "z": 10.0, "radius": 0.90, "turn": 285.5},
 	{"kind": Kind.CACTUS_PLANT, "x": -5.0, "z": -26.0, "radius": 0.40, "turn": 33.9},
@@ -552,8 +567,9 @@ static func resolve(position: Vector3, radius: float, obstacles: Array[Dictionar
 		rects = blocks
 	var p := Vector3(position.x, 0.0, position.z)
 	for obstacle in obstacles:
-		var cx: float = obstacle["x"]
-		var cz: float = obstacle["z"]
+		var core := core_point(obstacle, Vector2(p.x, p.z))
+		var cx: float = core.x
+		var cz: float = core.y
 		var reach: float = (obstacle["radius"] as float) + radius
 		var dx := p.x - cx
 		var dz := p.z - cz
@@ -607,8 +623,9 @@ static func is_blocked(position: Vector3, radius: float, obstacles: Array[Dictio
 			return true
 	for obstacle in obstacles:
 		var reach: float = (obstacle["radius"] as float) + radius
-		var dx: float = position.x - (obstacle["x"] as float)
-		var dz: float = position.z - (obstacle["z"] as float)
+		var core := core_point(obstacle, Vector2(position.x, position.z))
+		var dx: float = position.x - core.x
+		var dz: float = position.z - core.y
 		if dx * dx + dz * dz < reach * reach - 0.0001:
 			return true
 	return false
@@ -638,7 +655,10 @@ static func steer(
 	var best_tangent := Vector3.ZERO
 	for obstacle in obstacles:
 		var reach: float = (obstacle["radius"] as float) + radius + 0.1
-		var to_center := Vector3((obstacle["x"] as float) - position.x, 0.0, (obstacle["z"] as float) - position.z)
+		# Duvar parçası: önündeki en yakın noktasından dolanılır.
+		var core := core_point(obstacle, Vector2(position.x + flat.x * STEER_LOOKAHEAD,
+			position.z + flat.z * STEER_LOOKAHEAD))
+		var to_center := Vector3(core.x - position.x, 0.0, core.y - position.z)
 		var along := to_center.dot(flat)
 		var distance := to_center.length()
 		if along <= 0.0 or distance > reach + STEER_LOOKAHEAD:
@@ -786,3 +806,173 @@ static func _steer_around_rects(position: Vector3, flat: Vector3, radius: float,
 				to_exit = Vector3(signf(flat.x) if flat.x != 0.0 else 1.0, 0.0, to_exit.z)
 		return to_exit.normalized()
 	return Vector3.ZERO
+
+
+# --- Siper (Kapışma ve Düello) ---
+# Düz atışlar (ok, yelpaze okları, atılış) ve yakın dövüş ilk engelde kesilir;
+# havadan düşen alan saldırıları (büyü, meteor, sıçrayış inişi) duvarı aşar.
+# Sunucu isabeti, nişan göstergesi ve ok görseli aynı fonksiyonları kullanır.
+# Engel "half" alanı taşıyorsa dairenin değil kapsülün (duvar parçası)
+# yarıçapıdır: "turn" yönünde ±half uzanan bir doğru parçasının çevresi.
+
+## Atışı kesmeyen ince engeller (palmiye gövdesi, kaktüs).
+const SEE_THROUGH: Array[int] = [Kind.PALM, Kind.CACTUS_PLANT]
+## Çalılıktaki oyuncu bu mesafeden (m) yakındaki rakibe görünür.
+const BUSH_REVEAL_DISTANCE: float = 3.0
+## Saldıran ya da hasar alan çalıdaki oyuncu bu kadar tick görünür kalır (1 sn).
+const BUSH_REVEAL_TICKS: int = 30
+
+
+## Siper kuralı bu haritada geçerli mi (yalnızca Kapışma ve Düello).
+static func cover_active() -> bool:
+	return is_duel()
+
+
+## Engelin bu noktaya en yakın merkez noktası (daire: merkezi; duvar: ekseni
+## üzerindeki en yakın nokta).
+static func core_point(obstacle: Dictionary, p: Vector2) -> Vector2:
+	var center := Vector2(obstacle["x"] as float, obstacle["z"] as float)
+	var half: float = obstacle.get("half", 0.0)
+	if half <= 0.0:
+		return center
+	var axis := wall_axis(obstacle)
+	return center + axis * clampf((p - center).dot(axis), -half, half)
+
+
+## Duvarın uzandığı yön (x, z). Görselin "turn" dönüşüyle aynı: modelin +X ekseni.
+static func wall_axis(obstacle: Dictionary) -> Vector2:
+	var t := deg_to_rad(obstacle.get("turn", 0.0) as float)
+	return Vector2(cos(t), -sin(t))
+
+
+## `from`dan `direction` yönünde `length` metre giden atış ilk siperde kaç metre
+## sonra kesilir (kesilmiyorsa `length`). Siper kuralı kapalıysa hep `length`.
+static func cover_distance(from: Vector3, direction: Vector3, length: float,
+		obstacles: Array[Dictionary] = []) -> float:
+	if obstacles.is_empty():
+		if not cover_active():
+			return length
+		obstacles = current
+	var dir := Vector2(direction.x, direction.z)
+	if dir.length_squared() < 0.000001 or length <= 0.0:
+		return length
+	dir = dir.normalized()
+	var a := Vector2(from.x, from.z)
+	var best := length
+	for obstacle in obstacles:
+		if SEE_THROUGH.has(obstacle["kind"]):
+			continue
+		var hit := _ray_enters(a, dir, best, obstacle)
+		if hit < best:
+			best = hit
+	return best
+
+
+## İki nokta arasında siper var mı (siper kuralı kapalıysa hep false).
+static func shot_blocked(from: Vector3, to: Vector3, obstacles: Array[Dictionary] = []) -> bool:
+	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	var length := flat.length()
+	if length < 0.001:
+		return false
+	return cover_distance(from, flat, length, obstacles) < length - 0.001
+
+
+## Işın (a + dir * t, 0 <= t <= limit) engele hangi t'de girer; girmiyorsa INF.
+## Atan engelin içindeyse (duvara yapışık) o engel sayılmaz.
+static func _ray_enters(a: Vector2, dir: Vector2, limit: float, obstacle: Dictionary) -> float:
+	var r: float = obstacle["radius"]
+	var half: float = obstacle.get("half", 0.0)
+	var center := Vector2(obstacle["x"] as float, obstacle["z"] as float)
+	# Hızlı eleme: kapsülü saran daire ışının erişiminde değilse geç.
+	var reach := r + half
+	var to_center := center - a
+	var along := clampf(to_center.dot(dir), 0.0, limit)
+	if (a + dir * along).distance_squared_to(center) > reach * reach:
+		return INF
+	if half <= 0.0:
+		return _ray_circle(a, dir, limit, center, r)
+	if a.distance_squared_to(core_point(obstacle, a)) < r * r:
+		return INF
+	var axis := wall_axis(obstacle)
+	var p := center - axis * half
+	var q := center + axis * half
+	var best := minf(_ray_circle(a, dir, limit, p, r), _ray_circle(a, dir, limit, q, r))
+	# Kapsülün iki yan kenarı (eksene paralel, r uzakta).
+	var normal := Vector2(-axis.y, axis.x)
+	for side: float in [1.0, -1.0]:
+		var t := _ray_segment(a, dir, p + normal * r * side, q + normal * r * side)
+		if t <= limit:
+			best = minf(best, t)
+	return best
+
+
+static func _ray_circle(a: Vector2, dir: Vector2, limit: float, c: Vector2, r: float) -> float:
+	var m := a - c
+	var b := m.dot(dir)
+	var cc := m.length_squared() - r * r
+	if cc <= 0.0:
+		return INF
+	var disc := b * b - cc
+	if disc < 0.0:
+		return INF
+	var t := -b - sqrt(disc)
+	if t < 0.0 or t > limit:
+		return INF
+	return t
+
+
+static func _ray_segment(a: Vector2, dir: Vector2, p: Vector2, q: Vector2) -> float:
+	var e := q - p
+	var denom := dir.cross(e)
+	if absf(denom) < 0.000001:
+		return INF
+	var w := p - a
+	var t := w.cross(e) / denom
+	var u := w.cross(dir) / denom
+	if t < 0.0 or u < 0.0 or u > 1.0:
+		return INF
+	return t
+
+
+## Kuzgun Kapışı'nın çalılıkları: (x, z, yarıçap). Yürümeyi engellemez.
+const SHOWDOWN_BUSHES: Array[Vector3] = [
+	Vector3(21.0, 6.0, 1.8),
+	Vector3(9.0, -10.0, 1.5),
+	Vector3(-6.0, 21.0, 1.8),
+	Vector3(10.0, 9.0, 1.5),
+	Vector3(-21.0, -6.0, 1.8),
+	Vector3(-9.0, 10.0, 1.5),
+	Vector3(6.0, -21.0, 1.8),
+	Vector3(-10.0, -9.0, 1.5),
+]
+
+
+## Bu haritadaki çalılıklar (yalnızca Kapışma).
+static func bushes() -> Array[Vector3]:
+	if is_showdown():
+		return SHOWDOWN_BUSHES
+	return []
+
+
+static func in_bush(position: Vector3, list: Array[Vector3] = []) -> bool:
+	if list.is_empty():
+		list = bushes()
+	for bush in list:
+		var dx := position.x - bush.x
+		var dz := position.z - bush.y
+		if dx * dx + dz * dz <= bush.z * bush.z:
+			return true
+	return false
+
+
+## Çalıdaki oyuncu `viewer`dan gizli mi: çalının içinde, bakan uzakta ve son
+## saldırısı (ya da hasar alması) BUSH_REVEAL_TICKS'ten eski.
+static func hidden_in_bush(position: Vector3, viewer: Vector3, last_action_tick: int, tick: int,
+		list: Array[Vector3] = []) -> bool:
+	if not in_bush(position, list):
+		return false
+	if tick - last_action_tick < BUSH_REVEAL_TICKS:
+		return false
+	var dx := position.x - viewer.x
+	var dz := position.z - viewer.z
+	return dx * dx + dz * dz > BUSH_REVEAL_DISTANCE * BUSH_REVEAL_DISTANCE

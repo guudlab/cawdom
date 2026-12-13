@@ -198,8 +198,10 @@ func print_metrics() -> void:
 	if boon_server != null:
 		for avatar: Player in roster.slots:
 			if avatar.peer_id != 0:
+				# Kapışmada 10 yuva var, lütuf listesi 4 yuvalık (av): dışarıdakiler "-".
+				var owned := boon_server.slot_boons[avatar.slot] if avatar.slot < boon_server.slot_boons.size() else ""
 				print("METRIC role=%s peer=%d boon_slot=%d boons=%s" % [
-					role, id, avatar.slot, boon_server.slot_boons[avatar.slot] if boon_server.slot_boons[avatar.slot] != "" else "-"])
+					role, id, avatar.slot, owned if owned != "" else "-"])
 		if multiplayer.is_server():
 			print("METRIC role=server peer=1 boon_rounds=%d boon_picks=%d boon_auto=%d boon_rerolls=%d boon_triggers=%d boon_evolutions=%d boon_deals=%d boon_deals_taken=%d" % [
 				boon_server.rounds_opened, boon_server.picks_made, boon_server.auto_picks,
@@ -226,9 +228,9 @@ func print_metrics() -> void:
 		print("METRIC role=%s peer=%d duel_phase=%s score_0=%d score_1=%d winner=%d" % [
 			role, id, DuelRules.Phase.keys()[duel.phase], duel.score_0, duel.score_1, duel.winner])
 		if multiplayer.is_server():
-			print("METRIC role=server peer=1 knockdowns=%d respawns=%d matches=%d pvp_hits=%d pvp_blocked=%d duel_ready=%d" % [
+			print("METRIC role=server peer=1 knockdowns=%d respawns=%d matches=%d pvp_hits=%d pvp_blocked=%d duel_ready=%d cover_cuts=%d" % [
 				duel.knockdowns, duel.respawns, duel.matches_finished, combat_server.pvp_hits,
-				combat_server.pvp_blocked, duel.ready_count])
+				combat_server.pvp_blocked, duel.ready_count, combat_server.cover_cuts])
 	if multiplayer.is_server():
 		print("METRIC role=server peer=1 hits=%d" % combat_server.hits_resolved)
 		print("METRIC role=server peer=1 ready_count=%d companion_hits=%d" % [

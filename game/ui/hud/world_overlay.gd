@@ -128,6 +128,8 @@ func _draw_players(camera: Camera3D) -> void:
 		var avatar := node as Player
 		if avatar == null or avatar.peer_id == 0:
 			continue
+		if avatar.bush_view == Player.BushView.HIDDEN:
+			continue
 		var at := _project(camera, avatar.global_position + Vector3(0.0, 2.05, 0.0))
 		if at == Vector2.INF:
 			continue
@@ -162,6 +164,8 @@ func _draw_showdown(camera: Camera3D) -> void:
 			continue
 		if avatar.is_local():
 			mine = avatar
+			continue
+		if avatar.bush_view == Player.BushView.HIDDEN:
 			continue
 		_draw_player_plate(camera, avatar, false)
 	if mine != null:

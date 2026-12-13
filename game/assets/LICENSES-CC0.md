@@ -226,3 +226,21 @@ boyanır (ayarlar tools/anim_spec/kaykit_toygar.json, kaykit_saksagan.json).
 | assets/characters/heroes/hero_barbarian/hero_barbarian.glb (Barbarian.glb) | KayKit Character Pack: Adventurers 1.0 (github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0) |
 | assets/characters/heroes/hero_shadow/hero_shadow.glb (Rogue_Hooded.glb, rengi değişti) | KayKit Character Pack: Adventurers 1.0 |
 | assets/ui/portraits/hero_barbarian*.png, hero_shadow*.png | Bu modellerden `tools/render_portraits.gd` ile çizildi |
+
+## Kapışma siperleri (assets/environment/cover)
+
+CC0 1.0, Kay Lousberg "KayKit : Dungeon Remastered (1.0)" (kaylousberg.com),
+github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0,
+`addons/kaykit_dungeon_remastered/Assets/gltf/` klasöründen olduğu gibi alındı
+(2026-12-13). Oyunda 0,5 ölçekte kullanılır ve kum rengine boyanır
+(MapScenery.SAND_STONE). Çöl haritasındaki yıkık duvar (RUIN_WALL) da artık
+`env_cover_wall_cracked.glb`.
+
+| Dosya | Paketteki model |
+|---|---|
+| environment/cover/env_cover_wall.glb | wall |
+| environment/cover/env_cover_wall_broken.glb | wall_broken |
+| environment/cover/env_cover_wall_cracked.glb | wall_cracked |
+| environment/cover/env_cover_pillar.glb | pillar |
+| environment/cover/env_cover_barrier.glb | barrier |
+| environment/cover/env_cover_crates_stacked.glb | crates_stacked |
