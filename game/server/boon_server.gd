@@ -60,6 +60,13 @@ var _rng := RandomNumberGenerator.new()
 var _bot_wait: float = -1.0
 var _bot_rerolled_round: int = -1
 
+## Son kart seçildikten sonra sıradaki dalga en erken bu kadar tick sonra
+## doğar: seçim animasyonu (kart çıkartma olur, aile afişi) bitmeden canavar
+## gelmez. BoonPicker'daki en uzun animasyondan (~2.9 sn) biraz uzun.
+const AFTER_PICK_TICKS: int = Balance.TICKRATE * 3
+## Yalnızca sunucu: son turun kapandığı (herkesin seçtiği) tick.
+var _closed_tick: int = -100000
+
 
 func _ready() -> void:
 	current = self
@@ -83,6 +90,7 @@ func _on_server_start() -> void:
 	evolutions_made = 0
 	deals_offered = 0
 	deals_taken = 0
+	_closed_tick = -100000
 
 
 # --- Sorgular (her süreç) ---
@@ -92,9 +100,15 @@ func is_open() -> bool:
 	return picking.has(State.CHOOSING)
 
 
-## Herkes seçti mi (dalga başlayabilir mi)?
+## Herkes seçti mi?
 func all_picked() -> bool:
 	return not is_open()
+
+
+## Sunucu: sıradaki dalga başlayabilir mi? Herkes seçmiş olmalı ve son
+## seçimin animasyonu bitmiş olmalı (AFTER_PICK_TICKS).
+func wave_may_start(tick: int) -> bool:
+	return all_picked() and tick >= _closed_tick + AFTER_PICK_TICKS
 
 
 func state_of(slot: int) -> int:
@@ -355,6 +369,8 @@ func _apply_pick(avatar: Player, index: int, automatic: bool) -> void:
 	slot_boons = texts
 	print("[boon] oyuncu %d seçti: %s (seviye %d)%s" % [
 		avatar.peer_id, id, int(avatar.boons.get(id, 0)), " [süre doldu]" if automatic else ""])
+	if not is_open():
+		_closed_tick = NetworkTime.tick
 
 
 ## Bu turda bu oyuncuya pazarlık kartı çıkar mı? Kule ve Günün Avı'nda hiç.
