@@ -39,7 +39,7 @@ const HALO_SHADER: Shader = preload("res://ui/lobby/card_halo.gdshader")
 const STAR: Texture2D = preload("res://assets/ui/icons/star_fill.svg")
 const RADIUS: float = 26.0
 ## Ön yüzdeki nadirlik çerçevesinin kalınlığı.
-const BORDER: float = 7.0
+const BORDER: float = 6.0
 ## Kartın altındaki yumuşak gölge.
 const SHADOW: Color = Color(0.06, 0.02, 0.18, 0.55)
 ## Kartın arka yüzü (koyu mor plaka).
@@ -81,6 +81,8 @@ var _busy: bool = false
 var _fast: bool = false
 ## Kart gelirken dokunulduysa gelince hemen döner.
 var _flip_on_arrive: bool = false
+## Hepsi açıldı, kartlar ortada özet sırası oldu.
+var _gathered: bool = false
 var _run: int = 0
 var _taps: int = 0
 var _waiting_taps: bool = false
@@ -221,6 +223,7 @@ func show_cards(title: String, chest_id: String, cards: Array) -> void:
 	_current = -1
 	_phase = Phase.IDLE
 	_fast = false
+	_gathered = false
 	_flip_on_arrive = false
 	_stage_shake = 0.0
 	_stage.position = Vector2.ZERO
@@ -528,6 +531,12 @@ func _advance() -> void:
 	var card := _cards[index]
 	var holder := card["holder"] as Control
 	_phase = Phase.IDLE
+	if index + 1 >= _cards.size():
+		# Son kart: hepsi birlikte ortada, büyük bir sıra olarak durur.
+		_current = -1
+		_gather()
+		_update_buttons()
+		return
 	var slot := _slot(index)
 	var tween := holder.create_tween()
 	holder.set_meta("move", tween)
@@ -539,11 +548,26 @@ func _advance() -> void:
 	tween.tween_callback(func() -> void:
 		holder.z_index = 0
 		_spray(holder, CARD_SIZE * 0.5, (card["color"] as Color).lerp(Color.WHITE, 0.5), 8, 160.0))
-	if index + 1 < _cards.size():
-		_present(index + 1)
-	else:
-		_current = -1
-		_update_buttons()
+	_present(index + 1)
+
+
+## Bütün kartlar açılınca sahnenin ortasında tek sıra olur (özet).
+func _gather() -> void:
+	_gathered = true
+	for index in _cards.size():
+		var card := _cards[index]
+		var holder := card["holder"] as Control
+		_kill_move(holder)
+		var slot := _slot(index)
+		var tween := holder.create_tween()
+		holder.set_meta("move", tween)
+		tween.tween_interval(0.04 * index)
+		tween.tween_property(holder, "position", slot["position"], 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(holder, "scale", slot["scale"], 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(card["beam"], "modulate:a", 0.0, 0.2)
+		tween.parallel().tween_property(card["rays"], "modulate:a", 0.0, 0.2)
+		tween.parallel().tween_property(card["aura"], "modulate:a", 0.45 if _is_big(card) else 0.3, 0.3)
+		tween.tween_callback(func() -> void: holder.z_index = 0)
 
 
 ## Çevirme: (destansı+ önce titrer) daralır, ön yüz açılır, ışıklar yanar.
@@ -656,11 +680,19 @@ func _chest_center() -> Vector2:
 func _slot(index: int) -> Dictionary:
 	var count := maxi(_cards.size(), 1)
 	var width := CARD_SIZE.x * count + ROW_GAP * (count - 1)
-	var room := maxf(size.x - 520.0, 300.0)
-	var scale := minf(ROW_SCALE, room / width)
+	var summary := _gathered or LocalProfile.reduce_effects
+	var scale: float
+	var y: float
+	if summary:
+		# Özet: ortada, sığdığı kadar büyük (en çok 0.9).
+		scale = minf(0.9, minf((size.x - 160.0) / width, (size.y - 300.0) / CARD_SIZE.y))
+		y = size.y * 0.5 + 16.0
+	else:
+		scale = minf(ROW_SCALE, maxf(size.x - 520.0, 300.0) / width)
+		y = size.y - 34.0 - CARD_SIZE.y * scale * 0.5
 	var step := (CARD_SIZE.x + ROW_GAP) * scale
 	var first := size.x * 0.5 - step * (count - 1) * 0.5
-	var center := Vector2(first + step * index, size.y - 34.0 - CARD_SIZE.y * scale * 0.5)
+	var center := Vector2(first + step * index, y)
 	return {"position": center - CARD_SIZE * 0.5, "scale": Vector2.ONE * scale}
 
 
@@ -753,9 +785,10 @@ func _make_card(reward: Dictionary) -> Dictionary:
 	back.add_child(hint)
 	card["hint"] = hint
 	back.add_child(_halo(SHADOW, 16.0, Vector2(0, 10), -4.0))
-	var back_plate := PageSkin.plate(BACK, RADIUS, 0.0, 0.22)
+	# Parlaklık bandı yok (ikinci bir kenar gibi görünüyordu); ışık ortadan yayılır.
+	var back_plate := PageSkin.plate(BACK, RADIUS, 0.0, 0.0)
 	back_plate.size = CARD_SIZE
-	back_plate.set_glow(0.35)
+	back_plate.set_glow(0.3)
 	back.add_child(back_plate)
 	var star := TextureRect.new()
 	star.texture = STAR
@@ -777,18 +810,13 @@ func _make_card(reward: Dictionary) -> Dictionary:
 	face.add_child(front)
 	# Gölge kartın tam altında, iki yana eşit; çerçeve ve beyaz yüz aynı merkezli.
 	front.add_child(_halo(SHADOW, 16.0, Vector2(0, 10), -4.0))
-	var frame := PageSkin.plate([tones[0], tones[1], tones[2]], RADIUS, 0.0, 0.2)
+	var frame := PageSkin.plate([tones[0], tones[1], tones[2]], RADIUS, 0.0, 0.0)
 	frame.size = CARD_SIZE
 	front.add_child(frame)
 	var inner := PageSkin.plate(FRONT, RADIUS - BORDER, 0.0, 0.0)
 	inner.position = Vector2(BORDER, BORDER)
 	inner.size = CARD_SIZE - Vector2(BORDER, BORDER) * 2.0
 	front.add_child(inner)
-	var under := ShopFx.glow(glow_color)
-	under.size = Vector2(170, 130)
-	under.position = Vector2(CARD_SIZE.x * 0.5 - 85, 4)
-	under.modulate.a = 0.3
-	front.add_child(under)
 	var picture := RewardArt.picture(reward, 150.0)
 	picture.size = Vector2(150, 150)
 	picture.position = Vector2(CARD_SIZE.x * 0.5 - 75, -26)
@@ -812,6 +840,8 @@ func _make_card(reward: Dictionary) -> Dictionary:
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# İki satırlık adlar (kostüm, malzeme) birbirinden kopuk durmasın.
+	detail.add_theme_constant_override("line_spacing", -8)
 	detail.size = Vector2(CARD_SIZE.x - 24, 72)
 	detail.position = Vector2(12, 168)
 	front.add_child(detail)
