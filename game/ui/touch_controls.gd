@@ -91,15 +91,27 @@ var dodge_cooldown: float = 0.0:
 			queue_redraw()
 
 ## Düğme gövdeleri (bkz. ButtonSkin) ve üstlerine çizilen simge katmanı.
-## Öğretici kilidi: "" hepsi açık; "stick", "attack", "dodge" ya da "skill"
-## yalnızca o kontrol çalışır, diğerleri kararır ve dokunuşu almaz.
+## Öğretici kilidi: "" hepsi açık; "stick", "attack", "dodge", "skill" ya da
+## virgülle birkaçı ("stick,attack") yalnızca onlar çalışır, diğerleri kararır
+## ve dokunuşu almaz. "none" hepsini kilitler.
 var allowed: String = "":
 	set(value):
 		if allowed == value:
 			return
 		allowed = value
 		if allowed != "":
+			# Yürüme açık kalıyorsa çubuktaki parmak bırakılmaz (adım geçerken
+			# oyuncu koşmayı sürdürsün).
+			var touch := _stick_touch if can_use("stick") else -1
+			var center := _stick_center
+			var point := _stick_position
+			var moving := movement
 			reset()
+			if touch >= 0:
+				_stick_touch = touch
+				_stick_center = center
+				_stick_position = point
+				movement = moving
 		queue_redraw()
 var _knob_face: ColorRect
 var _attack_face: ColorRect
@@ -216,7 +228,7 @@ func _to_local(screen_position: Vector2) -> Vector2:
 
 ## Öğretici kilidine göre bu kontrol kullanılabilir mi?
 func can_use(control: String) -> bool:
-	return allowed == "" or allowed == control
+	return allowed == "" or allowed.split(",").has(control)
 
 
 func _on_press(index: int, point: Vector2) -> void:

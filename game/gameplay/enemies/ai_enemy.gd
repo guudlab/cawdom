@@ -30,6 +30,9 @@ var affix: int = 0
 
 # Yalnızca sunucu.
 var _state_ticks: int = 0
+## Eğitim Avı: saldırı hazırlığı bu tick'te durur (oyuncu atılana kadar; -1 yok).
+## Tek kişilik eğitim cihazda çalıştığı için görsel de buna bakar.
+var windup_hold: int = -1
 
 # Yalnızca görsel.
 const DEATH_SECONDS: float = 0.85
@@ -251,6 +254,8 @@ func spawn_at(point: Vector3, health_scale: float = 1.0, is_elite: bool = false,
 	attack_index = 0
 	scaled_max_health = maxi(1, roundi(float(stats().max_health) * health_scale))
 	health = scaled_max_health
+	min_health = 0
+	windup_hold = -1
 	state = EnemyBrain.State.IDLE
 	_state_ticks = 0
 	clear_status()
@@ -259,6 +264,8 @@ func spawn_at(point: Vector3, health_scale: float = 1.0, is_elite: bool = false,
 
 ## Sunucu: düşmanı havuza geri koyar.
 func despawn() -> void:
+	min_health = 0
+	windup_hold = -1
 	active = false
 	health = 0
 	state = EnemyBrain.State.IDLE
@@ -276,6 +283,9 @@ func server_tick(
 	other_radii: Array[float] = []
 ) -> void:
 	if not is_targetable():
+		return
+	# Eğitim Avı: uyarı alanı yarıda donar, oyuncu atılınca sürer.
+	if windup_hold >= 0 and state == EnemyBrain.State.WINDUP and _state_ticks >= windup_hold:
 		return
 	var index := EnemyBrain.pick_target(position, targets)
 	var target := targets[index] if index >= 0 else Vector3.ZERO
@@ -334,6 +344,8 @@ func _process(delta: float) -> void:
 		_projectile_from = global_position + Vector3(0.0, radius() * 2.0, 0.0)
 	elif winding:
 		_windup_time += delta
+		if windup_hold >= 0:
+			_windup_time = minf(_windup_time, float(windup_hold) / float(Balance.TICKRATE))
 	if _shown_state == EnemyBrain.State.WINDUP and state == EnemyBrain.State.RECOVER:
 		_show_impact()
 	_shown_state = state

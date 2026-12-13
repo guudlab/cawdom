@@ -100,6 +100,11 @@ func clear_status() -> void:
 	status_flags = 0
 
 
+## Yalnızca sunucu: canın inebileceği en düşük değer (0: ölebilir). Eğitim
+## Avı'nın öğretici canavarı öğretici sürerken ölmesin diye.
+var min_health: int = 0
+
+
 func is_targetable() -> bool:
 	return active and health > 0
 
@@ -109,7 +114,7 @@ func take_damage(amount: int) -> void:
 	if not multiplayer.is_server() or not is_targetable() or amount <= 0:
 		return
 	amount = maxi(1, roundi(float(amount) * damage_taken_scale()))
-	health = maxi(0, health - amount)
+	health = maxi(min_health, health - amount)
 	total_damage_taken += amount
 	damaged.emit(amount, health)
 	_on_damaged()
