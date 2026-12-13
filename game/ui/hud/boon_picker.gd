@@ -14,7 +14,8 @@ extends Control
 ## açıksa kartlar yerinde belirir, seçim anında kapanır.
 ##
 ## Kartları ve kararı sunucu verir (BoonServer); bu sınıf yalnızca gösterir ve
-## dokunuşu iletir. Arka plan dokunuşları geçirir: oyuncu seçerken yürüyebilir.
+## dokunuşu iletir. Seçerken karakter oynamaz (BoonServer.is_choosing) ve oyun
+## kontrolleri gizlenir (covers_screen).
 
 const CARD_SIZE: Vector2 = Vector2(250.0, 340.0)
 const CARD_SHADER: Shader = preload("res://ui/hud/boon_candy.gdshader")
@@ -257,6 +258,12 @@ func _process(_delta: float) -> void:
 		_update_team(boons, local)
 	elif active:
 		_wait_label.text = "Takım lütfunu seçiyor...  %d" % boons.seconds_left()
+
+
+## Kartlar (ya da seçim animasyonu) ekranı kaplıyor mu? Kaplarken oyun
+## kontrolleri gizlenir (bkz. GameUi._picking_boon).
+func covers_screen() -> bool:
+	return visible and _center.visible
 
 
 func _show_offer(boons: BoonServer, local: Player) -> void:

@@ -514,7 +514,8 @@ func _process(delta: float) -> void:
 	_overlay.visible = not _results.visible
 	_server_panel.visible = server_only
 	touch_controls.visible = LaunchOptions.wants_touch_controls() and local != null \
-			and not _menu.visible and not _confirm.visible and not _results.visible and not gathering
+			and not _menu.visible and not _confirm.visible and not _results.visible and not gathering \
+			and not _picking_boon()
 	_vignette.modulate = _vignette.modulate.lerp(
 		Color("3a0f2e") if _boss_fight() else Ui.NIGHT, clampf(delta * 3.0, 0.0, 1.0))
 
@@ -923,3 +924,10 @@ func _fps_text() -> String:
 		return ""
 	return "\nson %d sn: ort. %.0f FPS, en düşük %.0f FPS\ntakılma: %d (en uzun %d ms)" % [
 		FpsMeter.WINDOW_SECONDS, _fps.average(), _fps.lowest(), _fps.hitches, _fps.worst_hitch_ms]
+
+
+## Lütuf kartları ekrandayken (seçim ya da seçim animasyonu) joystick ve
+## düğmeler gizlenir: kartlara dokunmak karakteri yürütmez, saldırtmaz.
+func _picking_boon() -> bool:
+	var picker := find_child("BoonPicker", false, false) as BoonPicker
+	return picker != null and picker.covers_screen()
