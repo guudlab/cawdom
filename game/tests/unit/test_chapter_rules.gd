@@ -83,3 +83,46 @@ func test_spawn_ring_points_sit_at_the_given_distance() -> void:
 	for i in 4:
 		var p := ChapterRules.nest_spawn_point(center, i, 4, 2.5)
 		assert_almost_eq(p.distance_to(center), 2.5, 0.001)
+
+
+# --- Savun (Bölüm 5) ---
+
+const DESERT := 4
+
+
+func test_desert_defends_the_oasis_totem() -> void:
+	assert_eq(ChapterRules.type_of(DESERT), ChapterRules.DEFEND)
+	var totem := ChapterRules.totem_point(DESERT)
+	var zones := ArenaMap.heal_zones("desert")
+	assert_true(ArenaMap.in_zone(totem, zones), "totem vahada")
+	ArenaMap.use_hunt_layout("desert")
+	assert_false(ArenaMap.is_blocked(totem, ChapterRules.totem_radius(DESERT)), "totemin yeri açık")
+
+
+func test_half_of_the_wave_walks_to_the_totem() -> void:
+	var walkers := 0
+	for i in 6:
+		if ChapterRules.walks_to_totem(DESERT, i, 6):
+			walkers += 1
+	assert_eq(walkers, 3, "altı düşmanın yarısı")
+	assert_false(ChapterRules.walks_to_totem(0, 1, 6), "kuralsız bölümde kimse")
+
+
+func test_walkers_stop_at_the_totem_edge() -> void:
+	var center := Vector3(11.0, 0.0, 11.0)
+	var edge := ChapterRules.totem_edge(center, 0.9, Vector3(20.0, 0.0, 11.0))
+	assert_almost_eq(edge.distance_to(center), 0.9, 0.001)
+	assert_gt(edge.x, center.x, "düşmana bakan yanda")
+
+
+func test_strike_reaches_the_totem_only_when_close() -> void:
+	var center := Vector3(11.0, 0.0, 11.0)
+	assert_true(ChapterRules.strike_reaches_totem(center, 0.9, Vector3(13.0, 0.0, 11.0), 1.8))
+	assert_false(ChapterRules.strike_reaches_totem(center, 0.9, Vector3(18.0, 0.0, 11.0), 1.8))
+
+
+func test_totem_damage_scales_with_chapter_and_tier() -> void:
+	var normal := ChapterRules.totem_damage(DESERT, 16, 1.0)
+	var expected := roundi(16.0 * HuntChapters.damage_difficulty(DESERT) * ChapterRules.number(DESERT, "damage_scale", 1.0))
+	assert_eq(normal, expected, "vuruş x bölüm zorluğu x totem çarpanı")
+	assert_gt(ChapterRules.totem_damage(DESERT, 16, 1.5), normal, "kademe artırır")

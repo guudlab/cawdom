@@ -58,7 +58,7 @@ CHAPTERS = len(__import__("json").loads((GAME / "data" / "chapters.json").read_t
 RULES = {i + 1: c["rule"]["type"] for i, c in enumerate(
     __import__("json").loads((GAME / "data" / "chapters.json").read_text())["chapters"]) if "rule" in c}
 # Kuralın av boyunca en az kaç kez tamamlanması beklenir (kırılan yuva...).
-RULE_GOALS = {"nests": 3}
+RULE_GOALS = {"nests": 3, "defend": 1}
 # Sunucu `--test-down` ile bir dalga arasında bir oyuncuyu yere düşürür; diğer
 # botun onu kaldırması beklenir.
 

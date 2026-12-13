@@ -165,6 +165,17 @@
 			"boss_portrait": "boss_cyclops",
 			"boss_intro": "Kumların altından dev bir göz açılıyor",
 			"saved_text": "Kum Harabeleri kurtuldu",
+			"rule": {
+				"type": "defend",
+				"totem": [
+					11,
+					11
+				],
+				"totem_health": 800,
+				"totem_radius": 0.9,
+				"share": 0.5,
+				"damage_scale": 0.6
+			},
 			"fog_color": "d9b989",
 			"fog_density": 0.004,
 			"light_color": "fff0d2",

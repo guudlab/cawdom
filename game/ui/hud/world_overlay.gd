@@ -128,6 +128,11 @@ func _draw_rule_plates(camera: Camera3D) -> void:
 		HpPlate.draw_crate(self, at, hp, plate["max"], _trail_of(plate["key"], hp))
 		_text(plate["name"], at + Vector2(0.0, -HpPlate.CRATE_HEIGHT - 12.0), 20, Color("ffe9b0"), false,
 			Color(Ui.NIGHT, 0.9), 6)
+	for tag: Dictionary in rules.tags():
+		var at := _project(camera, tag["at"])
+		if at == Vector2.INF or _under_corner_hud(at):
+			continue
+		_text(tag["text"], at, 17, tag["color"], false, Color(Ui.NIGHT, 0.9), 6)
 
 
 func _draw_boss_attack(camera: Camera3D, boss: BossEnemy) -> void:
