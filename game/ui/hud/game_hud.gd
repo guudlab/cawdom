@@ -77,6 +77,10 @@ var _top_right_box: HBoxContainer
 var _banner_box: VBoxContainer
 var _top_stack: VBoxContainer
 var _showdown: ShowdownHud
+## Bölüm kuralının hedef kartı (sol orta; bkz. ChapterRuleDirector).
+var _objective: ObjectiveCard
+## Hedef kartının ekran yüksekliğine oranla en üst yeri (kartlar uzunsa altlarına iner).
+const OBJECTIVE_TOP: float = 0.42
 
 
 func _init() -> void:
@@ -94,6 +98,8 @@ func _init() -> void:
 	add_child(_countdown)
 	# Hikâye: Gak'ın av başı ve boss öncesi kartı (bkz. StoryCard).
 	add_child(StoryCard.new(true))
+	_objective = ObjectiveCard.new()
+	add_child(_objective)
 	# Kuzgun Kapışı'nın kendi arayüzü (yalnızca o modda görünür).
 	_showdown = ShowdownHud.new()
 	_showdown.again_pressed.connect(func() -> void: duel_again_pressed.emit())
@@ -337,6 +343,7 @@ func _process(_delta: float) -> void:
 		return
 	_showdown.roster = roster
 	_update_cards()
+	_update_objective()
 	if ShowdownDirector.is_on():
 		# Kapışmanın göstergeleri ShowdownHud'da; düello ve av göstergeleri gizli.
 		_countdown.hide_now()
@@ -508,8 +515,11 @@ func _update_hunt() -> void:
 			_wave_pill.set_number(hunt.wave + 1, "DALGA")
 		_wave_pill.set_boss_portrait(HuntChapters.text(hunt.boss_chapter(), "boss_portrait", "boss_bramble_king"))
 		_wave_pill.set_hot(boss_next)
-		if fighting:
-			_wave_left.text = "%d düşman kaldı" % left
+		var rule_left := ChapterRuleDirector.current.extra_alive() if ChapterRuleDirector.current != null else 0
+		if fighting and rule_left > 0 and left == 0:
+			_wave_left.text = "Yuvayı kır"
+		elif fighting:
+			_wave_left.text = "%d düşman kaldı" % (left + rule_left)
 		else:
 			_wave_left.text = "İlerle" if hunt.needs_advance() \
 				else ("BOSS GELİYOR" if hunt.is_boss_wave() else "Hazırlan")
@@ -597,6 +607,19 @@ func _update_hunt() -> void:
 	_banner.add_theme_color_override("font_color", color)
 	_banner_sub.text = sub
 	_banner_sub.visible = sub != ""
+
+
+## Bölüm kuralının hedef kartı: avda (dalga ya da dalga arası) ve kural
+## varken sol ortada; takım kartları uzunsa onların altında durur.
+func _update_objective() -> void:
+	var rules := ChapterRuleDirector.current
+	var hunting := hunt != null and (hunt.phase == HuntRules.Phase.FIGHT or hunt.phase == HuntRules.Phase.INTERMISSION)
+	var data: Dictionary = rules.objective() if rules != null and hunting and not LaunchOptions.training \
+			and not DuelDirector.is_on() else {}
+	_objective.show_objective(data)
+	if _objective.visible:
+		var below := _cards_box.position.y + _cards_box.size.y + CARD_GAP
+		_objective.position = Vector2(_cards_box.position.x, maxf(size.y * OBJECTIVE_TOP, below))
 
 
 ## Av başlangıcının 3-2-1 geri sayımı. Sayımı sunucu yürütür: kalan süre
