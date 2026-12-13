@@ -271,7 +271,7 @@ func _reward_view(reward: Dictionary) -> Control:
 		picture = load("res://assets/ui/rewards/star_gold.png")
 		label = "+%d YP" % int(reward["pass_points"])
 	elif int(reward.get("gold", 0)) > 0:
-		picture = load("res://assets/ui/rewards/reward_gold.png")
+		picture = RewardArt.gold_texture()
 		label = Ui.number(int(reward["gold"]))
 	elif str(reward.get("chest", "")) != "":
 		var chest := str(reward["chest"])

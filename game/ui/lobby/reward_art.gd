@@ -4,6 +4,40 @@ extends RefCounted
 ## Ödül biçimi için bkz. data/season.json, kart biçimi için ChestRules.
 
 const CHEST_DIR: String = "res://assets/ui/rewards/reward_chest_%s.png"
+## Ödül resimleri: Microsoft Fluent Emoji 3D (MIT; lisans aynı klasörde).
+const FLUENT_DIR: String = "res://assets/ui/rewards/fluent/%s.png"
+## Eşya şablonu -> Fluent resmi.
+const FLUENT_TEMPLATES: Dictionary = {
+	"kilic_diken": "dagger",
+	"kilic_dev": "crossed_swords",
+	"balta_bataklik": "axe",
+	"yay_yosun": "bow_and_arrow",
+	"yay_altin": "bow_and_arrow",
+	"ok_ayaz": "bow_and_arrow",
+	"asa_kor": "magic_wand",
+	"kitap_kizil": "closed_book",
+	"kitap_ayaz": "blue_book",
+	"zirh_kabuk": "shield",
+	"zirh_demir": "shield",
+	"zirh_kara": "shield",
+	"zirh_altin": "shield",
+	"tilsim_tuy": "nazar_amulet",
+	"yuzuk_ay": "ring",
+	"kolye_kalp": "heart_with_ribbon",
+	"tilsim_kar": "snowflake",
+}
+## Malzeme -> Fluent resmi.
+const FLUENT_MATERIALS: Dictionary = {
+	"diken_lifi": "herb",
+	"yosun_kabugu": "spiral_shell",
+	"bogurtlen_taci_parcasi": "crown",
+}
+## Para birimi -> Fluent resmi.
+const FLUENT_CURRENCY: Dictionary = {
+	"feathers": "feather",
+	"gems": "gem_stone",
+	"level_points": "glowing_star",
+}
 ## Kostüm parçası rengi (mor).
 const SHARD_COLOR: Color = Color("8a54c4")
 
@@ -16,7 +50,13 @@ static func chest_texture(chest_id: String) -> Texture2D:
 
 
 static func gold_texture() -> Texture2D:
-	return load("res://assets/ui/rewards/reward_gold.png") as Texture2D
+	return fluent("coin")
+
+
+## Fluent ödül resmi; yoksa null.
+static func fluent(icon_name: String) -> Texture2D:
+	var path := FLUENT_DIR % icon_name
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
 ## Sezon Yolu ödülünün (ya da sandık kartının) ikonu.
@@ -32,18 +72,26 @@ static func texture(reward: Dictionary) -> Texture2D:
 			for id: String in materials:
 				if most == "" or int(materials[id]) > int(materials[most]):
 					most = id
-			return ItemIcons.for_material(most) if most != "" else ItemIcons.named("crystal_green")
+			if FLUENT_MATERIALS.has(most):
+				return fluent(FLUENT_MATERIALS[most])
+			return ItemIcons.for_material(most) if most != "" else fluent("herb")
 		"item":
 			var item: Dictionary = reward.get("item", {})
-			if item.has("template"):
-				return ItemIcons.for_template(str(item["template"]))
+			var template := str(item.get("template", ""))
+			if FLUENT_TEMPLATES.has(template):
+				return fluent(FLUENT_TEMPLATES[template])
+			if template != "":
+				return ItemIcons.for_template(template)
 			return ItemIcons.named("backpack")
 		"costume":
 			return Ui.portrait(CostumeRules.hero_of(str(reward.get("id", ""))) + "_full")
 		"shards":
-			return ItemIcons.named("star")
+			return fluent("puzzle_piece")
 		"currency":
-			return load(WalletRules.texture_path(str(reward.get("id", "")))) as Texture2D
+			var currency := str(reward.get("id", ""))
+			if FLUENT_CURRENCY.has(currency):
+				return fluent(FLUENT_CURRENCY[currency])
+			return load(WalletRules.texture_path(currency)) as Texture2D
 	return ItemIcons.named("pouch")
 
 
@@ -129,6 +177,8 @@ static func card_text(card: Dictionary) -> Array[String]:
 			if card.has("duplicate"):
 				extra = "\n(%s zaten sende)" % CostumeRules.display_name(str(card["duplicate"]))
 			return ["KOSTÜM PARÇASI", "+%d%s" % [int(card.get("amount", 0)), extra]]
+		"chest":
+			return ["SANDIK", ChestRules.display_name(str(card.get("chest", "")))]
 		"currency":
 			return [WalletRules.display_name(str(card.get("id", ""))).to_upper(), "+" + Ui.number(int(card.get("amount", 0)))]
 	return ["?", ""]

@@ -206,6 +206,12 @@ yukarıda sayılan CC0 resimlerden (assets/ui/items) aynı betikle üretilir.
 |---|---|
 | assets/ui/icons/tutorial_hand.png (backhand index pointing up, 3D, Medium-Light) | Microsoft Fluent Emoji (github.com/microsoft/fluentui-emoji), **MIT** lisansı: Copyright (c) Microsoft Corporation; tam metin: assets/ui/icons/LICENSE-fluent-emoji.txt |
 
+## Ödül kartı resimleri
+
+| Dosya | Paket |
+|---|---|
+| assets/ui/rewards/fluent/*.png (coin, herb, spiral shell, crown, dagger, crossed swords, axe, bow and arrow, magic wand, closed book, blue book, shield, nazar amulet, ring, heart with ribbon, snowflake, feather, gem stone, glowing star, puzzle piece; 3D) | Microsoft Fluent Emoji (github.com/microsoft/fluentui-emoji), **MIT** lisansı: Copyright (c) Microsoft Corporation; tam metin: assets/ui/rewards/fluent/LICENSE-fluent-emoji.txt |
+
 Yeni para resimleri (assets/ui/rewards/reward_gem.png, reward_feather.png,
 reward_level_point.png) bizimdir: `tools/render_currency_art.gd` kodla kurulan
 alçak poligon modellerden üretir.
