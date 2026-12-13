@@ -1,8 +1,10 @@
 class_name CostumeModal
 extends UiModal
 ## Kostüm penceresi: solda seçili kostümün büyük önizlemesi, sağda kahramanın
-## kostümleri. Sahip olunan kostüm "Giy" ile giyilir; sandık kostümü 10
-## kostüm parçasıyla alınabilir. Kostüm yalnızca görünüştür, güç vermez.
+## kostümleri. Sahip olunan kostüm "Giy" ile giyilir; satılan kostüm Mavi
+## Elmas ile alınır (Kaan 2026-12-13: kostüm hiçbir zaman ücretsiz, Mavi Tüy ya
+## da sandıkla gelmez; sezon kostümleri Kraliyet Yolu'ndan). Kostüm yalnızca
+## görünüştür, güç vermez.
 ##
 ## Kaydı Backend.season yazar (şimdilik test modunda cihaz kaydı).
 
@@ -21,7 +23,7 @@ var _preview: TextureRect
 var _name: Label
 var _rarity: Label
 var _grid: GridContainer
-var _shards: Label
+var _gems: Label
 var _wear: Button
 var _craft: Button
 var _status: Label
@@ -91,18 +93,19 @@ func _init() -> void:
 	footer.add_child(chip)
 	var chip_row := Ui.hbox(6)
 	chip.add_child(chip_row)
-	chip_row.add_child(ItemIcons.small(ItemIcons.named("star"), 30.0))
-	_shards = Ui.text("", 20, Color("fff8e8"), true)
-	chip_row.add_child(_shards)
+	chip_row.add_child(ItemIcons.small(load(WalletRules.texture_path("gems")) as Texture2D, 30.0))
+	_gems = Ui.text("", 20, Color("fff8e8"), true)
+	_gems.name = "Gems"
+	chip_row.add_child(_gems)
 	_status = Ui.text("", 18, WindowSkin.color("warn"), false, true)
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	footer.add_child(_status)
 	_craft = Ui.button("", ButtonSkin.Role.NEUTRAL, 22)
-	_craft.name = "Craft"
+	_craft.name = "Buy"
 	_craft.custom_minimum_size = Vector2(0, Ui.TOUCH_MIN)
-	_craft.pressed.connect(_craft_selected)
+	_craft.pressed.connect(_buy_selected)
 	footer.add_child(_craft)
 	_wear = Ui.button("Giy", ButtonSkin.Role.PRIMARY, 28)
 	_wear.name = "Wear"
@@ -151,16 +154,16 @@ func show_for(hero: int, progress: Dictionary) -> void:
 	var rarity_id := CostumeRules.rarity_of(_selected)
 	_rarity.text = str(GearRules.rarity(rarity_id).get("name", "")) if _selected != "" else "Temel görünüş"
 	_rarity.add_theme_color_override("font_color", WindowSkin.rarity_ink(rarity_id))
-	_shards.text = "Kostüm parçası %d" % int(state["shards"])
+	_gems.text = Ui.number(WalletRules.amount(progress, "gems"))
 
 	var have := _selected == "" or owned.has(_selected)
 	_wear.visible = have
 	_wear.disabled = _selected == equipped
 	_wear.text = "Giyili" if _selected == equipped else "Giy"
-	var craftable := not have and CostumeRules.chest_pool().has(_selected)
-	_craft.visible = craftable
-	_craft.text = "%d parçayla al" % CostumeRules.shards_per_costume()
-	_craft.disabled = int(state["shards"]) < CostumeRules.shards_per_costume()
+	var price := CostumeRules.price(_selected)
+	_craft.visible = not have and price > 0
+	_craft.text = "%s Mavi Elmas ile al" % Ui.number(price)
+	_craft.disabled = WalletRules.amount(progress, "gems") < price
 	if not have:
 		_status.text = _source_text(_selected)
 	elif not Backend.test_mode():
@@ -233,9 +236,9 @@ func _badge(icon_name: String, fill: Color, at: Vector2) -> Control:
 static func _source_text(id: String) -> String:
 	match str(CostumeRules.costume(id).get("source", "")):
 		"season":
-			return "Sezon Yolu ödülü."
-		"chest":
-			return "Sandıklardan çıkar ya da %d kostüm parçasıyla alınır." % CostumeRules.shards_per_costume()
+			return "Sezon Yolu'nun Kraliyet şeridinde."
+		"shop":
+			return "Mavi Elmas ile alınır. Mavi Elmas Platin ve Elmas sandıklardan, Sezon Yolu'ndan gelir."
 	return ""
 
 
@@ -267,7 +270,7 @@ func _show_pets(progress: Dictionary) -> void:
 	_name.text = PetRules.display_name(_selected)
 	_rarity.text = "Karga Yoldaş"
 	_rarity.add_theme_color_override("font_color", Ui.MUTED)
-	_shards.text = "Kostüm parçası %d" % int(CostumeRules.state_of(progress)["shards"])
+	_gems.text = Ui.number(WalletRules.amount(progress, "gems"))
 	var have := owned.has(_selected)
 	_wear.visible = have
 	_wear.disabled = _selected == worn
@@ -333,8 +336,8 @@ func _pet_tile(id: String, have: bool, worn: bool) -> Control:
 	return button
 
 
-func _craft_selected() -> void:
-	await _act("craft_costume", {"costume": _selected})
+func _buy_selected() -> void:
+	await _act("buy_costume", {"costume": _selected})
 
 
 func _act(action: String, payload: Dictionary) -> void:

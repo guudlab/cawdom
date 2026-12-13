@@ -291,11 +291,22 @@ func _scroll_to_current() -> void:
 	_road.scroll_to_tier(target)
 
 
+## Sandık ödülünün "Ne çıkar?" penceresi (ilk dokunuşta kurulur).
+var _odds: ChestOddsModal
+
+
 func _on_tier(track: String, tier: int) -> void:
 	if SeasonRules.can_claim(_state, tier, track):
 		_claim(track, tier)
 	else:
 		_explain(track, tier, SeasonRules.tier_for_points(int(_state.get("points", 0))))
+		# Alınamayan sandık ödülüne dokununca içinden ne çıkabileceği görünür.
+		var reward := SeasonRules.reward(tier, track)
+		if str(reward.get("type", "")) == "chest":
+			if _odds == null:
+				_odds = ChestOddsModal.new()
+				add_child(_odds)
+			_odds.open_for(str(reward.get("chest", "")))
 
 
 func _explain(track: String, tier: int, reached: int) -> void:

@@ -1,7 +1,6 @@
 {
-	"_not": "PLACEHOLDER: Sandık içerikleri, ilk tahmin. Sandıklar yalnızca oynayarak ve Sezon/Kupa Yolu'ndan kazanılır; gerçek parayla sandık satılmaz. Ekipman şansı ücretli şerit sandıklarında (platin, elmas) altın sandıktan yüksek değildir. materials: sıradan malzemelerden toplam adet; boss: boss malzemesi adedi; costume_chance: sahip olunmayan sandık kostümü şansı (hepsine sahipse kostüm parçası verir).",
-	"duplicate_shards": 3,
-	"shards_per_costume": 10,
+	"_not": "PLACEHOLDER: Sandık içerikleri ve olasılıkları, ilk tahmin (Kaan 2026-12-13: sandıktan belli olasılıklarla bir şey çıkar, her sandıkta her şey çıkmaz). Her sandık: gold ve materials her zaman çıkar (aralık); boss: boss malzemesi adedi (her zaman); item_chance: ekipman olasılığı, item_rarity: çıkan ekipmanın nadirlik ağırlıkları; gems_chance: Mavi Elmas olasılığı, gems: çıkan elmas aralığı (yalnızca yüksek seviyeli sandıklar: Platin, Elmas). Sandıktan kostüm ve kostüm parçası çıkmaz: kostümler yalnızca Mavi Elmas ile alınır. Olasılıklar oyunda sandığın 'Ne çıkar?' penceresinde aynen gösterilir (ChestRules.odds). Ekipman şansı ücretli şerit sandıklarında (platin, elmas) altın sandıktan yüksek değildir. duplicate_gems: sahip olunan kostüm tekrar gelirse (Sezon Yolu) yerine verilen Mavi Elmas.",
+	"duplicate_gems": 50,
 	"chests": [
 		{
 			"id": "wood",
@@ -19,8 +18,8 @@
 			"item_rarity": {
 				"common": 100
 			},
-			"costume_chance": 0.0,
-			"shards": [
+			"gems_chance": 0,
+			"gems": [
 				0,
 				0
 			]
@@ -42,10 +41,10 @@
 				"common": 90,
 				"rare": 10
 			},
-			"costume_chance": 0.03,
-			"shards": [
+			"gems_chance": 0,
+			"gems": [
 				0,
-				1
+				0
 			]
 		},
 		{
@@ -65,10 +64,10 @@
 				"common": 90,
 				"rare": 10
 			},
-			"costume_chance": 0.12,
-			"shards": [
-				1,
-				2
+			"gems_chance": 0.3,
+			"gems": [
+				5,
+				15
 			]
 		},
 		{
@@ -88,10 +87,10 @@
 				"common": 90,
 				"rare": 10
 			},
-			"costume_chance": 0.35,
-			"shards": [
-				2,
-				3
+			"gems_chance": 0.75,
+			"gems": [
+				15,
+				40
 			]
 		}
 	]

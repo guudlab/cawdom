@@ -986,8 +986,8 @@ func _build_modals() -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
 	_bestiary_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
-	_shop_page.purchased.connect(func(title: String, cards: Array) -> void:
-		_chest_opening.show_cards(title, "", cards))
+	_shop_page.purchased.connect(func(title: String, chest_id: String, cards: Array) -> void:
+		_chest_opening.show_cards(title, chest_id, cards))
 
 
 ## Tam sayfa ekran lobiyi tümüyle örter: açıkken lobinin 3B sahnesi boşuna

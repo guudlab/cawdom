@@ -149,10 +149,10 @@ func economy(rpc_name: String, payload: Dictionary) -> String:
 
 
 ## Sezon Yolu, sandık ve kostüm işlemleri: "claim_tier" {track, tier, hero},
-## "unlock_royal", "unlock_hero" {hero}, "equip_costume" {hero, costume}, "craft_costume" {costume},
+## "unlock_royal", "unlock_hero" {hero}, "equip_costume" {hero, costume}, "buy_costume" {costume},
 ## "claim_league" {league, hero}, "claim_quest" {kind, id, hero}, "claim_daily_chest" {hero}, "equip_pet" {pet},
 ## "claim_tower" {floor, hero}, "kingdom_upgrade" {building}, "kingdom_collect" {building},
-## "shop_buy" {offer}, "shop_gift", "shop_costume" {costume} (Altın Dükkânı, bkz. ShopRules).
+## "shop_buy" {offer, hero}, "shop_gift" {hero}, "shop_costume" {costume} (Altın Dükkânı, bkz. ShopRules).
 ## Döner: {error, ...} (claim_tier'da ayrıca cards, reward, chest).
 ##
 ## PLACEHOLDER: Bu kayıtlar şimdilik yalnızca test modunda (cihazdaki kayıt)
@@ -174,8 +174,8 @@ func season(action: String, payload: Dictionary = {}) -> Dictionary:
 			result = {"error": save.equip_costume(str(payload.get("hero", "")), str(payload.get("costume", "")))}
 		"claim_league":
 			result = save.claim_league(str(payload.get("league", "")), str(payload.get("hero", "")))
-		"craft_costume":
-			result = {"error": save.craft_costume(str(payload.get("costume", "")))}
+		"buy_costume":
+			result = save.buy_costume(str(payload.get("costume", "")))
 		"equip_pet":
 			result = {"error": save.equip_pet(str(payload.get("pet", "")))}
 		"claim_quest":
@@ -199,9 +199,9 @@ func season(action: String, payload: Dictionary = {}) -> Dictionary:
 		"claim_tower":
 			result = save.claim_tower(int(payload.get("floor", 0)), str(payload.get("hero", "")))
 		"shop_buy":
-			result = save.shop_buy(str(payload.get("offer", "")))
+			result = save.shop_buy(str(payload.get("offer", "")), "", str(payload.get("hero", "")))
 		"shop_gift":
-			result = save.shop_gift()
+			result = save.shop_gift("", str(payload.get("hero", "")))
 		"shop_costume":
 			result = save.shop_costume(str(payload.get("costume", "")))
 		_:

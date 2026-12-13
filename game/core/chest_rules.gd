@@ -7,10 +7,16 @@ extends RefCounted
 ##   {type: "gold", amount}
 ##   {type: "materials", materials: {id: adet}}   (boss malzemesi dahil)
 ##   {type: "item", item: {...}}                  (GearRules biçiminde eşya)
-##   {type: "costume", id}
-##   {type: "shards", amount}                     (kostüm parçası)
-## Sandıklar yalnızca oynayarak, Sezon ve Kupa Yolu'ndan kazanılır; gerçek
-## parayla sandık satılmaz.
+##   {type: "currency", id: "gems", amount}       (Mavi Elmas; Platin, Elmas)
+## Altın ve malzeme her zaman çıkar; ekipman ve Mavi Elmas sandığın
+## olasılığıyla çıkar (her sandıkta her şey çıkmaz). Olasılıklar odds() ile
+## oyunda aynen gösterilir. Sandıktan kostüm çıkmaz: kostümler yalnızca Mavi
+## Elmas ile alınır (Kaan 2026-12-13).
+##
+## Sandıklar oynayarak, Sezon/Kupa Yolu'ndan ve dükkândan (ücretsiz ya da
+## oyunda kazanılan altınla) gelir; gerçek parayla sandık satılmaz. Gerçek
+## para ya da Mavi Elmas ile sandık satılırsa mağaza kuralları değişir (bkz.
+## docs/ekonomi-sandik-elmas.md).
 
 
 static func _data() -> Dictionary:
@@ -36,10 +42,8 @@ static func display_name(id: String) -> String:
 	return str(chest(id).get("name", "Sandık"))
 
 
-## Sandık açar. `owned_costumes`: oyuncunun sahip olduğu kostümler (tekrar
-## çıkmasın diye). Kart listesi döner; bilinmeyen sandıkta boş.
-static func open(id: String, hero_id: String, owned_costumes: Array,
-		rng: RandomNumberGenerator) -> Array[Dictionary]:
+## Sandık açar. Kart listesi döner; bilinmeyen sandıkta boş.
+static func open(id: String, hero_id: String, rng: RandomNumberGenerator) -> Array[Dictionary]:
 	var info := chest(id)
 	var cards: Array[Dictionary] = []
 	if info.is_empty():
@@ -57,19 +61,80 @@ static func open(id: String, hero_id: String, owned_costumes: Array,
 		var item := roll_item(hero_id, _weighted(info.get("item_rarity", {}), rng), rng)
 		if not item.is_empty():
 			cards.append({"type": "item", "item": item})
-	if rng.randf() < float(info.get("costume_chance", 0.0)):
-		var pool: Array[String] = []
-		for costume_id in CostumeRules.chest_pool():
-			if not owned_costumes.has(costume_id):
-				pool.append(costume_id)
-		if pool.is_empty():
-			cards.append({"type": "shards", "amount": CostumeRules.duplicate_shards()})
-		else:
-			cards.append({"type": "costume", "id": pool[rng.randi_range(0, pool.size() - 1)]})
-	var shards := _range(info.get("shards", [0, 0]), rng)
-	if shards > 0:
-		cards.append({"type": "shards", "amount": shards})
+	if rng.randf() < float(info.get("gems_chance", 0.0)):
+		var gems := _range(info.get("gems", [0, 0]), rng)
+		if gems > 0:
+			cards.append({"type": "currency", "id": "gems", "amount": gems})
 	return cards
+
+
+## Sandıktan ne çıkabileceği, oyunda gösterilecek biçimde. Sıra: her zaman
+## çıkanlar, sonra olasılıklı olanlar. Döner: [{kind ("gold" | "materials" |
+## "boss" | "item" | "gems"), label, amount ("40-80"), chance (0..1)}].
+## Ekipman satırında nadirlik payları da vardır: rarities [{id, name, chance}]
+## (chance: o nadirlikte ekipman çıkma olasılığının tamamı).
+static func odds(id: String) -> Array[Dictionary]:
+	var info := chest(id)
+	var rows: Array[Dictionary] = []
+	if info.is_empty():
+		return rows
+	rows.append({"kind": "gold", "label": "Altın", "amount": _range_text(info.get("gold", 0)), "chance": 1.0})
+	rows.append({"kind": "materials", "label": "Malzeme", "amount": _range_text(info.get("materials", 0)),
+		"chance": 1.0})
+	var boss := int(info.get("boss", 0))
+	if boss > 0:
+		var boss_id := str(GameData.table("economy").get("boss_material", ""))
+		rows.append({"kind": "boss", "label": _material_name(boss_id, "Boss malzemesi"),
+			"amount": str(boss), "chance": 1.0})
+	var item_chance := float(info.get("item_chance", 0.0))
+	if item_chance > 0.0:
+		var weights: Variant = info.get("item_rarity", {})
+		var total := 0.0
+		if weights is Dictionary:
+			for key: Variant in weights:
+				total += float(weights[key])
+		var rarities: Array[Dictionary] = []
+		if total > 0.0:
+			for key: Variant in weights:
+				rarities.append({"id": str(key), "name": str(GearRules.rarity(str(key)).get("name", str(key))),
+					"chance": item_chance * float(weights[key]) / total})
+		rows.append({"kind": "item", "label": "Ekipman", "amount": "1", "chance": item_chance,
+			"rarities": rarities})
+	var gems_chance := float(info.get("gems_chance", 0.0))
+	if gems_chance > 0.0:
+		rows.append({"kind": "gems", "label": WalletRules.display_name("gems"),
+			"amount": _range_text(info.get("gems", 0)), "chance": gems_chance})
+	return rows
+
+
+## Bu sandıktan Mavi Elmas çıkabilir mi (yüksek seviyeli sandık).
+static func gives_gems(id: String) -> bool:
+	return float(chest(id).get("gems_chance", 0.0)) > 0.0
+
+
+## Olasılığın yazısı: 1.0 -> "Kesin", 0.08 -> "%8", 0.025 -> "%2,5".
+static func chance_text(chance: float) -> String:
+	if chance >= 0.9999:
+		return "Kesin"
+	var percent := chance * 100.0
+	if absf(percent - roundf(percent)) < 0.05:
+		return "%%%d" % int(roundf(percent))
+	return ("%%%.1f" % percent).replace(".", ",")
+
+
+static func _range_text(value: Variant) -> String:
+	if value is Array and (value as Array).size() == 2:
+		if int(value[0]) == int(value[1]):
+			return str(int(value[0]))
+		return "%d-%d" % [int(value[0]), int(value[1])]
+	return str(int(value)) if (value is int or value is float) else "0"
+
+
+static func _material_name(id: String, fallback: String) -> String:
+	for entry: Variant in GameData.table("materials").get("materials", []):
+		if entry is Dictionary and str((entry as Dictionary).get("id", "")) == id:
+			return str((entry as Dictionary).get("name", fallback))
+	return fallback
 
 
 ## `count` sıradan malzemeyi sıradan malzeme türlerine rastgele böler.

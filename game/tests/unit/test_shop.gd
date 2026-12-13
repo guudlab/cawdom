@@ -1,6 +1,7 @@
 extends GutTest
-## Altın Dükkânı: günün teklifleri tarihten (herkese aynı), rastgele içerik
-## yok, her teklif günde bir kez, hediye günde bir kez, kostüm vitrini haftalık.
+## Altın Dükkânı: günün teklifleri tarihten (herkese aynı), her teklif günde
+## bir kez, ücretsiz Günün Sandığı günde bir kez, sandıklar olasılıklı ve
+## elmas çıkaran sandık satılmaz, kostümler yalnızca Mavi Elmas ile.
 
 const SAVE_PATH := "user://test_shop.json"
 const DAY: String = "2026-12-11"
@@ -30,16 +31,18 @@ func test_offers_are_same_for_the_day_and_change_next_day() -> void:
 	assert_true(changed, "günler arasında teklifler değişir")
 
 
-func test_offer_layout_and_no_random_content() -> void:
+func test_offer_layout() -> void:
 	var offers := ShopRules.offers(DAY)
 	assert_eq(offers.size(), 5, "hediye ile birlikte 6 kart")
 	assert_eq(str(offers[0]["id"]), "tuy_5", "Mavi Tüy teklifi her gün var")
+	assert_eq(str(offers[1]["type"]), "chest", "Altın Sandık her gün var")
 	var ids: Array = []
 	for entry in offers:
 		assert_false(ids.has(entry["id"]), "tekrar yok")
 		ids.append(entry["id"])
 		assert_gt(int(entry["price"]), 0)
-		assert_ne(str(entry["type"]), "chest", "sandık satılmaz")
+		if str(entry["type"]) == "chest":
+			assert_false(ChestRules.gives_gems(str(entry["chest"])), "elmas çıkaran sandık satılmaz")
 		assert_false(str(entry.get("currency", "")) == "gems", "Mavi Elmas satılmaz")
 		assert_false(str(entry.get("currency", "")) == "level_points", "Seviye Puanı şimdilik yok")
 		if str(entry["type"]) == "item":
@@ -86,14 +89,28 @@ func test_buy_refused_without_gold_or_offer() -> void:
 	assert_ne(str(_save().shop_buy("yok_boyle", DAY)["error"]), "")
 
 
-func test_gift_once_per_day_and_badge() -> void:
+func test_buy_chest_opens_it() -> void:
+	var save := _save()
+	var result := save.shop_buy("sandik_altin", DAY, "hero_knight")
+	assert_eq(str(result["error"]), "")
+	assert_eq(str(result["chest"]), "gold")
+	assert_eq(str((result["cards"] as Array)[0]["type"]), "gold", "sandıktan her zaman altın çıkar")
+	var gained := int((result["cards"] as Array)[0]["amount"])
+	assert_eq(save.gold(), 5000 - 600 + gained)
+	assert_ne(str(save.shop_buy("sandik_altin", DAY)["error"]), "", "günde bir kez")
+
+
+func test_gift_chest_once_per_day_and_badge() -> void:
 	var save := _save(0)
 	assert_eq(ShopRules.claimable_count(save.data, DAY), 1)
-	var result := save.shop_gift(DAY)
+	var result := save.shop_gift(DAY, "hero_knight")
 	assert_eq(str(result["error"]), "")
-	assert_eq(save.gold(), ShopRules.gift_gold())
+	assert_eq(str(result["chest"]), ShopRules.gift_chest())
+	assert_eq(str(result["chest"]), "wood")
+	var gold := save.gold()
+	assert_gt(gold, 0, "tahta sandık altın verdi")
 	assert_ne(str(save.shop_gift(DAY)["error"]), "")
-	assert_eq(save.gold(), ShopRules.gift_gold())
+	assert_eq(save.gold(), gold)
 	assert_eq(ShopRules.claimable_count(save.data, DAY), 0)
 	assert_eq(ShopRules.claimable_count(save.data, "2026-12-12"), 1)
 
@@ -106,17 +123,17 @@ func test_costume_showcase_is_weekly_with_prices() -> void:
 	for entry in showcase:
 		var rarity_id := CostumeRules.rarity_of(str(entry["id"]))
 		assert_ne(rarity_id, "legendary", "efsanevi satılmaz")
+		assert_eq(str(entry["currency"]), "gems", "kostüm yalnızca Mavi Elmas ile")
+		assert_eq(CostumeRules.costume(str(entry["id"]))["source"], "shop", "sezon kostümü satılmaz")
 		if rarity_id == "epic":
 			epic += 1
-			assert_eq(str(entry["currency"]), "gems")
 			assert_eq(int(entry["price"]), 350)
 		else:
-			assert_eq(str(entry["currency"]), "feathers")
-			assert_eq(int(entry["price"]), 40)
+			assert_eq(int(entry["price"]), 150)
 	assert_eq(epic, 1)
 
 
-func test_buy_costume_with_feathers() -> void:
+func test_buy_costume_with_gems() -> void:
 	var save := _save()
 	var entry: Dictionary = ShopRules.costumes(DAY)[0]
 	var id := str(entry["id"])
@@ -140,6 +157,14 @@ func test_page_shows_offers_and_marks_bought() -> void:
 	assert_eq(grid.get_child_count(), 6, "hediye + 5 teklif")
 	assert_false(page.find_child("Buy_tuy_5", true, false) is Button, "alınan teklifte düğme yok")
 	assert_false(page.find_child("Gift", true, false) is Button, "alınan hediyede düğme yok")
+	assert_true(page.find_child("GiftCard", true, false).find_child("Odds", true, false) is Button,
+			"hediye sandığında olasılık düğmesi")
+	assert_true(page.find_child("Offer_sandik_altin", true, false).find_child("Odds", true, false) is Button,
+			"Altın Sandık kartında olasılık düğmesi")
+	page.open_odds("gold")
+	var odds := page.find_child("ChestOddsModal", true, false) as ChestOddsModal
+	assert_true(odds.is_open())
+	assert_gt(odds.find_child("Rows", true, false).get_child_count(), 2)
 	var featured := page.find_child("BuyFeatured", true, false) as Button
 	assert_not_null(featured)
 	assert_eq((page.find_child("FeaturedName", true, false) as Label).text, ShopRules.title_of(ShopRules.featured(DAY)))

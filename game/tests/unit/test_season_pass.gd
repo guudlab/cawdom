@@ -90,7 +90,7 @@ func test_chests_give_more_as_they_get_rarer() -> void:
 	for id in ["wood", "gold", "platinum", "diamond"]:
 		var gold_total := 0
 		for i in 50:
-			for card in ChestRules.open(id, "hero_knight", [], _rng(i)):
+			for card in ChestRules.open(id, "hero_knight", _rng(i)):
 				if card["type"] == "gold":
 					gold_total += int(card["amount"])
 		averages[id] = gold_total / 50.0
@@ -109,12 +109,58 @@ func test_paid_track_chests_do_not_raise_gear() -> void:
 			assert_false(GearRules.is_epic_or_better(rarity), "%s %s" % [id, rarity])
 
 
-func test_chest_costume_is_not_duplicated() -> void:
-	var pool := CostumeRules.chest_pool()
-	assert_false(pool.is_empty())
-	for i in 200:
-		for card in ChestRules.open("diamond", "hero_mage", pool, _rng(i)):
-			assert_ne(card["type"], "costume", "hepsine sahip oyuncuya kostüm çıkmaz")
+func test_chests_never_give_costumes_and_gems_only_from_high_chests() -> void:
+	# Kaan 2026-12-13: kostüm yalnızca Mavi Elmas ile; elmas yüksek seviyeli sandıktan.
+	for id in ["wood", "gold", "platinum", "diamond"]:
+		var gems := 0
+		for i in 200:
+			for card in ChestRules.open(id, "hero_mage", _rng(i)):
+				assert_ne(card["type"], "costume", id)
+				assert_ne(card["type"], "shards", id)
+				if card["type"] == "currency" and card["id"] == "gems":
+					gems += 1
+		if id in ["wood", "gold"]:
+			assert_eq(gems, 0, "%s elmas vermez" % id)
+		else:
+			assert_gt(gems, 0, "%s bazen elmas verir" % id)
+			assert_lt(gems, 200, "%s her seferinde elmas vermez" % id)
+
+
+func test_chest_odds_match_data() -> void:
+	var wood := ChestRules.odds("wood")
+	assert_eq(str(wood[0]["kind"]), "gold")
+	assert_eq(float(wood[0]["chance"]), 1.0)
+	assert_eq(str(wood[0]["amount"]), "40-80")
+	var kinds: Array = []
+	for row in wood:
+		kinds.append(row["kind"])
+	assert_false(kinds.has("gems"), "tahta sandıkta elmas yok")
+	assert_true(kinds.has("item"))
+	var diamond := ChestRules.odds("diamond")
+	var gem_row: Dictionary = diamond[diamond.size() - 1]
+	assert_eq(str(gem_row["kind"]), "gems")
+	assert_almost_eq(float(gem_row["chance"]), float(ChestRules.chest("diamond")["gems_chance"]), 0.0001)
+	for row in diamond:
+		if row["kind"] == "item":
+			var total := 0.0
+			for rarity: Dictionary in row["rarities"]:
+				total += float(rarity["chance"])
+			assert_almost_eq(total, float(row["chance"]), 0.0001, "nadirlik payları toplamı")
+	assert_eq(ChestRules.chance_text(1.0), "Kesin")
+	assert_eq(ChestRules.chance_text(0.08), "%8")
+	assert_eq(ChestRules.chance_text(0.027), "%2,7")
+
+
+func test_free_track_has_no_costume_and_some_gems() -> void:
+	var gems := 0
+	for tier in range(1, SeasonRules.tier_count() + 1):
+		var free := SeasonRules.reward(tier, "free")
+		assert_ne(str(free["type"]), "costume", "ücretsiz şeritte kostüm yok (%d)" % tier)
+		if str(free["type"]) == "currency" and str(free["id"]) == "gems":
+			gems += 1
+		for track in SeasonRules.TRACKS:
+			assert_ne(str(SeasonRules.reward(tier, track)["type"]), "shards", "kostüm parçası kalktı")
+	assert_gt(gems, 0, "ücretsiz şeritte de elmas çıkar")
 
 
 func test_claim_tier_writes_save() -> void:
@@ -145,19 +191,26 @@ func test_costume_equip_and_duplicate() -> void:
 	assert_eq(save.equip_costume("hero_knight", "sovalye_gece"), "")
 	assert_eq(CostumeRules.equipped_of(_save().data, "hero_knight"), "sovalye_gece")
 	var cards := save._apply_cards([{"type": "costume", "id": "sovalye_gece"}])
-	assert_eq(cards[0]["type"], "shards", "tekrar kostüm parçaya döner")
-	assert_eq(int(CostumeRules.state_of(save.data)["shards"]), CostumeRules.duplicate_shards())
+	assert_eq(cards[0]["type"], "currency", "tekrar kostüm Mavi Elmasa döner")
+	assert_eq(cards[0]["id"], "gems")
+	assert_eq(WalletRules.amount(save.data, "gems"), CostumeRules.duplicate_gems())
 
 
-func test_craft_costume_with_shards() -> void:
+func test_buy_costume_only_with_gems() -> void:
 	var save := _save()
-	var id := CostumeRules.chest_pool()[0]
-	assert_eq(save.craft_costume(id), "Kostüm parçası yetersiz")
-	save._apply_cards([{"type": "shards", "amount": CostumeRules.shards_per_costume()}])
-	assert_eq(save.craft_costume(id), "")
+	var id := CostumeRules.shop_pool()[0]
+	var price := CostumeRules.price(id)
+	assert_gt(price, 0)
+	assert_eq(str(save.buy_costume(id)["error"]), "Mavi Elmas yetersiz")
+	(save.data["wallet"] as Dictionary)["feathers"] = 9999
+	assert_eq(str(save.buy_costume(id)["error"]), "Mavi Elmas yetersiz", "Mavi Tüy ile alınmaz")
+	(save.data["wallet"] as Dictionary)["gems"] = price + 5
+	assert_eq(str(save.buy_costume(id)["error"]), "")
 	assert_true((CostumeRules.state_of(save.data)["owned"] as Array).has(id))
-	assert_eq(int(CostumeRules.state_of(save.data)["shards"]), 0)
-	assert_ne(save.craft_costume("sovalye_gece"), "", "sezon kostümü parçayla alınmaz")
+	assert_eq(WalletRules.amount(save.data, "gems"), 5)
+	assert_ne(str(save.buy_costume(id)["error"]), "", "ikinci kez alınmaz")
+	assert_eq(CostumeRules.price("sovalye_gece"), 0, "sezon kostümü satılmaz")
+	assert_ne(str(save.buy_costume("sovalye_gece")["error"]), "")
 
 
 func test_trophy_delta_and_leagues() -> void:

@@ -6,7 +6,8 @@ extends SceneTree
 ## hediyeyi alınmış gösterir.
 ## Animasyon: --frames=KLASÖR açılıştan --seconds=S boyunca her kareyi PNG yazar
 ## (--fixed-fps 30 ile), --buy=KİMLİK 2,2 sn sonra o teklifi satın alır
-## ("gift" Günün Hediyesi'ni alır).
+## ("gift" Günün Sandığı'nı açar). --odds=SANDIK o sandığın "Ne çıkar?"
+## penceresini açık gösterir (wood, gold, platinum, diamond).
 
 var _shot: String = "dukkan.png"
 var _tab: int = 0
@@ -20,6 +21,7 @@ var _page: Node
 var _frames: String = ""
 var _seconds: float = 5.0
 var _buy: String = ""
+var _odds: String = ""
 var _frame: int = 0
 var _shown_at: float = -1.0
 
@@ -40,6 +42,8 @@ func _initialize() -> void:
 			_seconds = float(arg.substr(10))
 		elif arg.begins_with("--buy="):
 			_buy = arg.substr(6)
+		elif arg.begins_with("--odds="):
+			_odds = arg.substr(7)
 		elif arg == "--bought":
 			_bought = true
 		elif arg.begins_with("--safe-area="):
@@ -79,6 +83,8 @@ func _show() -> void:
 		_page.call("select_tab", _tab)
 		if _costume > 0:
 			_page.call("select_costume", _costume)
+	if _odds != "":
+		_page.call("open_odds", _odds)
 
 
 func _process(delta: float) -> bool:

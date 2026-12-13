@@ -1,7 +1,7 @@
 {
-	"_not": "PLACEHOLDER: Altın Dükkânı (Kaan'ın onayı 2026-12-11). Bütün fiyat ve miktarlar ilk tahmindir. Kurallar değişmez: rastgele içerikli hiçbir şey satılmaz (sandık yok), her teklifin içeriği ve fiyatı baştan görünür, gerçek para yok, Mavi Elmas satılmaz. Günün Yıldızı yalnızca 3B modeli olan silahlardan seçilir (bkz. WeaponLook.MODELS). Günün teklifleri tarihten türetilir (herkese aynı), kostüm vitrini haftadan. Seviye Puanı teklifi şimdilik yok (puanla kahraman yükseltme henüz yok). Kimlikler (id) kalıcıdır; alınanlar kayıtta bu kimlikle durur.",
+	"_not": "PLACEHOLDER: Altın Dükkânı (Kaan'ın onayı 2026-12-11; sandık ve kostüm kuralları 2026-12-13). Bütün fiyat ve miktarlar ilk tahmindir. Kurallar: gerçek para yok (henüz), Mavi Elmas satılmaz (gerçek parayla satış sonra, bkz. docs/ekonomi-sandik-elmas.md). Sandıklar rastgele içeriklidir ve olasılıkları sandık kartındaki 'Ne çıkar?' ile görünür; dükkânda sandık yalnızca oyunda kazanılan altınla alınır ya da ücretsizdir (Günün Sandığı); Mavi Elmas çıkaran sandık (Platin, Elmas) dükkânda satılmaz. Diğer tekliflerin içeriği ve fiyatı baştan görünür. Kostümler yalnızca Mavi Elmas ile alınır (Kaan 2026-12-13). Günün Yıldızı yalnızca 3B modeli olan silahlardan seçilir (bkz. WeaponLook.MODELS). Günün teklifleri tarihten türetilir (herkese aynı), kostüm vitrini haftadan. Kimlikler (id) kalıcıdır; alınanlar kayıtta bu kimlikle durur.",
 	"gift": {
-		"gold": 150
+		"chest": "wood"
 	},
 	"featured": {
 		"rarity": "rare",
@@ -24,10 +24,16 @@
 			"currency": "feathers",
 			"amount": 5,
 			"price": 400
+		},
+		{
+			"id": "sandik_altin",
+			"type": "chest",
+			"chest": "gold",
+			"price": 600
 		}
 	],
 	"daily": {
-		"materials": 2,
+		"materials": 1,
 		"items": 2
 	},
 	"materials": [
@@ -98,8 +104,8 @@
 		"epic": 1,
 		"prices": {
 			"rare": {
-				"currency": "feathers",
-				"price": 40
+				"currency": "gems",
+				"price": 150
 			},
 			"epic": {
 				"currency": "gems",
