@@ -39,12 +39,12 @@ const HALO_SHADER: Shader = preload("res://ui/lobby/card_halo.gdshader")
 const STAR: Texture2D = preload("res://assets/ui/icons/star_fill.svg")
 ## Kart arkasındaki Cawdom simgesi (taçlı kuzgun maskesi).
 const SYMBOL: Texture2D = preload("res://assets/ui/icons/cawdom_symbol.svg")
-const RADIUS: float = 26.0
+const RADIUS: float = 18.0
 ## Ön yüzdeki nadirlik çerçevesinin kalınlığı.
 const BORDER: float = 6.0
-## Ön yüzün renkli üst bölümü (kartın üst kenarına yapışık).
-const WINDOW_INSET: float = 0.0
-const WINDOW_HEIGHT: float = 158.0
+## Ön yüzün renkli üst bölümü (üstten ve yanlardan WINDOW_INSET içeride).
+const WINDOW_INSET: float = 6.0
+const WINDOW_HEIGHT: float = 152.0
 ## Kartın altındaki yumuşak gölge.
 const SHADOW: Color = Color(0.06, 0.02, 0.18, 0.55)
 ## Kartın arka yüzü (koyu mor plaka).
@@ -820,16 +820,18 @@ func _make_card(reward: Dictionary) -> Dictionary:
 	var paper := PageSkin.plate(FRONT, RADIUS, 0.0, 0.0)
 	paper.size = CARD_SIZE
 	front.add_child(paper)
-	# Renkli üst bölüm kartın kendi üst köşelerini paylaşır (aynı yarıçap),
-	# altı düz kesilir: plaka daha uzundur, taşan alt köşeleri kırpılır.
+	# Renkli üst bölüm üstten ve yanlardan biraz içeride (çevresinde beyaz
+	# kenar görünür), üst köşeleri kartla aynı merkezli, altı düz kesilir:
+	# plaka daha uzundur, taşan alt köşeleri kırpılır.
 	var window := Control.new()
 	window.name = "Window"
 	window.clip_contents = true
-	window.size = Vector2(CARD_SIZE.x, WINDOW_HEIGHT)
+	window.position = Vector2(WINDOW_INSET, WINDOW_INSET)
+	window.size = Vector2(CARD_SIZE.x - WINDOW_INSET * 2.0, WINDOW_HEIGHT)
 	window.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	front.add_child(window)
-	var tint := PageSkin.plate([tones[0], tones[1], tones[2]], RADIUS, 0.0, 0.0)
-	tint.size = Vector2(CARD_SIZE.x, WINDOW_HEIGHT + RADIUS * 2.0)
+	var tint := PageSkin.plate([tones[0], tones[1], tones[2]], RADIUS - WINDOW_INSET, 0.0, 0.0)
+	tint.size = Vector2(CARD_SIZE.x - WINDOW_INSET * 2.0, WINDOW_HEIGHT + RADIUS * 2.0)
 	tint.set_glow(0.35)
 	window.add_child(tint)
 	var picture := RewardArt.picture(reward, 150.0)
