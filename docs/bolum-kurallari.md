@@ -58,3 +58,24 @@ Bazı bölümler dalgaları temizlemenin yanında kendi hedefini taşır.
   düşmanların üstünde "Toteme yürüyor" etiketi (`totem_walkers` eşitlenir).
 - Doğrulama: `hunt_check.py --chapter 5` totemin vurulduğunu (`rule_done`) ve
   totem canının istemcilerde aynı olduğunu denetler; av zaferle bitmeli.
+
+## Fener yak (Bölüm 2, Sisli Bataklık)
+
+```json
+"rule": {"type": "lanterns", "lanterns": [[-8, -8], [8, -6], [7, 8.5], [-7, 6]],
+         "light_radius": 1.5, "light_seconds": 2, "reveal_radius": 7, "sight_radius": 6}
+```
+
+- Harita koyu sisle kaplı. Sis yalnızca görüntüdür (`RuleView`, ekran örtüsü,
+  CanvasLayer -1: dünyanın üstünde, arayüzün altında); sunucu mantığı değişmez.
+- Sisin açık delikleri: her oyuncunun çevresi (`sight_radius`), fenerler (sönükken
+  küçük, yandıkça `reveal_radius`'a büyür) ve saldırıya hazırlanan her düşmanın
+  vuruş alanı. Böylece kırmızı uyarı alanları hiç gizlenmez.
+- Ayaktaki bir oyuncu sönük fenerin `light_radius` yakınında `light_seconds`
+  durunca fener yanar (ilerleme uzaklaşınca kalır, yanan fener sönmez). Fener
+  kodla kurulur (`RuleView.build_lantern`); yerde yakma halkası ve dolan dilim.
+- Dalgalar her zamanki gibi gelir. Boss dalgası bütün fenerler yanınca açılır
+  (`ChapterRuleDirector.gate_open`); o zamana kadar "Fenerleri yak!" yazar. Dört
+  fener yanınca sis kalkar.
+- Av botu ve Yoldaş düşman yokken en yakın sönük fenere yürür (`bot_goal`).
+- Doğrulama: `hunt_check.py --chapter 2` dört fenerin yandığını denetler.

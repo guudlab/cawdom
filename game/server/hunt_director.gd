@@ -277,6 +277,11 @@ func _rule_targets() -> int:
 	return ChapterRuleDirector.current.extra_alive() if ChapterRuleDirector.current != null else 0
 
 
+## Bölüm kuralı sıradaki dalgayı bekletiyor mu (Fener yak: boss, fenerler yanınca)?
+func _rule_gate() -> bool:
+	return ChapterRuleDirector.current == null or ChapterRuleDirector.current.gate_open(wave)
+
+
 func _rule_lost() -> bool:
 	return ChapterRuleDirector.current != null and ChapterRuleDirector.current.lost()
 
@@ -520,13 +525,13 @@ func _on_tick(delta: float, tick: int) -> void:
 		_end_boss_wave_if_boss_down()
 		_tick_clouds(tick, alive)
 		_tick_elite_drops(tick)
-		if ChapterRuleDirector.current != null:
-			ChapterRuleDirector.current.server_tick(tick, players.size())
 	elif not clouds.is_empty():
 		clouds = PackedVector3Array()
 	if phase == HuntRules.Phase.FIGHT or phase == HuntRules.Phase.INTERMISSION:
 		_tick_heal_zones(tick, alive)
 		_tick_pickups(tick, alive)
+		if ChapterRuleDirector.current != null:
+			ChapterRuleDirector.current.server_tick(tick, players.size(), alive, phase == HuntRules.Phase.FIGHT)
 	elif not pickups.is_empty():
 		pickups = PackedVector4Array()
 		_elites.clear()
@@ -550,7 +555,7 @@ func _on_tick(delta: float, tick: int) -> void:
 		# Eğitim Avı zaferden sonra yeniden başlamaz: oyuncu "Devam" der.
 		wave_count(), not LaunchOptions.hunt_once and not HuntChapters.tutorial, ready_count,
 		(tower or HuntChapters.gate_reached(chapter, wave, targets)) and picked
-				and tick >= start_tick and (_tutorial_open or not HuntChapters.tutorial))
+				and tick >= start_tick and (_tutorial_open or not HuntChapters.tutorial) and _rule_gate())
 	var changed: bool = result["phase"] != phase or result["wave"] != wave
 	phase = result["phase"]
 	wave = result["wave"]

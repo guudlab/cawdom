@@ -10,6 +10,8 @@ extends RefCounted
 ##            kırılıp doğurdukları ölünce biter (dalga verisinde "nest": sıra).
 ##   "defend": Savun. Haritada bir totem; dalga canavarlarının bir kısmı
 ##            oyuncu yerine toteme yürür ve vurur. Totem yıkılırsa av kaybedilir.
+##   "lanterns": Fener yak. Harita sisle kaplı; fenerin yanında durunca fener
+##            yanar ve çevresini açar. Hepsi yanınca boss dalgası gelir, sis kalkar.
 ##
 ## Kule, Günün Avı ve Eğitim Avı'nda kural yoktur.
 ## Sayılar PLACEHOLDER: telefonda denendikten sonra ayarlanır.
@@ -17,6 +19,7 @@ extends RefCounted
 const NONE: String = ""
 const NESTS: String = "nests"
 const DEFEND: String = "defend"
+const LANTERNS: String = "lanterns"
 
 
 ## Bölümün kuralı (yoksa boş sözlük).
@@ -165,3 +168,71 @@ static func strike_reaches_totem(center: Vector3, radius: float, enemy_at: Vecto
 static func totem_damage(chapter: int, base: int, tier_scale: float) -> int:
 	return maxi(1, roundi(float(base) * HuntChapters.damage_difficulty(chapter) * tier_scale
 			* number(chapter, "damage_scale", 1.0)))
+
+
+# --- Fener yak -----------------------------------------------------------------
+
+
+## Bölümdeki fenerlerin yerleri.
+static func lantern_points(chapter: int) -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	if type_of(chapter) != LANTERNS:
+		return points
+	for raw: Variant in rule(chapter).get("lanterns", []):
+		var at := raw as Array
+		if at != null and at.size() >= 2:
+			points.append(Vector3(float(at[0]), 0.0, float(at[1])))
+	return points
+
+
+## Feneri yakmak için yanında durulacak mesafe (metre).
+static func light_radius(chapter: int) -> float:
+	return number(chapter, "light_radius", 1.5)
+
+
+## Feneri yakmak için yanında durulacak süre (tick).
+static func light_ticks(chapter: int) -> int:
+	return maxi(1, roundi(number(chapter, "light_seconds", 2.0) * float(Balance.TICKRATE)))
+
+
+## Yanan fenerin sisi açtığı yarıçap (metre).
+static func reveal_radius(chapter: int) -> float:
+	return number(chapter, "reveal_radius", 7.0)
+
+
+## Oyuncunun sisin içinde gördüğü yarıçap (metre).
+static func sight_radius(chapter: int) -> float:
+	return number(chapter, "sight_radius", 6.0)
+
+
+## Fenerin yanma ilerlemesi bir tick sonra (0..1; 1: yandı, geri sönmez).
+## Yanında ayakta bir oyuncu varken dolar, yoksa olduğu yerde kalır.
+static func lantern_step(chapter: int, progress: float, someone_near: bool) -> float:
+	if progress >= 1.0 or not someone_near:
+		return progress
+	return minf(progress + 1.0 / float(light_ticks(chapter)), 1.0)
+
+
+## Oyunculardan biri fenerin yanında mı?
+static func near_lantern(chapter: int, lantern: Vector3, positions: Array[Vector3]) -> bool:
+	var reach := light_radius(chapter)
+	for p in positions:
+		if Vector2(p.x - lantern.x, p.z - lantern.z).length() <= reach:
+			return true
+	return false
+
+
+## Yanan fener sayısı.
+static func lit_count(progress: PackedFloat32Array) -> int:
+	var count := 0
+	for value in progress:
+		if value >= 1.0:
+			count += 1
+	return count
+
+
+## Sıradaki dalga başlayabilir mi? Boss dalgası bütün fenerler yanınca açılır.
+static func lantern_gate_open(chapter: int, wave: int, progress: PackedFloat32Array) -> bool:
+	if type_of(chapter) != LANTERNS or not HuntChapters.is_boss_wave(chapter, wave):
+		return true
+	return lit_count(progress) >= lantern_points(chapter).size()

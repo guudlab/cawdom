@@ -99,6 +99,11 @@ func get_movement() -> Vector2:
 		var hunt := HuntDirector.current
 		if hunt != null and hunt.needs_advance():
 			return _walk_to(hunt.advance_point(), hunt.advance_radius() - 1.5)
+		# Bölüm kuralı (Fener yak): sönük fenerin yanına git.
+		var rules := ChapterRuleDirector.current
+		var goal := rules.bot_goal(_avatar.position) if rules != null else Vector3.INF
+		if goal != Vector3.INF:
+			return _walk_to(goal, ChapterRules.light_radius(rules.hunt.chapter) * 0.5)
 		return Vector2.ZERO
 	var weapon := _avatar.weapon()
 	if weapon.shape == WeaponStats.Shape.ARC:
