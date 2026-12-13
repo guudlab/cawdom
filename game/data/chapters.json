@@ -42,6 +42,31 @@
 			"boss_portrait": "boss_fog_beast",
 			"boss_intro": "Bataklığın dibinden bir şey yükseliyor",
 			"saved_text": "Sisli Bataklık temizlendi",
+			"rule": {
+				"type": "lanterns",
+				"lanterns": [
+					[
+						-8,
+						-8
+					],
+					[
+						8,
+						-6
+					],
+					[
+						7,
+						8.5
+					],
+					[
+						-7,
+						6
+					]
+				],
+				"light_radius": 1.5,
+				"light_seconds": 2,
+				"reveal_radius": 7,
+				"sight_radius": 6
+			},
 			"fog_color": "9fb59a",
 			"fog_density": 0.012,
 			"light_color": "e4f0d6",

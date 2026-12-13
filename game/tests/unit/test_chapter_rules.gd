@@ -126,3 +126,45 @@ func test_totem_damage_scales_with_chapter_and_tier() -> void:
 	var expected := roundi(16.0 * HuntChapters.damage_difficulty(DESERT) * ChapterRules.number(DESERT, "damage_scale", 1.0))
 	assert_eq(normal, expected, "vuruş x bölüm zorluğu x totem çarpanı")
 	assert_gt(ChapterRules.totem_damage(DESERT, 16, 1.5), normal, "kademe artırır")
+
+
+# --- Fener yak (Bölüm 2) ---
+
+const MARSH := 1
+
+
+func test_marsh_has_four_lanterns_on_open_ground() -> void:
+	assert_eq(ChapterRules.type_of(MARSH), ChapterRules.LANTERNS)
+	var points := ChapterRules.lantern_points(MARSH)
+	assert_eq(points.size(), 4)
+	ArenaMap.use_hunt_layout("marsh")
+	for p in points:
+		assert_false(ArenaMap.is_blocked(p, ChapterRules.light_radius(MARSH) * 0.5), "fener %s açıkta" % p)
+		assert_eq(ArenaMap.resolve(p, Balance.PLAYER_RADIUS), p, "fenerin yanına yürünür")
+
+
+func test_standing_by_a_lantern_lights_it_and_it_stays_lit() -> void:
+	var value := 0.0
+	var ticks := 0
+	while value < 1.0 and ticks < 1000:
+		value = ChapterRules.lantern_step(MARSH, value, true)
+		ticks += 1
+	assert_eq(ticks, ChapterRules.light_ticks(MARSH), "yakma süresi")
+	assert_eq(ChapterRules.lantern_step(MARSH, 1.0, false), 1.0, "yanan fener sönmez")
+	assert_eq(ChapterRules.lantern_step(MARSH, 0.4, false), 0.4, "uzaklaşınca ilerleme kalır")
+
+
+func test_only_close_players_light_a_lantern() -> void:
+	var lantern := Vector3(-8.0, 0.0, -8.0)
+	assert_true(ChapterRules.near_lantern(MARSH, lantern, [Vector3(-7.0, 0.0, -8.0)] as Array[Vector3]))
+	assert_false(ChapterRules.near_lantern(MARSH, lantern, [Vector3(-3.0, 0.0, -8.0)] as Array[Vector3]))
+
+
+func test_boss_waits_for_every_lantern() -> void:
+	var boss := HuntChapters.boss_waves(MARSH)[0]
+	var some := PackedFloat32Array([1.0, 1.0, 0.5, 0.0])
+	var all := PackedFloat32Array([1.0, 1.0, 1.0, 1.0])
+	assert_true(ChapterRules.lantern_gate_open(MARSH, 0, some), "sıradan dalga beklemez")
+	assert_false(ChapterRules.lantern_gate_open(MARSH, boss, some), "boss fenerleri bekler")
+	assert_true(ChapterRules.lantern_gate_open(MARSH, boss, all))
+	assert_eq(ChapterRules.lit_count(some), 2)

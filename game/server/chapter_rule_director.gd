@@ -25,6 +25,8 @@ var totem_health: int = 0
 var totem_max: int = 1
 ## Savun: toteme yürüyen düşmanlar (HuntDirector.all_enemies içindeki sıraları).
 var totem_walkers: PackedInt32Array = PackedInt32Array()
+## Fener yak: her fenerin yanma ilerlemesi (0..1; 1: yandı).
+var lanterns: PackedFloat32Array = PackedFloat32Array()
 
 # --- Yalnızca sunucu ---
 ## Doğrulama testleri için: sunucu açıldığından beri tamamlanan kural hedefleri
@@ -91,6 +93,10 @@ func reset_hunt(players: int = 1) -> void:
 	else:
 		totem_max = 1
 		totem_health = 0
+	var count := ChapterRules.lantern_points(hunt.chapter).size() if rule_type() == ChapterRules.LANTERNS else 0
+	var fresh := PackedFloat32Array()
+	fresh.resize(count)
+	lanterns = fresh
 	_spawned.clear()
 	_next_spawn_tick = 0
 	var points := ChapterRules.nest_points(hunt.chapter) if rule_type() == ChapterRules.NESTS \
@@ -121,8 +127,12 @@ func on_wave_spawned(wave: int, players: int, tick: int) -> void:
 	_next_spawn_tick = tick
 
 
-## Dövüş sürerken her tick.
-func server_tick(tick: int, players: int) -> void:
+## Av sürerken (dövüş ya da dalga arası) her tick. `alive`: ayaktaki oyuncular.
+func server_tick(tick: int, players: int, alive: Array[Player], fighting: bool) -> void:
+	if rule_type() == ChapterRules.LANTERNS:
+		_tick_lanterns(alive)
+	if not fighting:
+		return
 	if rule_type() == ChapterRules.NESTS:
 		_tick_nests(tick, players)
 	elif rule_type() == ChapterRules.DEFEND and not _walkers.is_empty():
@@ -133,6 +143,58 @@ func server_tick(tick: int, players: int) -> void:
 				kept.append(i)
 		if kept != totem_walkers:
 			totem_walkers = kept
+
+
+## Sıradaki dalga kural yüzünden bekliyor mu (Fener yak: boss, fenerler yanınca)?
+func gate_open(wave: int) -> bool:
+	if rule_type() != ChapterRules.LANTERNS:
+		return true
+	return ChapterRules.lantern_gate_open(hunt.chapter, wave, lanterns)
+
+
+## Dalga arası, kural yüzünden bekleniyor mu (arayüz ve bot için; eşitlenen durumdan)?
+func waiting_on_rule() -> bool:
+	return hunt != null and hunt.phase == HuntRules.Phase.INTERMISSION and not gate_open(hunt.wave)
+
+
+## Botun ve Yoldaş'ın düşman yokken gideceği yer: en yakın sönük fener
+## (yoksa Vector3.INF).
+func bot_goal(from: Vector3) -> Vector3:
+	if rule_type() != ChapterRules.LANTERNS:
+		return Vector3.INF
+	var points := ChapterRules.lantern_points(hunt.chapter)
+	var best := Vector3.INF
+	var best_distance := INF
+	for i in mini(points.size(), lanterns.size()):
+		if lanterns[i] >= 1.0:
+			continue
+		var d := from.distance_squared_to(points[i])
+		if d < best_distance:
+			best_distance = d
+			best = points[i]
+	return best
+
+
+func _tick_lanterns(alive: Array[Player]) -> void:
+	var points := ChapterRules.lantern_points(hunt.chapter)
+	if lanterns.size() != points.size():
+		return
+	var positions: Array[Vector3] = []
+	for avatar in alive:
+		positions.append(avatar.position)
+	var next := lanterns.duplicate()
+	var changed := false
+	for i in points.size():
+		var value := ChapterRules.lantern_step(hunt.chapter, next[i],
+				ChapterRules.near_lantern(hunt.chapter, points[i], positions))
+		if value != next[i]:
+			if value >= 1.0:
+				done_total += 1
+				print("[rule] fener %d yandı (%d / %d)" % [i + 1, ChapterRules.lit_count(next) + 1, points.size()])
+			next[i] = value
+			changed = true
+	if changed:
+		lanterns = next
 
 
 ## Av kural yüzünden kaybedildi mi (totem yıkıldı)? HuntDirector yenilgiye çevirir.
@@ -249,6 +311,7 @@ func _on_nest_damaged(_amount: int, health_left: int, _nest: RuleNest) -> void:
 # --- Arayüz ---
 
 const TOTEM_COLOR: Color = Color("ffd65a")
+const LANTERN_COLOR: Color = Color("ffb347")
 const TOTEM_PLATE_HEIGHT: float = 4.4
 
 
@@ -273,6 +336,8 @@ func state_text() -> String:
 			return "broken:%d" % broken
 		ChapterRules.DEFEND:
 			return "totem:%d/%d" % [totem_health, totem_max]
+		ChapterRules.LANTERNS:
+			return "lit:%d/%d" % [ChapterRules.lit_count(lanterns), lanterns.size()]
 	return "-"
 
 
@@ -310,4 +375,23 @@ func objective() -> Dictionary:
 				sub = "Totem yıkıldı"
 			return {"title": "TOTEMİ KORU", "sub": sub, "number": str(totem_health),
 				"ratio": float(totem_health) / float(maxi(totem_max, 1)), "color": TOTEM_COLOR}
+		ChapterRules.LANTERNS:
+			var total := lanterns.size()
+			var lit := ChapterRules.lit_count(lanterns)
+			var sub := "Yanan fener: %d / %d" % [lit, total]
+			var lighting := false
+			for value in lanterns:
+				if value > 0.0 and value < 1.0:
+					lighting = true
+			if lit >= total:
+				sub += "  ·  Sis kalktı"
+			elif lighting:
+				sub += "  ·  Yanıyor..."
+			elif waiting_on_rule():
+				sub += "  ·  Boss bekliyor"
+			var partial := 0.0
+			for value in lanterns:
+				partial += value
+			return {"title": "FENERLERİ YAK", "sub": sub, "number": "%d/%d" % [lit, total],
+				"ratio": partial / float(maxi(total, 1)), "color": LANTERN_COLOR}
 	return {}

@@ -521,8 +521,9 @@ func _update_hunt() -> void:
 		elif fighting:
 			_wave_left.text = "%d düşman kaldı" % (left + rule_left)
 		else:
-			_wave_left.text = "İlerle" if hunt.needs_advance() \
-				else ("BOSS GELİYOR" if hunt.is_boss_wave() else "Hazırlan")
+			var rule_wait := ChapterRuleDirector.current != null and ChapterRuleDirector.current.waiting_on_rule()
+			_wave_left.text = "Fenerleri yak" if rule_wait else ("İlerle" if hunt.needs_advance() \
+				else ("BOSS GELİYOR" if hunt.is_boss_wave() else "Hazırlan"))
 		# Kulede kat numarası dalgayı tanıtır (aynı kat iki kez gelmez).
 		var fill := _wave_pill.wave_fill(hunt.floor_number() if hunt.tower else hunt.wave, left, fighting)
 		if hunt.tower:
@@ -564,7 +565,10 @@ func _update_hunt() -> void:
 		sub = "Takım arkadaşın yanına gelip seni kaldırabilir"
 		color = Ui.RED
 	elif hunt.phase == HuntRules.Phase.INTERMISSION:
-		if hunt.needs_advance():
+		if ChapterRuleDirector.current != null and ChapterRuleDirector.current.waiting_on_rule():
+			title = "Fenerleri yak!"
+			sub = "Bütün fenerler yanınca boss gelir"
+		elif hunt.needs_advance():
 			title = "İlerle!"
 			sub = "Oku takip et, işaretli alana yürü"
 		elif hunt.is_boss_wave():

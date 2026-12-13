@@ -452,7 +452,7 @@ enemy_root = NodePath("../Enemies")
 [node name="StateSynchronizer" type="Node" parent="ChapterRuleDirector" node_paths=PackedStringArray("root")]
 script = ExtResource("12_state")
 root = NodePath("..")
-properties = Array[String]([":broken", ":totem_health", ":totem_max", ":totem_walkers"])
+properties = Array[String]([":broken", ":totem_health", ":totem_max", ":totem_walkers", ":lanterns"])
 
 [node name="DuelDirector" type="Node" parent="." node_paths=PackedStringArray("roster", "combat_server", "showdown_director")]
 script = ExtResource("20_duel")
