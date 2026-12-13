@@ -1,7 +1,7 @@
 class_name TutorialCoach
 extends Control
-## İlk av öğreticisi: adım adım yürümeyi, saldırmayı, hızlı atılmayı ve
-## ultiyi anlatır, sonra canavarları salar. Her adım oyuncu o şeyi yapınca geçer
+## İlk av öğreticisi: adım adım koşmayı, saldırmayı, ultiyi ve canavarın
+## vuruşundan atılarak kaçmayı anlatır, sonra canavarları salar. Her adım oyuncu o şeyi yapınca geçer
 ## (yerel oyuncunun eşitlenen durumuna bakılır: konum, son saldırı, atılma ve
 ## yetenek tick'i). Avı bekletmez ve sunucuya hiçbir şey göndermez.
 ##
@@ -19,21 +19,34 @@ extends Control
 ## ulti. Eğitim Avı'nda ilk dalga "monsters" adımı başlayınca doğar
 ## (HuntDirector.request_tutorial_start). Yapay zekâ arkadaş kapalı olduğu için
 ## "düşen arkadaşı kaldır" adımı yok.
-## Kaan 2026-12-13: hızlı atılma da öğretilsin; saldırıdan sonra, ultiden önce.
+## Kaan 2026-12-13: hızlı atılma da öğretilsin (PR #136).
+## Kaan 2026-12-13 (ikinci tur): adımlar oyunun kendisiyle öğretilsin. Önce
+## yalnızca çubuk açık, biraz koşulur. Sonra önde tek bir canavar belirir;
+## yanına gidip vurulur, ardından ulti ona denenir. Sonra canavar saldırıya
+## hazırlanır, kırmızı uyarı alanı yarıda donar ve yalnızca ATIL (ve çubuk)
+## açılır: oyuncu atılınca vuruş boşa iner. Canavar HuntDirector'da
+## (TutorialStage); öğretici sürerken ölmez.
+## `target` vurgulanan düğme, `allow` o adımda çalışan kontroller.
 const STEPS: Array[Dictionary] = [
-	{"id": "move", "title": "Sol alttaki çubukla yürü", "target": "stick"},
-	{"id": "attack", "title": "SALDIR'a dokun ve vur!", "target": "attack"},
-	{"id": "dash", "title": "Yeşil ATIL düğmesiyle hızla atıl!", "target": "dodge"},
-	{"id": "skill", "title": "Şimdi ultini kullan!", "target": "skill"},
-	{"id": "monsters", "title": "Canavarlar geliyor! Hepsini yen!", "target": ""},
+	{"id": "move", "title": "Sol alttaki çubukla koş!", "target": "stick", "allow": "stick"},
+	{"id": "attack", "title": "Canavarın yanına git, SALDIR'a dokun!", "target": "attack", "allow": "stick,attack"},
+	{"id": "skill", "title": "Harika! Şimdi ultini kullan!", "target": "skill", "allow": "stick,skill"},
+	{"id": "dash", "title": "Canavar vurmak üzere! ATIL ile kaç!", "target": "dodge", "allow": "stick,dodge",
+		"wait_title": "Dikkat! Canavar saldırıya hazırlanıyor..."},
+	{"id": "monsters", "title": "Canavarlar geliyor! Hepsini yen!", "target": "", "allow": ""},
 ]
 ## Yürüme adımı bu kadar metre yürüyünce biter.
-const MOVE_METERS: float = 3.0
+const MOVE_METERS: float = 7.0
 ## Son (bilgi) adımı bu kadar saniye sonra kendiliğinden kapanır.
 const LAST_SECONDS: float = 4.0
 ## Başlık, üstteki dalga kartının altında durur (tuval pikseli).
 const BANNER_TOP: float = 116.0
 const TITLE_SIZE: int = 40
+## Canavar donunca ekran bu kadar kararır (ağır çekim hissi).
+const HOLD_SHADE: float = 0.28
+## Saldırı adımında canavar yoksa (ör. `--tutorial` ile normal av) bu kadar
+## saniye beklenir, sonra eski davranış: herhangi bir saldırı yeter.
+const NO_ENEMY_SECONDS: float = 1.5
 
 var touch_controls: TouchControls
 
@@ -48,6 +61,10 @@ var _step_time: float = 0.0
 var _banner: PanelContainer
 var _title: Label
 var _ring: Control
+var _shade: ColorRect
+## Atılma adımı: canavar dondu ve ATIL açıldı mı?
+var _dash_open: bool = false
+var _hunt: HuntDirector
 
 
 func _init() -> void:
@@ -55,6 +72,13 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
+
+	_shade = ColorRect.new()
+	_shade.name = "HoldShade"
+	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade.color = Color(Ui.NIGHT, 0.0)
+	add_child(_shade)
 
 	_ring = Control.new()
 	_ring.name = "Highlight"
@@ -106,11 +130,20 @@ func update(delta: float, local: Player, hunt: HuntDirector, playing: bool, stor
 		visible = false
 		_lock("")
 		return
+	_hunt = hunt
 	if _step < 0:
 		_begin(0, local)
 	visible = true
+	# Sayım ya da hikâye kartı kilidi açmış olabilir: her karede yeniden kilitle.
+	_lock(_allow())
 	_time += delta
 	_step_time += delta
+	var dash := str(STEPS[_step]["id"]) == "dash"
+	if dash:
+		_update_dash()
+	# Canavar donunca ekran hafifçe kararır, atılınca açılır.
+	var shade := HOLD_SHADE if dash and enemy_held(_enemy()) else 0.0
+	_shade.color.a = move_toward(_shade.color.a, shade, delta * 2.0)
 	if _done(STEPS[_step]["id"], local):
 		Sfx.play(&"ui_tap")
 		if _step + 1 >= STEPS.size():
@@ -125,6 +158,7 @@ func update(delta: float, local: Player, hunt: HuntDirector, playing: bool, stor
 func finish() -> void:
 	_finished = true
 	visible = false
+	_shade.color.a = 0.0
 	_lock("")
 	if not LocalProfile.tutorial_done:
 		LocalProfile.tutorial_done = true
@@ -139,15 +173,60 @@ func current_step() -> String:
 func _begin(index: int, local: Player) -> void:
 	_step = index
 	_step_time = 0.0
+	_dash_open = false
 	_start_position = local.position
 	_marks = {"attack": local.last_attack_tick, "dash": local.dodge_tick, "skill": local.last_skill_tick}
-	_title.text = str(STEPS[index]["title"])
-	_lock(str(STEPS[index]["target"]))
-	# Yeni adımda başlık hafifçe büyüyüp yerine oturur.
+	var step := STEPS[index]
+	_show_title(str(step.get("wait_title", step["title"])))
+	_lock(_allow())
+	if _hunt != null:
+		match str(step["id"]):
+			"attack":
+				_hunt.request_tutorial_stage(HuntDirector.TutorialStage.TARGET)
+			"dash":
+				_hunt.request_tutorial_stage(HuntDirector.TutorialStage.STRIKE)
+	var enemy := _enemy()
+	_marks["enemy_health"] = enemy.health if enemy != null else -1
+
+
+func _show_title(text: String) -> void:
+	_title.text = text
+	# Yeni başlık hafifçe büyüyüp yerine oturur.
 	_banner.pivot_offset = _banner.size * 0.5
 	_banner.scale = Vector2(1.15, 1.15)
 	var tween := _banner.create_tween()
 	tween.tween_property(_banner, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Eğitim Avı'nın öğretici canavarı (yoksa null).
+func _enemy() -> AiEnemy:
+	return _hunt.tutorial_enemy() if _hunt != null else null
+
+
+## Canavarın uyarı alanı dondu mu (sunucu atılana kadar bekletiyor)?
+static func enemy_held(enemy: AiEnemy) -> bool:
+	return enemy != null and enemy.state == EnemyBrain.State.WINDUP and enemy.windup_hold >= 0 \
+			and enemy.windup_ticks_left() <= enemy.stats().windup_ticks - enemy.windup_hold
+
+
+## Atılma adımı: canavar saldırıya hazırlanıp donunca ATIL açılır ve ekran
+## hafifçe kararır. Canavar yoksa (normal av) ATIL hemen açılır.
+func _update_dash() -> void:
+	var enemy := _enemy()
+	if not _dash_open and (enemy_held(enemy) or enemy == null):
+		_dash_open = true
+		_show_title(str(STEPS[_step]["title"]))
+		_lock(_allow())
+		Sfx.play(&"ui_tap")
+
+
+## Bu adımda çalışan kontroller. Atılma adımı canavar donana kadar her şeyi
+## kilitler (oyuncu erken atılmasın).
+func _allow() -> String:
+	var step := STEPS[_step]
+	if step.has("wait_title") and not _dash_open:
+		return "none"
+	return str(step["allow"])
 
 
 ## Dokunmatik kontrolleri adımın hedefine kilitler ("" = hepsi açık).
@@ -162,9 +241,17 @@ func _done(id: String, local: Player) -> bool:
 			var moved := local.position - _start_position
 			return Vector2(moved.x, moved.z).length() >= MOVE_METERS
 		"attack":
+			# Canavar varsa ona vurmak gerekir; yoksa herhangi bir saldırı yeter.
+			var enemy := _enemy()
+			if enemy != null:
+				if int(_marks["enemy_health"]) < 0:
+					_marks["enemy_health"] = enemy.health
+				return enemy.health < int(_marks["enemy_health"])
+			if _hunt != null and _hunt.waiting_for_tutorial() and _step_time < NO_ENEMY_SECONDS:
+				return false
 			return local.last_attack_tick != int(_marks["attack"])
 		"dash":
-			return local.dodge_tick != int(_marks["dash"])
+			return _dash_open and local.dodge_tick != int(_marks["dash"])
 		"skill":
 			return local.last_skill_tick != int(_marks["skill"])
 		"monsters":
@@ -186,6 +273,8 @@ func _draw_ring() -> void:
 	if _step < 0 or touch_controls == null or not touch_controls.visible:
 		return
 	var target := str(STEPS[_step]["target"])
+	if str(STEPS[_step]["id"]) == "dash" and not _dash_open:
+		return
 	var center := Vector2.ZERO
 	var radius := 0.0
 	match target:

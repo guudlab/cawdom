@@ -16,6 +16,8 @@ var _state: int = -1
 var _shown_health: int = -1
 var _dead: bool = false
 var _hit_left: float = 0.0
+## Eğitim Avı: saldırı hazırlığı donduysa (AiEnemy.windup_hold) klip de durur.
+var _held: bool = false
 
 
 func _init(enemy: AiEnemy, model: Node3D) -> void:
@@ -54,6 +56,14 @@ func _process(delta: float) -> void:
 	_shown_health = health
 
 	var state := _enemy.state
+	var held := state == EnemyBrain.State.WINDUP and _enemy.windup_hold >= 0 \
+			and _enemy.windup_ticks_left() <= _enemy.stats().windup_ticks - _enemy.windup_hold
+	if held != _held:
+		_held = held
+		if held:
+			_anim.pause()
+		elif state == EnemyBrain.State.WINDUP:
+			_anim.play()
 	if state != _state:
 		_state = state
 		_hit_left = 0.0

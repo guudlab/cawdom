@@ -49,6 +49,22 @@ var start_tick: int = 0
 ## öğrenene kadar doğmaz (Kaan 2026-12-10). İstemcinin TutorialCoach'u
 ## request_tutorial_start ile açar; test botunda hemen açıktır.
 var _tutorial_open: bool = false
+## Eğitim Avı öğretici aşaması (Kaan 2026-12-13): istemcinin TutorialCoach'u
+## ilerletir. TARGET: oyuncunun önünde tek bir canavar doğar ve kıpırdamadan
+## bekler (saldırı ve ulti ona öğretilir). STRIKE: canavar oyuncuya saldırır ama
+## kırmızı uyarı alanı yarıdayken donar; oyuncu ATIL'a basınca vuruş iner.
+enum TutorialStage { NONE, TARGET, STRIKE }
+var _tutorial_stage: int = TutorialStage.NONE
+var _tutorial_dodges: Dictionary = {}
+## Öğretici sürerken canavarın canı bu oranın altına inmez: saldırı ve ulti
+## onu öldürmesin (öğretici bitince bu taban kalkar ve oyuncu onu bitirir).
+const TUTORIAL_ENEMY_FLOOR: float = 0.25
+## Öğretici canavarı oyuncunun bu kadar önünde doğar (metre).
+const TUTORIAL_ENEMY_DISTANCE: float = 4.5
+## Uyarı alanı bu oranda dolunca, oyuncu atılana kadar donar.
+const TUTORIAL_HOLD: float = 0.55
+## Öğretici canavarının türü (Bölüm 1'in ilk dalgasındaki kovalayan).
+const TUTORIAL_ENEMY_KIND: String = "chaser"
 ## Oynanan av bölümü (bkz. HuntChapters). Sunucu odayı açarken Session'dan alır.
 ## Bölüm değişince harita (engeller) da değişir; istemcide eşitleme tetikler.
 var chapter: int = 0:
@@ -325,7 +341,7 @@ func _on_next_chapter_request(peer_id: int) -> void:
 ## İstemci: Eğitim Avı'nın öğretici adımları bitti, canavarlar gelebilir.
 func request_tutorial_start() -> void:
 	if multiplayer.is_server():
-		_tutorial_open = true
+		_open_tutorial()
 	else:
 		_tutorial_start.rpc_id(1)
 
@@ -333,7 +349,84 @@ func request_tutorial_start() -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _tutorial_start() -> void:
 	if multiplayer.is_server():
-		_tutorial_open = true
+		_open_tutorial()
+
+
+func _open_tutorial() -> void:
+	_tutorial_open = true
+	_tutorial_stage = TutorialStage.NONE
+	# Öğretici canavarı normal canıyla dalgaya katılır.
+	var enemy := tutorial_enemy()
+	if enemy != null:
+		enemy.windup_hold = -1
+		enemy.min_health = 0
+
+
+## İstemci: öğretici bir sonraki aşamaya geçti (bkz. TutorialStage).
+func request_tutorial_stage(stage: int) -> void:
+	if multiplayer.is_server():
+		_set_tutorial_stage(stage)
+	else:
+		_tutorial_stage_rpc.rpc_id(1, stage)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _tutorial_stage_rpc(stage: int) -> void:
+	if multiplayer.is_server():
+		_set_tutorial_stage(stage)
+
+
+func _set_tutorial_stage(stage: int) -> void:
+	if not waiting_for_tutorial() or stage <= _tutorial_stage:
+		return
+	_tutorial_stage = stage
+	var avatars: Array = roster.avatars.values()
+	if stage == TutorialStage.TARGET and tutorial_enemy() == null and not avatars.is_empty():
+		var pool := _pool(TUTORIAL_ENEMY_KIND)
+		if pool.is_empty():
+			return
+		var hero := avatars[0] as Player
+		var ahead := Vector3(hero.facing.x, 0.0, hero.facing.z)
+		ahead = ahead.normalized() if ahead.length_squared() > 0.01 else Vector3(0.0, 0.0, -1.0)
+		var enemy: AiEnemy = pool.back()
+		enemy.spawn_at(hero.position + ahead * TUTORIAL_ENEMY_DISTANCE, _chapter_health())
+		enemy.min_health = maxi(1, ceili(float(enemy.max_health()) * TUTORIAL_ENEMY_FLOOR))
+		enemy.facing = -ahead
+		print("[hunt] eğitim: hedef canavar doğdu")
+	elif stage == TutorialStage.STRIKE:
+		_tutorial_dodges.clear()
+		for avatar: Player in avatars:
+			_tutorial_dodges[avatar] = avatar.dodge_tick
+
+
+## Eğitim Avı'nın öğretici canavarı (yoksa null). İstemcide de çalışır.
+func tutorial_enemy() -> AiEnemy:
+	if not HuntChapters.tutorial or not waiting_for_tutorial() and not _tutorial_open:
+		return null
+	var pool := _pool(TUTORIAL_ENEMY_KIND)
+	if pool.is_empty():
+		return null
+	var enemy: AiEnemy = pool.back()
+	return enemy if enemy.is_targetable() else null
+
+
+## Sunucu: dalga öncesi öğretici canavarını yürütür. Hedef aşamasında kıpırdamaz;
+## saldırı aşamasında uyarı alanı yarıda donar, oyuncu atılınca vuruş iner.
+func _tick_tutorial_enemy(delta: float, tick: int, alive: Array[Player], targets: Array[Vector3]) -> void:
+	var enemy := tutorial_enemy()
+	if enemy == null:
+		return
+	var goals: Array[Vector3] = []
+	enemy.windup_hold = -1
+	if _tutorial_stage >= TutorialStage.STRIKE:
+		goals = targets
+		var dodged := false
+		for avatar in alive:
+			if avatar.dodge_tick != int(_tutorial_dodges.get(avatar, avatar.dodge_tick)):
+				dodged = true
+		if not dodged:
+			enemy.windup_hold = int(float(enemy.stats().windup_ticks) * TUTORIAL_HOLD)
+	enemy.server_tick(delta, tick, goals)
 
 
 ## Eğitim Avı ilk dalgayı öğreticiyi bekliyor mu (arayüz için)?
@@ -527,6 +620,8 @@ func _on_tick(delta: float, tick: int) -> void:
 		_tick_elite_drops(tick)
 	elif not clouds.is_empty():
 		clouds = PackedVector3Array()
+	if waiting_for_tutorial():
+		_tick_tutorial_enemy(delta, tick, alive, targets)
 	if phase == HuntRules.Phase.FIGHT or phase == HuntRules.Phase.INTERMISSION:
 		_tick_heal_zones(tick, alive)
 		_tick_pickups(tick, alive)
@@ -663,6 +758,7 @@ func _on_tick(delta: float, tick: int) -> void:
 			# (HUNT_WAVE_DELAY_TICKS sayımın içinde kalır).
 			start_tick = tick + 1 + Balance.HUNT_COUNTDOWN_TICKS
 			_tutorial_open = LaunchOptions.hunt_bot
+			_tutorial_stage = TutorialStage.NONE
 			print("[hunt] geri sayım başladı: tick %d -> %d" % [tick, start_tick])
 	if result["spawn_wave"]:
 		_spawn_wave(wave, players.size())

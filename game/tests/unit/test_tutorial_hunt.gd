@@ -27,9 +27,35 @@ func test_other_chapters_unchanged() -> void:
 
 
 
-func test_coach_teaches_dash_between_attack_and_skill() -> void:
+func test_coach_order_run_attack_skill_then_dash() -> void:
 	var ids: Array[String] = []
 	for step in TutorialCoach.STEPS:
 		ids.append(str(step["id"]))
-	assert_eq(ids, ["move", "attack", "dash", "skill", "monsters"] as Array[String])
-	assert_eq(str(TutorialCoach.STEPS[2]["target"]), "dodge")
+	assert_eq(ids, ["move", "attack", "skill", "dash", "monsters"] as Array[String])
+	assert_eq(str(TutorialCoach.STEPS[0]["allow"]), "stick")
+	assert_eq(str(TutorialCoach.STEPS[3]["target"]), "dodge")
+	assert_true(str(TutorialCoach.STEPS[3]["allow"]).split(",").has("dodge"))
+
+
+func test_touch_lock_accepts_several_controls() -> void:
+	var controls := TouchControls.new()
+	controls.allowed = "stick,attack"
+	assert_true(controls.can_use("stick"))
+	assert_true(controls.can_use("attack"))
+	assert_false(controls.can_use("dodge"))
+	controls.allowed = "none"
+	assert_false(controls.can_use("stick"))
+	controls.allowed = ""
+	assert_true(controls.can_use("skill"))
+	controls.free()
+
+
+func test_enemy_floor_health_keeps_it_alive() -> void:
+	var enemy := Enemy.new()
+	enemy.active = true
+	enemy.health = 10
+	enemy.min_health = 3
+	add_child_autofree(enemy)
+	enemy.take_damage(50)
+	assert_eq(enemy.health, 3)
+	assert_true(enemy.is_targetable())
