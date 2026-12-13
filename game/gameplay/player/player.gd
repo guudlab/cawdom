@@ -131,6 +131,10 @@ var power_feathers: int = 0
 ## Yalnızca sunucu (Kuzgun Kapışı): son vuranın peer kimliği (akıştaki "kim
 ## kimi düşürdü" için). 0: canavar, LAST_HIT_ZONE: zehirli alan.
 var last_hit_by: int = 0
+## Kapışma çalılığında yerel oyuncunun gözünden görünüş (yalnızca görsel;
+## PlayerVisual yazar, can göstergesi ve evcil karga okur).
+enum BushView { SHOWN, GHOST, HIDDEN }
+var bush_view: int = BushView.SHOWN
 const LAST_HIT_ZONE: int = -100000
 
 @onready var input: PlayerInput = $Input
@@ -467,7 +471,7 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 	attack_action.set_active(wants_attack)
 	if wants_attack:
 		attack_aim = _manual_aim()
-		_face_aim_or_nearest(weapon().attack_range)
+		_face_aim_or_nearest(weapon().attack_range, weapon().shape != WeaponStats.Shape.BLAST)
 
 	match attack_action.get_status():
 		RewindableAction.CONFIRMING, RewindableAction.ACTIVE:
@@ -487,7 +491,8 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 	if wants_skill:
 		skill_aim = _manual_aim()
 	if wants_skill and skill().shape != SkillStats.Shape.NOVA:
-		_face_aim_or_nearest(skill().attack_range)
+		_face_aim_or_nearest(skill().attack_range,
+			skill().shape == SkillStats.Shape.FAN or skill().shape == SkillStats.Shape.DASH)
 	if wants_skill and skill().moves():
 		var positions: Array[Vector3] = []
 		var radii: Array[float] = []
@@ -511,11 +516,11 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 ## Oyuncu düğmeyi kaydırarak elle nişan aldıysa o yöne, almadıysa en yakın
 ## düşmana döner. Elle nişanda isabet tam o yöne ve o noktaya hesaplanır
 ## (bkz. CombatServer); otomatik hedefleme yardımı yoktur.
-func _face_aim_or_nearest(max_range: float) -> void:
+func _face_aim_or_nearest(max_range: float, need_sight: bool = true) -> void:
 	if CombatRules.is_manual_aim(input.aim):
 		facing = CombatRules.aim_direction(input.aim)
 	else:
-		_face_nearest(max_range)
+		_face_nearest(max_range, need_sight)
 
 
 ## Girdideki elle nişan (sınırlı) ya da sıfır.
@@ -526,18 +531,48 @@ func _manual_aim() -> Vector2:
 ## Saldırı başlarken menzildeki en yakın düşmana döner; bakış yönü önemli
 ## değildir. Menzilde düşman yoksa bakış yönü değişmez. `facing` geri sarılabilir
 ## durumdur; sunucu kendi düşman konumlarıyla aynı hesabı yapar ve sonucu belirler.
-func _face_nearest(max_range: float) -> void:
+func _face_nearest(max_range: float, need_sight: bool = true) -> void:
 	var positions: Array[Vector3] = []
 	var radii: Array[float] = []
 	for target in hostile_targets():
 		positions.append(target.position)
 		radii.append(target.call(&"radius"))
+	positions = aim_positions(hostile_targets(), positions, need_sight)
 	var index := CombatRules.nearest_in_range(position, max_range, positions, radii)
 	if index < 0:
 		return
 	var to_target := Vector3(positions[index].x - position.x, 0.0, positions[index].z - position.z)
 	if to_target.length_squared() > 0.0001:
 		facing = to_target.normalized()
+
+
+## Siper (Kapışma ve Düello): otomatik nişan bu hedefi seçebilir mi? Duvar
+## arkasındaki hedef (`need_sight`; havadan düşen saldırılar için false) ve
+## çalıda gizlenen rakip seçilmez.
+func can_aim_at(target: Node3D, need_sight: bool = true) -> bool:
+	if not ArenaMap.cover_active():
+		return true
+	if need_sight and ArenaMap.shot_blocked(position, target.position):
+		return false
+	var other := target as Player
+	return other == null or not other.hidden_from(position, NetworkTime.tick)
+
+
+## Çalıdaki bu oyuncu `viewer` noktasından gizli mi (bkz. ArenaMap.hidden_in_bush).
+func hidden_from(viewer: Vector3, tick: int) -> bool:
+	return ArenaMap.hidden_in_bush(position, viewer, maxi(last_attack_tick, last_skill_tick), tick)
+
+
+## Otomatik nişan için hedef konumları: seçilemeyen hedefler menzil dışına
+## taşınır (sıralar değişmez, isabet hesabı gerçek konumla yapılır).
+func aim_positions(targets: Array[Node3D], positions: Array[Vector3], need_sight: bool = true) -> Array[Vector3]:
+	if not ArenaMap.cover_active():
+		return positions
+	var result: Array[Vector3] = positions.duplicate()
+	for i in targets.size():
+		if not can_aim_at(targets[i], need_sight):
+			result[i] = Vector3(1.0e6, 0.0, 1.0e6)
+	return result
 
 
 ## Bu oyuncunun vurabileceği hayattaki hedefler: düşmanlar ve düelloda
@@ -571,7 +606,8 @@ func auto_skill_aim() -> Vector2:
 	for target in hostile_targets():
 		positions.append(target.position)
 		radii.append(target.call(&"radius"))
-	return SkillMotion.auto_aim(skill(), position, facing, positions, radii)
+	return SkillMotion.auto_aim(skill(), position, facing,
+		aim_positions(hostile_targets(), positions, skill().shape == SkillStats.Shape.DASH), radii)
 
 
 ## Bu tick'te hasar almaz mı: kaçınma ya da Gölge Atılışı sürerken.

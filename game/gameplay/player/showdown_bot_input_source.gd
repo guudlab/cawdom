@@ -217,7 +217,13 @@ func _pick_target(rival: Player) -> Node3D:
 		var d := target.position.distance_to(_avatar.position)
 		if d > AWARENESS:
 			continue
+		# Çalıda gizlenen rakibi görmez (3 m içine girene ya da o saldırana kadar).
+		if target is Player and (target as Player).hidden_from(_avatar.position, NetworkTime.tick):
+			continue
 		var score := d
+		# Duvarın arkasındaki hedef daha az çekicidir (önce açıktakine).
+		if ArenaMap.shot_blocked(_avatar.position, target.position):
+			score += 4.0
 		if target is Player:
 			score -= _aggression * 6.0
 			# Rakipler gerçek oyuncuya topluca yüklenmesin: önce birbirleriyle
@@ -231,6 +237,6 @@ func _pick_target(rival: Player) -> Node3D:
 		if score < best_score:
 			best_score = score
 			best = target
-	if best == null and rival != null:
+	if best == null and rival != null and not rival.hidden_from(_avatar.position, NetworkTime.tick):
 		best = rival
 	return best

@@ -245,6 +245,8 @@ func _shoot(arrow: Dictionary, direction: Vector3, max_length: float, width: flo
 	if dir.length_squared() < 0.0001:
 		dir = Vector3(0.0, 0.0, -1.0)
 	dir = dir.normalized()
+	# Siper (Kapışma ve Düello): ok ilk duvarda durur.
+	max_length = ArenaMap.cover_distance(origin, dir, max_length)
 	var length := max_length
 	var first := CombatRules.line_first_hit(origin, dir, max_length, width, targets[0], targets[1])
 	if first >= 0:

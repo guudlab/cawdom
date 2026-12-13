@@ -121,6 +121,8 @@ func fetch(at: Vector3) -> void:
 func _process(delta: float) -> void:
 	if owner_player == null:
 		return
+	# Sahibi çalıda gizliyse karga da görünmez (bkz. Player.bush_view).
+	visible = int(owner_player.get("bush_view")) != Player.BushView.HIDDEN
 	_time += delta
 	var goal := owner_player.global_position + FOLLOW_OFFSET + Vector3(0, sin(_time * 2.6) * 0.12, 0)
 	if _fetching:

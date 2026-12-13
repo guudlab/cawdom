@@ -111,6 +111,11 @@ func get_movement() -> Vector2:
 	# Geri çekilen ya da yaklaşan bot bandın ortasına kadar sürdürür: sınırda
 	# her tick "kaç / dur" değiştirirse kaçarken takılıyormuş gibi görünür.
 	var middle := (near + far) * 0.5
+	# Siper: düz atışı duvara takılıyorsa yaklaşır (yol duvarın çevresinden dolanır).
+	if weapon.shape != WeaponStats.Shape.BLAST and ArenaMap.cover_active() \
+			and ArenaMap.shot_blocked(_avatar.position, enemy.position):
+		_kite = 1
+		return _walk_to(enemy.position, 0.0)
 	if distance < near or (_kite < 0 and distance < middle):
 		_kite = -1
 		return _walk_to(_avatar.position - to_enemy, 0.0)
@@ -215,6 +220,9 @@ func get_attack() -> bool:
 	if enemy == null:
 		return false
 	var weapon := _avatar.weapon()
+	# Siper: duvarın arkasındakine ya da çalıda gizlenene ateş etmez.
+	if not _avatar.can_aim_at(enemy, weapon.shape != WeaponStats.Shape.BLAST):
+		return false
 	if weapon.shape == WeaponStats.Shape.ARC:
 		return enemy.position.distance_to(_avatar.position) <= ATTACK_DISTANCE + _radius(enemy)
 	var positions: Array[Vector3] = [enemy.position]
@@ -242,13 +250,16 @@ func _wants_skill() -> bool:
 		var enemy := _nearest()
 		if enemy == null:
 			return false
+		if not _avatar.can_aim_at(enemy, skill.shape == SkillStats.Shape.FAN or skill.shape == SkillStats.Shape.DASH):
+			return false
 		var positions: Array[Vector3] = [enemy.position]
 		var radii: Array[float] = [_radius(enemy)]
 		return CombatRules.auto_aim(_avatar.position, _avatar.facing, skill.attack_range,
 			Balance.RANGED_AIM_HALF_ANGLE_DEG, positions, radii) >= 0
 	var close := 0
 	for enemy in _avatar.hostile_targets():
-		if enemy.position.distance_to(_avatar.position) <= Balance.SKILL_RADIUS:
+		if enemy.position.distance_to(_avatar.position) <= Balance.SKILL_RADIUS \
+				and _avatar.can_aim_at(enemy):
 			close += 1
 	# Düelloda tek rakip de yeter.
 	return close >= (1 if DuelDirector.is_on() else 2)
