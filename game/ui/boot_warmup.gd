@@ -25,7 +25,8 @@ const CANVAS_SHADERS: Array[String] = [
 	"res://ui/theme/bar_skin.gdshader",
 	"res://ui/theme/star_shine.gdshader",
 	"res://ui/widgets/card_sweep.gdshader",
-	"res://ui/lobby/reward_orb.gdshader",
+	"res://ui/lobby/season_rail.gdshader",
+	"res://ui/lobby/season_icon.gdshader",
 	"res://ui/lobby/badge_shine.gdshader",
 	"res://ui/lobby/hero_select_backdrop.gdshader",
 	"res://ui/hud/boon_card.gdshader",
@@ -159,7 +160,6 @@ static func _spatial_samples(camera: Camera3D) -> Array[MeshInstance3D]:
 		var shader := load(path) as Shader
 		if shader != null:
 			shaders.append(shader)
-	shaders.append(ShaderBank.of(SeasonRoad.ROAD_SHADER))
 	shaders.append(CostumeLook.spatial_shader())
 	var forward := -camera.global_basis.z
 	var center := camera.global_position + forward * 3.0
