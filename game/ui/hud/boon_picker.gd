@@ -240,6 +240,10 @@ func _process(_delta: float) -> void:
 	var local := roster.local_avatar() if roster != null else null
 	var hunt := HuntDirector.current
 	var animating := Time.get_ticks_msec() < _anim_until
+	if animating and (hunt == null or hunt.phase != HuntRules.Phase.INTERMISSION):
+		# Dalga başladı: seçim animasyonu ekranda kalıp oyuncuyu kör etmesin.
+		_anim_until = 0
+		animating = false
 	var active := boons != null and local != null and Session.is_active() and not DuelDirector.is_on() \
 			and hunt != null and hunt.phase == HuntRules.Phase.INTERMISSION and boons.is_open()
 	if not active and not animating:

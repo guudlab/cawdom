@@ -135,3 +135,15 @@ func test_choosing_player_is_frozen() -> void:
 	assert_false(BoonServer.is_choosing(2))
 	BoonServer.current = previous
 	boons.free()
+
+
+func test_next_wave_waits_for_pick_animation() -> void:
+	var boons := BoonServer.new()
+	boons.picking = PackedInt32Array([BoonServer.State.CHOSEN, 0, 0, 0])
+	boons._closed_tick = 1000
+	assert_false(boons.wave_may_start(1000), "son seçimin animasyonu sürerken dalga doğmaz")
+	assert_false(boons.wave_may_start(1000 + BoonServer.AFTER_PICK_TICKS - 1))
+	assert_true(boons.wave_may_start(1000 + BoonServer.AFTER_PICK_TICKS))
+	boons.picking = PackedInt32Array([BoonServer.State.CHOOSING, 0, 0, 0])
+	assert_false(boons.wave_may_start(5000), "biri seçerken dalga doğmaz")
+	boons.free()

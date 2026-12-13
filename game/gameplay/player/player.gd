@@ -244,10 +244,19 @@ func is_targetable() -> bool:
 	return peer_id != 0 and health > 0
 
 
+## Yalnızca sunucu: lütuf seçerken engellenen vuruş sayısı (doğrulama için).
+var boon_guarded_hits: int = 0
+
+
 ## Yalnızca sunucu çağırır. Anka Tüyü lütfu varsa ilk düşüşte oyuncu yerine
 ## canının bir kısmıyla ayakta kalır (`ignore_boons`: testin bilerek düşürmesi).
 func take_damage(amount: int, ignore_boons: bool = false) -> void:
 	if not multiplayer.is_server() or not is_targetable() or amount <= 0:
+		return
+	# Lütuf kartı seçen oyuncu oynayamaz (bkz. PlayerInput._gather); bu yüzden
+	# seçene kadar hasar da almaz (geç gelen vuruş, mermi, zehir bulutu...).
+	if not ignore_boons and BoonServer.is_choosing(slot):
+		boon_guarded_hits += 1
 		return
 	health = maxi(0, health - amount)
 	total_damage_taken += amount

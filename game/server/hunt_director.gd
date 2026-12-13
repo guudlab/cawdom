@@ -546,7 +546,7 @@ func _on_tick(delta: float, tick: int) -> void:
 	var picked := true
 	if boons != null:
 		boons.server_tick(tick)
-		picked = boons.all_picked()
+		picked = boons.wave_may_start(tick)
 	var before := phase
 	var result := HuntRules.step(
 		# Bölüm kuralı kaybedildiyse (totem yıkıldı) av, herkes düşmüş gibi biter.
