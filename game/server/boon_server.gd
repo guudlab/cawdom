@@ -111,9 +111,8 @@ func seconds_left() -> int:
 	return maxi(0, ceili(float(deadline_tick - NetworkTime.tick) / float(Balance.TICKRATE)))
 
 
-## `slot`taki oyuncu şu anda kart mı seçiyor? Seçerken karakter yürüyemez,
-## kaçamaz, saldıramaz (bkz. Player._rollback_tick); sunucu ve istemcinin
-## tahmini aynı eşitlenmiş `picking`e bakar.
+## `slot`taki oyuncu şu anda kart mı seçiyor? Seçerken oyuncunun girdisi
+## sıfırlanır (bkz. PlayerInput._gather): yürüyemez, kaçamaz, saldıramaz.
 static func is_choosing(slot: int) -> bool:
 	return current != null and is_instance_valid(current) and current.state_of(slot) == State.CHOOSING
 

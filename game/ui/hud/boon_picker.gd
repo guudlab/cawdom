@@ -14,7 +14,7 @@ extends Control
 ## açıksa kartlar yerinde belirir, seçim anında kapanır.
 ##
 ## Kartları ve kararı sunucu verir (BoonServer); bu sınıf yalnızca gösterir ve
-## dokunuşu iletir. Seçerken karakter oynamaz (BoonServer.is_choosing) ve oyun
+## dokunuşu iletir. Seçerken girdi sıfırlanır (BoonServer.is_choosing) ve oyun
 ## kontrolleri gizlenir (covers_screen).
 
 const CARD_SIZE: Vector2 = Vector2(250.0, 340.0)
