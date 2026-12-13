@@ -4,6 +4,12 @@ extends UiPage
 ## içerikli hiçbir şey satılmaz, her teklifin içeriği ve fiyatı baştan görünür,
 ## gerçek para yok (bkz. ShopRules).
 ##
+## Görünüş "Kuzgun Vitrini" (Kaan'ın seçimi 2026-12-13): koyu mor sahnede Günün
+## Yıldızı spot ışığı altında kaidenin üstüne iner; teklif kartlarının resmi
+## kartın üst kenarından taşar ve arkasında kendi renginde parıltı vardır;
+## satın alınca paralar cüzdandan karta uçar, karta "ALINDI" damgası vurulur
+## (bkz. ShopFx).
+##
 ## Sekmeler: "Fırsatlar" (solda Günün Yıldızı, 3B silah; sağda Günün Hediyesi
 ## ve altınla günün teklifleri) ve "Kostümler" (haftalık vitrin: renk tonu
 ## kostümler Mavi Tüy, destansı kostüm Mavi Elmas ile; seçili kostüm solda 3B
@@ -12,14 +18,25 @@ extends UiPage
 ## Alınan şeyler ödül kartlarıyla gösterilir (lobi ChestOpening'e verir).
 signal purchased(title: String, cards: Array)
 
-## Sayfanın rengi: [ışığın ortası, orta ton, kenar] (deniz yeşili).
-const COLORS: Array = [Color("7df5d8"), Color("149c9f"), Color("0c2e55")]
+## Sayfanın rengi: [ışığın ortası, orta ton, kenar] (kuzgun moru).
+const COLORS: Array = [Color("8f6cff"), Color("3b2496"), Color("140b36")]
+## Teklif kartının plakası [üst, alt, alt kenar]; hediye kartı altın.
+const CARD_COLORS: Array = [Color("4d39a8"), Color("2c1d70"), Color("1b1148")]
+const GIFT_COLORS: Array = [Color("ffcf4d"), Color("f08a12"), Color("a45200")]
+const GIFT_TAG: Color = Color("ff3d6e")
+const GIFT_INK: Color = Color("8a3f00")
+const CARD_HEIGHT: float = 236.0
+const ART: float = 132.0
+## Kartın resmi üst kenardan bu kadar taşar.
+const ART_RISE: float = 30.0
+const GIFT_ART: String = "res://assets/ui/rewards/flat/reward_chest_gold.png"
+const RIBBON: Color = Color("ffc93a")
+const RIBBON_INK: Color = Color("7a3c00")
 const STAR_MIN: float = 380.0
 const SIDE_MIN: float = 700.0
 const GAP: int = 28
 const TILE: float = 92.0
 const CARD_GAP: int = 14
-const TAG_INK: Color = Color("0e7f86")
 const BAD: Color = Color("ffb3a8")
 
 var _row: HBoxContainer
@@ -31,6 +48,12 @@ var _progress: Dictionary = {}
 var _today: String = ""
 var _costume: int = 0
 var _busy: bool = false
+## Sayfa açılınca bir kez: Günün Yıldızı iner, kartlar sırayla gelir.
+var _intro: bool = false
+## Az önce alınan teklif (yeniden kurulunca damgası vurularak iner).
+var _just_bought: String = ""
+## Uçan paraların katmanı (sayfanın en üstünde).
+var _fx_layer: Control
 
 
 func _init() -> void:
@@ -50,9 +73,15 @@ func _init() -> void:
 	Backend.gold_changed.connect(func(_gold: int) -> void:
 		if is_open():
 			_fill_wallet())
+	_fx_layer = Control.new()
+	_fx_layer.name = "Fx"
+	_fx_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_fx_layer)
 
 
 func open() -> void:
+	_intro = not LocalProfile.reduce_effects
 	_set_status("")
 	show_progress(Backend.progress)
 	super.open()
@@ -100,6 +129,7 @@ func _build() -> void:
 	_side.add_child(_status)
 	_update_clock()
 	_aim_light.call_deferred()
+	_just_bought = ""
 
 
 func _update_clock() -> void:
@@ -137,35 +167,51 @@ func _set_status(content: String) -> void:
 func _build_offers() -> void:
 	var state := ShopRules.state_of(_progress, _today)
 	var featured := ShopRules.featured(_today)
-	_star.add_child(_tag("GÜNÜN YILDIZI"))
+	_star.add_child(_ribbon("GÜNÜN YILDIZI"))
 	_stage = _make_stage()
 	_star.add_child(_stage)
+	var calm := LocalProfile.reduce_effects
 	if not featured.is_empty():
 		var item: Dictionary = featured["item"]
 		var template := str(item["template"])
+		var rarity_color: Color = PageSkin.rarity(str(item["rarity"]))[0]
+		ShopFx.dress_stage(_stage, rarity_color, calm)
 		var file := str(WeaponLook.MODELS.get(template, ""))
 		if file != "":
-			var view := ModelView.new(WeaponLook.DIR % file, Vector2(STAR_MIN, 280), {
-				"fill": 0.92, "pitch": 0.0, "spin": 28.0, "yaw": 30.0, "recentre": true,
-				"tilt": Vector3(-90, 0, 0), "lean": -38.0, "ambient": 0.75, "key": 1.1, "idle": false,
-				"rim": Color("b8fff0")})
+			var view := ModelView.new(WeaponLook.DIR % file, Vector2(STAR_MIN, 240), {
+				"fill": 0.86, "pitch": 0.0, "spin": 28.0, "yaw": 30.0, "recentre": true,
+				"tilt": Vector3(-90, 0, 0), "lean": -38.0, "ambient": 0.8, "key": 1.15, "idle": false,
+				"rim": rarity_color})
+			view.name = "Featured"
 			view.set_anchors_preset(Control.PRESET_FULL_RECT)
+			view.offset_bottom = -78.0
 			_stage.add_child(view)
-		var name_label := _centered(PageSkin.text(ShopRules.title_of(featured), 46))
+			if _intro:
+				_drop_in(view)
+		if not calm:
+			_stage.resized.connect(func() -> void:
+				var old := _stage.get_node_or_null(^"Sparkles")
+				if old != null:
+					old.queue_free()
+				var made := ShopFx.sparkles(_stage, Vector2(_stage.size.x * 0.5, _stage.size.y * 0.5 - 30.0),
+						Vector2(_stage.size.x * 0.28, _stage.size.y * 0.3), rarity_color.lightened(0.4))
+				made.name = "Sparkles", CONNECT_ONE_SHOT)
+		var name_label := _centered(PageSkin.text(ShopRules.title_of(featured), 50))
 		name_label.name = "FeaturedName"
+		name_label.add_theme_color_override("font_shadow_color", Color(rarity_color.darkened(0.6), 0.8))
 		_star.add_child(name_label)
-		_star.add_child(_centered(PageSkin.text(_featured_detail(item), Ui.TEXT_MIN,
-				PageSkin.rarity_text(str(item["rarity"])), false)))
+		_star.add_child(_detail_chips(_featured_detail(item), str(item["rarity"])))
 		var bought := ShopRules.is_bought(state, ShopRules.FEATURED_ID)
 		var action: Control
 		if bought:
-			action = _done_row("Alındı", 30, 88.0)
+			action = ShopFx.stamp("Alındı", _just_bought == ShopRules.FEATURED_ID)
+			action.custom_minimum_size = Vector2(0, 88)
 		else:
 			var price := int(featured["price"])
 			var buy := PageSkin.price_button("Al", ItemIcons.named("coin"), Ui.number(price),
 					_buy_role(_gold() >= price), 30)
 			buy.custom_minimum_size = Vector2(280, 88)
-			buy.pressed.connect(_buy.bind(ShopRules.FEATURED_ID, ShopRules.title_of(featured)))
+			buy.pressed.connect(_buy.bind(ShopRules.FEATURED_ID, ShopRules.title_of(featured), buy))
 			action = buy
 		action.name = "BuyFeatured"
 		action.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -181,6 +227,28 @@ func _build_offers() -> void:
 	grid.add_child(_gift_card(ShopRules.gift_taken(state, _today)))
 	for entry in ShopRules.offers(_today):
 		grid.add_child(_offer_card(entry, ShopRules.is_bought(state, str(entry["id"]))))
+	if _intro:
+		_intro = false
+		_play_cascade.call_deferred(grid)
+
+
+func _play_cascade(grid: Variant) -> void:
+	await get_tree().process_frame
+	if is_instance_valid(grid):
+		ShopFx.cascade(grid.get_children(), 0.35)
+
+
+## Günün Yıldızı yukarıdan düşer, kaideye yaylanarak oturur.
+func _drop_in(view: Control) -> void:
+	view.modulate.a = 0.0
+	var tween := view.create_tween()
+	tween.tween_interval(0.12)
+	tween.tween_callback(func() -> void:
+		var rest := view.position.y
+		view.position.y = rest - 320.0
+		view.modulate.a = 1.0
+		var fall := view.create_tween()
+		fall.tween_property(view, "position:y", rest, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 
 
 ## "Nadir · Şövalye silahı · Kor Vuruş" (yan etki adı dahil).
@@ -201,15 +269,28 @@ static func _featured_detail(item: Dictionary) -> String:
 func _gift_card(taken: bool) -> Control:
 	var action: Control
 	if taken:
-		action = _done_row("Alındı", 24, 62.0)
+		action = ShopFx.stamp("Alındı", _just_bought == "gift")
 	else:
-		var take := Ui.button("ÜCRETSİZ AL", ButtonSkin.Role.POSITIVE, 24)
-		take.custom_minimum_size = Vector2(0, 62)
-		take.pressed.connect(_take_gift)
+		var take := Ui.button("Ücretsiz al", ButtonSkin.Role.POSITIVE, 24)
+		take.custom_minimum_size = Vector2(0, 58)
+		take.pressed.connect(_take_gift.bind(take))
 		action = take
 	action.name = "Gift"
-	return _card(RewardArt.gold_texture(), "common", "Günün Hediyesi",
-			"%s altın" % Ui.number(ShopRules.gift_gold()), action, taken)
+	var chest := load(GIFT_ART) as Texture2D
+	var card := _card(chest, Color("fff1b0"), "Günün Hediyesi",
+			"%s altın" % Ui.number(ShopRules.gift_gold()), "", action, taken, GIFT_COLORS)
+	card.name = "GiftCard"
+	if not taken:
+		var tag := Ui.panel(Ui.padded(Ui.box(GIFT_TAG, GIFT_TAG, 10.0, 0.0), 12, 1, 12, 3))
+		tag.name = "FreeTag"
+		tag.add_child(Ui.text("ÜCRETSİZ!", 17, Color.WHITE, true))
+		tag.position = Vector2(-10, 10)
+		tag.rotation_degrees = -10.0
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		(card.get_node(^"Inside") as Control).add_child(tag)
+		if not LocalProfile.reduce_effects:
+			ShopFx.wiggle(card.get_node(^"Inside/Art") as Control)
+	return card
 
 
 func _offer_card(entry: Dictionary, bought: bool) -> Control:
@@ -224,40 +305,105 @@ func _offer_card(entry: Dictionary, bought: bool) -> Control:
 			texture = _currency(str(entry.get("currency", "")))
 	var action: Control
 	if bought:
-		action = _done_row("Alındı", 24, 62.0)
+		action = ShopFx.stamp("Alındı", _just_bought == id)
 	else:
 		var price := int(entry["price"])
 		var buy := PageSkin.price_button("Al", ItemIcons.named("coin"), Ui.number(price),
 				_buy_role(_gold() >= price), 26)
-		buy.custom_minimum_size = Vector2(0, 62)
-		buy.pressed.connect(_buy.bind(id, ShopRules.title_of(entry)))
+		buy.custom_minimum_size = Vector2(0, 58)
+		buy.pressed.connect(_buy.bind(id, ShopRules.title_of(entry), buy))
 		action = buy
 	action.name = "Buy_" + id
-	var card := _card(texture, ShopRules.rarity_of(entry), ShopRules.title_of(entry),
-			ShopRules.detail_of(entry), action, bought)
+	var detail := ShopRules.detail_of(entry)
+	var amount := detail if detail.begins_with("x") else ""
+	var sub := detail if amount == "" else _use_of(entry)
+	var card := _card(texture, ShopFx.tint_of(texture), ShopRules.title_of(entry), sub, amount,
+			action, bought, CARD_COLORS)
 	card.name = "Offer_" + id
+	if amount != "" and str(entry.get("type", "")) == "currency":
+		card.set_meta(&"wallet", str(entry.get("currency", "")).capitalize())
+	card.set_meta(&"art", texture)
 	return card
 
 
-func _card(texture: Texture2D, rarity_id: String, title_text: String, detail_text: String,
-		action: Control, faded: bool) -> Control:
-	var card := PageSkin.plate(PageSkin.ROW, 22.0, 6.0, 0.08).set_padding(14, 14, 14, 12)
+## Malzemenin ve paranın ne işe yaradığı (kartın alt satırı).
+static func _use_of(entry: Dictionary) -> String:
+	match str(entry.get("type", "")):
+		"currency":
+			return "Kahraman ve kostüm" if str(entry.get("currency", "")) == "feathers" else WalletRules.display_name(str(entry["currency"]))
+		"materials":
+			return "Üretim malzemesi"
+	return ""
+
+
+## Teklif kartı (Kuzgun Vitrini): plakanın üstünde eşyanın renginde parıltı,
+## üst kenardan taşan büyük resim, "x25" çıkartması, ad, alt satır ve düğme
+## (ya da "ALINDI" damgası). İçerik "Inside" düğümündedir.
+func _card(texture: Texture2D, glow_color: Color, title_text: String, detail_text: String,
+		amount: String, action: Control, faded: bool, colors: Array) -> Control:
+	var card := PageSkin.plate(colors, 26.0, 8.0, 0.12).set_padding(16, 0, 16, 16)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var column := Ui.vbox(2)
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	card.add_child(column)
-	var tile := PageSkin.item_tile(texture, rarity_id, TILE)
-	tile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	card.custom_minimum_size = Vector2(0, CARD_HEIGHT)
+	var gift := colors == GIFT_COLORS
+	var inside := Control.new()
+	inside.name = "Inside"
+	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(inside)
+	var glow := ShopFx.glow(glow_color)
+	glow.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	glow.offset_left = -100.0
+	glow.offset_right = 100.0
+	glow.offset_top = 0.0
+	glow.offset_bottom = 120.0
+	glow.modulate.a = 0.0 if gift else 0.8
+	inside.add_child(glow)
+	var art := PageSkin.picture(texture, ART)
+	art.name = "Art"
+	art.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	art.offset_left = -ART * 0.5
+	art.offset_right = ART * 0.5
+	art.offset_top = -ART_RISE
+	art.offset_bottom = ART - ART_RISE
+	art.pivot_offset = Vector2(ART * 0.5, ART * 0.8)
+	inside.add_child(art)
 	if faded:
-		tile.modulate = Color(1, 1, 1, 0.45)
-	column.add_child(tile)
-	column.add_child(_centered(PageSkin.text(title_text, 24)))
-	column.add_child(_centered(PageSkin.text(detail_text, Ui.TEXT_MIN, PageSkin.TEXT_SOFT, false)))
-	var gap := Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(gap)
-	column.add_child(action)
+		art.modulate = Color(0.55, 0.55, 0.6, 0.7)
+		glow.visible = false
+	if amount != "":
+		var sticker := Ui.panel(Ui.padded(Ui.box(Color.WHITE, Color.WHITE, 12.0, 0.0), 10, 0, 10, 2))
+		sticker.name = "Amount"
+		sticker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sticker.add_child(Ui.text(amount, 22, PageSkin.INK, true))
+		sticker.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		sticker.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		sticker.offset_right = 4.0
+		sticker.offset_top = 70.0
+		sticker.rotation_degrees = 8.0
+		inside.add_child(sticker)
+	var shade := GIFT_INK if gift else Color(0.05, 0.02, 0.15, 0.6)
+	var title := _centered(PageSkin.text(title_text, 25))
+	title.add_theme_color_override("font_shadow_color", shade)
+	title.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	title.offset_bottom = -58.0 - 10.0 - (26.0 if detail_text != "" else 0.0)
+	title.offset_top = title.offset_bottom - 34.0
+	title.clip_text = true
+	inside.add_child(title)
+	if detail_text != "":
+		var detail := _centered(PageSkin.text(detail_text, Ui.TEXT_MIN,
+				Color("fff3c9") if gift else Color("cbbcff"), false))
+		detail.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		detail.offset_top = title.offset_bottom - 2.0
+		detail.offset_bottom = detail.offset_top + 28.0
+		detail.clip_text = true
+		inside.add_child(detail)
+	action.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	action.offset_top = -58.0
+	action.offset_bottom = 0.0
+	inside.add_child(action)
+	if faded:
+		for node: Node in [title]:
+			(node as Control).modulate = Color(1, 1, 1, 0.55)
 	return card
 
 
@@ -377,31 +523,85 @@ func _costume_card(entry: Dictionary, selected: bool, owned: bool) -> Control:
 
 # --- Satın alma ---
 
-func _buy(id: String, title_text: String) -> void:
-	await _request("shop_buy", {"offer": id}, PageSkin.upper(title_text))
+func _buy(id: String, title_text: String, source: Control = null) -> void:
+	await _request("shop_buy", {"offer": id}, PageSkin.upper(title_text), id, source)
 
 
-func _take_gift() -> void:
-	await _request("shop_gift", {}, PageSkin.upper("Günün Hediyesi"))
+func _take_gift(source: Control = null) -> void:
+	await _request("shop_gift", {}, PageSkin.upper("Günün Hediyesi"), "gift", source)
 
 
 func _buy_costume(id: String) -> void:
 	await _request("shop_costume", {"costume": id}, PageSkin.upper(CostumeRules.display_name(id)))
 
 
-func _request(action: String, payload: Dictionary, title_text: String) -> void:
+func _request(action: String, payload: Dictionary, title_text: String, id: String = "",
+		source: Control = null) -> void:
 	if _busy:
 		return
 	_busy = true
+	# Uçuşun iki ucu istek gitmeden alınır (yanıt gelince kartlar yeniden kurulur).
+	var target := Vector2.ZERO
+	var card: Control = null
+	if source != null and is_instance_valid(source):
+		target = source.get_global_rect().get_center()
+		card = _card_of(source)
+	var gold_pill := _wallet_pill("Gold")
+	var from := gold_pill.get_global_rect().get_center() if gold_pill != null else Vector2.ZERO
+	# Yanıtla gelen kayıt kartları yeniden kurar; az önce alınanın damgası vurulsun.
+	_just_bought = id
 	var result: Dictionary = await Backend.season(action, payload)
 	_busy = false
 	var error := str(result.get("error", ""))
 	if error != "":
+		_just_bought = ""
 		_set_status(error)
 		return
 	Sfx.play(&"ui_confirm")
 	_set_status("")
+	if is_open() and not LocalProfile.reduce_effects and target != Vector2.ZERO:
+		await _celebrate(action == "shop_gift", from, target, card)
 	purchased.emit(title_text, result.get("cards", []))
+
+
+## Satın alma (orta kademe): paralar cüzdandan düğmeye uçar, cüzdan zıplar;
+## para birimi alındıysa resmi karttan kendi cüzdan hapına uçar. Hediyede
+## altın tersine, sandıktan cüzdana akar.
+func _celebrate(gift: bool, wallet: Vector2, target: Vector2, card: Control) -> void:
+	var coin := ItemIcons.named("coin")
+	if gift:
+		ShopFx.fly(_fx_layer, coin, target, wallet, 8, func() -> void:
+			ShopFx.bump(_wallet_pill("Gold")))
+	else:
+		ShopFx.fly(_fx_layer, coin, wallet, target, 7, func() -> void:
+			Sfx.play(&"ui_tap"))
+		ShopFx.bump(_wallet_pill("Gold"))
+	if card != null and card.has_meta(&"wallet"):
+		# Kart yanıtla yeniden kurulur: gereken her şey şimdi alınır.
+		var wallet_name := str(card.get_meta(&"wallet"))
+		var pill := _wallet_pill(wallet_name)
+		if pill != null:
+			var to := pill.get_global_rect().get_center()
+			var art := card.get_meta(&"art") as Texture2D
+			var lift := target + Vector2(0, -150)
+			get_tree().create_timer(0.45).timeout.connect(func() -> void:
+				ShopFx.fly(_fx_layer, art, lift, to, 5, func() -> void:
+					ShopFx.bump(_wallet_pill(wallet_name)), 40.0))
+	await get_tree().create_timer(0.9).timeout
+
+
+func _wallet_pill(pill_name: String) -> Control:
+	if pill_name == "":
+		return null
+	return find_child(pill_name, true, false) as Control
+
+
+static func _card_of(node: Node) -> Control:
+	while node != null:
+		if node is UiPlate:
+			return node as Control
+		node = node.get_parent()
+	return null
 
 
 # --- Ortak ---
@@ -437,11 +637,30 @@ func _aim_light() -> void:
 	set_light(rect.position + rect.size * Vector2(0.5, 0.52) - global_position)
 
 
-static func _tag(content: String) -> Control:
-	var tag := Ui.panel(Ui.padded(Ui.box(Color.WHITE, Color.WHITE, 17.0, 0.0), 14, 2, 14, 2))
+## Altın kurdele ("GÜNÜN YILDIZI").
+static func _ribbon(content: String) -> Control:
+	var tag := Ui.panel(Ui.padded(Ui.box(RIBBON, RIBBON, 8.0, 0.0), 26, 2, 26, 3))
+	tag.name = "Ribbon"
 	tag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	tag.add_child(Ui.text(content, 18, TAG_INK, true))
+	var label := Ui.text(content, 20, RIBBON_INK, true)
+	tag.add_child(label)
 	return tag
+
+
+## Günün Yıldızı'nın ayrıntısı çipler hâlinde: nadirlik renkli, sonra
+## sahibi ve yan etkileri (yalnız renge dayanmaz: hepsi yazılıdır).
+static func _detail_chips(detail: String, rarity_id: String) -> Control:
+	var row := Ui.hbox(8)
+	row.name = "Detail"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var parts := detail.split(" · ")
+	for index in parts.size():
+		var colors: Array = PageSkin.rarity(rarity_id)
+		var fill: Color = colors[1] if index == 0 else PageSkin.CHIP
+		var chip := Ui.panel(Ui.padded(Ui.box(fill, fill, 16.0, 0.0), 14, 2, 14, 3))
+		chip.add_child(PageSkin.text(PageSkin.upper(parts[index]) if index == 0 else parts[index], Ui.TEXT_MIN))
+		row.add_child(chip)
+	return row
 
 
 static func _centered(label: Label) -> Label:

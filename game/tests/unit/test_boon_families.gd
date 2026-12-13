@@ -116,3 +116,10 @@ func test_picker_card_chips() -> void:
 	for card in [hero_card, family_card, deal_card]:
 		card.free()
 	await wait_process_frames(1)
+
+
+func test_every_boon_has_a_flat_glyph() -> void:
+	for id in BoonRules.all_ids():
+		var glyph := BoonRules.glyph(id)
+		assert_true(ResourceLoader.exists(Ui.ICON_DIR + glyph + ".svg"), "%s: %s simgesi yok" % [id, glyph])
+	assert_eq(BoonPicker.card_colors("kor_izi")[1], BoonPicker.family_color("kor").darkened(0.05), "aile rengi")

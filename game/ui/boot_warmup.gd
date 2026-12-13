@@ -29,6 +29,7 @@ const CANVAS_SHADERS: Array[String] = [
 	"res://ui/lobby/badge_shine.gdshader",
 	"res://ui/lobby/hero_select_backdrop.gdshader",
 	"res://ui/hud/boon_card.gdshader",
+	"res://ui/hud/boon_candy.gdshader",
 ]
 
 var _steps: Array[Callable] = []
