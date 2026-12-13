@@ -79,6 +79,7 @@ func _draw() -> void:
 	if camera == null:
 		return
 	_draw_enemies(camera)
+	_draw_rule_plates(camera)
 	if ShowdownDirector.is_on():
 		_draw_showdown(camera)
 	else:
@@ -89,7 +90,7 @@ func _draw() -> void:
 func _draw_enemies(camera: Camera3D) -> void:
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
-		if enemy == null or not enemy.is_targetable() or enemy is ShowdownCrate:
+		if enemy == null or not enemy.is_targetable() or enemy is ShowdownCrate or enemy is RuleNest:
 			continue
 		var boss := enemy as BossEnemy
 		if boss != null:
@@ -107,6 +108,26 @@ func _draw_enemies(camera: Camera3D) -> void:
 		var width := 84.0
 		var ratio := float(enemy.health) / float(maxi(enemy.max_health(), 1))
 		_bar(Rect2(at.x - width * 0.5, at.y - 6.0, width, 12.0), ratio, Ui.LIME)
+
+
+## Bölüm kuralının nesneleri (yuva, totem): sandıkla aynı sayılı gösterge,
+## üstünde adı (bkz. ChapterRuleDirector.plates).
+func _draw_rule_plates(camera: Camera3D) -> void:
+	var rules := ChapterRuleDirector.current
+	if rules == null:
+		return
+	var limit := size.x - 12.0
+	for plate: Dictionary in rules.plates():
+		var at := _project(camera, plate["at"])
+		if at == Vector2.INF:
+			continue
+		at.x = clampf(at.x, 12.0 + HpPlate.CRATE_WIDTH * 0.5, limit - HpPlate.CRATE_WIDTH * 0.5)
+		if _under_corner_hud(at):
+			continue
+		var hp: int = plate["hp"]
+		HpPlate.draw_crate(self, at, hp, plate["max"], _trail_of(plate["key"], hp))
+		_text(plate["name"], at + Vector2(0.0, -HpPlate.CRATE_HEIGHT - 12.0), 20, Color("ffe9b0"), false,
+			Color(Ui.NIGHT, 0.9), 6)
 
 
 func _draw_boss_attack(camera: Camera3D, boss: BossEnemy) -> void:

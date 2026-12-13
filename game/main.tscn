@@ -1,4 +1,4 @@
-[gd_scene load_steps=64 format=3]
+[gd_scene load_steps=66 format=3]
 
 [ext_resource type="Script" path="res://gameplay/arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="2_player"]
@@ -62,6 +62,8 @@
 [ext_resource type="PackedScene" path="res://gameplay/enemies/showdown_crate.tscn" id="62_crate"]
 [ext_resource type="Script" path="res://server/showdown_director.gd" id="63_showdown"]
 [ext_resource type="Script" path="res://gameplay/fx/showdown_marker.gd" id="64_sdmark"]
+[ext_resource type="PackedScene" path="res://gameplay/enemies/rule_nest.tscn" id="92_rule_nest"]
+[ext_resource type="Script" path="res://server/chapter_rule_director.gd" id="93_rule_director"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -162,6 +164,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -3)
 [node name="Crate12" parent="Enemies" instance=ExtResource("62_crate")]
 
 [node name="Crate13" parent="Enemies" instance=ExtResource("62_crate")]
+
+[node name="RuleNest0" parent="Enemies" instance=ExtResource("92_rule_nest")]
+
+[node name="RuleNest1" parent="Enemies" instance=ExtResource("92_rule_nest")]
+
+[node name="RuleNest2" parent="Enemies" instance=ExtResource("92_rule_nest")]
 
 [node name="Chaser0" parent="Enemies" instance=ExtResource("10_chaser")]
 
@@ -435,6 +443,16 @@ boons = NodePath("../BoonServer")
 script = ExtResource("12_state")
 root = NodePath("..")
 properties = Array[String]([":phase", ":wave", ":ready_count", ":restart_deadline_tick", ":chapter", ":tier", ":next_chapter", ":clouds", ":tower", ":tower_start", ":tower_rules", ":last_floor", ":pickups", ":daily", ":daily_rule", ":daily_score", ":daily_end_tick", ":start_tick"])
+
+[node name="ChapterRuleDirector" type="Node" parent="." node_paths=PackedStringArray("hunt", "enemy_root")]
+script = ExtResource("93_rule_director")
+hunt = NodePath("../HuntDirector")
+enemy_root = NodePath("../Enemies")
+
+[node name="StateSynchronizer" type="Node" parent="ChapterRuleDirector" node_paths=PackedStringArray("root")]
+script = ExtResource("12_state")
+root = NodePath("..")
+properties = Array[String]([":broken"])
 
 [node name="DuelDirector" type="Node" parent="." node_paths=PackedStringArray("roster", "combat_server", "showdown_director")]
 script = ExtResource("20_duel")

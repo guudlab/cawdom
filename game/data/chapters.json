@@ -217,13 +217,43 @@
 			"boss_portrait": "boss_old_root",
 			"boss_intro": "Koru'nun kalbinde yaşlı bir kök uyanıyor",
 			"saved_text": "Çürük Koru yeniden yeşerdi",
+			"rule": {
+				"type": "nests",
+				"nests": [
+					[
+						-17,
+						-5
+					],
+					[
+						17,
+						-5
+					],
+					[
+						0,
+						-8
+					]
+				],
+				"names": [
+					"Batı odası",
+					"Doğu odası",
+					"Koru'nun ortası"
+				],
+				"nest_health": 300,
+				"spawn_seconds": 6,
+				"spawn_count": 2,
+				"max_alive": 6,
+				"kinds": [
+					"mushroom",
+					"bee",
+					"bee"
+				]
+			},
 			"fog_color": "3b2d52",
 			"fog_density": 0.009,
 			"light_color": "d8d0ff",
 			"waves": [
 				{
-					"mushroom": 2,
-					"bee": 3,
+					"nest": 0,
 					"at": [
 						-14,
 						-4
@@ -231,9 +261,7 @@
 					"gate": 8
 				},
 				{
-					"mushroom": 2,
-					"bee": 4,
-					"elite": 1,
+					"nest": 1,
 					"at": [
 						14,
 						-4
@@ -241,9 +269,7 @@
 					"gate": 8
 				},
 				{
-					"mushroom": 3,
-					"bee": 4,
-					"elite": 1,
+					"nest": 2,
 					"at": [
 						0,
 						-2

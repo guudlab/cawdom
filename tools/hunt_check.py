@@ -54,6 +54,11 @@ GAME = ROOT / "game"
 WAVES = 4
 # game/data/chapters.json'daki bölüm sayısı (son bölümden sonra "Sonraki bölüm" yok).
 CHAPTERS = len(__import__("json").loads((GAME / "data" / "chapters.json").read_text())["chapters"])
+# Bölüm kuralları (chapters.json "rule"): bölüm (1'den) -> tür.
+RULES = {i + 1: c["rule"]["type"] for i, c in enumerate(
+    __import__("json").loads((GAME / "data" / "chapters.json").read_text())["chapters"]) if "rule" in c}
+# Kuralın av boyunca en az kaç kez tamamlanması beklenir (kırılan yuva...).
+RULE_GOALS = {"nests": 3}
 # Sunucu `--test-down` ile bir dalga arasında bir oyuncuyu yere düşürür; diğer
 # botun onu kaldırması beklenir.
 
@@ -489,6 +494,13 @@ def run(args):
           f"Kor Zinciri {passives.get('passive_ember_chain', '?')}")
     # Bilgi: süreç duraklamaları (yoğun işlemcide netfox saati atlatır; düzeltmenin nedeni olabilir).
     print(f"bilgi sunucu duraklaması: {pick(server, 'stalls').get('stalls', '?')}")
+    rule = RULES.get(args.chapter, "")
+    server_rule = pick(server, "rule_state")
+    if rule:
+        check(server_rule.get("rule") == rule, f"bölüm kuralı açık ({server_rule.get('rule')})")
+        done = int(pick(server, "rule_done").get("rule_done", 0))
+        goal = RULE_GOALS.get(rule, 1)
+        check(done >= goal, f"kuralın hedefi tamamlandı ({rule}: {done}/{goal})")
     for name in clients:
         rows = metrics[name]
         health = {r["player"]: int(r["health"]) for r in rows if "player" in r}
@@ -498,6 +510,9 @@ def run(args):
         check((client_hunt.get("hunt_phase"), client_hunt.get("wave"), client_hunt.get("active_enemies"))
               == (hunt.get("hunt_phase"), hunt.get("wave"), hunt.get("active_enemies")),
               f"{name}: av durumu sunucuyla aynı ({client_hunt.get('hunt_phase')})")
+        if rule:
+            mine = pick(rows, "rule_state").get("rule_state")
+            check(mine == server_rule.get("rule_state"), f"{name}: kural durumu sunucuyla aynı ({mine})")
         avatars = {r["avatar"]: (float(r["x"]), float(r["z"])) for r in rows if "avatar" in r}
         worst = 0.0
         for avatar, (sx, sz) in server_avatars.items():

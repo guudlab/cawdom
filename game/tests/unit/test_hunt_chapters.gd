@@ -30,7 +30,7 @@ func test_kinds_and_elites_are_known() -> void:
 			var regular := 0
 			for key: String in wave.keys():
 				assert_true(HuntChapters.KINDS.has(key) or key == "boss" or key == "elite" \
-					or key == "at" or key == "gate", "bilinen tür: %s" % key)
+					or key == "at" or key == "gate" or key == "nest", "bilinen tür: %s" % key)
 				if HuntChapters.KINDS.has(key):
 					regular += int(wave[key])
 			assert_lte(int(wave.get("elite", 0)), regular, "elit sayısı sıradan düşmanı aşmaz")

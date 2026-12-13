@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://gameplay/enemies/rule_nest.gd" id="1_nest"]
+[ext_resource type="Script" path="res://addons/netfox/state-synchronizer.gd" id="2_state"]
+
+[node name="RuleNest" type="Node3D"]
+script = ExtResource("1_nest")
+
+[node name="StateSynchronizer" type="Node" parent="." node_paths=PackedStringArray("root")]
+script = ExtResource("2_state")
+root = NodePath("..")
+properties = Array[String]([":health", ":active", ":dormant", ":scaled_max", ":position"])

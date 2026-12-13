@@ -272,6 +272,11 @@ func alive_enemy_count() -> int:
 	return count
 
 
+## Bölüm kuralının dalgayı bekleten hedefleri (ör. uyanık yuva; bkz. ChapterRuleDirector).
+func _rule_targets() -> int:
+	return ChapterRuleDirector.current.extra_alive() if ChapterRuleDirector.current != null else 0
+
+
 func _ai_enemies() -> Array[AiEnemy]:
 	var all: Array[AiEnemy] = []
 	for pool: Array[AiEnemy] in _pools.values():
@@ -509,6 +514,8 @@ func _on_tick(delta: float, tick: int) -> void:
 		_end_boss_wave_if_boss_down()
 		_tick_clouds(tick, alive)
 		_tick_elite_drops(tick)
+		if ChapterRuleDirector.current != null:
+			ChapterRuleDirector.current.server_tick(tick, players.size())
 	elif not clouds.is_empty():
 		clouds = PackedVector3Array()
 	if phase == HuntRules.Phase.FIGHT or phase == HuntRules.Phase.INTERMISSION:
@@ -531,7 +538,7 @@ func _on_tick(delta: float, tick: int) -> void:
 		picked = boons.all_picked()
 	var before := phase
 	var result := HuntRules.step(
-		phase, wave, _phase_ticks, players.size(), alive.size(), alive_enemy_count(),
+		phase, wave, _phase_ticks, players.size(), alive.size(), alive_enemy_count() + _rule_targets(),
 		# Eğitim Avı zaferden sonra yeniden başlamaz: oyuncu "Devam" der.
 		wave_count(), not LaunchOptions.hunt_once and not HuntChapters.tutorial, ready_count,
 		(tower or HuntChapters.gate_reached(chapter, wave, targets)) and picked
@@ -614,6 +621,8 @@ func _on_tick(delta: float, tick: int) -> void:
 		last_floor = 0
 		# Oda sahibi bölümü odada değiştirmiş ya da "Sonraki bölüm" seçilmiş olabilir.
 		_apply_mode()
+		if ChapterRuleDirector.current != null:
+			ChapterRuleDirector.current.reset_hunt()
 		next_chapter = -1
 		_boss_spawned = false
 		_ready_peers.clear()
@@ -644,6 +653,8 @@ func _on_tick(delta: float, tick: int) -> void:
 			print("[hunt] geri sayım başladı: tick %d -> %d" % [tick, start_tick])
 	if result["spawn_wave"]:
 		_spawn_wave(wave, players.size())
+		if ChapterRuleDirector.current != null:
+			ChapterRuleDirector.current.on_wave_spawned(wave, players.size(), tick)
 		if wave == 0:
 			_grant_start_boons(players)
 		if daily:
