@@ -123,3 +123,15 @@ func test_every_boon_has_a_flat_glyph() -> void:
 		var glyph := BoonRules.glyph(id)
 		assert_true(ResourceLoader.exists(Ui.ICON_DIR + glyph + ".svg"), "%s: %s simgesi yok" % [id, glyph])
 	assert_eq(BoonPicker.card_colors("kor_izi")[1], BoonPicker.family_color("kor").darkened(0.05), "aile rengi")
+
+
+func test_choosing_player_is_frozen() -> void:
+	var previous := BoonServer.current
+	var boons := BoonServer.new()
+	BoonServer.current = boons
+	boons.picking = PackedInt32Array([BoonServer.State.CHOOSING, BoonServer.State.CHOSEN, 0, 0])
+	assert_true(BoonServer.is_choosing(0), "kart seçen oyuncu oynayamaz")
+	assert_false(BoonServer.is_choosing(1), "seçimini yapan oyuncu oynar")
+	assert_false(BoonServer.is_choosing(2))
+	BoonServer.current = previous
+	boons.free()
