@@ -5,7 +5,7 @@ pencereler tam sayfa olur ve "A · Sahne" görünüşünü kullanır (koyu, doyg
 zemin; ortada ışık alan 3B model). Bu belge her sayfanın uyduğu kuralları ve
 ortak parçaları anlatır. Sayfalar: Ekipman (`ui/lobby/gear_page.gd`), Günün
 Avı (`ui/lobby/daily_page.gd`), Karga Kulesi (`ui/lobby/tower_page.gd`), Dükkân
-(`ui/lobby/shop_page.gd`).
+(`ui/lobby/shop_page.gd`), Sezon Yolu (`ui/lobby/season_page.gd`).
 
 ## Altı kural
 
@@ -13,7 +13,8 @@ Avı (`ui/lobby/daily_page.gd`), Karga Kulesi (`ui/lobby/tower_page.gd`), Dükk�
    silah) ve zemindeki ışık onun arkasından yayılır.
 2. **Sayfanın kendi rengi.** Zemin, sayfanın renginde bir noktadan yayılan
    ışık ve yavaş dönen hüzmelerdir. Ekipman lacivert, Günün Avı kor kırmızısı,
-   Karga Kulesi gece moru, Canavar Defteri orman yeşili, Dükkân deniz yeşili.
+   Karga Kulesi gece moru, Canavar Defteri orman yeşili, Dükkân deniz yeşili,
+   Sezon Yolu altın turuncu.
 3. **Kutu içinde kutu yok.** Sayfada en çok bir panel bulunur (ör. seçili
    eşya). Geri kalan her şey doğrudan zeminde ya da tek kat plakada durur.
 4. **Tek parlak düğme.** Ana eylem turuncudur (`ButtonSkin.Role.PRIMARY`) ve
@@ -65,6 +66,8 @@ xvfb-run -a godot --path game --resolution 1560x720 -s tools/page_preview.gd -- 
     --page=daily --score=5420 --safe-area=108,0,108,38 --shot=/tmp/gunun-avi.png
 xvfb-run -a godot --path game --resolution 1560x720 -s tools/page_preview.gd -- \
     --page=tower --best=12 --claimed=5 --shot=/tmp/kule.png
+xvfb-run -a godot --path game --resolution 1560x720 -s tools/page_preview.gd -- \
+    --page=season --day=2026-12-13 --points=630 --claimed=1,2,3,4,5 --shot=/tmp/sezon.png
 xvfb-run -a godot --path game --resolution 1560x720 -s tools/shop_preview.gd -- \
     --tab=0 --bought --safe-area=108,0,108,38 --shot=/tmp/dukkan.png
 ```
@@ -83,4 +86,19 @@ lobideki Dükkân karosunda rozet çıkar.
 
 ## Sıradaki sayfalar
 
-Canavar Defteri ve Kostümler, Kupa Yolu ve Giriş Ödülü, Sezon Yolu ile Krallık'ın üst çubuğu, son olarak lobi düğmeleri ve Oda.
+Canavar Defteri ve Kostümler, Kupa Yolu ve Giriş Ödülü, Krallık'ın üst çubuğu, son olarak lobi düğmeleri ve Oda.
+
+## Sezon Yolu
+
+"Sahne Vitrini" (Kaan'ın seçimi 2026-12-13; eski kasaba yolunun yerine).
+Solda sayfanın yıldızı: sezonun Kraliyet kostümünü giymiş 3B kahraman
+(Kraliyet sırasındaki ilk kostüm). Sağda `SeasonTrack`: üstte Kraliyet
+sırası, ortada ışık rayı (`season_rail.gdshader`, ilerlemeye kadar dolu,
+içinden altın ışık akar, basamaklarda numaralı ışık düğümü), altta ücretsiz
+sıra. Ödüller kutusuz durur; altlarında kendi renklerinde ışık havuzu vardır.
+Alınabilir ödül zıplar, yıldız kıvılcımı çıkarır, altında yeşil "Al" durur.
+Alınınca resim sıkışıp parlar, ışık halkası ve yıldızlar saçılır, altın ve
+para birimleri cüzdana uçar, sonra sandık açılışı gösterilir. Sayfa açılınca
+ray soldan çizilir ve ödüller sırayla belirir; yeni basamağa ulaşıldıysa ray
+dolar ve yeni düğüm ışıkla açılır. Efektleri azalt açıkken zıplama, kıvılcım,
+akış ve uçuş olmaz.

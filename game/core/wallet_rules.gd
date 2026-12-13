@@ -36,10 +36,11 @@ static func display_name(id: String) -> String:
 
 static func texture_path(id: String) -> String:
 	match id:
+		# Ödül kartlarıyla aynı Fluent Emoji 3D resimleri (MIT).
 		"feathers":
-			return "res://assets/ui/rewards/reward_feather.png"
+			return "res://assets/ui/rewards/fluent/feather.png"
 		"gems":
-			return "res://assets/ui/rewards/reward_gem.png"
+			return "res://assets/ui/rewards/fluent/gem_stone.png"
 		"level_points":
-			return "res://assets/ui/rewards/reward_level_point.png"
-	return "res://assets/ui/rewards/reward_gold.png"
+			return "res://assets/ui/rewards/fluent/glowing_star.png"
+	return "res://assets/ui/rewards/fluent/coin.png"

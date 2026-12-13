@@ -107,9 +107,14 @@ static func showdown_points(rank: int, royal: bool) -> int:
 	return _with_bonus(ShowdownRules.pass_points(rank), royal)
 
 
+## Kraliyet Yolu'ndaki YP çarpanı (1,1: %10 fazla).
+static func royal_bonus() -> float:
+	return float(_data().get("royal_bonus", 1.0))
+
+
 static func _with_bonus(points: int, royal: bool) -> int:
 	if royal:
-		return roundi(points * float(_data().get("royal_bonus", 1.0)))
+		return roundi(points * royal_bonus())
 	return points
 
 

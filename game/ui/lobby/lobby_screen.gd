@@ -111,7 +111,7 @@ var _delete_modal: UiModal
 var _backend_edit: LineEdit
 var _soon_modal: UiModal
 var _gear_page: GearPage
-var _season_modal: SeasonModal
+var _season_page: SeasonPage
 var _costume_modal: CostumeModal
 var _trophy_modal: TrophyModal
 var _tower_page: TowerPage
@@ -485,7 +485,7 @@ func _build_menu() -> void:
 			_daily_badge = _count_badge(button)
 			_daily_badge.name = "DailyBadge"
 		elif entry["id"] == "season":
-			button.pressed.connect(func() -> void: _season_modal.open())
+			button.pressed.connect(func() -> void: _season_page.open_tab())
 			_season_badge = _count_badge(button)
 			_season_badge.name = "SeasonBadge"
 			_season_badge_label = _season_badge.get_child(0) as Label
@@ -927,8 +927,9 @@ func _build_modals() -> void:
 	_gear_page = GearPage.new()
 	add_child(_gear_page)
 	_cover_stage(_gear_page)
-	_season_modal = SeasonModal.new()
-	add_child(_season_modal)
+	_season_page = SeasonPage.new()
+	add_child(_season_page)
+	_cover_stage(_season_page)
 	_kingdom_screen = KingdomScreen.new()
 	add_child(_kingdom_screen)
 	_costume_modal = CostumeModal.new()
@@ -967,10 +968,10 @@ func _build_modals() -> void:
 	# Sandık açılışı her pencerenin üstünde durur.
 	_chest_opening = ChestOpening.new()
 	add_child(_chest_opening)
-	_season_modal.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
+	_season_page.chest_opened.connect(func(title: String, chest_id: String, cards: Array) -> void:
 		_chest_opening.show_cards(title, chest_id, cards))
 	# Görevlerdeki "Git": av ya da düello seçimi.
-	_season_modal.go_requested.connect(func(target: String) -> void:
+	_season_page.go_requested.connect(func(target: String) -> void:
 		if target == "duel":
 			_duel_modal.open()
 		elif target == "hunt":
@@ -1023,6 +1024,7 @@ func apply_safe_area() -> void:
 	_tower_page.apply_safe_area()
 	_daily_page.apply_safe_area()
 	_shop_page.apply_safe_area()
+	_season_page.apply_safe_area()
 	if stage != null:
 		stage.set_selected(LocalProfile.hero, false)
 
