@@ -16,7 +16,7 @@ var _opening: Control
 var _buzz: Label
 var _buzz_left: float = 0.0
 var _steps: Array = []
-var _end: float = 17.5
+var _end: float = 20.0
 var _chip: Label
 var _bg: TextureRect
 
@@ -66,17 +66,17 @@ func _initialize() -> void:
 	_steps = [
 		[0.3, func() -> void: _opening.show_cards("ELMAS SANDIK", "diamond", sample)],
 		[1.6, func() -> void: _tap()],
-		[2.2, func() -> void: _tap()],
-		[2.7, func() -> void: _tap()],
-		[4.1, func() -> void: _tap()],
-		[4.6, func() -> void: _tap()],
-		[5.1, func() -> void: _tap()],
-		[6.3, func() -> void: _tap()],
-		[10.2, func() -> void: _opening.close()],
-		[10.6, func() -> void: _opening.show_cards("SEZON YOLU · KADEME 12", "",
+		[2.1, func() -> void: _tap()],
+		[2.6, func() -> void: _tap()],
+		[4.0, func() -> void: _tap()],
+		[5.6, func() -> void: _tap()],
+		[7.3, func() -> void: _tap()],
+		[10.0, func() -> void: _tap()],
+		[13.4, func() -> void: _opening.close()],
+		[13.8, func() -> void: _opening.show_cards("Sezon Yolu · Kademe 12", "",
 				[{"type": "item", "item": {"template": "yay_altin", "rarity": "rare"}}])],
-		[14.6, func() -> void: _opening.close()],
-		[15.0, func() -> void:
+		[17.4, func() -> void: _opening.close()],
+		[17.8, func() -> void:
 			var fx: GDScript = load("res://ui/widgets/reward_fx.gd")
 			var icons: GDScript = load("res://ui/theme/item_icons.gd")
 			fx.call("fly_icons", _bg, icons.call("named", "coin"), Vector2(640, 420),
