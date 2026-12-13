@@ -26,6 +26,7 @@ const CANVAS_SHADERS: Array[String] = [
 	"res://ui/theme/star_shine.gdshader",
 	"res://ui/widgets/card_sweep.gdshader",
 	"res://ui/lobby/reward_beam.gdshader",
+	"res://ui/lobby/card_halo.gdshader",
 	"res://ui/lobby/season_rail.gdshader",
 	"res://ui/lobby/season_icon.gdshader",
 	"res://ui/lobby/badge_shine.gdshader",

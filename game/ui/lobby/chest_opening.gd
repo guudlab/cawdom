@@ -35,7 +35,13 @@ const CHEST_SIZE: float = 220.0
 const TAPS_TO_OPEN: int = 3
 const SWEEP_SHADER: Shader = preload("res://ui/widgets/card_sweep.gdshader")
 const BEAM_SHADER: Shader = preload("res://ui/lobby/reward_beam.gdshader")
+const HALO_SHADER: Shader = preload("res://ui/lobby/card_halo.gdshader")
 const STAR: Texture2D = preload("res://assets/ui/icons/star_fill.svg")
+const RADIUS: float = 26.0
+## Ön yüzdeki nadirlik çerçevesinin kalınlığı.
+const BORDER: float = 7.0
+## Kartın altındaki yumuşak gölge.
+const SHADOW: Color = Color(0.06, 0.02, 0.18, 0.55)
 ## Kartın arka yüzü (koyu mor plaka).
 const BACK: Array = [Color("7b5cf0"), Color("4a2db0"), Color("2a1870")]
 ## Kartın ön yüzü: beyaz.
@@ -722,10 +728,9 @@ func _make_card(reward: Dictionary) -> Dictionary:
 	rays.modulate.a = 0.0
 	holder.add_child(rays)
 	card["rays"] = rays
-	var aura := ShopFx.glow(glow_color)
+	# Kartın biçimini izleyen ışık (yuvarlak köşeli; ortası kartın altında kalır).
+	var aura := _halo(glow_color, 34.0, Vector2.ZERO, 4.0)
 	aura.name = "Aura"
-	aura.size = CARD_SIZE * 1.7
-	aura.position = CARD_SIZE * 0.5 - aura.size * 0.5
 	aura.modulate.a = 0.0
 	holder.add_child(aura)
 	card["aura"] = aura
@@ -743,13 +748,12 @@ func _make_card(reward: Dictionary) -> Dictionary:
 	back.size = CARD_SIZE
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	face.add_child(back)
-	var hint := ShopFx.glow(glow_color)
-	hint.size = CARD_SIZE * 1.35
-	hint.position = CARD_SIZE * 0.5 - hint.size * 0.5
+	var hint := _halo(glow_color, 22.0, Vector2.ZERO, 2.0)
 	hint.modulate.a = 0.0 if rarity == "common" else 0.75
 	back.add_child(hint)
 	card["hint"] = hint
-	var back_plate := PageSkin.plate(BACK, 26.0, 8.0, 0.22)
+	back.add_child(_halo(SHADOW, 16.0, Vector2(0, 10), -4.0))
+	var back_plate := PageSkin.plate(BACK, RADIUS, 0.0, 0.22)
 	back_plate.size = CARD_SIZE
 	back_plate.set_glow(0.35)
 	back.add_child(back_plate)
@@ -771,12 +775,14 @@ func _make_card(reward: Dictionary) -> Dictionary:
 	front.visible = false
 	front.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	face.add_child(front)
-	var frame := PageSkin.plate([tones[0], tones[1], tones[2]], 26.0, 8.0, 0.2)
+	# Gölge kartın tam altında, iki yana eşit; çerçeve ve beyaz yüz aynı merkezli.
+	front.add_child(_halo(SHADOW, 16.0, Vector2(0, 10), -4.0))
+	var frame := PageSkin.plate([tones[0], tones[1], tones[2]], RADIUS, 0.0, 0.2)
 	frame.size = CARD_SIZE
 	front.add_child(frame)
-	var inner := PageSkin.plate(FRONT, 20.0, 0.0, 0.0)
-	inner.position = Vector2(7, 7)
-	inner.size = CARD_SIZE - Vector2(14, 22)
+	var inner := PageSkin.plate(FRONT, RADIUS - BORDER, 0.0, 0.0)
+	inner.position = Vector2(BORDER, BORDER)
+	inner.size = CARD_SIZE - Vector2(BORDER, BORDER) * 2.0
 	front.add_child(inner)
 	var under := ShopFx.glow(glow_color)
 	under.size = Vector2(170, 130)
@@ -817,6 +823,28 @@ func _make_card(reward: Dictionary) -> Dictionary:
 	return card
 
 
+## Kartla aynı biçimde (yuvarlak köşeli) yumuşak gölge ya da ışık
+## (bkz. card_halo.gdshader). Kartın her yanından `blur * 2` taşar.
+func _halo(color: Color, blur: float, offset: Vector2, grow: float = 0.0) -> ColorRect:
+	var margin := Vector2.ONE * (blur * 2.0 + grow + 12.0) + offset.abs()
+	var rect := ColorRect.new()
+	rect.color = Color.WHITE
+	rect.size = CARD_SIZE + margin * 2.0
+	rect.position = -margin
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var material := ShaderMaterial.new()
+	material.shader = HALO_SHADER
+	material.set_shader_parameter("tint", color)
+	material.set_shader_parameter("rect_size", rect.size)
+	material.set_shader_parameter("card_size", CARD_SIZE)
+	material.set_shader_parameter("radius", RADIUS)
+	material.set_shader_parameter("blur", blur)
+	material.set_shader_parameter("grow", grow)
+	material.set_shader_parameter("offset", offset)
+	rect.material = material
+	return rect
+
+
 ## Altın kartındaki "+N" sayısı sıfırdan sayarak gelir.
 func _set_detail(card: Dictionary, instant: bool) -> void:
 	var reward := card["reward"] as Dictionary
@@ -839,7 +867,7 @@ func _sweep_overlay() -> ColorRect:
 	var material := ShaderMaterial.new()
 	material.shader = SWEEP_SHADER
 	material.set_shader_parameter("card_size", CARD_SIZE)
-	material.set_shader_parameter("radius", 26.0)
+	material.set_shader_parameter("radius", RADIUS)
 	material.set_shader_parameter("strength", 0.5)
 	material.set_shader_parameter("progress", 0.0)
 	overlay.material = material
