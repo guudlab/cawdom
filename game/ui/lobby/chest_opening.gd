@@ -37,17 +37,22 @@ const SWEEP_SHADER: Shader = preload("res://ui/widgets/card_sweep.gdshader")
 const BEAM_SHADER: Shader = preload("res://ui/lobby/reward_beam.gdshader")
 const HALO_SHADER: Shader = preload("res://ui/lobby/card_halo.gdshader")
 const STAR: Texture2D = preload("res://assets/ui/icons/star_fill.svg")
+## Kart arkasındaki Cawdom simgesi (taçlı kuzgun maskesi).
+const SYMBOL: Texture2D = preload("res://assets/ui/icons/cawdom_symbol.svg")
 const RADIUS: float = 26.0
 ## Ön yüzdeki nadirlik çerçevesinin kalınlığı.
 const BORDER: float = 6.0
+## Ön yüzün renkli üst bölümü (kartın üst kenarına yapışık).
+const WINDOW_INSET: float = 0.0
+const WINDOW_HEIGHT: float = 158.0
 ## Kartın altındaki yumuşak gölge.
 const SHADOW: Color = Color(0.06, 0.02, 0.18, 0.55)
 ## Kartın arka yüzü (koyu mor plaka).
-const BACK: Array = [Color("7b5cf0"), Color("4a2db0"), Color("2a1870")]
+const BACK: Array = [Color("6a4be0"), Color("3d2499"), Color("231360")]
 ## Kartın ön yüzü: beyaz.
 const FRONT: Array = [Color("ffffff"), Color("f3f1fa"), Color("d6d1e6")]
 ## Sahnenin ışığı (ortadan kenara).
-const STAGE: Array = [Color("b58cff"), Color("5b2fc0"), Color("1a0f42")]
+const STAGE: Array = [Color("5a3aa8"), Color("2a1860"), Color("0e0824")]
 ## Nadirliğe göre ışık rengi.
 const GLOW: Dictionary = {
 	"common": Color(1.0, 0.93, 0.72),
@@ -90,6 +95,7 @@ var _shake: Tween
 var _wobble: Tween
 var _stage_shake: float = 0.0
 var _time: float = 0.0
+var _dot: Texture2D
 
 
 func _init() -> void:
@@ -123,15 +129,16 @@ func _init() -> void:
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_backdrop.add_child(back)
-	_rays = SunRays.new(Color(1, 1, 1, 0.07), 760.0)
+	_rays = SunRays.new(Color(1, 0.95, 0.85, 0.045), 760.0)
 	_rays.count = 18
 	_rays.glow = 0.0
-	_rays.spin = 0.05
+	_rays.spin = 0.015
 	_backdrop.add_child(_rays)
 	var motes := CPUParticles2D.new()
 	motes.name = "Motes"
-	motes.texture = _soft_dot()
-	motes.amount = 26
+	_dot = _soft_dot()
+	motes.texture = _dot
+	motes.amount = 14
 	motes.lifetime = 7.0
 	motes.preprocess = 7.0
 	motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
@@ -774,7 +781,7 @@ func _make_card(reward: Dictionary) -> Dictionary:
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(face)
 	card["face"] = face
-	# Arka yüz: koyu mor plaka, ortada düz beyaz yıldız, kenarında nadirlik ışığı.
+	# Arka yüz: koyu mor plaka, ortada Cawdom simgesi, kenarında nadirlik ışığı.
 	var back := Control.new()
 	back.name = "Back"
 	back.size = CARD_SIZE
@@ -791,49 +798,53 @@ func _make_card(reward: Dictionary) -> Dictionary:
 	back_plate.set_glow(0.3)
 	back.add_child(back_plate)
 	var star := TextureRect.new()
-	star.texture = STAR
+	star.texture = SYMBOL
 	star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	star.size = Vector2(96, 96)
-	star.modulate = Color(1, 1, 1, 0.92)
-	star.position = CARD_SIZE * 0.5 - Vector2(48, 52)
+	star.size = Vector2(112, 112)
+	star.modulate = Color(1, 1, 1, 0.9)
+	star.position = CARD_SIZE * 0.5 - Vector2(56, 60)
 	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	back.add_child(star)
 	card["back"] = back
 
-	# Ön yüz: nadirlik renginde ince çerçeve, içi beyaz; resim üst kenardan taşar.
+	# Ön yüz: beyaz kart; üstte nadirlik renginde resim penceresi (resim
+	# pencereden yukarı taşar), altında nadirlik adı ve ödül.
 	var front := Control.new()
 	front.name = "Front"
 	front.size = CARD_SIZE
 	front.visible = false
 	front.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	face.add_child(front)
-	# Gölge kartın tam altında, iki yana eşit; çerçeve ve beyaz yüz aynı merkezli.
 	front.add_child(_halo(SHADOW, 16.0, Vector2(0, 10), -4.0))
-	var frame := PageSkin.plate([tones[0], tones[1], tones[2]], RADIUS, 0.0, 0.0)
-	frame.size = CARD_SIZE
-	front.add_child(frame)
-	var inner := PageSkin.plate(FRONT, RADIUS - BORDER, 0.0, 0.0)
-	inner.position = Vector2(BORDER, BORDER)
-	inner.size = CARD_SIZE - Vector2(BORDER, BORDER) * 2.0
-	front.add_child(inner)
+	var paper := PageSkin.plate(FRONT, RADIUS, 0.0, 0.0)
+	paper.size = CARD_SIZE
+	front.add_child(paper)
+	# Renkli üst bölüm kartın kendi üst köşelerini paylaşır (aynı yarıçap),
+	# altı düz kesilir: plaka daha uzundur, taşan alt köşeleri kırpılır.
+	var window := Control.new()
+	window.name = "Window"
+	window.clip_contents = true
+	window.size = Vector2(CARD_SIZE.x, WINDOW_HEIGHT)
+	window.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	front.add_child(window)
+	var tint := PageSkin.plate([tones[0], tones[1], tones[2]], RADIUS, 0.0, 0.0)
+	tint.size = Vector2(CARD_SIZE.x, WINDOW_HEIGHT + RADIUS * 2.0)
+	tint.set_glow(0.35)
+	window.add_child(tint)
 	var picture := RewardArt.picture(reward, 150.0)
 	picture.size = Vector2(150, 150)
-	picture.position = Vector2(CARD_SIZE.x * 0.5 - 75, -26)
+	picture.position = Vector2(CARD_SIZE.x * 0.5 - 75, -22)
 	front.add_child(picture)
 	card["picture"] = picture
 	var texts := RewardArt.card_text(reward)
-	# Sıradan ödülün açık grisi beyaz yazıyı okutmaz; koyu tonu kullanılır.
-	var chip_color: Color = tones[2] if rarity == "common" else tones[1]
-	var chip := Ui.panel(Ui.padded(Ui.box(chip_color, chip_color, 15.0, 0.0), 14, 1, 14, 2))
-	chip.name = "Chip"
-	chip.custom_minimum_size = Vector2(0, 30)
-	var chip_text := Ui.text(PageSkin.upper(texts[0]), 16, Color.WHITE, true)
-	chip_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	chip.add_child(chip_text)
-	front.add_child(chip)
-	chip.reset_size()
-	chip.position = Vector2(CARD_SIZE.x * 0.5 - chip.size.x * 0.5, 134)
+	# Nadirlik/tür adı: hap değil, nadirlik renginde aralıklı küçük yazı.
+	var kind := Ui.text(PageSkin.upper(texts[0]), 15, (tones[2] as Color).darkened(0.1), true)
+	kind.name = "Kind"
+	kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	kind.size = Vector2(CARD_SIZE.x, 20)
+	kind.position = Vector2(0, WINDOW_INSET + WINDOW_HEIGHT + 8)
+	front.add_child(kind)
 	var line: String = texts[1]
 	var detail := Ui.text(line, 24 if line.length() < 12 else 19, PageSkin.INK, true)
 	detail.name = "Detail"
@@ -842,8 +853,8 @@ func _make_card(reward: Dictionary) -> Dictionary:
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# İki satırlık adlar (kostüm, malzeme) birbirinden kopuk durmasın.
 	detail.add_theme_constant_override("line_spacing", -8)
-	detail.size = Vector2(CARD_SIZE.x - 24, 72)
-	detail.position = Vector2(12, 168)
+	detail.size = Vector2(CARD_SIZE.x - 24, 60)
+	detail.position = Vector2(12, WINDOW_INSET + WINDOW_HEIGHT + 28)
 	front.add_child(detail)
 	card["detail"] = detail
 	var sweep := _sweep_overlay()
@@ -958,7 +969,7 @@ func _spray(parent: Control, at: Vector2, color: Color, count: int, speed: float
 	if LocalProfile.reduce_effects:
 		return
 	var made := CPUParticles2D.new()
-	made.texture = STAR
+	made.texture = _dot
 	made.one_shot = true
 	made.explosiveness = 0.95
 	made.amount = count
@@ -970,8 +981,8 @@ func _spray(parent: Control, at: Vector2, color: Color, count: int, speed: float
 	made.initial_velocity_max = speed
 	made.damping_min = 60.0
 	made.damping_max = 140.0
-	made.scale_amount_min = 0.12
-	made.scale_amount_max = 0.32
+	made.scale_amount_min = 0.1
+	made.scale_amount_max = 0.24
 	var fade := Curve.new()
 	fade.add_point(Vector2(0, 1))
 	fade.add_point(Vector2(1, 0))
