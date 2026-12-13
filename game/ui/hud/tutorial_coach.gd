@@ -1,7 +1,7 @@
 class_name TutorialCoach
 extends Control
-## İlk av öğreticisi: beş adımda yürümeyi, saldırmayı, atılmayı, yeteneği
-## ve düşen arkadaşı kaldırmayı anlatır. Her adım oyuncu o şeyi yapınca geçer
+## İlk av öğreticisi: adım adım yürümeyi, saldırmayı, hızlı atılmayı ve
+## ultiyi anlatır, sonra canavarları salar. Her adım oyuncu o şeyi yapınca geçer
 ## (yerel oyuncunun eşitlenen durumuna bakılır: konum, son saldırı, atılma ve
 ## yetenek tick'i). Avı bekletmez ve sunucuya hiçbir şey göndermez.
 ##
@@ -19,9 +19,11 @@ extends Control
 ## ulti. Eğitim Avı'nda ilk dalga "monsters" adımı başlayınca doğar
 ## (HuntDirector.request_tutorial_start). Yapay zekâ arkadaş kapalı olduğu için
 ## "düşen arkadaşı kaldır" adımı yok.
+## Kaan 2026-12-13: hızlı atılma da öğretilsin; saldırıdan sonra, ultiden önce.
 const STEPS: Array[Dictionary] = [
 	{"id": "move", "title": "Sol alttaki çubukla yürü", "target": "stick"},
 	{"id": "attack", "title": "SALDIR'a dokun ve vur!", "target": "attack"},
+	{"id": "dash", "title": "Yeşil ATIL düğmesiyle hızla atıl!", "target": "dodge"},
 	{"id": "skill", "title": "Şimdi ultini kullan!", "target": "skill"},
 	{"id": "monsters", "title": "Canavarlar geliyor! Hepsini yen!", "target": ""},
 ]

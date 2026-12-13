@@ -25,3 +25,11 @@ func test_other_chapters_unchanged() -> void:
 	HuntChapters.tutorial = true
 	assert_eq(HuntChapters.wave_count(1), normal)
 
+
+
+func test_coach_teaches_dash_between_attack_and_skill() -> void:
+	var ids: Array[String] = []
+	for step in TutorialCoach.STEPS:
+		ids.append(str(step["id"]))
+	assert_eq(ids, ["move", "attack", "dash", "skill", "monsters"] as Array[String])
+	assert_eq(str(TutorialCoach.STEPS[2]["target"]), "dodge")
