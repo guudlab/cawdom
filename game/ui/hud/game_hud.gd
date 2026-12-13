@@ -595,6 +595,8 @@ func _update_hunt() -> void:
 	elif hunt.phase == HuntRules.Phase.DEFEAT:
 		title = "Av başarısız"
 		sub = "Yeni av birazdan başlıyor"
+		if ChapterRuleDirector.current != null and ChapterRuleDirector.current.lost():
+			title = "Totem yıkıldı"
 		color = Ui.RED
 	var counting := _update_countdown(local)
 	if not counting:

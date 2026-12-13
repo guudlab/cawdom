@@ -38,3 +38,23 @@ Bazı bölümler dalgaları temizlemenin yanında kendi hedefini taşır.
   dalgası gelir.
 - Doğrulama: `tools/hunt_check.py --chapter 6` kırılan yuvaları (`rule_done`)
   ve istemcilerin kural durumunu (`rule_state`) denetler.
+
+## Savun (Bölüm 5, Kum Harabeleri)
+
+```json
+"rule": {"type": "defend", "totem": [11, 11], "totem_health": 800,
+         "totem_radius": 0.9, "share": 0.5, "damage_scale": 0.6}
+```
+
+- Vahada (iyileştiren alanın ortası) "Vaha Totemi". Canı ek oyuncuyla artar
+  (`ChapterRules.scaled_health`), av başında dolar.
+- Her dalgada sıradan düşmanların `share` kadarı (yarısı) oyuncu yerine totemin
+  kenarına yürür (`ChapterRuleDirector.targets_for`) ve vurur. Vuruş toteme
+  yetişirse totem `düşman vuruşu x bölüm zorluğu x kademe x damage_scale` kadar
+  hasar alır. Boss toteme saldırmaz.
+- Totem yıkılırsa av yenilgiyle biter (HuntDirector'a ayaktaki oyuncu 0 gider).
+- Görsel: `gameplay/fx/rule_view.gd` (`RuleView.build_totem`, kodla kurulan oyma
+  totem, süzülen ışık küresi, altın halka; yıkılınca devrilir). Toteme yürüyen
+  düşmanların üstünde "Toteme yürüyor" etiketi (`totem_walkers` eşitlenir).
+- Doğrulama: `hunt_check.py --chapter 5` totemin vurulduğunu (`rule_done`) ve
+  totem canının istemcilerde aynı olduğunu denetler; av zaferle bitmeli.

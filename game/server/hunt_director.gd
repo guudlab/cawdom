@@ -277,6 +277,10 @@ func _rule_targets() -> int:
 	return ChapterRuleDirector.current.extra_alive() if ChapterRuleDirector.current != null else 0
 
 
+func _rule_lost() -> bool:
+	return ChapterRuleDirector.current != null and ChapterRuleDirector.current.lost()
+
+
 func _ai_enemies() -> Array[AiEnemy]:
 	var all: Array[AiEnemy] = []
 	for pool: Array[AiEnemy] in _pools.values():
@@ -508,7 +512,9 @@ func _on_tick(delta: float, tick: int) -> void:
 				if other != enemy:
 					other_positions.append(other.position)
 					other_radii.append(other.radius())
-			enemy.server_tick(delta, tick, targets, other_positions, other_radii)
+			var goals := ChapterRuleDirector.current.targets_for(enemy, targets) \
+					if ChapterRuleDirector.current != null else targets
+			enemy.server_tick(delta, tick, goals, other_positions, other_radii)
 		if daily:
 			_tick_daily(tick)
 		_end_boss_wave_if_boss_down()
@@ -538,7 +544,9 @@ func _on_tick(delta: float, tick: int) -> void:
 		picked = boons.all_picked()
 	var before := phase
 	var result := HuntRules.step(
-		phase, wave, _phase_ticks, players.size(), alive.size(), alive_enemy_count() + _rule_targets(),
+		# Bölüm kuralı kaybedildiyse (totem yıkıldı) av, herkes düşmüş gibi biter.
+		phase, wave, _phase_ticks, players.size(), 0 if _rule_lost() else alive.size(),
+		alive_enemy_count() + _rule_targets(),
 		# Eğitim Avı zaferden sonra yeniden başlamaz: oyuncu "Devam" der.
 		wave_count(), not LaunchOptions.hunt_once and not HuntChapters.tutorial, ready_count,
 		(tower or HuntChapters.gate_reached(chapter, wave, targets)) and picked
@@ -622,7 +630,7 @@ func _on_tick(delta: float, tick: int) -> void:
 		# Oda sahibi bölümü odada değiştirmiş ya da "Sonraki bölüm" seçilmiş olabilir.
 		_apply_mode()
 		if ChapterRuleDirector.current != null:
-			ChapterRuleDirector.current.reset_hunt()
+			ChapterRuleDirector.current.reset_hunt(players.size())
 		next_chapter = -1
 		_boss_spawned = false
 		_ready_peers.clear()
@@ -875,6 +883,8 @@ func _on_enemy_struck(enemy: AiEnemy, tick: int) -> void:
 		_summon_around(enemy, strike.summon_count, strike.summon_kind)
 		return
 	combat_server.queue_enemy_strike(enemy, tick, players)
+	if ChapterRuleDirector.current != null:
+		ChapterRuleDirector.current.on_enemy_struck(enemy)
 	if strike.leaves_cloud:
 		add_cloud(enemy.aim_point, tick + Balance.POISON_CLOUD_TICKS)
 

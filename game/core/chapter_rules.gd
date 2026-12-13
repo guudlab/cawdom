@@ -8,12 +8,15 @@ extends RefCounted
 ## Türler:
 ##   "nests": Yuva kır. Odalarda canavar doğuran yuvalar; dalga, yuvası
 ##            kırılıp doğurdukları ölünce biter (dalga verisinde "nest": sıra).
+##   "defend": Savun. Haritada bir totem; dalga canavarlarının bir kısmı
+##            oyuncu yerine toteme yürür ve vurur. Totem yıkılırsa av kaybedilir.
 ##
 ## Kule, Günün Avı ve Eğitim Avı'nda kural yoktur.
 ## Sayılar PLACEHOLDER: telefonda denendikten sonra ayarlanır.
 
 const NONE: String = ""
 const NESTS: String = "nests"
+const DEFEND: String = "defend"
 
 
 ## Bölümün kuralı (yoksa boş sözlük).
@@ -107,3 +110,58 @@ static func spawn_now(chapter: int, players: int, alive_from_nest: int) -> int:
 static func nest_spawn_point(center: Vector3, i: int, count: int, distance: float) -> Vector3:
 	var angle := TAU * float(i) / float(maxi(count, 1)) + 0.7 + 0.37 * float(i)
 	return center + Vector3(sin(angle), 0.0, cos(angle)) * distance
+
+
+# --- Savun -------------------------------------------------------------------
+
+
+## Totemin yeri (kural "defend" değilse haritanın ortası).
+static func totem_point(chapter: int) -> Vector3:
+	var at: Array = rule(chapter).get("totem", [])
+	if type_of(chapter) != DEFEND or at.size() < 2:
+		return Vector3.ZERO
+	return Vector3(float(at[0]), 0.0, float(at[1]))
+
+
+## Totemin canı (tek oyuncu).
+static func totem_health(chapter: int) -> float:
+	return number(chapter, "totem_health", 600.0)
+
+
+## Totemin gövde yarıçapı: düşmanlar bu kenara kadar yürür.
+static func totem_radius(chapter: int) -> float:
+	return number(chapter, "totem_radius", 0.9)
+
+
+## Dalganın sıradan düşmanlarından kaçta kaçı toteme yürür (0..1).
+static func totem_share(chapter: int) -> float:
+	return clampf(number(chapter, "share", 0.5), 0.0, 1.0)
+
+
+## Dalganın `count` düşmanından `i`. sıradaki toteme mi yürür? Paylar düşmanlara
+## eşit dağılır (yarısıysa her ikinci).
+static func walks_to_totem(chapter: int, i: int, count: int) -> bool:
+	var share := totem_share(chapter)
+	if type_of(chapter) != DEFEND or share <= 0.0 or count <= 0:
+		return false
+	return floori(float(i + 1) * share) > floori(float(i) * share)
+
+
+## Totemi vuran düşmanın hedef noktası: totemin düşmana bakan kenarı.
+static func totem_edge(center: Vector3, radius: float, from: Vector3) -> Vector3:
+	var flat := Vector3(from.x - center.x, 0.0, from.z - center.z)
+	if flat.length() < 0.001:
+		flat = Vector3(0.0, 0.0, 1.0)
+	return center + flat.normalized() * radius
+
+
+## Düşmanın vuruşu toteme yetişir mi (vuruş anındaki konumuyla)?
+static func strike_reaches_totem(center: Vector3, radius: float, enemy_at: Vector3, attack_range: float) -> bool:
+	var flat := Vector2(enemy_at.x - center.x, enemy_at.z - center.z).length()
+	return flat <= radius + attack_range + 0.4
+
+
+## Totemin aldığı vuruş hasarı: düşmanın vuruşu, bölüm ve kademe çarpanıyla.
+static func totem_damage(chapter: int, base: int, tier_scale: float) -> int:
+	return maxi(1, roundi(float(base) * HuntChapters.damage_difficulty(chapter) * tier_scale
+			* number(chapter, "damage_scale", 1.0)))
