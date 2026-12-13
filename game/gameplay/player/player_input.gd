@@ -24,6 +24,17 @@ func _ready() -> void:
 func _gather() -> void:
 	if not is_multiplayer_authority() or source == null:
 		return
+	# Lütuf kartı seçerken oyuncu oynamaz: girdi burada, kaynağında sıfırlanır.
+	# Sunucu ve istemcinin tahmini aynı girdiyi gördüğü için düzeltme gerekmez
+	# (sunucuda eşitlenen seçim durumuna bakmak gecikmede tahmini bozar).
+	var owner_avatar := get_parent() as Player
+	if owner_avatar != null and BoonServer.is_choosing(owner_avatar.slot):
+		movement = Vector2.ZERO
+		attack = false
+		dodge = false
+		skill = false
+		aim = Vector2.ZERO
+		return
 	movement = source.get_movement()
 	attack = source.get_attack()
 	dodge = source.get_dodge()

@@ -428,9 +428,9 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 	# Yerdeki karakter hareket edemez ve saldıramaz. Can sunucudan geldiği için
 	# istemci bu geçişi en fazla bir gecikme kadar geç görür. Av başlangıcının
 	# 3-2-1 geri sayımında da herkes yerinde bekler (bkz. HuntDirector.is_counting).
-	# Dalga arasında lütuf kartı seçen oyuncu da seçene kadar oynayamaz.
-	var frozen := is_downed() or HuntDirector.is_counting(tick) or ShowdownDirector.is_waiting() \
-			or BoonServer.is_choosing(slot)
+	# Lütuf kartı seçen oyuncunun girdisi PlayerInput'ta sıfırlanır (seçim
+	# durumu istemciye gecikmeli geldiği için burada bakılırsa tahmin bozulur).
+	var frozen := is_downed() or HuntDirector.is_counting(tick) or ShowdownDirector.is_waiting()
 	var movement := Vector2.ZERO if frozen else input.movement
 
 	# Sıçrayış ve atılış sürerken karakter kendi yürüyemez, kaçınamaz, saldıramaz.
