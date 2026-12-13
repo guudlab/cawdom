@@ -43,8 +43,8 @@ const RADIUS: float = 18.0
 ## Ön yüzdeki nadirlik çerçevesinin kalınlığı.
 const BORDER: float = 6.0
 ## Ön yüzün renkli üst bölümü (üstten ve yanlardan WINDOW_INSET içeride).
-const WINDOW_INSET: float = 6.0
-const WINDOW_HEIGHT: float = 152.0
+const WINDOW_INSET: float = 10.0
+const WINDOW_HEIGHT: float = 148.0
 ## Kartın altındaki yumuşak gölge.
 const SHADOW: Color = Color(0.06, 0.02, 0.18, 0.55)
 ## Kartın arka yüzü (koyu mor plaka).
@@ -834,9 +834,11 @@ func _make_card(reward: Dictionary) -> Dictionary:
 	tint.size = Vector2(CARD_SIZE.x - WINDOW_INSET * 2.0, WINDOW_HEIGHT + RADIUS * 2.0)
 	tint.set_glow(0.35)
 	window.add_child(tint)
-	var picture := RewardArt.picture(reward, 150.0)
-	picture.size = Vector2(150, 150)
-	picture.position = Vector2(CARD_SIZE.x * 0.5 - 75, -22)
+	# Resim renkli bölümün içinde kalır (kartın dışına taşmaz).
+	var side := WINDOW_HEIGHT - 20.0
+	var picture := RewardArt.picture(reward, side)
+	picture.size = Vector2(side, side)
+	picture.position = Vector2(CARD_SIZE.x * 0.5 - side * 0.5, WINDOW_INSET + 10.0)
 	front.add_child(picture)
 	card["picture"] = picture
 	var texts := RewardArt.card_text(reward)
