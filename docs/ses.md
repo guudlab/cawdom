@@ -134,3 +134,28 @@ orkestra; buzlu tırmanış). Bu sırada ElevenLabs aylık kotası (10.000 kredi
 yükselen majör arpej ve parıltı) ElevenLabs ile değil, kendi sentezimizle yapıldı; lisans
 sorunu yoktur. Yeniden üretmek için: `python3 tools/audio/countdown_sfx.py game/assets/audio/sfx`.
 İlk dalganın `wave_start` sesi çalmaz, onun yerine "BAŞLA!" sesi duyulur.
+
+## Düşman sesi çeşitleri (2026-12-13)
+
+Her düşmanın saldırı, vuruş ve ölüm sesi artık tek dosya değil; `enemy_<tür>_<olay>_2.wav`,
+`_3.wav` çeşitleri var. `SfxCatalog.VARIANTS` hangi sesin kaç çeşidi olduğunu tutar; `Sfx`
+her çalışta bir çeşidi rastgele seçer (bir önceki çeşit art arda gelmez,
+`SfxCatalog.pick_variant`) ve üstüne katalogdaki perde oynamasını uygular.
+
+Çeşitler ElevenLabs ile, asıl sesin istem kalıbı farklı bir ses tonuyla üretildi
+(`prompt_influence` 0,5, süreler asıl sesle aynı):
+
+- attack: "quick high-pitched snarl and `<malzeme>` lunge whoosh" / "low guttural grunt and `<malzeme>` swipe"
+  (boss: "furious bellowing roar with ... heavy slam" / "deep menacing growl rising into a short battle shout")
+- hit: "short `<malzeme>` smack with a surprised yelp" / "dull `<malzeme>` thud with a tiny grunt"
+  (boss: "heavy ... impact with an angry grunt" / "crunchy ... hit with a pained low groan")
+- die: "little falling whine then soft `<malzeme>` poof" / "comic dizzy squeal and `<malzeme>` burst crumble"
+  (boss: "huge agonized roar fading into a heavy ... crash and rumble" / "long falling wail, ... cracking apart, deep thud")
+
+İşleme: `tools/audio/process_sfx.sh girdi.mp3 çıktı.wav` (yukarıdaki adımların aynısı).
+
+İlk turda 15 tür tamamlandı (chaser, spitter, bat, slime, skeleton, ghost, imp, flame_skull,
+cactus, crab, mushroom, bee, alien, squidle; blue_demon yalnız saldırı). ElevenLabs aylık
+kotası bu sırada doldu; kalan türler (blue_demon vuruş/ölüm, pigeon, bunny, monkroose,
+ninja, hywirl ve 10 boss) kota yenilenince aynı kalıpla üretilip `VARIANTS`'a eklenecek.
+Yeni dosyayı koyup `VARIANTS`'taki sayıyı artırmak yeter.
