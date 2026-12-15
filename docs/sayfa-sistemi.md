@@ -5,7 +5,8 @@ pencereler tam sayfa olur ve "A · Sahne" görünüşünü kullanır (koyu, doyg
 zemin; ortada ışık alan 3B model). Bu belge her sayfanın uyduğu kuralları ve
 ortak parçaları anlatır. Sayfalar: Ekipman (`ui/lobby/gear_page.gd`), Günün
 Avı (`ui/lobby/daily_page.gd`), Karga Kulesi (`ui/lobby/tower_page.gd`), Dükkân
-(`ui/lobby/shop_page.gd`), Sezon Yolu (`ui/lobby/season_page.gd`).
+(`ui/lobby/shop_page.gd`), Sezon Yolu (`ui/lobby/season_page.gd`), Modlar
+(`ui/lobby/mode_page.gd`, lobideki Modlar düğmesi açar).
 
 ## Altı kural
 
