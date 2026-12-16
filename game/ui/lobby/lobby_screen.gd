@@ -1,8 +1,12 @@
 class_name LobbyScreen
 extends Control
 ## Ana lobi: ortada büyük tek kahraman (başının üstünde seviye ve adı, iki
-## yanında arkadaş davet yuvaları), solda menü, sol altta büyük Sezon Yolu ve
-## Krallık karoları, sağda Düello ve Oda, sağ altta bölüm çubuğu ve "Ava çık".
+## yanında arkadaş davet yuvaları), solda menü (Kahramanlar, Ekipman, Dükkân),
+## sol altta büyük Sezon Yolu ve Krallık karoları, sağ üstte küçük Giriş Ödülü
+## ve Defter karoları, sağ altta Modlar düğmesi, bölüm kartı ve "Ava çık".
+## Oyun modları (Günün Avı, Kule, Kapışma, Düello) lobide tek tek durmaz;
+## Modlar düğmesinin açtığı ModePage'dedir (Kaan, 2026-12-15: "çok fazla buton").
+## Oda, kahramanın yanındaki davet yuvalarından kurulur.
 ## Arkasında LobbyStage'in 3B sahnesi görünür. Kahraman, Kahramanlar
 ## penceresinden değiştirilir.
 ##
@@ -36,8 +40,6 @@ signal profile_changed()
 const MENU: Array[Dictionary] = [
 	{"id": "heroes", "label": "Kahramanlar", "icon": "heroes", "soon": ""},
 	{"id": "gear", "label": "Ekipman", "icon": "gear", "soon": ""},
-	{"id": "tower", "label": "Kule", "icon": "tower", "soon": ""},
-	{"id": "daily", "label": "Günün Avı", "icon": "attack", "soon": ""},
 	{"id": "shop", "label": "Dükkân", "icon": "shop", "soon": ""},
 	{"id": "season", "label": "Sezon Yolu", "icon": "season", "soon": "",
 		"size": Vector2(240, 100)},
@@ -57,7 +59,21 @@ const TILE_ICON := 50.0
 const TILE_TEXT := 20
 ## Sağ alttaki ana düğme ve sağ sütundaki düğmeler.
 const PLAY_SIZE := Vector2(300, 104)
-const SIDE_SIZE := Vector2(170, 66)
+## Sağ üstteki küçük karolar (Giriş Ödülü, Defter) ve simgeleri; Modlar düğmesinin eni.
+const SMALL_TILE := Vector2(86, 82)
+const SMALL_ICON := 54.0
+const MODES_WIDTH := 118.0
+## Bölüm kartındaki yazı sütununun eni. Dar ekranda (16:9) alt sıradaki her
+## şey biraz daralır ki sol alttaki karolarla sağ alttaki sıra çakışmasın
+## (bkz. `_fit_bottom`); bunlar o daraltılmış ölçülerdir.
+const CHAPTER_INFO := 170.0
+const COMPACT_INFO := 150.0
+const COMPACT_MODES := 104.0
+const COMPACT_PLAY := 262.0
+const COMPACT_SEASON := 216.0
+const COMPACT_KINGDOM := 112.0
+## Sol alt ve sağ alt sıralar arasında kalması gereken en az boşluk.
+const BOTTOM_GAP := 20.0
 ## Davet elipsinin, sahnedeki davet noktasından yukarı kayması (kahramanın
 ## ayak hizasına gelsin).
 const INVITE_LIFT := 70.0
@@ -118,7 +134,9 @@ var _tower_page: TowerPage
 var _daily_page: DailyPage
 var _shop_page: ShopPage
 var _shop_badge: PanelContainer
-var _daily_badge: PanelContainer
+## Modlar sayfası ve lobideki Modlar düğmesinin rozeti (Günün Avı + Kule).
+var _mode_page: ModePage
+var _modes_badge: PanelContainer
 var _calendar_modal: LoginCalendarModal
 var _calendar_badge: PanelContainer
 var _bestiary_modal: BestiaryModal
@@ -133,8 +151,6 @@ var _chest_opening: ChestOpening
 var _season_badge: PanelContainer
 var _season_badge_label: Label
 var _season_hint: SeasonHint
-## Kule: alınmayı bekleyen kat sandıkları.
-var _tower_badge: PanelContainer
 var _soon_text: Label
 ## Kahramanı parmakla döndürme alanı (görünmez) ve son sürükleme hızı (piksel/sn).
 var _spin_area: Control
@@ -154,6 +170,8 @@ var _menu_box: GridContainer
 var _feature_row: HBoxContainer
 var _side_box: VBoxContainer
 var _play_row: HBoxContainer
+var _chapter_info: VBoxContainer
+var _modes_button: Button
 var _chapter_portrait: UiPortrait
 var _chapter_label: Label
 var _chapter_name: Label
@@ -187,6 +205,7 @@ func _init() -> void:
 	_build_version()
 	_build_modals()
 	apply_safe_area()
+	resized.connect(_fit_bottom)
 	refresh_profile()
 
 
@@ -262,18 +281,24 @@ func _show_level() -> void:
 	_season_badge.visible = claimable > 0
 	_season_badge_label.text = str(claimable)
 	_season_hint.refresh(progress)
-	if _tower_badge != null:
-		var chests := TowerRules.claimable(TowerRules.state_of(progress, today)).size()
-		_tower_badge.visible = chests > 0
-		(_tower_badge.get_child(0) as Label).text = str(chests)
-	if _daily_badge != null:
-		# Günün Avı: açılacak sandık varsa onların sayısı, yoksa kalan hak.
-		var daily := DailyRules.state_of(progress, today)
-		var count := DailyRules.claimable(daily).size()
-		if count == 0:
-			count = DailyRules.tries_left(daily)
-		_daily_badge.visible = count > 0
-		(_daily_badge.get_child(0) as Label).text = str(count)
+	# Modlar: Kule'de alınmayı bekleyen kat sandıkları; Günün Avı'nda açılacak
+	# sandık varsa onların sayısı, yoksa kalan hak. Lobideki Modlar düğmesi
+	# ikisinin toplamını gösterir.
+	var tower := TowerRules.state_of(progress, today)
+	var chests := TowerRules.claimable(tower).size()
+	var daily := DailyRules.state_of(progress, today)
+	var tries := DailyRules.tries_left(daily)
+	var count := DailyRules.claimable(daily).size()
+	if count == 0:
+		count = tries
+	_mode_page.set_badge("tower", chests)
+	_mode_page.set_badge("daily", count)
+	_mode_page.set_subtitle("daily", "Bugünün bossu\n%d hak kaldı" % tries)
+	var best := int(tower.get("best", 0))
+	_mode_page.set_subtitle("tower",
+		"Kat kat tırman\nRekor: kat %d" % best if best > 0 else "Kat kat tırman\nHer hafta yeni")
+	_modes_badge.visible = chests + count > 0
+	(_modes_badge.get_child(0) as Label).text = str(chests + count)
 	if _shop_badge != null:
 		# Dükkân: alınmamış Günün Hediyesi.
 		var gift := ShopRules.claimable_count(progress, today)
@@ -298,6 +323,7 @@ func _show_chapter() -> void:
 	_chapter_portrait.set_texture(Ui.portrait(HuntChapters.text(index, "boss_portrait", "boss_bramble_king")))
 	_chapter_label.text = "BÖLÜM %d / %d" % [index + 1, HuntChapters.count()]
 	_chapter_name.text = HuntChapters.display_name(index)
+	_mode_page.set_subtitle("hunt", "Bölüm %d / %d\n1-%d oyuncu" % [index + 1, HuntChapters.count(), Session.MAX_PLAYERS])
 	var progress := Backend.progress
 	var stars := DifficultyRules.stars(progress, index)
 	for i in _chapter_stars.size():
@@ -472,18 +498,10 @@ func _build_menu() -> void:
 			_skill_badge_label = _skill_badge.get_child(0) as Label
 		elif entry["id"] == "kingdom":
 			button.pressed.connect(func() -> void: _kingdom_screen.open())
-		elif entry["id"] == "tower":
-			button.pressed.connect(func() -> void: _tower_page.open())
-			_tower_badge = _count_badge(button)
-			_tower_badge.name = "TowerBadge"
 		elif entry["id"] == "shop":
 			button.pressed.connect(func() -> void: _shop_page.open())
 			_shop_badge = _count_badge(button)
 			_shop_badge.name = "ShopBadge"
-		elif entry["id"] == "daily":
-			button.pressed.connect(func() -> void: _daily_page.open())
-			_daily_badge = _count_badge(button)
-			_daily_badge.name = "DailyBadge"
 		elif entry["id"] == "season":
 			button.pressed.connect(func() -> void: _season_page.open_tab())
 			_season_badge = _count_badge(button)
@@ -600,41 +618,91 @@ func _build_hero_overlay() -> void:
 		_invites.append(invite)
 
 
-## Sağ sütun: Düello ve Oda kur (arkadaşlarla), ganimet göstergelerinin altında.
+## Sağ üst: ganimet göstergelerinin altında iki küçük karo, Giriş Ödülü ve
+## Canavar Defteri (oyun modları Modlar sayfasında, oda davet yuvalarında).
 func _build_side_buttons() -> void:
 	_side_box = Ui.vbox(TILE_GAP)
 	_side_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_side_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_side_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_side_box)
-	var showdown := _wide_button("Kapışma", "emote_sword", ButtonSkin.Role.PRIMARY)
-	showdown.name = "ShowdownButton"
-	showdown.custom_minimum_size = SIDE_SIZE
-	showdown.pressed.connect(func() -> void: showdown_requested.emit())
-	_side_box.add_child(showdown)
-	var duel := _wide_button("Düello", "duel", ButtonSkin.Role.NEUTRAL)
-	duel.name = "DuelButton"
-	duel.custom_minimum_size = SIDE_SIZE
-	duel.pressed.connect(func() -> void: _duel_modal.open())
-	_side_box.add_child(duel)
-	var join := _wide_button("Oda kur", "party", ButtonSkin.Role.NEUTRAL)
-	join.name = "JoinButton"
-	join.custom_minimum_size = SIDE_SIZE
-	join.pressed.connect(func() -> void: _join_modal.open())
-	_side_box.add_child(join)
-	var calendar := _wide_button("Giriş Ödülü", "calendar", ButtonSkin.Role.NEUTRAL)
+	var row := Ui.hbox(14)
+	row.alignment = BoxContainer.ALIGNMENT_END
+	_side_box.add_child(row)
+	var calendar := _small_tile("Ödül", "calendar")
 	calendar.name = "CalendarButton"
-	calendar.custom_minimum_size = SIDE_SIZE
 	calendar.pressed.connect(func() -> void: _calendar_modal.open())
-	_side_box.add_child(calendar)
+	row.add_child(calendar.get_parent())
 	_calendar_badge = _count_badge(calendar)
 	_calendar_badge.name = "CalendarBadge"
-	var bestiary := _wide_button("Defter", "bestiary", ButtonSkin.Role.NEUTRAL)
+	var bestiary := _small_tile("Defter", "bestiary")
 	bestiary.name = "BestiaryButton"
-	bestiary.custom_minimum_size = SIDE_SIZE
 	bestiary.pressed.connect(func() -> void: _bestiary_modal.open())
-	_side_box.add_child(bestiary)
+	row.add_child(bestiary.get_parent())
 	_bestiary_badge = _count_badge(bestiary)
 	_bestiary_badge.name = "BestiaryBadge"
+
+
+## Küçük kare karo: ortada simge, altında (düğmenin dışında) kısa ad. Düğmeyi
+## döndürür; ad ile birlikte duran kap `get_parent()` ile alınır.
+func _small_tile(label: String, art_name: String) -> Button:
+	var column := Ui.vbox(-4)
+	column.alignment = BoxContainer.ALIGNMENT_BEGIN
+	var button := Ui.button("", ButtonSkin.Role.NEUTRAL)
+	button.custom_minimum_size = SMALL_TILE
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var picture := UiArt.picture(ButtonSkin.art(art_name), Vector2(SMALL_ICON, SMALL_ICON))
+	picture.name = "Art"
+	button.add_child(picture)
+	var place := func() -> void:
+		var down := button.get_draw_mode() == BaseButton.DRAW_PRESSED \
+			or button.get_draw_mode() == BaseButton.DRAW_HOVER_PRESSED
+		picture.position = Vector2((button.size.x - SMALL_ICON) * 0.5,
+			(button.size.y - ButtonSkin.DROP - SMALL_ICON) * 0.5 + (ButtonSkin.SINK if down else 0.0))
+	button.resized.connect(place)
+	button.button_down.connect(place)
+	button.button_up.connect(place)
+	place.call()
+	column.add_child(button)
+	var text := Ui.text(label, 17, Color.WHITE, true, true)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Ui.outline(text, ButtonSkin.TEXT_OUTLINE + 3, Ui.INK)
+	column.add_child(text)
+	return button
+
+
+## Modlar düğmesi (bölüm kartının solunda): oyun modlarını ModePage'de açar.
+## Rozeti Günün Avı ve Kule'de bekleyenlerin toplamıdır (bkz. `_on_progress`).
+func _modes_tile() -> Button:
+	var button := Ui.button("", ButtonSkin.Role.NEUTRAL)
+	button.name = "ModesButton"
+	button.custom_minimum_size = Vector2(MODES_WIDTH, PLAY_SIZE.y)
+	button.size_flags_vertical = Control.SIZE_SHRINK_END
+	var column := _tile_column(button)
+	var picture := UiArt.picture(ButtonSkin.art("emote_sword"), Vector2(TILE_ICON, TILE_ICON))
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(picture)
+	var label := Ui.text("Modlar", TILE_TEXT, Color.WHITE, true, true)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Ui.outline(label, ButtonSkin.TEXT_OUTLINE + 3, ButtonSkin.text_outline_color(ButtonSkin.Role.NEUTRAL))
+	column.add_child(label)
+	button.pressed.connect(func() -> void: _mode_page.open())
+	_modes_badge = _count_badge(button)
+	_modes_badge.name = "ModesBadge"
+	return button
+
+
+## Modlar sayfasında seçilen modu açar.
+func _on_mode_picked(id: String) -> void:
+	match id:
+		"daily":
+			_daily_page.open()
+		"tower":
+			_tower_page.open()
+		"showdown":
+			showdown_requested.emit()
+		"duel":
+			_duel_modal.open()
 
 
 ## Sağ alt: bölüm kartı (‹ boss portresi, bölüm adı ve durumu ›) ve AVA ÇIK.
@@ -644,6 +712,12 @@ func _build_play_row() -> void:
 	_play_row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_play_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_play_row)
+	# Sayfa burada kurulur (ağaca `_build_modals` ekler): ilerleme rozetleri
+	# aşağıda `_on_progress` ile hemen yazılır.
+	_mode_page = ModePage.new()
+	_mode_page.mode_picked.connect(_on_mode_picked)
+	_modes_button = _modes_tile()
+	_play_row.add_child(_modes_button)
 
 	var card_style := Ui.cream_card(26.0)
 	card_style.border_width_left = 4
@@ -681,7 +755,8 @@ func _build_play_row() -> void:
 		_chapter_arrows.append(arrow)
 	var info := Ui.vbox(0)
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
-	info.custom_minimum_size.x = 170.0
+	info.custom_minimum_size.x = CHAPTER_INFO
+	_chapter_info = info
 	row.add_child(_chapter_arrows[0])
 	row.add_child(_chapter_portrait)
 	row.add_child(info)
@@ -941,6 +1016,8 @@ func _build_modals() -> void:
 	_cover_stage(_tower_page)
 	_tower_page.climb_requested.connect(func() -> void: tower_requested.emit(false))
 	_tower_page.team_requested.connect(func() -> void: tower_requested.emit(true))
+	add_child(_mode_page)
+	_cover_stage(_mode_page)
 	_daily_page = DailyPage.new()
 	add_child(_daily_page)
 	_cover_stage(_daily_page)
@@ -1019,14 +1096,49 @@ func apply_safe_area() -> void:
 	# Durum mesajı bölüm çubuğunun üstünde çıkar.
 	_status_box.offset_bottom = -SafeArea.bottom_margin(150.0)
 	_version.offset_top = SafeArea.top_margin(4.0)
+	_fit_bottom()
 	_hero_screen.apply_safe_area()
 	_gear_page.apply_safe_area()
 	_tower_page.apply_safe_area()
 	_daily_page.apply_safe_area()
+	_mode_page.apply_safe_area()
 	_shop_page.apply_safe_area()
 	_season_page.apply_safe_area()
 	if stage != null:
 		stage.set_selected(LocalProfile.hero, false)
+
+
+## Alt sıralar ekrana sığmıyorsa (16:9 gibi dar ekranlar) alt karoları ve
+## düğmeleri daraltır; geniş ekranda (iPhone) tam boylarına döner.
+func _fit_bottom() -> void:
+	if _modes_button == null or size.x <= 0.0:
+		return
+	var features := 0.0
+	for tile in _feature_row.get_children():
+		features += _menu_entry(tile.name)["size"].x
+	features += _feature_row.get_theme_constant("separation") * (_feature_row.get_child_count() - 1)
+	var card := (_play_row.get_child(1) as Control).get_combined_minimum_size().x \
+		- _chapter_info.custom_minimum_size.x + CHAPTER_INFO
+	var gaps := _play_row.get_theme_constant("separation") * 2.0
+	var full := features + MODES_WIDTH + card + PLAY_SIZE.x + gaps
+	var room := size.x - SafeArea.left - SafeArea.right - BOTTOM_GAP
+	var compact := full > room
+	_chapter_info.custom_minimum_size.x = COMPACT_INFO if compact else CHAPTER_INFO
+	_modes_button.custom_minimum_size.x = COMPACT_MODES if compact else MODES_WIDTH
+	_play_button.custom_minimum_size.x = COMPACT_PLAY if compact else PLAY_SIZE.x
+	_season_bar.custom_minimum_size.x = 110.0 if compact else 130.0
+	for tile in _feature_row.get_children():
+		var wide: float = _menu_entry(tile.name)["size"].x
+		if compact:
+			wide = COMPACT_SEASON if tile.name == "Season" else COMPACT_KINGDOM
+		(tile as Control).custom_minimum_size.x = wide
+
+
+func _menu_entry(tile_name: String) -> Dictionary:
+	for entry in MENU:
+		if (entry["id"] as String).capitalize() == tile_name:
+			return entry
+	return {"size": Vector2.ZERO}
 
 
 func _process(_delta: float) -> void:
